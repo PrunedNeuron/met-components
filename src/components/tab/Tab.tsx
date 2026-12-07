@@ -42,7 +42,7 @@ export type TabProps = {
 // all - only the same typed/coerced `label`/`disabled` accessor-property
 // machinery every other component gets, for JS/programmatic authoring
 // convenience. `<met-tabs>` (the parent) never reads these typed
-// properties either, for the same reason `useCarouselSlides.ts` reads a
+// properties either, for the same reason `slide child registration` reads a
 // slide's raw attributes instead of its typed properties: parent and
 // child upgrade independently, and a not-yet-upgraded `<met-tab>` has no
 // coerced properties yet.

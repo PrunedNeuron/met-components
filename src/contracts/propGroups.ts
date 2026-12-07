@@ -308,7 +308,7 @@ export function withoutInheritance<T extends Record<string, PropContractEntry>>(
 
 /**
  * The two server-side image-delivery props every image component shares
- * (figure, card, carousel slide, logo). Read only by the DokuWiki plugin
+ * (figure, card, slide, logo). Read only by the DokuWiki plugin
  * (inc/image/, docs/IMAGE_OPTIMIZATION.md): the browser components never
  * see them, which is why they are not part of any component's props type.
  */

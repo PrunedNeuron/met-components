@@ -25,7 +25,7 @@ import { useScrollLock } from "./useScrollLock";
 // meant to inspect.
 const PAN_STEP_PX = 40;
 
-export type LightboxImage = {
+type LightboxImage = {
   src: string;
   /** Higher-resolution image shown only in the lightbox. Falls back to `src`. */
   fullSrc?: string;

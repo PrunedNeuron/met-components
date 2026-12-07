@@ -8,7 +8,7 @@ import { scrollIntoViewBelowChrome } from "./scrollOffset";
 
 const highlightTimers = new WeakMap<HTMLElement, number>();
 
-export function highlightScholarTarget(target: HTMLElement): void {
+function highlightScholarTarget(target: HTMLElement): void {
   const previous = highlightTimers.get(target);
   if (previous !== undefined) window.clearTimeout(previous);
   target.removeAttribute("data-met-target-highlight");

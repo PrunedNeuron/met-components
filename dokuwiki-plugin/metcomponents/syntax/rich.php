@@ -7,11 +7,11 @@ require_once __DIR__ . '/../inc/component.php';
 /**
  * The rich-body-caption sibling of syntax/leaf.php's own single-shot leaf
  * matching - matches every manifest-declared component whose authoring
- * content model is "rich" (currently just CarouselSlide) as ONE atomic
+ * content model is "rich" (currently just Slide) as ONE atomic
  * token, open tag through its own `</met>`, capturing whatever body text
  * a wiki author wrote in between:
  *
- *   <met carousel-slide src="a.png" title="A">
+ *   <met slide src="a.png" title="A">
  *       A caption with <strong>real HTML</strong>.
  *   </met>
  *
@@ -28,7 +28,7 @@ require_once __DIR__ . '/../inc/component.php';
  * live HTML: a raw `<script>`/`<img onerror=...>`/`<style>`/resource-
  * loading element inside a captured body would be real, parseable markup
  * the BROWSER'S OWN HTML PARSER sees and can act on the moment the page's
- * raw HTML response reaches it - well before `<met-carousel-slide>` ever
+ * raw HTML response reaches it - well before `<met-slide>` ever
  * upgrades, and well before `sanitizeRichText()`/DOMPurify (shared/
  * RichCaption.tsx) ever gets a chance to look at it. That's a real,
  * exploitable gap for ANY wiki author (not just a template author who
@@ -79,7 +79,7 @@ require_once __DIR__ . '/../inc/component.php';
  * whole match (including its body) is ONE non-greedy regex token, a
  * rich-content component's body can never contain a nested met-component
  * of its own (the first literal `</met>` anywhere inside ends the match).
- * CarouselSlide never needs that - its body is rich text/HTML only, never
+ * Slide content is rich text/HTML only, never
  * nested met-components (its contract declares no `allowedChildren`) -
  * and this is the smallest mechanism that correctly solves what it
  * actually needs, rather than a more general (and, per the paragraph
@@ -93,7 +93,7 @@ require_once __DIR__ . '/../inc/component.php';
  * only ever consumes up through the FIRST `</met>` after its own entry,
  * automatically leaving everything after that point (including an outer
  * container's own subsequent `</met>`) untouched - which is exactly the
- * "first `</met>` closes carousel-slide, the next closes carousel"
+ * "the first `</met>` closes the rich component"
  * behavior required, without this class needing to know anything about
  * whatever container it's nested inside.
  */
@@ -159,7 +159,7 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
     public function handle($match, $state, $pos, Doku_Handler $handler)
     {
         // $match looks like:
-        //   <met carousel-slide src="a.png" title="T">rich <strong>text</strong> body</met>
+        //   <met slide src="a.png" title="T">rich <strong>text</strong> body</met>
         // Splits the quote-aware OPENING TAG (same grammar as
         // syntax/leaf.php's own handle()) from the raw BODY between it
         // and this match's own trailing `</met>` (whose length, 6, is
@@ -209,7 +209,7 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
 
         // Body content (the preferred authoring form) wins over an
         // authored caption="..." attribute, same priority rule the
-        // browser-side fallback (useCarouselSlides.ts's readDescriptor)
+        // browser-side slide parser
         // applies for direct custom-element authoring - compiled into
         // that SAME canonical attribute slot here rather than ever
         // emitted as live page HTML. buildSafeAttrString() below then
@@ -224,14 +224,9 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
         $tag = metcomponents_component_manifest::outputTag($data['name']);
         $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $attrs);
 
-        // A carousel slide's image, shown before the carousel upgrades
-        // (fallback.css shows the first slide's only), and its title,
-        // caption and link as page HTML (fallbackText()).
-        $fallback = $data['name'] === 'carousel-slide'
-            ? metcomponents_component_manifest::fallbackImageAndText('carousel-slide', $attrs)
-            : '';
-        // A slider's slide is its own server-rendered content (figure,
-        // picture, caption), not a hidden fallback.
+        // A slide is its own server-rendered content (figure, picture,
+        // caption), enhanced in place by the browser.
+        $fallback = '';
         if ($data['name'] === 'slide') {
             $fallback = metcomponents_component_manifest::slideMarkup($attrs);
         }

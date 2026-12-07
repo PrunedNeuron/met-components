@@ -21,7 +21,7 @@
  * every listed file is checked to exist.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { staticChunkImports } from "./math-chunks.mjs";
@@ -31,6 +31,8 @@ import { staticChunkImports } from "./math-chunks.mjs";
  *   versions: Record<string, string>,
  *   entryImports: string[],
  *   tags: Record<string, string[]>,
+ *   deferredTags?: Record<string, string[]>,
+ *   entryDeferred?: string[],
  * }} AssetMap
  */
 
@@ -73,14 +75,30 @@ export function buildAssetMap(distDir) {
     }
     return readFileSync(full, "utf8");
   };
+  const manifestPath = resolve(distDir, ".vite/manifest.json");
+  /** @typedef {{file:string, src?:string, imports?:string[], dynamicImports?:string[], css?:string[], isEntry?:boolean}} ManifestEntry */
+  /** @type {Record<string, ManifestEntry> | null} */
+  const manifest = existsSync(manifestPath)
+    ? JSON.parse(readFileSync(manifestPath, "utf8"))
+    : null;
   /** @type {Map<string, Set<string>>} */
   const importsCache = new Map();
+  const manifestKeyByFile = manifest
+    ? new Map(Object.entries(manifest).map(([key, value]) => [value.file, key]))
+    : null;
   const chunkImports = (/** @type {string} */ file) => {
-    let imports = importsCache.get(file);
-    if (!imports) {
-      imports = staticChunkImports(read(`chunks/${file}`));
-      importsCache.set(file, imports);
-    }
+    const cached = importsCache.get(file);
+    if (cached) return cached;
+    const key = manifestKeyByFile?.get(`chunks/${file}`);
+    const refs = key && manifest ? manifest[key]?.imports : null;
+    const imports = refs
+      ? new Set(
+          refs
+            .map((ref) => manifest?.[ref]?.file?.replace(/^chunks\//, "") ?? "")
+            .filter(Boolean),
+        )
+      : staticChunkImports(read(`chunks/${file}`));
+    importsCache.set(file, imports);
     return imports;
   };
   /** Every chunk `files` need, depth-first, each once, in load order. */
@@ -97,7 +115,18 @@ export function buildAssetMap(distDir) {
   };
 
   const entry = read(ENTRY);
-  const byTag = entryChunksByTag(entry);
+  const bootstrap = manifest?.["src/bootstrap.ts"];
+  const byTag =
+    manifest && bootstrap
+      ? new Map(
+          (bootstrap.dynamicImports ?? [])
+            .filter((key) => key.startsWith("src/entries/"))
+            .map((key) => [
+              key.slice("src/entries/".length, -3),
+              manifest[key]?.file?.replace(/^chunks\//, "") ?? "",
+            ]),
+        )
+      : entryChunksByTag(entry);
   if (byTag.size === 0) {
     throw new Error(`asset map: no component chunks found in ${ENTRY}`);
   }
@@ -106,13 +135,105 @@ export function buildAssetMap(distDir) {
   for (const [tag, file] of [...byTag].sort(([a], [b]) => a.localeCompare(b))) {
     tags[tag] = closure([file]);
   }
+  /** Static manifest closure for a source key, separate from dynamic edges. */
+  const staticManifestKeys = (/** @type {Iterable<string>} */ starts) => {
+    const graph = manifest;
+    /** @type {Set<string>} */
+    const keys = new Set();
+    if (!graph) return keys;
+    const visit = (/** @type {string} */ key) => {
+      if (keys.has(key) || !graph[key]) return;
+      keys.add(key);
+      for (const dep of graph[key].imports ?? []) visit(dep);
+    };
+    for (const key of starts) visit(key);
+    return keys;
+  };
+  /** @param {string} source */
+  const staticPayloadForSource = (source) => {
+    const graph = manifest;
+    /** @type {Set<string>} */
+    const files = new Set();
+    if (!graph) return [];
+    for (const key of staticManifestKeys([source])) {
+      const item = graph[key];
+      if (item.file?.startsWith("chunks/")) files.add(item.file);
+      for (const css of item.css ?? []) files.add(css);
+    }
+    return [...files];
+  };
+  /** Deferred imports are discovered at every level of each static subgraph. */
+  /** @param {string} source */
+  const deferredForSource = (source) => {
+    const graph = manifest;
+    if (!graph) return [];
+    const initialKeys = staticManifestKeys([source]);
+    const initialFiles = new Set();
+    const deferredFiles = new Set();
+    const pending = [];
+    const seenDynamic = new Set();
+    for (const key of initialKeys) {
+      const item = graph[key];
+      if (item.file?.startsWith("chunks/")) initialFiles.add(item.file);
+      for (const css of item.css ?? []) initialFiles.add(css);
+      pending.push(...(item.dynamicImports ?? []));
+    }
+    while (pending.length) {
+      const key = pending.pop();
+      if (!key || seenDynamic.has(key) || !graph[key]) continue;
+      seenDynamic.add(key);
+      const nested = staticManifestKeys([key]);
+      for (const nestedKey of nested) {
+        /** @type {ManifestEntry} */
+        const item = graph[nestedKey];
+        if (item.file?.startsWith("chunks/") && !initialFiles.has(item.file))
+          deferredFiles.add(item.file);
+        for (const css of item.css ?? [])
+          if (!initialFiles.has(css)) deferredFiles.add(css);
+        pending.push(...(item.dynamicImports ?? []));
+      }
+    }
+    return [...deferredFiles].sort();
+  };
+  const deferredTags = manifest
+    ? Object.fromEntries(
+        [...byTag.keys()]
+          .sort()
+          .map((tag) => [tag, deferredForSource(`src/entries/${tag}.ts`)])
+          .filter(([, files]) => files.length),
+      )
+    : undefined;
+  const entryDeferred =
+    manifest && bootstrap
+      ? [
+          ...new Set(
+            (bootstrap.dynamicImports ?? [])
+              .filter((key) => !key.startsWith("src/entries/"))
+              .flatMap((key) => [
+                ...staticPayloadForSource(key),
+                ...deferredForSource(key),
+              ]),
+          ),
+        ].sort()
+      : undefined;
   return {
     versions: {
       [ENTRY]: contentVersion(entry),
       [STYLESHEET]: contentVersion(read(STYLESHEET)),
     },
-    entryImports: closure(staticChunkImports(entry)),
+    entryImports:
+      manifest && bootstrap
+        ? closure(
+            (bootstrap.imports ?? [])
+              .map((key) => manifest[key]?.file?.replace(/^chunks\//, "") ?? "")
+              .filter(Boolean),
+          )
+        : closure(staticChunkImports(entry)),
     tags,
+    ...(deferredTags && Object.keys(deferredTags).length
+      ? { deferredTags }
+      : {}),
+    ...(entryDeferred?.length ? { entryDeferred } : {}),
   };
 }
 
@@ -126,6 +247,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     resolve(distDir, "asset-map.json"),
     `${JSON.stringify(map, null, 1)}\n`,
   );
+  // Vite's manifest is a build intermediate; the public asset map retains
+  // the graph data needed by deployment and validation without shipping it.
+  rmSync(resolve(distDir, ".vite/manifest.json"), { force: true });
+  rmSync(resolve(distDir, ".vite"), { recursive: true, force: true });
   console.log(
     `asset-map.json: ${Object.keys(map.tags).length} tags, ${map.entryImports.length} loader import(s)`,
   );

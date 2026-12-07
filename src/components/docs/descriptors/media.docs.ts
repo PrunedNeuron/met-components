@@ -14,7 +14,7 @@ export const figureDocs: ComponentDocDescriptor = {
   category: "Media",
   summary:
     "A single image with an optional title, rich caption, attribution, and an accessible lightbox with zoom and pan - the basic unit of every figure on a research page.",
-  related: ["figure-grid", "carousel", "xref", "math"],
+  related: ["figure-grid", "xref", "math"],
   controls: {
     hoverEffect: { type: "tokens", options: FIGURE_HOVER_TOKENS },
     modifiers: {
@@ -143,7 +143,7 @@ export const figureGridDocs: ComponentDocDescriptor = {
   category: "Media",
   summary:
     "A responsive gallery of figures - side-by-side panels, model or ensemble comparisons - with one shared caption and a gallery lightbox.",
-  related: ["figure", "carousel", "card-grid"],
+  related: ["figure", "card-grid"],
   controls: {
     images: { type: "imageList" },
     figureDefaults: {
@@ -289,117 +289,17 @@ export const figureGridDocs: ComponentDocDescriptor = {
   },
 };
 
-export const carouselDocs: ComponentDocDescriptor = {
-  name: "carousel",
-  title: "Carousel",
-  category: "Media",
-  summary:
-    "A slideshow of highlights - each slide an image with a title, a rich caption and an optional call-to-action link, with keyboard, swipe and autoplay navigation.",
-  related: ["carousel-slide", "figure-grid", "figure"],
-  presets: [
-    {
-      id: "highlights",
-      title: "Rich-body captions",
-      markup: `<met carousel label="Case study highlights" autoplay="false">
-  <met carousel-slide src="${SYNOPTIC}" alt="Surface analysis" title="00Z surface analysis" href="https://example.org/case-study">A deepening low with a tightening pressure gradient - <strong>gale-force gusts</strong> expected along the coast.</met>
-  <met carousel-slide src="${SATELLITE}" alt="Infrared composite" title="Infrared composite">Convective banding wrapping into the circulation centre.</met>
-  <met carousel-slide src="${RADAR(5)}" alt="Base reflectivity" title="Base reflectivity">A bow echo tracking east-northeast at 45 kt.</met>
-</met>`,
-    },
-    {
-      id: "autoplay",
-      title: "Autoplay",
-      markup: `<met carousel label="Radar loop" autoplay-delay="4000">
-  <met carousel-slide src="${RADAR(1)}" alt="Frame 1" title="Frame 1" caption="12:00 UTC"></met>
-  <met carousel-slide src="${RADAR(2)}" alt="Frame 2" title="Frame 2" caption="12:10 UTC"></met>
-  <met carousel-slide src="${RADAR(3)}" alt="Frame 3" title="Frame 3" caption="12:20 UTC"></met>
-</met>`,
-    },
-    {
-      id: "single",
-      title: "Single slide with action",
-      markup: `<met carousel label="Featured report" autoplay="false">
-  <met carousel-slide src="${SYNOPTIC}" alt="Report cover" title="Final report" href="https://example.org/report" action-label="Read the full report" target="_blank">With one slide, arrows and dots are hidden automatically.</met>
-</met>`,
-    },
-  ],
-  quickStart: {
-    id: "quick-start",
-    title: "Two slides",
-    markup: `<met carousel label="Highlights" autoplay="false">
-  <met carousel-slide src="${SYNOPTIC}" alt="Surface analysis" title="Analysis">A deepening low over the North Sea.</met>
-  <met carousel-slide src="${SATELLITE}" alt="Satellite image" title="Satellite">Cloud bands wrapping into the centre.</met>
-</met>`,
-  },
-  examples: [
-    {
-      id: "attribute-captions",
-      title: "Compact caption attribute",
-      description:
-        '`caption="..."` is the compact form; when a slide has both, its body text wins.',
-      markup: `<met carousel label="Quick loop" autoplay="false">
-  <met carousel-slide src="${RADAR(2)}" alt="Frame 1" title="Frame 1" caption="Caption written as an attribute."></met>
-  <met carousel-slide src="${RADAR(4)}" alt="Frame 2" title="Frame 2" caption="Ignored">Body content takes priority.</met>
-</met>`,
-    },
-    {
-      id: "start-slide",
-      title: "Starting on a later slide",
-      markup: `<met carousel label="Timeline" autoplay="false" initial-slide="1">
-  <met carousel-slide src="${RADAR(1)}" alt="Before" title="Before"></met>
-  <met carousel-slide src="${RADAR(3)}" alt="Peak" title="Peak">Shown first.</met>
-  <met carousel-slide src="${RADAR(6)}" alt="After" title="After"></met>
-</met>`,
-    },
-  ],
-  childTemplates: {
-    "carousel-slide": (i) =>
-      `<met carousel-slide src="${RADAR(((i % 6) + 1) as 1)}" alt="Slide ${i + 1}" title="Slide ${i + 1}">Caption for slide ${i + 1}.</met>`,
-  },
-};
-
-export const carouselSlideDocs: ComponentDocDescriptor = {
-  name: "carousel-slide",
-  title: "Carousel slide",
-  category: "Media",
-  contextOf: "carousel",
-  summary:
-    "One slide of a carousel: an image, a title, a rich caption written as body content, and an optional call-to-action link. Only meaningful inside <met carousel>.",
-  related: ["carousel"],
-  controls: {
-    caption: { type: "textarea", rows: 2 },
-  },
-  presets: [
-    {
-      id: "in-carousel",
-      title: "Slide inside a carousel",
-      markup: `<met carousel label="Slide demo" autoplay="false">
-  <met carousel-slide src="${SYNOPTIC}" alt="Surface analysis" title="00Z surface analysis" href="https://example.org/case-study" action-label="Open the case study">A deepening low with a <strong>tightening</strong> pressure gradient.</met>
-  <met carousel-slide src="${SATELLITE}" alt="Satellite" title="Second slide">Context slide.</met>
-</met>`,
-    },
-  ],
-  quickStart: {
-    id: "quick-start",
-    title: "A slide",
-    markup: `<met carousel label="Example" autoplay="false">
-  <met carousel-slide src="${SATELLITE}" alt="Satellite image" title="Infrared composite">Cloud bands wrapping into the centre.</met>
-</met>`,
-  },
-  examples: [],
-};
-
 export const sliderDocs: ComponentDocDescriptor = {
   name: "slider",
   title: "Slider",
   category: "Media",
   summary:
-    "A native, dependency-free slideshow that replaces the carousel: server-rendered slides, native touch scrolling, six variants (classic, hero, gallery, cards, thumbs, editorial), keyboard and autoplay navigation.",
-  related: ["slide", "carousel", "figure-grid", "figure"],
+    "A native, dependency-free slideshow: server-rendered slides, native touch scrolling, six variants (classic, hero, gallery, cards, thumbs, editorial), keyboard and autoplay navigation.",
+  related: ["slide", "figure-grid", "figure"],
   presets: [
     {
       id: "classic",
-      title: "Classic (the carousel's look)",
+      title: "Classic",
       markup: `<met slider label="Case study highlights">
   <met slide src="${SYNOPTIC}" alt="Surface analysis" title="00Z surface analysis" href="https://example.org/case-study">A deepening low with a tightening pressure gradient - <strong>gale-force gusts</strong> expected along the coast.</met>
   <met slide src="${SATELLITE}" alt="Infrared composite" title="Infrared composite">Convective banding wrapping into the circulation centre.</met>

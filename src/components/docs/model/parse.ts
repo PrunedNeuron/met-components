@@ -53,7 +53,7 @@ import type {
 } from "./docNode";
 import rules from "./dokuwikiTextRules.json";
 
-export type DiagnosticSeverity = "error" | "warning" | "info";
+type DiagnosticSeverity = "error" | "warning" | "info";
 
 export type Diagnostic = {
   severity: DiagnosticSeverity;
@@ -97,10 +97,7 @@ const OPEN_TAG = new RegExp(
   `<(met|wc)\\s+([a-zA-Z][a-zA-Z0-9-]*)(?=[\\s>])${TAG_TOKEN}*>`,
   "y",
 );
-const OPEN_TAG_ANYWHERE = new RegExp(
-  `<(?:met|wc)\\s+([a-zA-Z][a-zA-Z0-9-]*)(?=[\\s>])${TAG_TOKEN}*>`,
-  "g",
-);
+
 const CLOSE = "</met>";
 
 type Tag = {
@@ -1157,13 +1154,4 @@ export function parseDokuWiki(source: string): ParseResult {
     }
     throw err;
   }
-}
-
-/** Finds every `<met NAME` tag name in source - used to pre-register elements. */
-export function tagNamesIn(source: string): string[] {
-  const names = new Set<string>();
-  for (const m of source.matchAll(OPEN_TAG_ANYWHERE)) {
-    if (m[1]) names.add(m[1]);
-  }
-  return [...names];
 }

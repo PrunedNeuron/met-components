@@ -54,7 +54,7 @@ test.describe("met-slider", () => {
     await expect.poll(() => index(page)).toBe(2);
     await page.keyboard.press("Home");
     await expect.poll(() => index(page)).toBe(0);
-    // The geometry the carousel had: a 16:9 frame capped at 650px.
+    // A 16:9 frame capped at 650px.
     const box = await slider.boundingBox();
     expect(box?.width).toBeLessThanOrEqual(1200);
     expect(box?.height).toBeLessThanOrEqual(650 + 1);

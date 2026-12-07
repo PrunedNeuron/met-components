@@ -9,7 +9,7 @@
  * itself (DOMPurify), exactly as on a real page.
  *
  * Updates are reconciled against what was mounted last time, so editing
- * an attribute or a text keeps live component state (carousel position,
+ * an attribute or a text keeps live component state (slider position,
  * active tab, open lightbox) - the same element instances are patched. A
  * custom element whose own children change shape is replaced as a whole:
  * several components rearrange their light DOM after upgrade

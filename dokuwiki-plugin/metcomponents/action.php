@@ -528,9 +528,9 @@ class action_plugin_metcomponents extends ActionPlugin
         // by CSS animations) must not even start - readers get every
         // panel stacked under its own heading, as before.
         $noscript = @file_get_contents(DOKU_PLUGIN . 'metcomponents/inc/noscript.css');
-        // ...and the text and links cards, carousel slides and figures
-        // carry for them (component.php fallbackText()) are shown, the
-        // carousel as a strip of every slide. No-JS only: never part of
+        // ...and text and links on cards and figures (component.php
+        // fallbackText()) are shown. Slider slides already render their
+        // final markup. No-JS only: never part of
         // the `style` copy of noscript.css below.
         $noscriptContent = @file_get_contents(DOKU_PLUGIN . 'metcomponents/inc/noscript-content.css');
         if ($noscriptContent !== false) {

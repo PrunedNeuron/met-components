@@ -99,14 +99,13 @@ test("the upgraded figure reuses the fallback's response instead of downloading 
   expect(downloads).toBe(1);
 });
 
-test("a legacy image grid, a carousel and a card grid each show their images before upgrading", async ({
+test("a legacy image grid and a card grid each show their images before upgrading", async ({
   page,
 }) => {
   await open(
     page,
     [
       GOLDEN["example:figure-grid:legacy-images"],
-      GOLDEN["example:carousel:highlights"],
       GOLDEN["example:card-grid:quick-start"],
     ].join("\n"),
   );
@@ -125,18 +124,6 @@ test("a legacy image grid, a carousel and a card grid each show their images bef
     ].map((img) => img.getBoundingClientRect().top),
   );
   expect(new Set(grid).size).toBe(1);
-  // Carousel: only the first slide, in the enhanced viewport's 16:9 box.
-  const carousel = await page.evaluate(() => {
-    const box = document.querySelector("met-carousel")?.getBoundingClientRect();
-    const shown = [
-      ...document.querySelectorAll(
-        'met-carousel-slide > img[slot="met-fallback"]',
-      ),
-    ].filter((img) => img.getBoundingClientRect().height > 0).length;
-    return { ratio: (box?.width ?? 0) / (box?.height ?? 1), shown };
-  });
-  expect(carousel.shown).toBe(1);
-  expect(carousel.ratio).toBeCloseTo(16 / 9, 1);
   // Card: the enhanced media height.
   const cardImage = await page.evaluate(
     () =>
@@ -193,103 +180,4 @@ test.describe("without JavaScript", () => {
       page.getByRole("img", { name: "Surface analysis chart" }),
     ).toHaveCount(1);
   });
-});
-
-test("an upgraded carousel shows each slide's authored caption, never its fallback image", async ({
-  page,
-}) => {
-  await page.goto("/golden.html?key=example:carousel:highlights");
-  const caption = page.locator("met-carousel .met-carousel__caption").first();
-  await expect(caption).toContainText("00Z surface analysis");
-  await expect(
-    page.locator("met-carousel .met-carousel__caption img"),
-  ).toHaveCount(0);
-});
-
-test("a wide carousel hands its fallback image over in place, whichever element upgrades first", async ({
-  page,
-}) => {
-  // Wider than --met-carousel-max-width, so the enhanced frame is centered.
-  await page.setViewportSize({ width: 1600, height: 1000 });
-  // Only the parent chunk is held: <met-carousel-slide> upgrades first.
-  const { release } = await open(
-    page,
-    GOLDEN["example:carousel:highlights"] ?? "",
-    /chunks\/met-carousel-(?!slide-)[^/]*\.js$/,
-  );
-  await page.addStyleTag({ content: "main{max-width:none}" });
-  await page.evaluate(async () => {
-    await customElements.whenDefined("met-carousel-slide");
-    await new Promise((r) =>
-      requestAnimationFrame(() => requestAnimationFrame(r)),
-    );
-  });
-  expect(
-    await page.evaluate(() => customElements.get("met-carousel") === undefined),
-  ).toBe(true);
-  const fallback = page.locator(
-    'met-carousel-slide > img[slot="met-fallback"]',
-  );
-  await expect(fallback.first()).toBeVisible();
-  await expect
-    .poll(() =>
-      fallback.first().evaluate((img: HTMLImageElement) => img.complete),
-    )
-    .toBe(true);
-  expect((await fallbackBoxes(page)).filter((b) => b.height > 0)).toHaveLength(
-    1,
-  );
-  const before = await fallback.first().boundingBox();
-
-  // Every frame until the enhanced image is fully shown, one of the two
-  // must be a rendered, loaded image - no blank or fading-in frame.
-  await page.evaluate(() => {
-    const state = { blank: 0, done: false };
-    (window as unknown as { __handoff: typeof state }).__handoff = state;
-    const loaded = (img: HTMLImageElement | null | undefined) =>
-      !!img &&
-      img.getClientRects().length > 0 &&
-      img.complete &&
-      img.naturalWidth > 0;
-    const started = performance.now();
-    const sample = () => {
-      const host = document.querySelector("met-carousel");
-      const enhanced = host?.shadowRoot?.querySelector<HTMLImageElement>(
-        ".swiper-slide-active .met-carousel__image",
-      );
-      const enhancedShown =
-        loaded(enhanced) &&
-        Number(getComputedStyle(enhanced as Element).opacity) >= 0.99;
-      const fallbackShown = loaded(
-        host?.querySelector<HTMLImageElement>('img[slot="met-fallback"]'),
-      );
-      if (!enhancedShown && !fallbackShown) state.blank++;
-      if (
-        (enhancedShown && !fallbackShown) ||
-        performance.now() - started > 5000
-      )
-        state.done = true;
-      else requestAnimationFrame(sample);
-    };
-    requestAnimationFrame(sample);
-  });
-  release();
-  await page.waitForFunction(
-    () =>
-      (window as unknown as { __handoff: { done: boolean } }).__handoff.done,
-  );
-  const handoff = await page.evaluate(
-    () => (window as unknown as { __handoff: { blank: number } }).__handoff,
-  );
-  expect(handoff.blank).toBe(0);
-
-  const viewport = page.locator("met-carousel .met-carousel__viewport");
-  await expect(viewport).toBeVisible();
-  const after = await viewport.boundingBox();
-  // Sub-pixel rounding only.
-  for (const key of ["x", "y", "width", "height"] as const) {
-    expect(
-      Math.abs((after?.[key] ?? 0) - (before?.[key] ?? -100)),
-    ).toBeLessThanOrEqual(1);
-  }
 });

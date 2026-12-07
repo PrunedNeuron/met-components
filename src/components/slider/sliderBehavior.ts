@@ -31,7 +31,7 @@ const WARM_AHEAD = 1;
  * The page's fragment, decoded. A malformed escape (`#100%`, `#%E9`) is
  * taken as written: an unrelated link must not stop the slider starting.
  */
-export function pageFragment(): string {
+function pageFragment(): string {
   const raw = location.hash.slice(1);
   try {
     return decodeURIComponent(raw);
@@ -56,7 +56,7 @@ const TEMPLATE_HEADING_CLASS = /^(?:page-header|[mp][trblxy]?-(?:\d|auto))$/;
 const RICH_TEXT = /\$|\\\(|\\\[|\b[a-z][\w+.-]*:\/\/|\bwww\./i;
 
 /** Strips template heading classes from the slide titles. */
-export function dropTemplateHeadingClasses(root: ParentNode): void {
+function dropTemplateHeadingClasses(root: ParentNode): void {
   for (const h of root.querySelectorAll<HTMLElement>(
     ".met-slide__title[class]",
   )) {
@@ -67,7 +67,7 @@ export function dropTemplateHeadingClasses(root: ParentNode): void {
 }
 
 /** The smallest width-descriptor candidate of `srcset`, else `fallback`. */
-export function smallestCandidate(
+function smallestCandidate(
   srcset: string | null,
   fallback: string | null,
 ): string | null {

@@ -13,6 +13,7 @@
 // normal, expected growth as components gain features over time.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 import { hasMathEnginePayload, looksMathRelated } from "./math-chunks.mjs";
 
 const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
@@ -38,31 +39,6 @@ const LOADER_BUDGET_KB = 15;
 // comparable to a single component's own code.
 const COMPONENT_CHUNK_BUDGET_KB = 100;
 const SHARED_CHUNK_BUDGET_KB = 300;
-
-// Carousel's own component chunk is a deliberate exception to
-// COMPONENT_CHUNK_BUDGET_KB: `shared/swiperEngine.ts` (Swiper Core plus
-// the six modules Carousel actually uses) is a plain static import of
-// Carousel's own already-lazy chunk now (see that module's own header
-// comment for why - it used to be a second, sequential dynamic import,
-// which cost Carousel's first image an extra network round trip for no
-// real isolation benefit, since the chunk graph confines Swiper to
-// Carousel's own lazy boundary either way). That merges a genuinely
-// larger third-party dependency into the "met-carousel" chunk file - a
-// real, deliberate size increase, not a regression to catch, so it gets
-// its own budget instead of raising the shared 100KB ceiling for every
-// OTHER component too. Generous relative to the current actual merged
-// size (~125KB) for the same "organic growth, not exact tuning" reason
-// COMPONENT_CHUNK_BUDGET_KB's own comment gives.
-const CAROUSEL_CHUNK_BUDGET_KB = 220;
-
-// A stable, minification-surviving Swiper Core string (its own loop
-// diagnostic's literal text - confirmed directly by inspecting a real
-// built swiperEngine chunk) - used to identify which built "met-*" chunk
-// is genuinely Carousel's own merged chunk, content-based rather than
-// filename-based for the same reason the math-engine markers below are
-// content-based (a generated chunk's exact filename/hash is not itself a
-// semantic guarantee).
-const SWIPER_MARKER = "Swiper Loop Warning";
 
 // Math-engine chunk detection is shared with prune-unused-math-engine.mjs
 // (scripts/math-chunks.mjs), so the two can never classify differently.
@@ -113,36 +89,16 @@ for (const file of chunkFiles) {
   const isMathNamed = looksMathRelated(file);
 
   const isComponentChunk = /^(met|wiki)-/.test(file);
-  const isCarouselChunk = isComponentChunk && content.includes(SWIPER_MARKER);
-
-  const budget = isCarouselChunk
-    ? CAROUSEL_CHUNK_BUDGET_KB
-    : isComponentChunk
-      ? COMPONENT_CHUNK_BUDGET_KB
-      : SHARED_CHUNK_BUDGET_KB;
+  const budget = isComponentChunk
+    ? COMPONENT_CHUNK_BUDGET_KB
+    : SHARED_CHUNK_BUDGET_KB;
 
   if (!isMathEngineChunk && !isMathNamed && size > budget * KB) {
-    const kind = isCarouselChunk
-      ? "carousel"
-      : isComponentChunk
-        ? "component"
-        : "shared";
+    const kind = isComponentChunk ? "component" : "shared";
 
     fail(
       `${file} is ${kb(size)} KB, over the ${budget} KB ${kind}-chunk ` +
         "budget - check what's actually being imported into it.",
-    );
-  }
-
-  // A chunk other than Carousel's own should never contain Swiper's
-  // payload - the actual invariant CAROUSEL_CHUNK_BUDGET_KB's higher
-  // ceiling would otherwise silently let slip through unnoticed for the
-  // WRONG chunk (e.g. Swiper accidentally getting pulled into Figure's
-  // own chunk instead of staying confined to Carousel's).
-  if (isCarouselChunk && !/^met-carousel-/.test(file)) {
-    fail(
-      `${file} contains Swiper's own payload but isn't Carousel's own chunk - ` +
-        "check what's actually importing shared/swiperEngine.ts.",
     );
   }
 
@@ -188,7 +144,7 @@ for (const file of chunkFiles) {
 const LEAN_TAGS = ["met-table", "met-text", "met-slider", "met-slide"];
 const HEAVY_STATIC =
   /^chunks\/(?:jsx-runtime|RichCaption|RichText|richTextCore|runtimeConfigStore|defineMetElement)-/;
-/** @type {{ tags?: Record<string, string[]> }} */
+/** @type {{ entryImports?: string[], entryDeferred?: string[], tags?: Record<string, string[]>, deferredTags?: Record<string, string[]> }} */
 const assetMap = JSON.parse(
   readFileSync(join(DIST_DIR, "asset-map.json"), "utf8"),
 );
@@ -235,7 +191,7 @@ if (coreCss > CORE_CSS_BUDGET_KB * KB) {
 
 // <met-slider> ships its whole behavior (both engines, controls, autoplay) in
 // one lean chunk, and its stylesheet only to pages that use it. Both are
-// held well under the carousel they replace; the CSS also has to keep the
+// held well under the removed third-party implementation; the CSS also has to keep the
 // vendor-prefixed and fallback declarations the build does not add for us
 // (Lightning CSS runs without browser targets, see docs/ARCHITECTURE.md).
 // The sheet is light-DOM CSS that has to out-specify the DokuWiki template
@@ -283,6 +239,102 @@ if (!sawEngineLeak) {
   console.log(
     "\nBoth math rendering engines confirmed isolated to their own lazily-loaded chunk(s).",
   );
+}
+
+// Whole distribution inventory, including compressed transfer estimates.
+/** @type {{name:string,raw:number,gzip:number,br:number}[]} */
+const allFiles = [];
+/** @param {string} dir */
+function walk(dir) {
+  for (const name of readdirSync(join(DIST_DIR, dir), {
+    withFileTypes: true,
+  })) {
+    const rel = join(dir, name.name);
+    if (name.isDirectory()) walk(rel);
+    else {
+      const data = readFileSync(join(DIST_DIR, rel));
+      allFiles.push({
+        name: rel,
+        raw: data.length,
+        gzip: gzipSync(data, { level: 9 }).length,
+        br: brotliCompressSync(data).length,
+      });
+    }
+  }
+}
+walk("");
+const totals = allFiles.reduce(
+  (a, f) => ({ raw: a.raw + f.raw, gzip: a.gzip + f.gzip, br: a.br + f.br }),
+  { raw: 0, gzip: 0, br: 0 },
+);
+console.log(
+  `\nDistribution · ${allFiles.length} files · raw ${kb(totals.raw)} KB · gzip ${kb(totals.gzip)} KB · Brotli ${kb(totals.br)} KB`,
+);
+console.log("Largest assets (raw / gzip / Brotli):");
+for (const f of [...allFiles].sort((a, b) => b.raw - a.raw).slice(0, 10))
+  console.log(
+    `  ${f.name.padEnd(42)} ${kb(f.raw).padStart(8)} / ${kb(f.gzip).padStart(7)} / ${kb(f.br).padStart(7)} KB`,
+  );
+
+const fileMetrics = new Map(
+  allFiles.map((f) => [f.name.replaceAll("\\", "/"), f]),
+);
+/** @param {string[]} files */
+const totalsFor = (files) =>
+  [...new Set(files)].reduce(
+    (a, file) => {
+      const m = fileMetrics.get(file);
+      return m
+        ? { raw: a.raw + m.raw, gzip: a.gzip + m.gzip, br: a.br + m.br }
+        : a;
+    },
+    { raw: 0, gzip: 0, br: 0 },
+  );
+console.log(
+  "\nComponent static payload (JS closure + component CSS; raw / gzip / Brotli):",
+);
+for (const [tag, files] of Object.entries(assetMap.tags ?? {}).sort(
+  ([a], [b]) => a.localeCompare(b),
+)) {
+  const css = cssMap.sheets
+    .filter((s) => s.tags?.includes(tag))
+    .map((s) => s.href);
+  const m = totalsFor([...files, ...css]);
+  console.log(
+    `  <${tag}> ${kb(m.raw).padStart(8)} / ${kb(m.gzip).padStart(7)} / ${kb(m.br).padStart(7)} KB · ${files.length} JS chunks, ${css.length} CSS`,
+  );
+}
+// Every emitted JS chunk must be reachable from the page loader, a component
+// entry, or a dynamic edge in one of those graphs. This catches outputs that
+// survive pruning but cannot be requested by any page.
+const reachableChunks = new Set([
+  ...(assetMap.entryImports ?? []),
+  ...(assetMap.entryDeferred ?? []),
+  ...Object.values(assetMap.tags ?? {}).flat(),
+  ...Object.values(assetMap.deferredTags ?? {}).flat(),
+]);
+const orphanChunks = chunkFiles
+  .map((file) => `chunks/${file}`)
+  .filter((file) => !reachableChunks.has(file));
+if (orphanChunks.length) {
+  fail(`unreachable emitted chunks: ${orphanChunks.join(", ")}`);
+} else {
+  console.log(
+    `All ${chunkFiles.length} emitted JS chunks are reachable from loader/component graphs.`,
+  );
+}
+
+const deferred = assetMap.deferredTags ?? {};
+if (Object.keys(deferred).length) {
+  console.log("\nDeferred payloads (loaded when a dynamic-import path runs):");
+  for (const [tag, files] of Object.entries(deferred).sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    const m = totalsFor(files);
+    console.log(
+      `  <${tag}> ${kb(m.raw)} / ${kb(m.gzip)} / ${kb(m.br)} KB · ${files.length} chunks`,
+    );
+  }
 }
 
 if (process.exitCode) {

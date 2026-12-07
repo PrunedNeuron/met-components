@@ -146,7 +146,7 @@ export type PropContractEntry<TValue = unknown> = {
   description: string;
 };
 
-export type ComponentEventContract = {
+type ComponentEventContract = {
   /** Event name, e.g. `"met-figure-open"`. */
   name: string;
   description: string;
@@ -156,19 +156,19 @@ export type ComponentEventContract = {
   detail?: string;
 };
 
-export type ComponentSlotContract = {
+type ComponentSlotContract = {
   /** Slot name; `""` is the default (unnamed) slot. */
   name: string;
   description: string;
 };
 
-export type ComponentCssPartContract = {
+type ComponentCssPartContract = {
   /** `::part()` name. */
   name: string;
   description: string;
 };
 
-export type ComponentCssPropertyContract = {
+type ComponentCssPropertyContract = {
   /** Custom property name, e.g. `"--met-figure-accent"`. */
   name: string;
   description: string;
@@ -201,7 +201,7 @@ export type ComponentDokuWikiContract = {
   legacyLeafDiscriminators?: readonly string[];
   /**
    * For `content: "components"`: allowed child component names, curated
-   * per consumer (e.g. Carousel only nests `carousel-slide`). `"rich"`
+   * per consumer (e.g. Slider accepts `slide`). `"rich"`
    * never has any - its body is rich text/HTML only, never nested
    * met-components. `"flow"` never sets this either, for the opposite
    * reason: genuine flow content admits every manifest-declared

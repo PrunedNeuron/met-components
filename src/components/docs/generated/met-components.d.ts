@@ -452,83 +452,6 @@ export interface MetMathAttributes {
 }
 
 /**
- * Attributes of `<met-carousel>`.
- */
-export interface MetCarouselAttributes {
-  /**
-   * Accessible name for the carousel region, e.g. "PROM highlights". Falls back to a generic label when omitted.
-   */
-  "label"?: string;
-  /**
-   * Automatically advances slides. Always pauses on hover/focus, and never runs at all under `prefers-reduced-motion: reduce` or while the carousel is off-screen/the page tab is hidden.
-   */
-  "autoplay"?: true | "true" | "false";
-  /**
-   * Milliseconds each slide stays on screen before autoplay advances to the next one. Only meaningful together with `autoplay`.
-   */
-  "autoplay-delay"?: number | `${number}`;
-  /**
-   * The zero-based index of the slide shown first.
-   */
-  "initial-slide"?: number | `${number}`;
-  /**
-   * Fired whenever the active slide changes, by any means (autoplay, arrows, pagination, swipe, keyboard).
-   * detail: { index: number }
-   */
-  "onmet-carousel-navigate"?: (event: CustomEvent) => void;
-}
-
-/**
- * Attributes of `<met-carousel-slide>`.
- */
-export interface MetCarouselSlideAttributes {
-  /**
-   * Image URL - any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, data: URIs, ...).
-   */
-  "src"?: string;
-  /**
-   * Accessible alt text.
-   */
-  "alt"?: string;
-  /**
-   * Short heading shown over the image.
-   */
-  "title"?: string;
-  /**
-   * Compact/legacy alternative to nested BODY CONTENT (the preferred authoring form for a slide's caption - see this contract's own header comment). May contain HTML. Ignored, with a console warning, when non-whitespace body content is also present.
-   */
-  "caption"?: string;
-  /**
-   * Standard HTML `srcset`, for a higher-resolution image on denser displays.
-   */
-  "srcset"?: string;
-  /**
-   * Standard HTML `sizes`. Only meaningful together with a width-descriptor `srcset`.
-   */
-  "sizes"?: string;
-  /**
-   * Server-side responsive delivery (DokuWiki): `auto` serves AVIF/WebP copies at several widths, with the original as the fallback; `off` serves only the image as uploaded.
-   */
-  "image-optimize"?: "auto" | "off";
-  /**
-   * How faithful the optimized copies are: `auto` picks by content (photo or graphic), `high` trades bytes for quality, `lossless` keeps every pixel (WebP) or near enough (AVIF) - for data plots and screenshots.
-   */
-  "image-fidelity"?: "auto" | "high" | "lossless";
-  /**
-   * Wraps the slide's call-to-action button around this URL. No button renders without it.
-   */
-  "href"?: string;
-  /**
-   * The call-to-action button's label. Only meaningful together with `href`.
-   */
-  "action-label"?: string;
-  /**
-   * Where `href` opens. `"_blank"` must be explicit, and always keeps `rel="noopener noreferrer"`.
-   */
-  "target"?: "_blank" | "_self";
-}
-
-/**
  * Attributes of `<met-tabs>`.
  */
 export interface MetTabsAttributes {
@@ -1795,7 +1718,7 @@ export interface MetProjectSectionAttributes {
  */
 export interface MetSliderAttributes {
   /**
-   * Visual preset: `classic` (the carousel's look), `hero` (a large opener: editorial type on the image, a progress bar), `gallery` (photographs first: the whole picture on a dark stage, a counter), `cards` (several items at once, each a linked card), `thumbs` (a stage and a filmstrip to jump to any picture), `editorial` (the picture beside a typographic panel). Each has its own design for phones. An unknown value renders as `classic`.
+   * Visual preset: `classic` (framed images with captions and dots), `hero` (a large opener: editorial type on the image, a progress bar), `gallery` (photographs first: the whole picture on a dark stage, a counter), `cards` (several items at once, each a linked card), `thumbs` (a stage and a filmstrip to jump to any picture), `editorial` (the picture beside a typographic panel). Each has its own design for phones. An unknown value renders as `classic`.
    */
   "variant"?: "classic" | "hero" | "gallery" | "cards" | "thumbs" | "editorial";
   /**
@@ -1819,7 +1742,7 @@ export interface MetSliderAttributes {
    */
   "initial-slide"?: number | `${number}`;
   /**
-   * Wraps from the last slide to the first (and back) instead of stopping; slides are never cloned. `classic` and `hero` loop (as the carousel does), so write `loop=false` to stop at the ends; every other variant stops unless this is set.
+   * Wraps from the last slide to the first (and back) instead of stopping; slides are never cloned. `classic` and `hero` loop by default, so write `loop=false` to stop at the ends; every other variant stops unless this is set.
    */
   "loop"?: true | "true" | "false";
   /**
@@ -2032,8 +1955,6 @@ declare module "react" {
       "wiki-figure-grid": MetElement<MetFigureGridAttributes>;
       "met-math": MetElement<MetMathAttributes>;
       "wiki-math": MetElement<MetMathAttributes>;
-      "met-carousel": MetElement<MetCarouselAttributes>;
-      "met-carousel-slide": MetElement<MetCarouselSlideAttributes>;
       "met-tabs": MetElement<MetTabsAttributes>;
       "met-tab": MetElement<MetTabAttributes>;
       "met-text": MetElement<MetTextAttributes>;

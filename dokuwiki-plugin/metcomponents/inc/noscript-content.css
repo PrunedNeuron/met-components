@@ -3,11 +3,9 @@
  * page's `<noscript>` style, so none of it ever applies while scripts run
  * (unlike noscript.css, which can also be applied with JavaScript on).
  *
- * Shows the text and links the plugin writes into cards, carousel slides
- * and figures (component.php fallbackText(), hidden by fallback.css),
- * styled with the components' own values (Card.css, Carousel.css's
- * narrow "tray" tier, Figure.css's caption), and turns a carousel into a
- * scroll-snapping strip of every slide instead of its first one alone.
+ * Shows the text and links the plugin writes into cards and figures
+ * (component.php fallbackText(), hidden by fallback.css), styled with the
+ * components' own values. Slider slides already contain their final HTML.
  * The components' custom properties are read where an author may set
  * them, with the components' own defaults as fallbacks. Every selector
  * starts with `:root` so it outranks fallback.css's pre-upgrade rules by
@@ -44,111 +42,6 @@
 }
 :root met-card > [data-met-fallback-text] a:focus-visible {
   outline: 2px solid var(--met-card-accent, var(--met-color-accent, #2563eb));
-  outline-offset: 2px;
-}
-
-/* ---- Carousel: every slide, side by side, swipe/scroll to the next ---- */
-:root met-carousel:not(:defined) {
-  display: flex;
-  gap: 1rem;
-  inline-size: 100%;
-  max-inline-size: var(--met-carousel-max-width, 1200px);
-  margin-inline: auto;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
-}
-:root met-carousel > met-carousel-slide,
-:root met-carousel > met-carousel-slide:first-of-type {
-  display: flex;
-  flex: 0 0 100%;
-  flex-direction: column;
-  max-inline-size: none;
-  margin: 0;
-  aspect-ratio: auto;
-  min-block-size: 0;
-  max-block-size: none;
-  overflow: hidden;
-  border-radius: var(--met-carousel-radius, 8px);
-  background: none;
-  scroll-snap-align: start;
-}
-:root met-carousel > met-carousel-slide > img[slot="met-fallback"],
-:root met-carousel > met-carousel-slide > picture[slot="met-fallback"] > img {
-  flex: none;
-  block-size: auto;
-  aspect-ratio: var(--met-carousel-viewport-ratio, 16 / 9);
-  min-block-size: var(--met-carousel-viewport-min-height, 220px);
-  max-block-size: var(--met-carousel-viewport-max-height, 650px);
-  object-fit: cover;
-  background: #e8e8e8;
-}
-/* The caption below the image, as the carousel draws it in a narrow box
-   (Carousel.css's @container tray tier): flush white panel, hairline
-   border on its three free edges. */
-:root met-carousel > met-carousel-slide > [data-met-fallback-text] {
-  display: block;
-  flex: 1 0 auto;
-  padding: 16px var(--met-carousel-cap-pad-h, clamp(14px, 2.5vw, 24px));
-  border: 1px solid rgb(0 0 0 / 0.08);
-  border-block-start: none;
-  border-end-start-radius: var(--met-carousel-radius, 8px);
-  border-end-end-radius: var(--met-carousel-radius, 8px);
-  color: #1a1a1a;
-  background: #fff;
-  font-family: var(
-    --met-carousel-font,
-    "Inter",
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    "Helvetica Neue",
-    Arial,
-    sans-serif
-  );
-  text-align: left;
-}
-:root met-carousel > met-carousel-slide > [data-met-fallback-text] > h3 {
-  margin: 0 0 4px;
-  font-family: inherit;
-  font-size: var(--met-carousel-t-title, clamp(1rem, 2.5vw, 1.35rem));
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-:root met-carousel > met-carousel-slide > [data-met-fallback-text] > p {
-  margin: 0 0 10px;
-  font-size: var(--met-carousel-t-body, clamp(0.75rem, 1.5vw, 0.9rem));
-  line-height: 1.5;
-  opacity: 0.88;
-  text-wrap: balance;
-}
-:root met-carousel > met-carousel-slide > [data-met-fallback-text] > :last-child {
-  margin-block-end: 0;
-}
-/* Carousel.css .met-carousel__cta */
-:root met-carousel > met-carousel-slide > [data-met-fallback-text] > a {
-  display: inline-block;
-  padding: 0.55em 1.35em;
-  border-radius: 999px;
-  color: #fff;
-  background: var(--met-carousel-accent, #2563eb);
-  font-size: var(--met-carousel-t-btn, clamp(0.75rem, 1.2vw, 0.85rem));
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  line-height: normal;
-  text-decoration: none;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
-}
-:root met-carousel > met-carousel-slide > [data-met-fallback-text] > a:is(:hover, :focus-visible) {
-  color: #fff;
-  background: var(--met-carousel-accent-hover, #1d4ed8);
-}
-:root met-carousel > met-carousel-slide > [data-met-fallback-text] > a:focus-visible {
-  outline: 2px solid var(--met-carousel-accent, #2563eb);
   outline-offset: 2px;
 }
 

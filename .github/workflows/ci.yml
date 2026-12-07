@@ -120,7 +120,7 @@ jobs:
       # see the abort job) before the slower suites spend minutes.
       - name: Check generated files
         if: needs.plan.outputs.run_lint == 'true'
-        run: pnpm run check:plugin-info && pnpm run check:generated
+        run: pnpm run check:plugin-info && pnpm run check:generated && pnpm run check:deps
 
       - name: Biome
         if: needs.plan.outputs.run_lint == 'true'

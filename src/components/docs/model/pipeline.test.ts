@@ -115,8 +115,7 @@ describe("errors are reported, never silently repaired", () => {
 
   it("a rich child without its own </met> claims the container's close (as in PHP)", () => {
     expect(
-      parseDokuWiki('<met carousel>\n<met carousel-slide src="a.png">\n</met>')
-        .ok,
+      parseDokuWiki('<met slider>\n<met slide src="a.png">\n</met>').ok,
     ).toBe(false);
   });
 

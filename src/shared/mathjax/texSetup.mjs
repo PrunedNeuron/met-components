@@ -56,7 +56,7 @@ Configuration.create("met-undefined", {
  * from build.config.yaml), met-undefined (see above). Optional packages
  * register on demand, see optionalPackages.mjs.
  */
-export const TEX_PACKAGES = Object.freeze([
+const TEX_PACKAGES = Object.freeze([
   "base",
   "ams",
   "newcommand",
@@ -100,7 +100,7 @@ TagsFactory.add("met-ams", hostIdTags(AmsTags));
 TagsFactory.add("met-all", hostIdTags(AllTags));
 
 /** math.numbering -> TeX `tags` option. */
-export const NUMBERING_TAGS = Object.freeze({
+const NUMBERING_TAGS = Object.freeze({
   none: "none",
   ams: "met-ams",
   all: "met-all",

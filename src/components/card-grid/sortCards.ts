@@ -1,4 +1,3 @@
-export type SortDirection = "none" | "asc" | "desc";
 export type SortType = "text" | "number" | "date";
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;

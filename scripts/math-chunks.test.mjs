@@ -23,7 +23,7 @@ describe("math chunk classification", () => {
     const shared = 'el.querySelectorAll("mjx-container")';
     expect(classifyMathChunk("RichText-a1.js", shared)).toBe("unrelated");
     expect(hasMathEnginePayload(shared)).toBe(false);
-    expect(looksMathRelated("swiperEngine-a1.js")).toBe(false);
+    expect(looksMathRelated("legacyRemoved-a1.js")).toBe(false);
   });
 
   it("collects static imports only, never dynamic import() targets", () => {

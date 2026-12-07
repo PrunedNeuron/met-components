@@ -4,14 +4,14 @@ How the DokuWiki plugin turns the images authors already wrote into AVIF/WebP,
 width-appropriate, cache-friendly responses — with no change to any page.
 Code: `dokuwiki-plugin/metcomponents/inc/image/`. Tests:
 `dokuwiki-plugin/metcomponents/test-images.php` (PHP), the `responsive*` /
-`Figure` / `Card` / `CarouselSlideView` vitest suites (upgrade side) and
+`Figure` / `Card` / `Slider` vitest suites (upgrade side) and
 `tests/browser/responsive-picture.spec.ts`. Author-facing guide: Storybook
 *Guides › Images and performance* (`src/components/ImageDelivery.mdx`).
 
 ## What an author gets (no migration)
 
 Existing markup is optimized the next time its page is rendered: figures,
-carousel slides and cards whose image is one of this wiki's media URLs (in any
+slider slides and cards whose image is one of this wiki's media URLs (in any
 shape DokuWiki writes — `lib/exe/fetch.php?media=…`, `lib/exe/fetch.php/…`,
 `_media/…`, the pretty `/site/media/…`, relative or on this host), and logos,
 which also take a bare media ID (`src="ns:file.png"`). A URL that already asks
@@ -22,7 +22,7 @@ production markup requires no migration.** (Pages already in DokuWiki's page
 cache keep their old markup until the cache is rebuilt; `?purge=true` or a
 touch of `conf/local.php` refreshes all of them at once.)
 
-Optional controls on `figure`, `carousel-slide`, `card` and `logo`:
+Optional controls on `figure`, `slide`, `card` and `logo`:
 
 | Attribute | Values | Effect |
 | --- | --- | --- |
@@ -59,14 +59,14 @@ Server settings (Configuration Manager, plugin `metcomponents`): `image_optimize
   that carry `width`/`height` (the only case where `auto` is valid); the
   component supplies the layout hint (figure: `min(Wpx, 100vw)` with a
   `width`, else `min(1200px, 100vw)` — the content column; card: `(min-width:
-  64rem) 33vw, (min-width: 40rem) 50vw, 100vw`). Carousel slides get
-  `(min-width: 75rem) 70rem, 100vw` without `auto`: the carousel loads slides
+  64rem) 33vw, (min-width: 40rem) 50vw, 100vw`). Slider slides get
+  `(min-width: 75rem) 70rem, 100vw` without `auto`: the slider loads slides
   in script, where `auto` cannot apply, and server and component must choose
   the same file.
 * The first visible image is promoted (`loading="eager"`,
   `fetchpriority="high"`, no `auto`); every other image stays lazy. Inactive
-  carousel slides keep their sources inert until activated.
-* On upgrade, Figure, Card and the carousel read these sources back from the
+  slider slides keep their sources inert until activated.
+* On upgrade, Figure, Card and the slider reads these sources back from the
   server-rendered fallback and render the **same** `<picture>` with the same
   `sizes` and the server-measured `width`/`height` (when the author gave no
   `intrinsic-*`); the browser keeps the file it already chose (no second

@@ -1098,10 +1098,7 @@ final class metcomponents_component_manifest
         bool $withSrcset = true,
         bool $hasBodyCaption = false
     ): string {
-        // A carousel loads its slides in script, where `sizes="auto"` cannot
-        // apply: its fallback keeps the fixed `sizes` the component uses,
-        // so both choose the same file.
-        return self::fallbackImage($attrs, $srcAttr, $withSrcset, self::imageSizes($name, $attrs), $name !== 'carousel-slide')
+        return self::fallbackImage($attrs, $srcAttr, $withSrcset, self::imageSizes($name, $attrs))
             . self::fallbackText($name, $attrs, $hasBodyCaption);
     }
 
@@ -1120,7 +1117,6 @@ final class metcomponents_component_manifest
                 // Without a width a figure fills the content column (FLUID_CSS_WIDTH).
                 $fluid = self::imagesAvailable() ? metcomponents_image_policy::FLUID_CSS_WIDTH : 1200;
                 return 'min(' . (preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? $width : $fluid) . 'px, 100vw)';
-            case 'carousel-slide':
             case 'slide':
                 // A slide spans the content column.
                 return '(min-width: 75rem) 70rem, 100vw';
@@ -1135,8 +1131,8 @@ final class metcomponents_component_manifest
     /**
      * The server-rendered body of a `<met-slide>`: the real
      * `<figure><picture/><figcaption>` content the page shows, the slider's
-     * crawlable text and its pre-upgrade first paint at once. Unlike the
-     * carousel's hidden fallback there is nothing to hand off: the script
+     * crawlable text and its first paint at once. There is nothing to hand
+     * off: the script
      * only adds behaviour, and src/components/slider/slideMarkup.ts builds
      * this same structure for slides authored in script.
      *
@@ -1442,8 +1438,7 @@ final class metcomponents_component_manifest
 
     /**
      * The text and link a component shows in its Shadow DOM - a card's
-     * heading, subtitle and link, a carousel slide's title, caption and
-     * call-to-action, a figure's title/caption and link - as plain
+     * heading, subtitle and link, a figure's title/caption and link - as plain
      * light-DOM HTML, so they are in the page's HTML for crawlers and
      * for readers without JavaScript instead of only in attributes.
      *
@@ -1497,22 +1492,6 @@ final class metcomponents_component_manifest
             }
             if ($html === '' && $href !== '' && $alt !== '') {
                 $html = '<p>' . $link($alt) . '</p>';
-            }
-            return $html === '' ? '' : '<div slot="met-fallback" data-met-fallback-text>' . $html . '</div>';
-        }
-
-        if ($name === 'carousel-slide') {
-            // Carousel.tsx CarouselCaption: <h3> title, <p> caption, <a> CTA.
-            $title = $text('title');
-            $caption = $text('caption');
-            $html = $title !== '' ? '<h3>' . $escape($title) . '</h3>' : '';
-            $html .= $caption !== '' ? '<p>' . $escape($caption) . '</p>' : '';
-            if ($href !== '') {
-                $label = $plain('action-label');
-                $blank = self::trimHtmlSpace($attrs['target'] ?? '') === '_blank';
-                $html .= '<a href="' . $escape($href) . '"'
-                    . ($blank ? ' target="_blank" rel="noopener noreferrer"' : '') . '>'
-                    . $escape($label !== '' ? $label : 'More Information') . '</a>';
             }
             return $html === '' ? '' : '<div slot="met-fallback" data-met-fallback-text>' . $html . '</div>';
         }
@@ -2821,8 +2800,8 @@ final class metcomponents_component_manifest
             }
             return;
         }
-        if ($name === 'carousel-slide' || $name === 'slide') {
-            if ($name === 'slide' && !isset($attrs['credit']) && isset($attrs['creator'])) {
+        if ($name === 'slide') {
+            if (!isset($attrs['credit']) && isset($attrs['creator'])) {
                 $attrs['credit'] = $attrs['creator'];
             }
             $image = self::structuredImage($attrs);

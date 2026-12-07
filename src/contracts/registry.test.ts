@@ -3,8 +3,6 @@ import { bibliographyContract } from "./bibliography.contract";
 import { cardContract } from "./card.contract";
 import { cardGridContract } from "./card-grid.contract";
 import { cardSectionContract } from "./card-section.contract";
-import { carouselContract } from "./carousel.contract";
-import { carouselSlideContract } from "./carousel-slide.contract";
 import { citeContract } from "./cite.contract";
 import { figureContract } from "./figure.contract";
 import { figureGridContract } from "./figure-grid.contract";
@@ -28,7 +26,7 @@ import { xrefContract } from "./xref.contract";
 
 describe("componentContracts registry", () => {
   it("lists every known component contract exactly once", () => {
-    expect(componentContracts).toHaveLength(33);
+    expect(componentContracts).toHaveLength(31);
     const names = componentContracts.map((c) => c.name);
     expect(new Set(names).size).toBe(names.length);
   });
@@ -38,8 +36,6 @@ describe("componentContracts registry", () => {
     expect(names).toContain(figureContract.name);
     expect(names).toContain(figureGridContract.name);
     expect(names).toContain(mathContract.name);
-    expect(names).toContain(carouselContract.name);
-    expect(names).toContain(carouselSlideContract.name);
     expect(names).toContain(tabsContract.name);
     expect(names).toContain(tabContract.name);
     expect(names).toContain(textContract.name);

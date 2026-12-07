@@ -4,7 +4,7 @@ import { DESCRIPTORS, descriptor, exampleById } from "../descriptors";
 import type { DocExample } from "../descriptors/types";
 import { componentInfo } from "../model/contractIndex";
 import type { DocNode } from "../model/docNode";
-import { listNodes, type NodePath, nodeAt, pathKey } from "../model/edit";
+import { listNodes, type NodePath, pathKey } from "../model/edit";
 import { parseDokuWiki } from "../model/parse";
 import { renderSource } from "../model/pipeline";
 import { CodePanel } from "./CodePanel";
@@ -298,8 +298,6 @@ function firstComponentOf(markup: string): string | undefined {
   const parsed = parseDokuWiki(markup);
   return parsed.ok ? listNodes(parsed.doc)[0]?.node.name : undefined;
 }
-
-export { nodeAt };
 
 /** Text with `backtick` spans shown as code, as authored. */
 export function InlineCode({ text }: { text: string }) {

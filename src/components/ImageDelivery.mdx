@@ -3,7 +3,7 @@ import { Callout, Example } from "./docs/page/DocBlocks";
 
 <Meta
   title="Guides/Images and performance"
-  summary="How the DokuWiki plugin delivers every figure, card, carousel slide and logo image: AVIF/WebP copies at the right width, real dimensions, a prioritized first image, and the two attributes that adjust it. No page needs to change."
+  summary="How the DokuWiki plugin delivers every figure, card, slider slide and logo image: AVIF/WebP copies at the right width, real dimensions, a prioritized first image, and the two attributes that adjust it. No page needs to change."
 />
 
 # Images and performance
@@ -59,7 +59,7 @@ downloaded twice.
 An image is optimized when it is **one of this wiki's own raster media
 files**, shown by a [figure](?path=/docs/components-media-figure--docs),
 a [card](?path=/docs/components-layout-content-card--docs), a
-[carousel slide](?path=/docs/components-media-carousel-slide--docs) or a
+[slider slide](?path=/docs/components-media-slider--docs) or a
 [logo](?path=/docs/components-layout-content-logo-grid--docs):
 
 - Its `src` is a media URL in any form DokuWiki writes —
@@ -90,7 +90,7 @@ profiles, transparency and the camera's orientation are kept; other
 metadata is dropped from the copies. The uploaded original is never
 changed.
 
-Two attributes adjust this on any figure, card, carousel slide or logo:
+Two attributes adjust this on any figure, card, slider slide or logo:
 
 - `image-fidelity="high"` — noticeably sharper copies for slightly larger
   files.
@@ -112,8 +112,8 @@ gave the image.
 - **Figure without `width`:** `min(1200px, 100vw)` — the content column.
 - **Card:** `(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw` —
   three abreast on wide screens, two on medium ones, one on phones.
-- **Carousel slide:** `(min-width: 75rem) 70rem, 100vw`, without `auto`:
-  slides are loaded by the carousel's own script, where `auto` cannot
+- **Slider slide:** `(min-width: 75rem) 70rem, 100vw`, without `auto`:
+  slides are loaded by the slider's own script, where `auto` cannot
   apply.
 - **Logo:** `min(Wpx, 100vw)`, `W` being its `width` or the file's own.
 
@@ -127,7 +127,7 @@ content (the Largest Contentful Paint element). The plugin loads that one
 eagerly with `fetchpriority="high"`. Images in tabs that start hidden are
 skipped, so the promoted image is one the reader actually sees. Set
 `fetch-priority="high"` yourself on a different image to choose it
-instead; a card's `loading="eager"` is honored as well. Inactive carousel
+instead; a card's `loading="eager"` is honored as well. Inactive slider
 slides download nothing until they are shown.
 
 Every image carries its real `width` and `height`, so the page reserves

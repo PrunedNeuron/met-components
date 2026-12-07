@@ -24,7 +24,7 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 /** Bump to invalidate every pass marker at once. */
-export const CACHE_VERSION = "1";
+export const CACHE_VERSION = "2";
 
 /** Playwright shards; each runs both projects (`--shard=i/N`). */
 export const BROWSER_SHARDS = 2;
@@ -85,7 +85,7 @@ const BROWSER_ONLY = [
  * @type {Record<string, Suite>}
  */
 export const SUITES = {
-  // Biome, markdownlint, cspell, generated-file freshness, docs examples.
+  // Biome, markdownlint, cspell, generated-file freshness, docs examples, Knip.
   lint: {
     job: "verify",
     draft: true,

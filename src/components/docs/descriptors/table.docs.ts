@@ -72,7 +72,7 @@ export function tableSpecToNode(spec: TableSpec): DocNode {
   return node("table", spec.attrs, { type: "components", children: sections });
 }
 
-export const tableMarkup = (spec: TableSpec): string =>
+const tableMarkup = (spec: TableSpec): string =>
   printDokuWiki(tableSpecToNode(spec)).code;
 
 export const tableDocs: ComponentDocDescriptor = {

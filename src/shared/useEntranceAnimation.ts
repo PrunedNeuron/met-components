@@ -4,7 +4,6 @@ import { type AnimationStyle, runEntranceAnimation } from "./entranceAnimation";
 export {
   ANIMATION_STYLES,
   type AnimationStyle,
-  runEntranceAnimation,
 } from "./entranceAnimation";
 
 /**

@@ -86,41 +86,6 @@ test("FigureGrid: nested figures - add one, then navigate the gallery lightbox",
   await expect(grid.locator("dialog[open]")).toHaveCount(0);
 });
 
-test("Carousel: add, reorder and remove slides, then navigate", async ({
-  page,
-}) => {
-  await openDocs(page, "components-media-carousel--docs");
-  const b = builder(page, "Carousel");
-  const slides = preview(b).locator("met-carousel > met-carousel-slide");
-  const count = await slides.count();
-  await b
-    .getByRole("list", { name: "Components in this example" })
-    .getByRole("button", { name: /^Carousel / })
-    .first()
-    .click();
-  await b.getByRole("button", { name: "Add carousel slide" }).click();
-  await expect(slides).toHaveCount(count + 1);
-
-  const firstTitle = await slides.first().getAttribute("title");
-  await b.getByRole("button", { name: "Move Carousel slide 1 down" }).click();
-  await expect(slides.nth(1)).toHaveAttribute("title", firstTitle ?? "");
-  await b
-    .getByRole("button", { name: `Remove Carousel slide ${count + 1}` })
-    .click();
-  await expect(slides).toHaveCount(count);
-
-  // The real carousel shows the second slide's title after "Next slide".
-  const carousel = preview(b).locator("met-carousel");
-  const title = carousel.locator(".met-carousel__title");
-  await expect(title).toHaveText(
-    (await slides.nth(0).getAttribute("title")) ?? "",
-  );
-  await carousel.locator('button[aria-label="Next slide"]').click();
-  await expect(title).toHaveText(
-    (await slides.nth(1).getAttribute("title")) ?? "",
-  );
-});
-
 test("Tabs: rename and disable a tab, then switch by click and keyboard", async ({
   page,
 }) => {

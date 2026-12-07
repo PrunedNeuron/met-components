@@ -87,7 +87,7 @@ export type ComponentDocDescriptor = {
    */
   childTemplates?: Record<string, (index: number) => string>;
   /**
-   * For a structural child (Tab, CarouselSlide, Card, CardSection,
+   * For a structural child (Tab, Slide, Card, CardSection,
    * Reference, table parts): the parent it is documented inside.
    */
   contextOf?: string;

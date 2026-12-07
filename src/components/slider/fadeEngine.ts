@@ -11,7 +11,7 @@ const WHEEL_COOLDOWN_MS = 650;
  * The fading engine: slides are stacked by CSS and the active one carries
  * `data-active`; the outgoing one carries `data-leaving` while it fades
  * out. Opacity is animated on the media only, never on the slide, so a
- * glass caption never has an animating-opacity ancestor (Carousel.css).
+ * glass caption never has an animating-opacity ancestor (Slider.css).
  * Inactive slides are `inert`. Swipe and wheel are plain pointer/wheel
  * listeners; `touch-action: pan-y` (CSS) keeps vertical page scroll native.
  */

@@ -197,7 +197,7 @@ export async function settle(page: Page, scope: string): Promise<void> {
             location.origin,
       );
       // A lazy image is loaded only once it nears the viewport, so one off
-      // screen (or clipped away, like a carousel's other slides) is not
+      // screen (or clipped away, like a Slider's off-screen slides) is not
       // waited for; one actually visible is - asked of the browser itself,
       // as Chromium builds differ in whether a deferred one has a currentSrc.
       const visible = await new Promise<Set<Element>>((resolve) => {

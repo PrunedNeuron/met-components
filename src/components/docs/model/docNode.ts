@@ -101,7 +101,7 @@ export type Block =
   | RawSegment;
 
 /** Body of a `components` container - nested met-components only. */
-export type ComponentsBody = {
+type ComponentsBody = {
   type: "components";
   children: (DocNode | RawSegment)[];
 };
@@ -140,10 +140,6 @@ export function node(
     : { type: "node", name, attrs: { ...attrs } };
 }
 
-export function componentsBody(children: DocNode[]): ComponentsBody {
-  return { type: "components", children };
-}
-
 export function text(value: string): Inline {
   return { type: "text", text: value };
 }
@@ -160,13 +156,8 @@ export function documentOf(...items: (DocNode | Block)[]): DocDocument {
   };
 }
 
-/** Structural deep clone - every model value is plain JSON data. */
-export function cloneDoc<T>(value: T): T {
-  return structuredClone(value);
-}
-
 /** Every DocNode in a document, depth-first, in source order. */
-export function* walkNodes(
+function* walkNodes(
   doc: DocDocument | DocNode,
 ): Generator<DocNode, void, undefined> {
   if ("blocks" in doc) {

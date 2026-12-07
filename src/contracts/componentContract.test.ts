@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { carouselContract } from "./carousel.contract";
-import { carouselSlideContract } from "./carousel-slide.contract";
 import {
   type ComponentContract,
   configurableDefaultKeys,
@@ -254,31 +252,6 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
       tag: "string",
       align: "string",
       numbered: "boolean",
-    });
-  });
-
-  it("carousel", () => {
-    expect(contractToPropSchema(carouselContract)).toEqual({
-      label: "string",
-      autoplay: "boolean",
-      autoplayDelay: "number",
-      initialSlide: "number",
-    });
-  });
-
-  it("carousel-slide", () => {
-    expect(contractToPropSchema(carouselSlideContract)).toEqual({
-      imageFidelity: "string",
-      imageOptimize: "string",
-      src: "string",
-      alt: "string",
-      title: "string",
-      caption: "string",
-      srcset: "string",
-      sizes: "string",
-      href: "string",
-      actionLabel: "string",
-      target: "string",
     });
   });
 });

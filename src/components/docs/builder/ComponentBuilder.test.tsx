@@ -106,30 +106,24 @@ describe("ComponentBuilder", () => {
     );
   });
 
-  it("nested content: add, reorder and remove carousel slides", () => {
-    render(<ComponentBuilder name="carousel" />);
-    expect(preview().querySelectorAll("met-carousel-slide")).toHaveLength(3);
-    fireEvent.click(screen.getByRole("button", { name: "Add carousel slide" }));
-    expect(preview().querySelectorAll("met-carousel-slide")).toHaveLength(4);
-    expect(code("dokuwiki").match(/<met carousel-slide/g)).toHaveLength(4);
+  it("nested content: add, reorder and remove slides", () => {
+    render(<ComponentBuilder name="slider" />);
+    expect(preview().querySelectorAll("met-slide")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Add slide" }));
+    expect(preview().querySelectorAll("met-slide")).toHaveLength(4);
+    expect(code("dokuwiki").match(/<met slide(?=\s|>)/g)).toHaveLength(4);
     const firstTitle = preview()
-      .querySelector("met-carousel-slide")
+      .querySelector("met-slide")
       ?.getAttribute("title");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Move Carousel slide 1 down" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Move Slide 1 down" }));
     expect(
-      preview()
-        .querySelectorAll("met-carousel-slide")[1]
-        ?.getAttribute("title"),
+      preview().querySelectorAll("met-slide")[1]?.getAttribute("title"),
     ).toBe(firstTitle);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove Carousel slide 1" }),
-    );
-    expect(preview().querySelectorAll("met-carousel-slide")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Slide 1" }));
+    expect(preview().querySelectorAll("met-slide")).toHaveLength(3);
   });
 
-  it.each(["carousel", "tabs", "card-grid"])(
+  it.each(["slider", "tabs", "card-grid"])(
     "%s structure items have accessible names matching their visible labels",
     (name) => {
       render(<ComponentBuilder name={name} />);
@@ -334,21 +328,19 @@ describe("ComponentBuilder", () => {
   });
 
   it("the selection follows a child that is moved", () => {
-    render(<ComponentBuilder name="carousel" />);
+    render(<ComponentBuilder name="slider" />);
     const tree = screen.getByRole("list", {
       name: /Components in this example/,
     });
     fireEvent.click(
       within(tree).getAllByRole("button", {
-        name: /^Carousel slide/,
+        name: /^Slide \d/,
       })[0] as HTMLElement,
     );
-    const slides = () => [...preview().querySelectorAll("met-carousel-slide")];
+    const slides = () => [...preview().querySelectorAll("met-slide")];
     const first = slides()[0]?.getAttribute("title");
     const second = slides()[1]?.getAttribute("title");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Move Carousel slide 1 down" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Move Slide 1 down" }));
     fireEvent.change(within(field("title")).getByRole("textbox"), {
       target: { value: "Moved" },
     });

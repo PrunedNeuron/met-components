@@ -3,14 +3,14 @@ import { Example } from "./docs/page/DocBlocks";
 
 <Meta
   title="Guides/Case Studies"
-  summary="Real, published research content (captions, imagery, LaTeX) pulled from live SPP 2115 project pages - the one page in this Storybook that loads real external imagery instead of generated placeholders, showing every authoring form (flat images= JSON, nested <met figure> children, and a Carousel) applied to the same real content."
+  summary="Real, published research content (captions, imagery, LaTeX) pulled from live SPP 2115 project pages - the one page in this Storybook that loads real external imagery instead of generated placeholders, showing every authoring form (flat images= JSON, nested <met figure> children, and a Slider) applied to the same real content."
 />
 
 # Case Studies
 
 Every other reference page in this Storybook — <a href="./?path=/docs/components-media-figure--docs" target="_top">Figure</a>,
 <a href="./?path=/docs/components-media-figure-grid--docs" target="_top">FigureGrid</a>, <a href="./?path=/docs/components-scientific-math--docs" target="_top">Math</a>,
-<a href="./?path=/docs/components-media-carousel--docs" target="_top">Carousel</a>,
+<a href="./?path=/docs/components-media-slider--docs" target="_top">Slider</a>,
 <a href="./?path=/docs/guides-recipes--docs" target="_top">Recipes</a> — deliberately renders small,
 dependency-free generated placeholder art (see `docs/sampleImages.ts`), so
 the reference itself loads instantly, works offline, and never depends on a
@@ -25,7 +25,7 @@ authoring pattern `<met figure ...>`/`<met figure-grid ...>` actually looks
 like once real researchers use it to describe real field campaigns, model
 evaluations, and lab experiments — both the flat `images=` array form
 FigureGrid supports AND the nested `<met figure>`-children alternative (see
-the IcePolCKa section below, shown both ways), plus a `<met-carousel>`
+the IcePolCKa section below, shown both ways), plus a `<met-slider>`
 recomposed from that same real imagery at the bottom of the page. Where a
 caption's original LaTeX used a package macro this project doesn't load
 (`\degree`, from the `gensymb` package), it's rewritten as the equivalent,
@@ -108,7 +108,7 @@ Every other prop on each child Figure — its own `title`, its own
 `loadAnimation`, an independent `lightbox` — stays exactly as if that
 Figure were standalone; only `columns` (and any `figureDefaults`) belong to
 the grid itself. See <a href="./?path=/docs/guides-recipes--docs#a-case-study-highlights-reel" target="_top">Recipes</a>
-for the same composition pattern applied to `<met-carousel>`, the one
+for the same composition pattern applied to `<met-slider>`, the one
 component in this library with no other authoring form at all.
 
 ## Research stay at Mainz — ice crystal growth-regime transitions
@@ -137,37 +137,3 @@ not just plain text — which is exactly the kind of rich, sanitized markup
 grid `caption` below it):
 
 <Example of="case-studies/research-stay-at-epfl-sldr-mode-polarimetry" />
-
-## SPP 2115 highlights reel — a Carousel built from real campaign imagery
-
-`<met-carousel>` postdates all five projects above, so no live SPP 2115
-page has published one yet — but its only allowed content is real,
-independent `<met-carousel-slide>` children, so there's no reason a
-highlights reel can't reuse the exact same published images and captions
-already quoted earlier on this page, one slide per project. This is the
-real, registered `<met-carousel>`/`<met-carousel-slide>` custom elements —
-Carousel has no other authoring form to fall back to (see the
-<a href="./?path=/docs/components-media-carousel--docs" target="_top">Carousel</a> page):
-
-Each slide's caption here is written as body content (the preferred
-authoring form — see the Carousel page's "Two ways to write a slide's
-caption"), and each links out to its own project page via `href` — the same
-real DokuWiki content, just recomposed into a different component.
-
-## What this page demonstrates
-
-Reading top to bottom, these case studies exercise nearly every authoring
-pattern documented elsewhere in this Storybook, but on content nobody
-wrote for a demo: LaTeX embedded directly in a caption (Figure, Math),
-multi-line HTML with styled inline elements, per-image captions
-independent of a grid's shared one, `source`/`credit` attribution lines,
-`layout="row"` versus `columns`-based grids, the flat `images=` JSON array
-versus nested `<met figure>` composition for the identical content, a
-`<met-carousel>` built entirely from real published imagery, and the
-scroll-triggered entrance animations every figure on the real wiki
-actually uses. If something here renders differently than you'd expect
-from a prop's description on the
-<a href="./?path=/docs/components-media-figure--docs" target="_top">Figure</a>, <a href="./?path=/docs/components-media-figure-grid--docs" target="_top">FigureGrid</a>,
-or <a href="./?path=/docs/components-media-carousel--docs" target="_top">Carousel</a>
-page, that's worth investigating — real content is the best regression test
-this reference has.

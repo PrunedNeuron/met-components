@@ -1,0 +1,46 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/bootstrap.ts",
+    "src/register.ts",
+    "src/entries/*.ts",
+    "src/components/docs/model/jsxDeclaration.ts",
+    "scripts/build-post-build.mjs",
+    "scripts/generate-*.mjs",
+    "scripts/prerender-math.mjs",
+    "scripts/prune-unused-math-engine.mjs",
+    "scripts/build-plugin-css.mjs",
+    "scripts/check-*.mjs",
+    "scripts/run-checks.mjs",
+    "scripts/measure/*.mjs",
+    "scripts/ci/*.mjs",
+    "tests/browser/**/*.spec.ts",
+    "tests/storybook/**/*.spec.ts",
+    "tests/browser/react-harness/vite.config.ts",
+    "src/**/*.stories.tsx",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".storybook/main.ts",
+    ".storybook/preview.tsx"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx,mdx,mjs}",
+    "scripts/**/*.{mjs,ts}",
+    "tests/**/*.{ts,tsx,mjs}",
+    ".storybook/**/*.{ts,tsx}",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts"
+  ],
+  "ignore": [
+    "src/components/docs/generated/**",
+    "tests/fixtures/docs/expected/**",
+    "dokuwiki-plugin/metcomponents/dist/**"
+  ],
+  "vite": true,
+  "vitest": true,
+  "playwright": true,
+  "storybook": true,
+  "mdx": true
+}

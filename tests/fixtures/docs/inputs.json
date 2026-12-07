@@ -97,19 +97,6 @@
     "markup": "<met card-grid>\n<met card title=\"C\">\n<met card-section>\nText $a^2$\n<met figure src=\"a.png\">\n</met>\n</met>\n</met>"
   },
   {
-    "id": "carousel-rich",
-    "markup": "<met carousel label=\"Highlights\" autoplay=\"false\">\n  <met carousel-slide src=\"a.png\" title=\"One\">Caption with <strong>bold</strong> & \"quotes\".</met>\n  <met carousel-slide src=\"b.png\" title=\"Two\" caption=\"attr caption\"></met>\n  <met carousel-slide src=\"c.png\" caption=\"ignored\">Body wins</met>\n</met>"
-  },
-  {
-    "id": "carousel-slide-unclosed",
-    "markup": "<met carousel>\n  <met carousel-slide src=\"a.png\">\n</met>",
-    "expect": "parse-error"
-  },
-  {
-    "id": "container-invalid-child-unwrap",
-    "markup": "<met carousel>\n  <met figure src=\"a.png\">\n  <met carousel-slide src=\"b.png\"></met>\n</met>"
-  },
-  {
     "id": "container-stray-text",
     "markup": "<met figure-grid>\n  stray words\n  <met figure src=\"a.png\">\n</met>"
   },
@@ -249,38 +236,6 @@
   {
     "id": "example:card:quick-start",
     "markup": "<met card-grid>\n<met card image=\"samples/radar-2.svg\" alt=\"Radar image\" title=\"Radar campaign\" href=\"https://example.org/radar\">\n<met card-section>\nTwo winters of polarimetric radar observations.\n</met>\n</met>\n</met>"
-  },
-  {
-    "id": "example:carousel-slide:in-carousel",
-    "markup": "<met carousel label=\"Slide demo\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"00Z surface analysis\" href=\"https://example.org/case-study\" action-label=\"Open the case study\">A deepening low with a <strong>tightening</strong> pressure gradient.</met>\n  <met carousel-slide src=\"samples/satellite-view.svg\" alt=\"Satellite\" title=\"Second slide\">Context slide.</met>\n</met>"
-  },
-  {
-    "id": "example:carousel-slide:quick-start",
-    "markup": "<met carousel label=\"Example\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/satellite-view.svg\" alt=\"Satellite image\" title=\"Infrared composite\">Cloud bands wrapping into the centre.</met>\n</met>"
-  },
-  {
-    "id": "example:carousel:attribute-captions",
-    "markup": "<met carousel label=\"Quick loop\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/radar-2.svg\" alt=\"Frame 1\" title=\"Frame 1\" caption=\"Caption written as an attribute.\"></met>\n  <met carousel-slide src=\"samples/radar-4.svg\" alt=\"Frame 2\" title=\"Frame 2\" caption=\"Ignored\">Body content takes priority.</met>\n</met>"
-  },
-  {
-    "id": "example:carousel:autoplay",
-    "markup": "<met carousel label=\"Radar loop\" autoplay-delay=\"4000\">\n  <met carousel-slide src=\"samples/radar-1.svg\" alt=\"Frame 1\" title=\"Frame 1\" caption=\"12:00 UTC\"></met>\n  <met carousel-slide src=\"samples/radar-2.svg\" alt=\"Frame 2\" title=\"Frame 2\" caption=\"12:10 UTC\"></met>\n  <met carousel-slide src=\"samples/radar-3.svg\" alt=\"Frame 3\" title=\"Frame 3\" caption=\"12:20 UTC\"></met>\n</met>"
-  },
-  {
-    "id": "example:carousel:highlights",
-    "markup": "<met carousel label=\"Case study highlights\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"00Z surface analysis\" href=\"https://example.org/case-study\">A deepening low with a tightening pressure gradient - <strong>gale-force gusts</strong> expected along the coast.</met>\n  <met carousel-slide src=\"samples/satellite-view.svg\" alt=\"Infrared composite\" title=\"Infrared composite\">Convective banding wrapping into the circulation centre.</met>\n  <met carousel-slide src=\"samples/radar-5.svg\" alt=\"Base reflectivity\" title=\"Base reflectivity\">A bow echo tracking east-northeast at 45 kt.</met>\n</met>"
-  },
-  {
-    "id": "example:carousel:quick-start",
-    "markup": "<met carousel label=\"Highlights\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"Analysis\">A deepening low over the North Sea.</met>\n  <met carousel-slide src=\"samples/satellite-view.svg\" alt=\"Satellite image\" title=\"Satellite\">Cloud bands wrapping into the centre.</met>\n</met>"
-  },
-  {
-    "id": "example:carousel:single",
-    "markup": "<met carousel label=\"Featured report\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/synoptic-chart.svg\" alt=\"Report cover\" title=\"Final report\" href=\"https://example.org/report\" action-label=\"Read the full report\" target=\"_blank\">With one slide, arrows and dots are hidden automatically.</met>\n</met>"
-  },
-  {
-    "id": "example:carousel:start-slide",
-    "markup": "<met carousel label=\"Timeline\" autoplay=\"false\" initial-slide=\"1\">\n  <met carousel-slide src=\"samples/radar-1.svg\" alt=\"Before\" title=\"Before\"></met>\n  <met carousel-slide src=\"samples/radar-3.svg\" alt=\"Peak\" title=\"Peak\">Shown first.</met>\n  <met carousel-slide src=\"samples/radar-6.svg\" alt=\"After\" title=\"After\"></met>\n</met>"
   },
   {
     "id": "example:case-studies:corsipp-riming-and-secondary-ice-production",
@@ -1261,10 +1216,6 @@
   {
     "id": "fallback-text-card",
     "markup": "<met card-grid>\n<met card title=\"Project <A> & B\" subtitle=\"2021 - 2024\" href=\"https://example.org/p?a=1&b=2\" heading-level=\"2\" image=\"i.png\" alt=\"Radar\">\n<met card-section variant=\"metadata\" label=\"Host <institute>\">\nBonn\n</met>\n</met>\n<met card subtitle=\"Sub\" href=\"/p\">\n</met>\n<met card image=\"i.png\" alt=\"Alt\" href=\"/q\">\n</met>\n<met card image=\"i.png\" decorative href=\"/r\">\n</met>\n<met card title=\"X\" href=\"javascript:alert(1)\" heading-level=\"9\">\n</met>\n</met>"
-  },
-  {
-    "id": "fallback-text-carousel",
-    "markup": "<met carousel>\n<met carousel-slide src=\"a.png\" title=\"<em>One</em>\" href=\"/one\" action-label=\"Read\" target=\"_blank\">\nA <strong>rich</strong> caption\n</met>\n<met carousel-slide src=\"b.png\" alt=\"B\" title=\"Two\" caption=\"C\" href=\"/two\"></met>\n<met carousel-slide src=\"c.png\" title=\"Three\" href=\"javascript:alert(1)\"></met>\n</met>"
   },
   {
     "id": "fallback-text-figure",

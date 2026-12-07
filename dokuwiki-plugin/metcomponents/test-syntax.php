@@ -702,175 +702,6 @@ assertRenders(
     '<met-figure src="b.png"><img slot="met-fallback" src="b.png" alt="" loading="lazy" decoding="async"><span slot="caption">A real body-caption here.</span></met-figure>',
 );
 
-echo "\nsyntax/container.php nested Carousel composition\n";
-
-assertRenders(
-    'a Carousel container opens a scope and nested carousel-slides render inside it, in order',
-    "<met carousel label=\"Highlights\">\n<met carousel-slide src=\"a.png\" title=\"A\">\n</met>\n<met carousel-slide src=\"b.png\" title=\"B\">\n</met>\n</met>",
-    '<met-carousel label="Highlights"><met-carousel-slide src="a.png" title="A">',
-    ['<met-math'],
-);
-
-assertRenders(
-    'a Carousel with no children still renders a valid, empty container - not a crash',
-    "<met carousel>\n</met>",
-    '<met-carousel></met-carousel>',
-);
-
-assertRenders(
-    'a carousel-slide carries its full authoring API through untouched, using the compact caption attribute (no body content)',
-    '<met carousel-slide src="a.png" alt="A" title="T" caption="C" href="https://example.com" action-label="Read more" target="_self"></met>',
-    '<met-carousel-slide src="a.png" alt="A" title="T" caption="C" href="https://example.com" action-label="Read more" target="_self">',
-);
-
-assertRenders(
-    "a carousel-slide's unsafe href is dropped, same as any other navigation-url attribute",
-    '<met carousel-slide src="a.png" href="javascript:alert(1)"></met>',
-    '<met-carousel-slide src="a.png">',
-    ['href='],
-);
-
-assertRenders(
-    // Math is not in carousel's own allowedChildren
-    // (carousel.contract.ts) - proves the manifest-derived
-    // nestableModes() genuinely excludes it here too, the same
-    // guarantee the FigureGrid case above already covers. The single
-    // </met> here now closes the carousel-slide (a "rich" content match
-    // of its own since syntax/rich.php), not the carousel - the carousel
-    // itself is left open, same "runs to EOF, no crash" behavior the
-    // dedicated unclosed-container test below covers on purpose.
-    'Math is not accepted as a Carousel child (not in allowedChildren) - it does not render as a nested component inside one',
-    "<met carousel>\n<met math tex=\"x^2\">\n<met carousel-slide src=\"a.png\">\n</met>",
-    '<met-carousel-slide src="a.png">',
-    ['<met-math'],
-);
-
-assertRenders(
-    // Unlike container.php's own genuine entry/exit container (which
-    // renders its ENTRY tag immediately, then simply stays open to EOF
-    // if never closed - see the FigureGrid equivalent above),
-    // syntax/rich.php's own match is a single atomic
-    // tag+body+</met> token (see that file's own header comment) - with
-    // no </met> anywhere in the rest of the document, the pattern never
-    // matches AT ALL, so no carousel-slide tag renders, opening or
-    // closing. The carousel container itself still degrades exactly
-    // like the FigureGrid case: it stays open, and this now-unmatched
-    // text inside it is silently discarded by container.php's own
-    // handle() (the same "insignificant/stray text has nowhere
-    // meaningful to render" behavior it already applies to any other
-    // unrecognized content in its scope) - no crash, no error, no
-    // partial/broken tag ever reaches the page.
-    'an unclosed Carousel with an unclosed slide does not crash - the incomplete slide match simply never renders, and the carousel itself stays open to the end of the document',
-    "<met carousel>\n<met carousel-slide src=\"a.png\">",
-    '<met-carousel>',
-    ['<met-carousel-slide', '</met-carousel-slide>', '</met-carousel>'],
-);
-
-echo "\nsyntax/rich.php per-open-container allowedChildren enforcement - a rich component (CarouselSlide) is atomic (no ENTER/EXIT of its own), but still must not bypass isChildAllowed() the way leaf/container/flow already don't\n";
-
-assertRenders(
-    'a carousel-slide directly inside a Carousel (its own legal parent) still renders normally',
-    "<met carousel label=\"x\">\n<met carousel-slide src=\"a.png\" title=\"A\">\nCaption\n</met>\n</met>",
-    '<met-carousel-slide src="a.png" title="A"',
-    ['<pre'],
-);
-
-assertRenders(
-    'a carousel-slide directly inside a Card (Card only allows card-section) is rejected - the carousel-slide never renders at all',
-    "<met card title=\"x\">\n<met carousel-slide src=\"a.png\">\nCaption\n</met>\n</met>",
-    '<met-card title="x">',
-    ['<met-carousel-slide'],
-);
-
-assertRenders(
-    'a carousel-slide nested through an invalid intermediate wrapper (a <met tab> opened directly under Card) is validated against the nearest VALID ancestor (Card), not the doomed <met tab> - and is rejected there too',
-    "<met card title=\"x\">\n<met tab id=\"bad\" label=\"Bad\">\n<met carousel-slide src=\"a.png\">\nCaption\n</met>\n</met>\n</met>",
-    '<met-card title="x">',
-    ['<met-tab', '<met-carousel-slide'],
-);
-
-echo "\nsyntax/rich.php rich caption body content\n";
-
-assertRenders(
-    // Empirically confirms the load-bearing assumption this whole
-    // feature depends on: a captured DOKU_LEXER_SPECIAL match hands
-    // handle() the raw, un-html-escaped wiki-source substring, AND -
-    // the actual reason this file uses addSpecialPattern() at all,
-    // rather than a genuine container - Block::process() only skips
-    // DokuWiki's automatic paragraph-wrapping for a plugin call whose
-    // OWN state is ENTER/EXIT/SPECIAL, never UNMATCHED (confirmed
-    // directly: an earlier, container-based version of this file, using
-    // separate entry/exit patterns and returning DOKU_LEXER_UNMATCHED
-    // for the body text in between, produced a stray <p>...</p> around
-    // it despite getPType() === 'stack' - see syntax/rich.php's own
-    // header comment for the full trace through Block.php). This was the
-    // first thing verified, against a real DokuWiki checkout, before any
-    // browser/React code was written against these assumptions.
-    //
-    // render() then compiles that raw body into the SAME caption
-    // attribute a compact caption="..." form already uses - escaped
-    // through buildSafeAttrString(), same as any other attribute value -
-    // rather than ever emitting it as live page HTML (see syntax/rich.php's
-    // own header comment on why: a raw <script>/<img onerror=...> in the
-    // body would otherwise be real, parseable markup the browser's own
-    // HTML parser could act on before this element upgrades or
-    // sanitizeRichText()/DOMPurify ever runs).
-    'a carousel-slide body compiles into the escaped caption attribute - no wiki-escaping lost, no stray paragraph wrap, and no live <strong> tag reaching the page (proves the atomic addSpecialPattern() match avoids DokuWiki auto-paragraph-wrapping AND that the captured body is compiled into an attribute, never emitted as live HTML)',
-    "<met carousel-slide src=\"a.png\" title=\"T\">\nrich <strong>text</strong> body\n</met>",
-    '<met-carousel-slide src="a.png" title="T" caption="rich &lt;strong&gt;text&lt;/strong&gt; body"><img slot="met-fallback" src="a.png" alt="rich text body" fetchpriority="high" loading="eager" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3><p>rich text body</p></div></met-carousel-slide>',
-    // DokuWiki's own paragraph wrap is always "<p>" + newline; the
-    // fallback text's plain-text <p> is expected.
-    ["<p>\n", '<strong>'],
-);
-
-assertRenders(
-    // The actual security regression this whole mechanism exists for:
-    // a body containing markup that would be genuinely dangerous if it
-    // ever reached the page as live HTML (a real <img onerror=...> tag)
-    // must compile into the escaped caption attribute value instead -
-    // never as a real, browser-parseable <img> element.
-    "a carousel-slide body containing a real <img onerror=...> tag compiles into the escaped caption attribute - never live markup the browser's own HTML parser could execute before this element upgrades or sanitizeRichText()/DOMPurify ever runs",
-    "<met carousel-slide src=\"a.png\">\n<img src=\"x\" onerror=\"alert(1)\">\n</met>",
-    'caption="&lt;img src=&quot;x&quot; onerror=&quot;alert(1)&quot;&gt;"',
-    // The only real <img> is the slide's own fallback image (src="a.png").
-    ['<img src="x"', 'onerror="alert', '<script'],
-);
-
-assertRenders(
-    'a carousel-slide with no body content at all (attribute-only) still needs its own explicit </met> under the "rich" content grammar - the </met> is required even when it has nothing to capture',
-    '<met carousel-slide src="a.png" title="T"></met>',
-    '<met-carousel-slide src="a.png" title="T"><img slot="met-fallback" src="a.png" alt="T" fetchpriority="high" loading="eager" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3></div></met-carousel-slide>',
-);
-
-assertRenders(
-    // Body content wins over an authored caption="..." attribute when
-    // both are present - resolved server-side here, so only ONE ever
-    // reaches the page, never both/concatenated.
-    'a carousel-slide with both body content and a caption="..." attribute compiles to the body - the caption attribute is silently overridden, never concatenated',
-    '<met carousel-slide src="a.png" caption="Attribute caption">Body caption</met>',
-    'caption="Body caption"',
-    ['Attribute caption'],
-);
-
-assertRenders(
-    // Reproduces the task's own two-slide example end to end: two
-    // carousel-slides, each with its own rich body caption, each closed
-    // by its own </met>, with a final </met> closing the carousel -
-    // proves a "components" container (carousel, syntax/container.php's
-    // own genuine entry/exit stack) correctly nests multiple "rich"
-    // matches (carousel-slide, syntax/rich.php's own single-shot,
-    // non-greedy `.*?</met>` match) in sequence, each one only ever
-    // consuming up through ITS OWN first </met> and leaving the rest of
-    // the document - including the carousel's own final </met> -
-    // completely untouched, with every slide's own body correctly
-    // compiled into its own escaped caption attribute (no live <strong>
-    // anywhere in the final page HTML).
-    'a full carousel with two body-caption slides, each closed by its own </met>, and a final </met> closing the carousel',
-    "<met carousel label=\"PROM highlights\">\n<met carousel-slide src=\"a.png\" title=\"PrePEP Conference\" href=\"https://indico.kit.edu/e/prepep\" target=\"_blank\">\nFrom 17 to 21 March, the PrePEP conference offered\n<strong>84 oral presentations</strong>, including 9 invited keynotes.\n</met>\n<met carousel-slide src=\"b.png\" title=\"PROM All-Hands Meeting 2024\">\nThe PROM All-Hands Meeting 2024 took place in Leipzig.\n</met>\n</met>",
-    '</met-carousel-slide><met-carousel-slide src="b.png" title="PROM All-Hands Meeting 2024"',
-    ['<met-math', '<strong>'],
-);
-
 echo "\nsyntax/inline.php Math as phrasing content\n";
 
 assertRenders(
@@ -927,22 +758,6 @@ assertHtml(
     false,
 );
 assertHtml(
-    'a legacy images grid gets one fallback per safe entry, a carousel slide and a card get their image',
-    renderWiki("<met figure-grid images='[{\"src\":\"a.png\",\"alt\":\"A\"},{\"src\":\"javascript:x\"},{\"src\":\"b.png\",\"caption\":\"B\"}]'>\n\n<met carousel>\n<met carousel-slide src=\"s.png\" alt=\"S\"></met>\n</met>\n\n<met card-grid>\n<met card title=\"T\" image=\"i.png\" srcset=\"x.png 1x\">\n<met card-section label=\"L\">\nbody\n</met>\n</met>\n</met>"),
-    [
-        '<img slot="met-fallback" src="a.png" alt="A" fetchpriority="high" loading="eager" decoding="async"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"></met-figure-grid>',
-        '<met-carousel-slide src="s.png" alt="S"><img slot="met-fallback" src="s.png" alt="S" loading="lazy" decoding="async"></met-carousel-slide>',
-        '<img slot="met-fallback" src="i.png" alt="T" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3></div>',
-    ],
-    ['src="javascript:'],
-    false,
-);
-
-// Server-rendered text and links (inc/component.php fallbackText()): what
-// a card, carousel slide or figure says and links to is genuine page HTML
-// - real headings, text and <a href> - before and without any JavaScript,
-// not only attributes and Shadow DOM.
-assertHtml(
     'a card links its heading to its href, at its heading level, with its subtitle as text',
     renderWiki("<met card-grid>\n<met card title=\"Project <A> & B\" subtitle=\"2021 – 2024\" href=\"https://example.org/p?a=1&b=2\" heading-level=\"2\" image=\"i.png\" alt=\"Radar\">\n</met>\n</met>"),
     [
@@ -964,19 +779,6 @@ assertHtml(
     false,
 );
 assertHtml(
-    'every carousel slide carries its title, plain-text caption and call-to-action link; target="_blank" keeps rel="noopener noreferrer"; an unsafe href gives no link',
-    renderWiki("<met carousel>\n<met carousel-slide src=\"a.png\" title=\"<em>One</em>\" href=\"/one\" action-label=\"Read\" target=\"_blank\">\nA <strong>rich</strong> caption <img src=x onerror=alert(1)>\n</met>\n<met carousel-slide src=\"b.png\" title=\"Two\" href=\"/two\"></met>\n<met carousel-slide src=\"c.png\" title=\"Three\" href=\"javascript:alert(1)\"></met>\n</met>"),
-    [
-        '<div slot="met-fallback" data-met-fallback-text><h3>One</h3><p>A rich caption</p><a href="/one" target="_blank" rel="noopener noreferrer">Read</a></div>',
-        '<div slot="met-fallback" data-met-fallback-text><h3>Two</h3><a href="/two">More Information</a></div>',
-        '<div slot="met-fallback" data-met-fallback-text><h3>Three</h3></div>',
-    ],
-    // `onerror=` legitimately appears escaped inside the caption ATTRIBUTE
-    // (syntax/rich.php); never as a live tag.
-    ['<em>', '<strong>', '<img src=x', 'javascript:'],
-    false,
-);
-assertHtml(
     'a figure shows its title and caption as text (Figure.tsx\'s "Title: caption"), linked when it has an href; a body caption is not repeated; a badge caption uses a space',
     renderWiki("<met figure src=\"a.png\" title=\"Figure 1\" caption=\"Radar <b>loop</b>\" href=\"/radar\"> <met figure src=\"b.png\" alt=\"Only alt\" href=\"/b\"> <met figure src=\"c.png\" title=\"T\" caption-style=\"badge\" caption=\"C\"> <met figure src=\"d.png\" title=\"Fig\" href=\"/d\">Body caption.</met> <met figure src=\"e.png\" title=\"E\" href=\"/e\" lightbox> <met figure src=\"f.png\" title=\"F\" href=\"/f\" click-action=\"lightbox\"> <met figure src=\"g.png\" title=\"G\" href=\"/g\" lightbox=\"false\">"),
     [
@@ -993,7 +795,7 @@ assertHtml(
     ['<b>', '<a href="/e"', '<a href="/f"'],
     false,
 );
-$nestedAnchorHtml = renderWiki("<met card-grid>\n<met card title=\"T\" subtitle=\"S\" href=\"/t\">\n<met card-section>\n[[https://example.com|A section link]]\n</met>\n</met>\n</met>\n<met carousel>\n<met carousel-slide src=\"a.png\" title=\"T\" caption=\"C\" href=\"/s\"></met>\n</met>\n<met figure src=\"a.png\" title=\"T\" caption=\"C\" href=\"/f\">");
+$nestedAnchorHtml = renderWiki("<met card-grid>\n<met card title=\"T\" subtitle=\"S\" href=\"/t\">\n<met card-section>\n[[https://example.com|A section link]]\n</met>\n</met>\n</met><met figure src=\"a.png\" title=\"T\" caption=\"C\" href=\"/f\">");
 $nestedAnchorErrors = [];
 $anchorDepth = 0;
 foreach (preg_split('#(</?a\b[^>]*>)#i', $nestedAnchorHtml, -1, PREG_SPLIT_DELIM_CAPTURE) as $piece) {
@@ -1580,7 +1382,7 @@ assertRenders(
     ['<met-math'],
 );
 
-echo "\nsyntax/container.php <met card>/<met card-section> - a curated (components) container nesting a flow child, exactly like <met carousel-slide> never nests further components but here card-section itself admits genuine flow content\n";
+echo "\nsyntax/container.php <met card>/<met card-section> - a curated (components) container nesting a flow child, exactly like a rich child never nests further components but here card-section itself admits genuine flow content\n";
 
 assertRenders(
     'a card composes a nested card-section, and the card-section itself renders as a real flow child',
@@ -1883,35 +1685,6 @@ assertRenderDirect(
     [
         ['state' => DOKU_LEXER_ENTER, 'name' => 'figure-grid', 'attrs' => 'columns="2"', 'valid' => false],
         ['state' => DOKU_LEXER_EXIT, 'name' => 'figure-grid', 'valid' => false],
-    ],
-    '',
-);
-
-assertRenderDirect(
-    'rich.php::render() tolerates a legacy rich instruction missing "valid" entirely - defaults to valid and renders exactly as a current, explicitly-valid instruction would',
-    $rich,
-    [
-        ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text', 'valid' => true],
-    ],
-    '<met-carousel-slide src="a.png" caption="Caption text"><img slot="met-fallback" src="a.png" alt="Caption text" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><p>Caption text</p></div></met-carousel-slide>',
-);
-// The same legacy instruction, but with 'valid' actually absent - proves
-// the default applies, not that this particular fixture happened to
-// already carry it.
-assertRenderDirect(
-    'rich.php::render() legacy-missing "valid" case, confirmed with the key genuinely absent from the data array (not merely set to true)',
-    $rich,
-    [
-        ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text'],
-    ],
-    '<met-carousel-slide src="a.png" caption="Caption text"><img slot="met-fallback" src="a.png" alt="Caption text" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><p>Caption text</p></div></met-carousel-slide>',
-);
-
-assertRenderDirect(
-    'rich.php::render() current (non-legacy) invalid-rich dropping is unchanged: an explicit valid=false instruction still renders nothing at all',
-    $rich,
-    [
-        ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text', 'valid' => false],
     ],
     '',
 );

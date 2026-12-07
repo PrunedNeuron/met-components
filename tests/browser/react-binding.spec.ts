@@ -79,11 +79,6 @@ const CASES: Case[] = [
     props: { "max-width": 800 },
     expect: { "max-width": 800 },
   },
-  {
-    tag: "met-carousel",
-    props: { autoplay: "false" },
-    expect: { autoplay: false },
-  },
   // React reserves `ref`; the capitalized spelling sets the `ref` attribute.
   {
     tag: "met-cite",

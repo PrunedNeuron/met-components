@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   createReadStream,
   existsSync,
@@ -18,6 +17,7 @@ import {
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { runPostBuild } from "./scripts/build-post-build.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
@@ -179,36 +179,17 @@ export function resolveFontAsset(
   return { filePath, contentType };
 }
 
-/**
- * `pnpm run build:bundle` chains these after `vite build`; `vite build --watch`
- * (`pnpm run build:watch`) has no such chain, and its first build empties
- * dist/ - deleting the component manifest the PHP plugin reads and the
- * editor metadata - so they are regenerated after every watch rebuild.
- * Keep in step with package.json's "build:bundle" script.
- */
-const POST_BUILD_SCRIPTS = [
-  "scripts/generate-component-manifest.mjs",
-  "scripts/generate-editor-metadata.mjs",
-  "scripts/prune-unused-math-engine.mjs",
-  "scripts/build-plugin-css.mjs",
-  "scripts/generate-asset-map.mjs",
-];
-
+/** Keep watch output synchronized with the same post-build pipeline. */
 function watchModeArtifacts(): Plugin {
   return {
     name: "met-components:watch-artifacts",
     apply: "build",
     closeBundle() {
       if (!this.meta.watchMode) return;
-      for (const script of POST_BUILD_SCRIPTS) {
-        const { status } = spawnSync(process.execPath, [script], {
-          cwd: __dirname,
-          stdio: "inherit",
-        });
-        if (status !== 0) {
-          this.warn(`${script} failed - generated artifacts may be stale.`);
-          return;
-        }
+      try {
+        runPostBuild({ watch: true });
+      } catch (error) {
+        this.error(`Post-build generation failed: ${String(error)}`);
       }
     },
   };
@@ -257,6 +238,7 @@ export default defineConfig(({ mode }) => ({
   // (`build.lib`) can't do - a self-contained IIFE has no module loader
   // to fetch a separate file from at runtime.
   build: {
+    manifest: true,
     // Matches tsconfig.json's target - every browser old enough to lack
     // ES2022 also lacks Shadow DOM's adoptedStyleSheets and Container
     // Queries, both already assumed outright (no polyfill), so a more

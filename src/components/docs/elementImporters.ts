@@ -9,12 +9,10 @@
  * string for bundlers to split each component into its own lazy chunk.
  * docsCoverage.test.ts fails if it drifts from the registry.
  */
-export const ELEMENT_IMPORTERS: Record<string, () => Promise<unknown>> = {
+const ELEMENT_IMPORTERS: Record<string, () => Promise<unknown>> = {
   figure: () => import("../figure/Figure.element"),
   "figure-grid": () => import("../figure-grid/FigureGrid.element"),
   math: () => import("../math/Math.element"),
-  carousel: () => import("../carousel/Carousel.element"),
-  "carousel-slide": () => import("../carousel-slide/CarouselSlide.element"),
   slider: () => import("../slider/Slider.element"),
   slide: () => import("../slide/Slide.element"),
   tabs: () => import("../tabs/Tabs.element"),
@@ -41,7 +39,7 @@ export const ELEMENT_TAGS = Object.keys(ELEMENT_IMPORTERS);
 const pending = new Map<string, Promise<void>>();
 
 /** Registers one component's real custom element, once, cached. */
-export function ensureElementRegistered(name: string): Promise<void> {
+function ensureElementRegistered(name: string): Promise<void> {
   const importer = ELEMENT_IMPORTERS[name];
   if (!importer) {
     return Promise.reject(

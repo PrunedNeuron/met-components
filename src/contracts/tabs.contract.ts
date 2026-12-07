@@ -10,9 +10,9 @@ import { defineComponentContract } from "./componentContract";
  *
  * `content: "components"` + `allowedChildren: ["tab"]`: `<met-tabs>` is a
  * container of nested `<met-tab>` children, tracked via a dedicated
- * children-discovery hook the same way `<met-carousel>` tracks
- * `<met-carousel-slide>` (`shared/useCarouselSlides.ts`) - the same
- * `syntax/container.php` grammar Carousel/FigureGrid already use, reused
+ * children-discovery hook the same way `<met-slider>` tracks
+ * `<met-slide>` (`shared/slide child registration`) - the same
+ * `syntax/container.php` grammar Slider/FigureGrid already use, reused
  * completely unmodified here (see `dokuwiki-plugin/metcomponents/inc/
  * component.php`'s own dispatch table - "components"/"block" already maps
  * to `plugin_metcomponents_container`, nothing new needed for the parent
@@ -22,7 +22,7 @@ import { defineComponentContract } from "./componentContract";
  * `active`/`label` are deliberately NOT `configurableDefault` - both are
  * inherently per-instance authoring choices (a specific tab id; a
  * specific accessible name), never something a site-wide `config.yaml`
- * override would sensibly set - matching Carousel's own `initialSlide`.
+ * override would sensibly set - matching slider's own `initialSlide`.
  * Every other prop here is a visual/behavioral default a site MAY want to
  * override globally, so all of them get `configurableDefault: true`
  * (`accent` included - a site may well want one brand color for every tab

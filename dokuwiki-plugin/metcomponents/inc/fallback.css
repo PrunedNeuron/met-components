@@ -258,7 +258,6 @@ wiki-figure[data-met-target-highlight] {
    image rules below do not depend on `:defined`. */
 met-figure:not(:defined),
 met-figure-grid:not(:defined),
-met-carousel:not(:defined),
 met-card:not(:defined) {
   display: block;
 }
@@ -290,33 +289,6 @@ met-figure-grid > picture[slot="met-fallback"] > img {
   flex: 1 1 200px;
   min-inline-size: 0;
   margin: 0;
-}
-/* A carousel shows its first slide, in the enhanced viewport's own box
-   (Carousel.css .met-carousel__frame/__viewport: centered, capped width,
-   same --met-carousel-* properties, which the upgraded host also passes
-   down to these children), and no others. Not gated on :defined: the
-   upgraded carousel keeps showing these light-DOM slides until its first
-   render, and never renders them after it. */
-met-carousel > met-carousel-slide {
-  display: none;
-}
-met-carousel > met-carousel-slide:first-of-type {
-  display: block;
-  inline-size: 100%;
-  max-inline-size: var(--met-carousel-max-width, 1200px);
-  margin-inline: auto;
-  aspect-ratio: var(--met-carousel-viewport-ratio, 16 / 9);
-  min-block-size: var(--met-carousel-viewport-min-height, 220px);
-  max-block-size: var(--met-carousel-viewport-max-height, 650px);
-  overflow: hidden;
-  border-radius: var(--met-carousel-radius, 8px);
-  background: #e8e8e8;
-}
-met-carousel-slide > img[slot="met-fallback"],
-met-carousel-slide > picture[slot="met-fallback"] > img {
-  block-size: 100%;
-  object-fit: cover;
-  border-radius: 0;
 }
 met-card > img[slot="met-fallback"],
 met-card > picture[slot="met-fallback"] > img {
@@ -352,7 +324,7 @@ met-card:not(:defined) > picture[slot="met-fallback"] > img {
 }
 
 /* ---- Text and links before the upgrade ----
-   The plugin also writes what a card, carousel slide or figure says and
+   The plugin also writes what a card or figure says and
    links to - heading, caption, `<a href>` - as plain light-DOM HTML
    (`[data-met-fallback-text]`, component.php fallbackText()), so it is in
    the page's HTML for crawlers and for readers without JavaScript. The

@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   buildAssetMap,
@@ -23,7 +23,9 @@ function dist(files) {
   dirs.push(dir);
   mkdirSync(join(dir, "chunks"));
   for (const [path, content] of Object.entries(files)) {
-    writeFileSync(join(dir, path), content);
+    const file = join(dir, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, content);
   }
   return dir;
 }
@@ -78,6 +80,72 @@ describe("asset map", () => {
       "chunks/met-figure-C2.js": "",
     });
     expect(() => buildAssetMap(dir)).toThrow(/chunks\/pruned-P\.js/);
+  });
+
+  it("uses Vite's production manifest for static and deferred component graphs", () => {
+    const dir = dist({
+      "met-components.js": ENTRY,
+      "met-components.css": "a{}",
+      "chunks/bootstrap-helper.js": "",
+      "chunks/met-tabs.js": "",
+      "chunks/shared.js": "",
+      "chunks/lazy.js": "",
+      "chunks/lazy-shared.js": "",
+      "chunks/runtimeConfigStore.js": "",
+      "chunks/runtimeConfigState.js": "",
+      "css/lazy.css": "",
+    });
+    mkdirSync(join(dir, ".vite"));
+    writeFileSync(
+      join(dir, ".vite/manifest.json"),
+      JSON.stringify({
+        "src/bootstrap.ts": {
+          file: "met-components.js",
+          imports: ["chunks/helper.js"],
+          dynamicImports: [
+            "src/entries/met-tabs.ts",
+            "src/shared/runtimeConfigStore.ts",
+          ],
+        },
+        "chunks/helper.js": { file: "chunks/bootstrap-helper.js" },
+        "src/entries/met-tabs.ts": {
+          file: "chunks/met-tabs.js",
+          imports: ["chunks/shared.js"],
+        },
+        "chunks/shared.js": {
+          file: "chunks/shared.js",
+          dynamicImports: ["src/lazy.ts"],
+        },
+        "src/shared/runtimeConfigStore.ts": {
+          file: "chunks/runtimeConfigStore.js",
+          imports: ["chunks/runtimeConfigState.js"],
+        },
+        "chunks/runtimeConfigState.js": {
+          file: "chunks/runtimeConfigState.js",
+        },
+        "src/lazy.ts": {
+          file: "chunks/lazy.js",
+          imports: ["chunks/lazy-shared.js"],
+          css: ["css/lazy.css"],
+        },
+        "chunks/lazy-shared.js": { file: "chunks/lazy-shared.js" },
+      }),
+    );
+    const map = buildAssetMap(dir);
+    expect(map.tags["met-tabs"]).toEqual([
+      "chunks/met-tabs.js",
+      "chunks/shared.js",
+    ]);
+    expect(map.deferredTags?.["met-tabs"]).toEqual([
+      "chunks/lazy-shared.js",
+      "chunks/lazy.js",
+      "css/lazy.css",
+    ]);
+    expect(map.entryImports).toEqual(["chunks/bootstrap-helper.js"]);
+    expect(map.entryDeferred).toEqual([
+      "chunks/runtimeConfigState.js",
+      "chunks/runtimeConfigStore.js",
+    ]);
   });
 
   it("changes a version exactly when the content changes", () => {

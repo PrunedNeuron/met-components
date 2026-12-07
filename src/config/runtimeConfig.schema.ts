@@ -3,7 +3,6 @@ import { bibliographyContract } from "../contracts/bibliography.contract";
 import { cardContract } from "../contracts/card.contract";
 import { cardGridContract } from "../contracts/card-grid.contract";
 import { cardSectionContract } from "../contracts/card-section.contract";
-import { carouselContract } from "../contracts/carousel.contract";
 import { citeContract } from "../contracts/cite.contract";
 import type {
   ComponentContract,
@@ -179,11 +178,6 @@ const componentsSchema = v.strictObject({
       mathContract as unknown as ComponentContract<Record<string, unknown>>,
     ),
   ),
-  carousel: v.optional(
-    contractDefaultsSchema(
-      carouselContract as unknown as ComponentContract<Record<string, unknown>>,
-    ),
-  ),
   tabs: v.optional(
     contractDefaultsSchema(
       tabsContract as unknown as ComponentContract<Record<string, unknown>>,
@@ -236,7 +230,6 @@ export const runtimeConfigSchema = v.strictObject({
   ),
 });
 
-export type RuntimeConfigInput = v.InferInput<typeof runtimeConfigSchema>;
 export type RuntimeConfigOutput = v.InferOutput<typeof runtimeConfigSchema>;
 
 /**

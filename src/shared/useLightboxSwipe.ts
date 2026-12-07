@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { isRtl } from "./direction";
 
 /** Minimum horizontal travel (px) for a swipe to count as navigation. */
-export const SWIPE_MIN_DISTANCE_PX = 50;
+const SWIPE_MIN_DISTANCE_PX = 50;
 /** The horizontal travel must dominate the vertical by at least this factor. */
 const SWIPE_DOMINANCE = 1.5;
 

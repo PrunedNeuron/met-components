@@ -14,7 +14,7 @@ import { defineComponentContract } from "./componentContract";
  * no-JS fallback heading are never affected by either addition.
  *
  * `content: "flow"` / `paragraph: "stack"` - unlike a leaf, a components
- * container, or `<met-carousel-slide>`'s own atomic `"rich"` capture, a
+ * container, or `<met-slide>`'s own atomic `"rich"` capture, a
  * tab panel needs genuine ordinary DokuWiki document flow (paragraphs,
  * headings, lists, links, tables, math) freely interleaved with nested
  * met-components (`<met figure>`, `<met figure-grid>`, ...) - see
