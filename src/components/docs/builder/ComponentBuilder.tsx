@@ -50,6 +50,12 @@ export function ComponentBuilder({
     focus,
   );
   const selected = state.selected;
+  const hasStructure = useMemo(
+    () =>
+      listNodes(state.doc).filter((n) => !componentInfo(n.node.name)?.partOf)
+        .length > 1,
+    [state.doc],
+  );
   const tablePath = tablePathFor(state.doc, selected);
 
   const unsupported = outputs.compiled.unsupported.length > 0;
@@ -84,9 +90,7 @@ export function ComponentBuilder({
       </div>
       <div className="mcb-body">
         <div className="mcb-side">
-          {listNodes(state.doc).filter(
-            (n) => !componentInfo(n.node.name)?.partOf,
-          ).length > 1 && (
+          {hasStructure && (
             <div className="mcb-section">
               <p className="mcb-section-title">Structure</p>
               <StructureEditor
