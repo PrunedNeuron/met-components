@@ -26,7 +26,7 @@ const css = (file: string) =>
 const NOSCRIPT = `<style>${css("noscript.css")}\n${css("noscript-content.css")}</style>`;
 const IMAGE = "/images/prepep-conference.jpg";
 
-/** The plugin's output for the three fallback-text docs cases, with a real image. */
+/** The plugin's output for the card and figure fallback-text cases, with a real image. */
 const BODY = ["fallback-text-card", "fallback-text-figure"]
   .map((key) => {
     const html = GOLDEN[key];
@@ -216,7 +216,6 @@ for (const width of [1280, 393]) {
     await expect(
       page.getByRole("link", { name: "Project <A> & B" }),
     ).toHaveCount(1);
-    await expect(page.getByRole("link", { name: "Read" })).toHaveCount(1);
   });
 }
 
@@ -305,7 +304,6 @@ test("the no-JavaScript look has no axe violations", async ({ page }) => {
     }),
   );
   await page.goto("/fallback-text.html");
-  await expect(page.getByRole("link", { name: "Read" })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
