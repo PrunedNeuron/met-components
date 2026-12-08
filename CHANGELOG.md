@@ -1,5 +1,23 @@
 # met-components
 
+## 3.1.0
+
+### Minor Changes
+
+- 95d1ccf: Generated references read like the department's style, and figure body captions accept the same inline HTML as `caption`:
+
+  - Generated reference entries put "and" before the last author with the serial comma (`Seifert, A., F. Jakub, C. Siewert, L. von Terzi, and S. Kneifel, 2026`; two authors read `A and B`). New `author-conjunction` (`and`, `ampersand`, `none`) on `<met bibliography>` and `<met reference>`; a reference overrides its bibliography. Use `none` for the previous plain comma list.
+  - `content-source` now defaults to `generated`: a reference with metadata shows the generated entry, and its authored body is the fallback when there is no metadata. Set `content-source="auto"` or `manual` on the bibliography (or a reference) to keep authored bodies.
+  - A figure's body caption keeps `class`, `title` and text-only `style` on its inline tags (`<span style="text-decoration:underline">`) and on links, as the `caption` attribute does; event handlers, unknown attributes and non-text CSS are dropped. Before, the styled opening tag was shown as literal text.
+- 71e12e0: Search and sharing data rebuilt as one validated, connected graph:
+
+  - The page head carries a single JSON-LD `@graph` with unique absolute `@id`s and `{"@id"}` references: `WebPage`, `WebSite`, publisher, main entity, figures, galleries, sections, tabs, tables, references, bibliographies and cross-reference `mentions`. Invalid values (relative URLs, bad dates or languages, dangling references, nodes missing required properties) are removed instead of emitted.
+  - Nothing is written for pages that do not exist, old revisions, hidden pages or non-view actions; `og:url`, the graph and `canonical` use the same URL as DokuWiki core; other plugins' tags are respected, explicit props replace them.
+  - `<met seo>` takes the full set of page, entity (`ResearchProject`, `Organization`, `Person`, `ScholarlyArticle`, `Article`, `Dataset`, …), people, identifier, social, robots and canonical props, plus `json-ld` and `extra-meta` escape hatches. Component props (`schema`, `schema-id`, attribution props on figures and slides, new reference fields) override what is derived automatically.
+  - Open Graph, Twitter and article/profile tags are generated from the same facts; share images are always raster files with their real size and alt text; Google Scholar `citation_*` tags (with one `citation_reference` per reference) for scholarly pages.
+  - Publication dates are no longer guessed from file times. New settings: `seo_scholar_tags`, `seo_publish_dates`, `seo_twitter_site`, `seo_limit`, `seo_debug`.
+  - Per-page recording state no longer leaks between pages rendered in one PHP process.
+
 ## 3.0.0
 
 ### Major Changes
