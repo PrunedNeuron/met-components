@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ImageStructuredDataProps } from "../../contracts/structuredData.shared";
 import { makeVarSetter } from "../../shared/cssVars";
 import {
   type FigureDescriptor,
@@ -70,159 +71,160 @@ const KNOWN_HOVER_EFFECTS = [
   "desaturate",
 ] as const;
 
-export type FigureProps = FrameProps & {
-  /** Stable document identifier used by fragment links and `<met-xref>`. */
-  id?: string;
-  /** Image URL — any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, `data:` URIs, ...). */
-  src: string;
-  /**
-   * Accessible alt text. Falls back to a plain-text derivation of
-   * `caption`, then `title`, if either contains HTML (e.g. a rich-caption
-   * link) — a screen reader would otherwise read the literal markup
-   * instead of the caption's actual words. An explicit `alt=""` is
-   * respected as a real, deliberate empty value (this image has no
-   * useful alt text), distinct from `alt` simply being omitted.
-   */
-  alt?: string;
-  /**
-   * Marks the image as purely decorative for assistive technology — the
-   * rendered `<img>` always gets `alt=""`, regardless of what
-   * `alt`/`caption`/`title` would otherwise resolve to, and this also
-   * suppresses the dev-time "missing accessible text" warning. Use only
-   * when the image conveys no information a screen-reader user would
-   * need beyond what the surrounding text/caption already says.
-   */
-  decorative?: boolean;
-  /** Short label, e.g. `"Figure 1"`. */
-  title?: string;
-  /** The description. May contain HTML — see the "Rich captions" docs page. */
-  caption?: string;
-  /** Max width in px — the figure's rendered/CSS width, not the image file's real resolution. See `intrinsicWidth`/`intrinsicHeight` for that. */
-  width?: number;
-  /** CSS `aspect-ratio`, e.g. `"16/9"`, `"4/3"`. */
-  ratio?: string;
-  /**
-   * The underlying image file's real pixel width — mapped directly onto
-   * the native `<img width>` attribute, letting the browser reserve the
-   * image's on-page footprint (and compute its aspect ratio) before it
-   * has actually downloaded, reducing layout shift. Independent of
-   * `width` (the figure's CSS-level max render width) and `ratio` — set
-   * this to the source file's actual dimensions regardless of how large
-   * the figure is styled to display. Only meaningful together with
-   * `intrinsicHeight`.
-   */
-  intrinsicWidth?: number;
-  /**
-   * The underlying image file's real pixel height — mapped onto the
-   * native `<img height>` attribute. See `intrinsicWidth`.
-   */
-  intrinsicHeight?: number;
-  /**
-   * Separate caption text shown ONLY in the lightbox, overriding the
-   * normal caption there. Falls back to the regular title/caption when
-   * omitted. Set to the literal string `"false"` to hide the lightbox
-   * caption entirely (or use `hideLightboxCaption` instead).
-   */
-  lightboxCaption?: string;
-  /**
-   * Hides the lightbox caption entirely. Most lightbox usage repeats an
-   * already-long on-page caption over the zoomed image less often than
-   * not, hence the default; `showLightboxCaption` opts back in, and an
-   * explicit `false` here always wins over that.
-   * @default true
-   */
-  hideLightboxCaption?: boolean;
-  /**
-   * Opts back into showing the lightbox caption (`<met-figure
-   * show-lightbox-caption lightbox>`).
-   * @default false
-   */
-  showLightboxCaption?: boolean;
-  /** Wraps the image in a link. Ignored if `lightbox` is also set. */
-  href?: string;
-  /**
-   * Separate, higher-resolution image shown ONLY in the lightbox; the
-   * on-page thumbnail keeps using `src`. Falls back to `src` when omitted.
-   */
-  fullSrc?: string;
-  /**
-   * Standard HTML `srcset` — a comma-separated list of image candidates
-   * with a width (`"a.jpg 480w, b.jpg 900w"`) or pixel-density
-   * (`"a.jpg 1x, b.jpg 2x"`) descriptor, letting the browser pick the
-   * best-fitting file for the reader's actual viewport/DPR rather than
-   * every visitor downloading one fixed-size image. Applies to the
-   * on-page thumbnail only — the lightbox always shows `fullSrc`/`src`
-   * at full resolution. `src` remains required as the fallback for
-   * browsers that don't evaluate `srcset` at all.
-   */
-  srcset?: string;
-  /**
-   * Standard HTML `sizes` — tells the browser how wide the image will
-   * actually render at various viewport widths (e.g.
-   * `"(min-width: 640px) 600px, 100vw"`), so it can pick the right
-   * `srcset` candidate without waiting for layout. Only meaningful
-   * together with a width-descriptor `srcset` (the `w` form, not `x`).
-   */
-  sizes?: string;
-  /**
-   * Hints the browser's fetch scheduling priority for this image
-   * (`HTMLImageElement.fetchPriority`) — `"high"` for a figure that's
-   * immediately visible and important (e.g. the lead figure in a
-   * case-study page), `"low"` to deprioritize one far down a long page.
-   * Leave unset (`"auto"`, the default) for ordinary figures; the
-   * browser's own heuristics are usually already correct.
-   */
-  fetchPriority?: "high" | "low" | "auto";
-  /**
-   * Where the imagery originates from — e.g. `"NASA GSFC"`, `"ECMWF ERA5"`.
-   * Rendered as a small "Source: ..." line under the caption. May contain
-   * HTML (a link), sanitized the same way as `caption`.
-   */
-  source?: string;
-  /**
-   * Who to credit — a photographer, data provider, or original author.
-   * Rendered as a small "Credit: ..." line under the caption. May contain
-   * HTML, sanitized the same way as `caption`.
-   */
-  credit?: string;
-  /**
-   * The usage license — e.g. `"CC BY 4.0"`, `"Public domain"`. Rendered
-   * as a small "License: ..." line under the caption. May contain HTML
-   * (e.g. a link to the license text), sanitized the same way as `caption`.
-   */
-  license?: string;
+export type FigureProps = FrameProps &
+  ImageStructuredDataProps & {
+    /** Stable document identifier used by fragment links and `<met-xref>`. */
+    id?: string;
+    /** Image URL — any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, `data:` URIs, ...). */
+    src: string;
+    /**
+     * Accessible alt text. Falls back to a plain-text derivation of
+     * `caption`, then `title`, if either contains HTML (e.g. a rich-caption
+     * link) — a screen reader would otherwise read the literal markup
+     * instead of the caption's actual words. An explicit `alt=""` is
+     * respected as a real, deliberate empty value (this image has no
+     * useful alt text), distinct from `alt` simply being omitted.
+     */
+    alt?: string;
+    /**
+     * Marks the image as purely decorative for assistive technology — the
+     * rendered `<img>` always gets `alt=""`, regardless of what
+     * `alt`/`caption`/`title` would otherwise resolve to, and this also
+     * suppresses the dev-time "missing accessible text" warning. Use only
+     * when the image conveys no information a screen-reader user would
+     * need beyond what the surrounding text/caption already says.
+     */
+    decorative?: boolean;
+    /** Short label, e.g. `"Figure 1"`. */
+    title?: string;
+    /** The description. May contain HTML — see the "Rich captions" docs page. */
+    caption?: string;
+    /** Max width in px — the figure's rendered/CSS width, not the image file's real resolution. See `intrinsicWidth`/`intrinsicHeight` for that. */
+    width?: number;
+    /** CSS `aspect-ratio`, e.g. `"16/9"`, `"4/3"`. */
+    ratio?: string;
+    /**
+     * The underlying image file's real pixel width — mapped directly onto
+     * the native `<img width>` attribute, letting the browser reserve the
+     * image's on-page footprint (and compute its aspect ratio) before it
+     * has actually downloaded, reducing layout shift. Independent of
+     * `width` (the figure's CSS-level max render width) and `ratio` — set
+     * this to the source file's actual dimensions regardless of how large
+     * the figure is styled to display. Only meaningful together with
+     * `intrinsicHeight`.
+     */
+    intrinsicWidth?: number;
+    /**
+     * The underlying image file's real pixel height — mapped onto the
+     * native `<img height>` attribute. See `intrinsicWidth`.
+     */
+    intrinsicHeight?: number;
+    /**
+     * Separate caption text shown ONLY in the lightbox, overriding the
+     * normal caption there. Falls back to the regular title/caption when
+     * omitted. Set to the literal string `"false"` to hide the lightbox
+     * caption entirely (or use `hideLightboxCaption` instead).
+     */
+    lightboxCaption?: string;
+    /**
+     * Hides the lightbox caption entirely. Most lightbox usage repeats an
+     * already-long on-page caption over the zoomed image less often than
+     * not, hence the default; `showLightboxCaption` opts back in, and an
+     * explicit `false` here always wins over that.
+     * @default true
+     */
+    hideLightboxCaption?: boolean;
+    /**
+     * Opts back into showing the lightbox caption (`<met-figure
+     * show-lightbox-caption lightbox>`).
+     * @default false
+     */
+    showLightboxCaption?: boolean;
+    /** Wraps the image in a link. Ignored if `lightbox` is also set. */
+    href?: string;
+    /**
+     * Separate, higher-resolution image shown ONLY in the lightbox; the
+     * on-page thumbnail keeps using `src`. Falls back to `src` when omitted.
+     */
+    fullSrc?: string;
+    /**
+     * Standard HTML `srcset` — a comma-separated list of image candidates
+     * with a width (`"a.jpg 480w, b.jpg 900w"`) or pixel-density
+     * (`"a.jpg 1x, b.jpg 2x"`) descriptor, letting the browser pick the
+     * best-fitting file for the reader's actual viewport/DPR rather than
+     * every visitor downloading one fixed-size image. Applies to the
+     * on-page thumbnail only — the lightbox always shows `fullSrc`/`src`
+     * at full resolution. `src` remains required as the fallback for
+     * browsers that don't evaluate `srcset` at all.
+     */
+    srcset?: string;
+    /**
+     * Standard HTML `sizes` — tells the browser how wide the image will
+     * actually render at various viewport widths (e.g.
+     * `"(min-width: 640px) 600px, 100vw"`), so it can pick the right
+     * `srcset` candidate without waiting for layout. Only meaningful
+     * together with a width-descriptor `srcset` (the `w` form, not `x`).
+     */
+    sizes?: string;
+    /**
+     * Hints the browser's fetch scheduling priority for this image
+     * (`HTMLImageElement.fetchPriority`) — `"high"` for a figure that's
+     * immediately visible and important (e.g. the lead figure in a
+     * case-study page), `"low"` to deprioritize one far down a long page.
+     * Leave unset (`"auto"`, the default) for ordinary figures; the
+     * browser's own heuristics are usually already correct.
+     */
+    fetchPriority?: "high" | "low" | "auto";
+    /**
+     * Where the imagery originates from — e.g. `"NASA GSFC"`, `"ECMWF ERA5"`.
+     * Rendered as a small "Source: ..." line under the caption. May contain
+     * HTML (a link), sanitized the same way as `caption`.
+     */
+    source?: string;
+    /**
+     * Who to credit — a photographer, data provider, or original author.
+     * Rendered as a small "Credit: ..." line under the caption. May contain
+     * HTML, sanitized the same way as `caption`.
+     */
+    credit?: string;
+    /**
+     * The usage license — e.g. `"CC BY 4.0"`, `"Public domain"`. Rendered
+     * as a small "License: ..." line under the caption. May contain HTML
+     * (e.g. a link to the license text), sanitized the same way as `caption`.
+     */
+    license?: string;
 
-  // --- Discoverable alternatives to modifiers="..." tokens - purely
-  // additive; `modifiers` keeps working unchanged (see frameProps.ts). ---
+    // --- Discoverable alternatives to modifiers="..." tokens - purely
+    // additive; `modifiers` keeps working unchanged (see frameProps.ts). ---
 
-  // Legacy note: `fit`'s values were originally the literal strings
-  // "natural"/"fit" (matching the modifiers tokens), renamed to real
-  // object-fit vocabulary. Both legacy values are still accepted forever
-  // (resolved in Figure() below) - "natural" is unchanged, "fit" is
-  // deliberately re-pointed to "responsive" rather than kept as
-  // "original", since cropping is never the intent either way.
-  /**
-   * How the image is sized within the figure: `"cover"` crops to fill
-   * the figure's aspect-ratio box; `"responsive"` (default) never crops,
-   * scaling to the figure's width; `"original"` renders at true pixel
-   * size, centered, never enlarged.
-   * @default "responsive"
-   */
-  fit?: "cover" | "responsive" | "original";
-  /**
-   * Page-flow positioning: text wraps for `"float-left"`/`"float-right"`,
-   * `"side"` places image and caption side-by-side (≥640px), `"full-bleed"`
-   * removes corner rounding and caption side-padding.
-   */
-  position?: "float-left" | "float-right" | "side" | "full-bleed";
-  /**
-   * `"none"` (default): caption sits below the image. `"always"`:
-   * caption floats over the image. `"hover"`: caption floats over the
-   * image, visible only on hover/focus.
-   * @default "none"
-   */
-  captionOverlay?: "none" | "always" | "hover";
-};
+    // Legacy note: `fit`'s values were originally the literal strings
+    // "natural"/"fit" (matching the modifiers tokens), renamed to real
+    // object-fit vocabulary. Both legacy values are still accepted forever
+    // (resolved in Figure() below) - "natural" is unchanged, "fit" is
+    // deliberately re-pointed to "responsive" rather than kept as
+    // "original", since cropping is never the intent either way.
+    /**
+     * How the image is sized within the figure: `"cover"` crops to fill
+     * the figure's aspect-ratio box; `"responsive"` (default) never crops,
+     * scaling to the figure's width; `"original"` renders at true pixel
+     * size, centered, never enlarged.
+     * @default "responsive"
+     */
+    fit?: "cover" | "responsive" | "original";
+    /**
+     * Page-flow positioning: text wraps for `"float-left"`/`"float-right"`,
+     * `"side"` places image and caption side-by-side (≥640px), `"full-bleed"`
+     * removes corner rounding and caption side-padding.
+     */
+    position?: "float-left" | "float-right" | "side" | "full-bleed";
+    /**
+     * `"none"` (default): caption sits below the image. `"always"`:
+     * caption floats over the image. `"hover"`: caption floats over the
+     * image, visible only on hover/focus.
+     * @default "none"
+     */
+    captionOverlay?: "none" | "always" | "hover";
+  };
 
 /**
  * A single image with a caption, optional lightbox (zoom/pan), and

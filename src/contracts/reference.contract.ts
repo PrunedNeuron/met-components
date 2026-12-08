@@ -1,5 +1,6 @@
 import type { ReferenceProps } from "../components/reference/Reference";
 import { defineComponentContract } from "./componentContract";
+import { schemaProps } from "./structuredData.shared";
 
 const metadata = (
   attribute: string,
@@ -19,6 +20,7 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
   tag: "met-reference",
   dokuwiki: { content: "flow", paragraph: "stack" },
   props: {
+    ...schemaProps("the reference, as a cited work"),
     id: metadata(
       "id",
       "Stable native HTML id used as the citation navigation target.",
@@ -78,6 +80,35 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       "Best-effort BibTeX entry type, such as article or inproceedings.",
     ),
     bibtexKey: metadata("bibtex-key", "Explicit BibTeX citation key."),
+    publisher: metadata(
+      "publisher",
+      "Publisher or institution that published the work.",
+    ),
+    editor: metadata(
+      "editor",
+      "Editors, semicolon-separated like `authors` (`Surname, Initials`).",
+    ),
+    isbn: metadata("isbn", "ISBN of a book or chapter."),
+    issn: metadata("issn", "ISSN of the journal or series."),
+    abstract: metadata(
+      "abstract",
+      "The work's abstract, for structured data and Google Scholar.",
+    ),
+    language: metadata(
+      "language",
+      "Language of the work as a BCP 47 tag (`en`, `de`).",
+    ),
+    date: metadata(
+      "date",
+      "Full publication date (`YYYY-MM-DD`, `YYYY-MM`) when more than the year is known.",
+    ),
+    arxiv: metadata("arxiv", "arXiv identifier (`2301.01234`)."),
+    pmid: metadata("pmid", "PubMed identifier."),
+    license: metadata(
+      "license",
+      "Licence of the work: a URL or a name such as `CC BY 4.0`.",
+    ),
+    keywords: metadata("keywords", "Comma-separated keywords."),
   },
   slots: [
     {

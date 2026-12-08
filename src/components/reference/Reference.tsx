@@ -4,6 +4,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import type { SchemaProps } from "../../contracts/structuredData.shared";
 import {
   BIBLIOGRAPHY_DATASET_ATTRIBUTES,
   type ReferenceSettings,
@@ -35,7 +36,7 @@ import {
   subscribeScholarRegistry,
 } from "../../shared/scholarRegistry";
 
-export type ReferenceProps = {
+export type ReferenceProps = SchemaProps & {
   /** Stable native HTML id. Required for normal citation targeting. */
   id: string;
   /** Override the bibliography's displayed-content source. */
@@ -56,6 +57,17 @@ export type ReferenceProps = {
   url?: string;
   type?: string;
   bibtexKey?: string;
+  publisher?: string;
+  editor?: string;
+  isbn?: string;
+  issn?: string;
+  abstract?: string;
+  language?: string;
+  date?: string;
+  arxiv?: string;
+  pmid?: string;
+  license?: string;
+  keywords?: string;
 };
 
 const warnedDuplicateIds = new Set<string>();

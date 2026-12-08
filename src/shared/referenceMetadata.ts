@@ -15,6 +15,17 @@ export type ReferenceMetadata = {
   url?: string;
   type?: string;
   bibtexKey?: string;
+  publisher?: string;
+  editor?: string;
+  isbn?: string;
+  issn?: string;
+  abstract?: string;
+  language?: string;
+  date?: string;
+  arxiv?: string;
+  pmid?: string;
+  license?: string;
+  keywords?: string;
   /** Plain-text form of the authoritative authored light-DOM body. */
   bodyText?: string;
 };
@@ -105,6 +116,17 @@ export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
     url: collapseWhitespace(element.getAttribute("url")),
     type: collapseWhitespace(element.getAttribute("type")),
     bibtexKey: collapseWhitespace(element.getAttribute("bibtex-key")),
+    publisher: collapseWhitespace(element.getAttribute("publisher")),
+    editor: collapseWhitespace(element.getAttribute("editor")),
+    isbn: collapseWhitespace(element.getAttribute("isbn")),
+    issn: collapseWhitespace(element.getAttribute("issn")),
+    abstract: collapseWhitespace(element.getAttribute("abstract")),
+    language: collapseWhitespace(element.getAttribute("language")),
+    date: collapseWhitespace(element.getAttribute("date")),
+    arxiv: collapseWhitespace(element.getAttribute("arxiv")),
+    pmid: collapseWhitespace(element.getAttribute("pmid")),
+    license: collapseWhitespace(element.getAttribute("license")),
+    keywords: collapseWhitespace(element.getAttribute("keywords")),
     bodyText: referenceAuthoredBodyText(element),
   };
 }
@@ -720,6 +742,22 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
     ["volume", metadata.volume],
     ["number", metadata.issue],
     ["pages", metadata.pages],
+    ["publisher", metadata.publisher],
+    [
+      "editor",
+      metadata.editor
+        ?.split(";")
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(" and "),
+    ],
+    ["isbn", metadata.isbn],
+    ["issn", metadata.issn],
+    ["abstract", metadata.abstract],
+    ["language", metadata.language],
+    ["eprint", metadata.arxiv],
+    ["pmid", metadata.pmid],
+    ["keywords", metadata.keywords],
     ["doi", metadata.doi],
     ["url", metadata.url],
   ];

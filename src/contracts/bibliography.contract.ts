@@ -1,5 +1,6 @@
 import type { BibliographyProps } from "../components/bibliography/Bibliography";
 import { defineComponentContract } from "./componentContract";
+import { schemaProps } from "./structuredData.shared";
 
 export const bibliographyContract =
   defineComponentContract<BibliographyProps>()({
@@ -11,6 +12,7 @@ export const bibliographyContract =
       allowedChildren: ["reference"],
     },
     props: {
+      ...schemaProps("the bibliography, as a collection of its references"),
       id: {
         attribute: "id",
         kind: "string",

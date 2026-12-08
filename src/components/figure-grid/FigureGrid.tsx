@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { SchemaIdProps } from "../../contracts/structuredData.shared";
 import { captionClassName } from "../../shared/captionClassName";
 import { parseAspectRatio } from "../../shared/cssValue";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
@@ -210,92 +211,95 @@ function figureSpecRatio(spec: FigureSpec): number {
   return Number.NaN;
 }
 
-export type FigureGridProps = FrameProps & {
-  /** Stable native HTML id (a link target for the whole gallery). */
-  id?: string;
-  /**
-   * The images to display, in order (legacy/data API). Ignored when the
-   * grid instead has one or more nested `<met-figure>`/`<wiki-figure>`
-   * children in its light DOM (design.md §31's slotted-composition
-   * grammar) — see `useFigureChildren`. Required only when there are no
-   * such children.
-   */
-  images?: FigureSpec[];
-  /**
-   * Collection-level defaults applied to nested `<met-figure>` children
-   * (slotted composition only - not the legacy `images` array) for any
-   * Figure prop they don't already set explicitly. Only Figure props
-   * marked `inheritable: true` on `figureContract` participate - see
-   * `figureDefaults.schema.ts`'s own header comment for the exact
-   * precedence: Figure built-in < runtime Figure default < this <
-   * the child's own explicit value.
-   */
-  figureDefaults?: InheritableFigureDefaults;
-  /** Shared title shown for the whole grid. */
-  title?: string;
-  /** Shared caption shown for the whole grid. */
-  caption?: string;
-  /** Max width in px. */
-  width?: number;
-  /**
-   * Number of columns in the default `"grid"` layout - a preferred
-   * maximum, not a fixed count: a narrow container still wraps to fewer
-   * (see `minItemWidth`). `"auto"` drops the column-count formula
-   * entirely - every column is exactly `minItemWidth` wide, and however
-   * many fit at the container's current width is however many render.
-   */
-  columns?: number | "auto";
-  /**
-   * The floor `"grid"` layout's column width never shrinks below (px)
-   * before wrapping to fewer columns instead - also the fixed column
-   * width when `columns="auto"`.
-   * @default 200
-   */
-  minItemWidth?: number;
-  /**
-   * `"grid"` (default): fixed column count. `"row"`: a single balanced
-   * row of complete figures - each image keeps its own real aspect ratio
-   * (scaled, never cropped/distorted), each caption is constrained to
-   * exactly its own image's width, and every item's TOTAL rendered
-   * height (image + caption together) is solved to match, so the row's
-   * figures align at both top and bottom even when aspect ratios and
-   * caption lengths differ - widths differ between items instead (see
-   * `shared/useRowBalanceLayout.ts`). Never wraps by accident; a
-   * genuinely narrow container instead falls back to a deliberate
-   * one-column stack. `"justified"`: a real justified-gallery algorithm
-   * packs images (equal height per row, no caption-height balancing)
-   * into as many full-width rows as needed (Flickr-style) - see
-   * `shared/justifiedLayout.ts`.
-   * @default "grid"
-   */
-  layout?: "grid" | "row" | "justified" | "masonry" | "strip";
-  /**
-   * What the grid does in a narrow container (below `scrollBelow`):
-   * `"scroll"` (default) turns it into a horizontal, snap-scrolling
-   * gallery - each image large, the next one peeking in - instead of
-   * shrinking or stacking; `"stack"` stacks the images in one column.
-   * `layout="justified"` keeps packing its rows either way.
-   * @default "scroll"
-   */
-  responsive?: "scroll" | "stack";
-  /**
-   * The grid's own width below which `responsive` applies: `sm` 30rem
-   * (phones), `md` 40rem, `lg` 48rem.
-   * @default "sm"
-   */
-  scrollBelow?: "sm" | "md" | "lg";
-  /**
-   * The justified-gallery row-packing algorithm's target row height, in
-   * px - rows are solved to land as close to this as each row's own
-   * image aspect ratios allow (see `shared/justifiedLayout.ts`). Only
-   * meaningful when `layout="justified"` - `layout="row"` has no
-   * equivalent fixed/target height; it solves each item's own total
-   * rendered height to match the others instead (see
-   * `shared/useRowBalanceLayout.ts`).
-   * @default 220
-   */
-  targetRowHeight?: number; // px
-};
+export type FigureGridProps = FrameProps &
+  SchemaIdProps & {
+    /** Description of the gallery for structured data (`ImageGallery.description`); not displayed. */
+    description?: string;
+    /** Stable native HTML id (a link target for the whole gallery). */
+    id?: string;
+    /**
+     * The images to display, in order (legacy/data API). Ignored when the
+     * grid instead has one or more nested `<met-figure>`/`<wiki-figure>`
+     * children in its light DOM (design.md §31's slotted-composition
+     * grammar) — see `useFigureChildren`. Required only when there are no
+     * such children.
+     */
+    images?: FigureSpec[];
+    /**
+     * Collection-level defaults applied to nested `<met-figure>` children
+     * (slotted composition only - not the legacy `images` array) for any
+     * Figure prop they don't already set explicitly. Only Figure props
+     * marked `inheritable: true` on `figureContract` participate - see
+     * `figureDefaults.schema.ts`'s own header comment for the exact
+     * precedence: Figure built-in < runtime Figure default < this <
+     * the child's own explicit value.
+     */
+    figureDefaults?: InheritableFigureDefaults;
+    /** Shared title shown for the whole grid. */
+    title?: string;
+    /** Shared caption shown for the whole grid. */
+    caption?: string;
+    /** Max width in px. */
+    width?: number;
+    /**
+     * Number of columns in the default `"grid"` layout - a preferred
+     * maximum, not a fixed count: a narrow container still wraps to fewer
+     * (see `minItemWidth`). `"auto"` drops the column-count formula
+     * entirely - every column is exactly `minItemWidth` wide, and however
+     * many fit at the container's current width is however many render.
+     */
+    columns?: number | "auto";
+    /**
+     * The floor `"grid"` layout's column width never shrinks below (px)
+     * before wrapping to fewer columns instead - also the fixed column
+     * width when `columns="auto"`.
+     * @default 200
+     */
+    minItemWidth?: number;
+    /**
+     * `"grid"` (default): fixed column count. `"row"`: a single balanced
+     * row of complete figures - each image keeps its own real aspect ratio
+     * (scaled, never cropped/distorted), each caption is constrained to
+     * exactly its own image's width, and every item's TOTAL rendered
+     * height (image + caption together) is solved to match, so the row's
+     * figures align at both top and bottom even when aspect ratios and
+     * caption lengths differ - widths differ between items instead (see
+     * `shared/useRowBalanceLayout.ts`). Never wraps by accident; a
+     * genuinely narrow container instead falls back to a deliberate
+     * one-column stack. `"justified"`: a real justified-gallery algorithm
+     * packs images (equal height per row, no caption-height balancing)
+     * into as many full-width rows as needed (Flickr-style) - see
+     * `shared/justifiedLayout.ts`.
+     * @default "grid"
+     */
+    layout?: "grid" | "row" | "justified" | "masonry" | "strip";
+    /**
+     * What the grid does in a narrow container (below `scrollBelow`):
+     * `"scroll"` (default) turns it into a horizontal, snap-scrolling
+     * gallery - each image large, the next one peeking in - instead of
+     * shrinking or stacking; `"stack"` stacks the images in one column.
+     * `layout="justified"` keeps packing its rows either way.
+     * @default "scroll"
+     */
+    responsive?: "scroll" | "stack";
+    /**
+     * The grid's own width below which `responsive` applies: `sm` 30rem
+     * (phones), `md` 40rem, `lg` 48rem.
+     * @default "sm"
+     */
+    scrollBelow?: "sm" | "md" | "lg";
+    /**
+     * The justified-gallery row-packing algorithm's target row height, in
+     * px - rows are solved to land as close to this as each row's own
+     * image aspect ratios allow (see `shared/justifiedLayout.ts`). Only
+     * meaningful when `layout="justified"` - `layout="row"` has no
+     * equivalent fixed/target height; it solves each item's own total
+     * rendered height to match the others instead (see
+     * `shared/useRowBalanceLayout.ts`).
+     * @default 220
+     */
+    targetRowHeight?: number; // px
+  };
 
 function GridItem({
   animationKey,

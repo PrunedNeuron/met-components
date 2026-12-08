@@ -1,6 +1,7 @@
 import type { SlideProps } from "../components/slide/Slide";
 import { defineComponentContract } from "./componentContract";
 import { IMAGE_DELIVERY_PROP_CONTRACT } from "./propGroups";
+import { imageAttributionProps, schemaIdProps } from "./structuredData.shared";
 
 /**
  * `<met-slide>`: the only child `<met-slider>` accepts. Carries content
@@ -21,6 +22,8 @@ export const slideContract = defineComponentContract<SlideProps>()({
     paragraph: "block",
   },
   props: {
+    ...schemaIdProps("the slide's image"),
+    ...imageAttributionProps,
     id: {
       attribute: "id",
       kind: "string",

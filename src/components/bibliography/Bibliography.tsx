@@ -1,4 +1,5 @@
 import { type CSSProperties, useId, useLayoutEffect, useState } from "react";
+import type { SchemaProps } from "../../contracts/structuredData.shared";
 import {
   BIBLIOGRAPHY_DATASET,
   type BibliographyActions,
@@ -17,7 +18,7 @@ import {
   resolveContentSource,
 } from "../../shared/referenceMetadata";
 
-export type BibliographyProps = {
+export type BibliographyProps = SchemaProps & {
   /** Stable native HTML id for linking to the bibliography as a whole. */
   id?: string;
   /**

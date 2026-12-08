@@ -4,6 +4,11 @@ import {
   FRAME_PROP_CONTRACT,
   IMAGE_DELIVERY_PROP_CONTRACT,
 } from "./propGroups";
+import {
+  imageAttributionProps,
+  imageCreatorProp,
+  schemaIdProps,
+} from "./structuredData.shared";
 
 /**
  * The canonical machine-readable contract for `<met-figure>`/`<wiki-figure>`.
@@ -39,6 +44,9 @@ export const figureContract = defineComponentContract<FigureProps>()({
     paragraph: "block",
   },
   props: {
+    ...schemaIdProps("the figure's image"),
+    ...imageAttributionProps,
+    ...imageCreatorProp,
     id: {
       attribute: "id",
       kind: "string",

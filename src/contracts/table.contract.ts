@@ -1,5 +1,6 @@
 import type { TableProps } from "../components/table/Table";
 import { defineComponentContract } from "./componentContract";
+import { schemaProps } from "./structuredData.shared";
 
 /**
  * `<met-table>` - a responsive, styled wrapper around one real HTML table.
@@ -49,6 +50,7 @@ export const tableContract = defineComponentContract<TableProps>()({
     onInvalid: "suppress",
   },
   props: {
+    ...schemaProps("the table"),
     id: {
       attribute: "id",
       kind: "string",

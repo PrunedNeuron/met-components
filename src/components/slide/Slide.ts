@@ -1,4 +1,5 @@
-export type SlideProps = {
+import type { ImageStructuredDataProps } from "../../contracts/structuredData.shared";
+export type SlideProps = ImageStructuredDataProps & {
   /** Stable native HTML id (a deep-link target). */
   id?: string;
   /** Image URL - any format the browser supports. */

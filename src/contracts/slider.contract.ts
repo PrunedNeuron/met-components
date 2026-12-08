@@ -1,5 +1,7 @@
 import type { SliderProps } from "../components/slider/Slider";
 import { defineComponentContract } from "./componentContract";
+import { plainTextProp } from "./entityMetadata.shared";
+import { schemaIdProps } from "./structuredData.shared";
 
 /**
  * `<met-slider>`: a native, dependency-free slider that enhances
@@ -21,6 +23,19 @@ export const sliderContract = defineComponentContract<SliderProps>()({
     allowedChildren: ["slide"],
   },
   props: {
+    ...schemaIdProps("the slides' images, as an `ImageGallery`"),
+    id: {
+      attribute: "id",
+      ...plainTextProp(
+        "Stable identifier: the gallery's fragment link and JSON-LD node.",
+      ),
+    },
+    description: {
+      attribute: "description",
+      ...plainTextProp(
+        "Description of the gallery for structured data (`ImageGallery.description`). Not displayed.",
+      ),
+    },
     variant: {
       attribute: "variant",
       kind: "enum",

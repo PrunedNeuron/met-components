@@ -6,6 +6,7 @@ import {
   type ComponentContract,
   defineComponentContract,
 } from "./componentContract";
+import { schemaProps } from "./structuredData.shared";
 
 /**
  * One prop table shared by `<met-project-section>` and its two presets,
@@ -25,6 +26,7 @@ export function defineProjectSectionContract<Name extends string>(options: {
     tag: `met-${name}`,
     dokuwiki: { content: "flow", paragraph: "stack" },
     props: {
+      ...schemaProps("the section's heading, as a named part of the page"),
       kind: {
         attribute: "kind",
         kind: "enum",
