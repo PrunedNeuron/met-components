@@ -227,6 +227,10 @@ $check('every image is defined once, however many galleries refer to it', count(
 $out = $buildFrom('<met figure-grid images=\'[{"src":"/m/x.png","caption":"X","alt":"x"},{"src":"/m/y.png"}]\' title="Legacy">');
 $check('a legacy figure grid (images JSON, a leaf) records its images and its gallery', count($ofType($graphOf($out), 'ImageObject')) === 2 && count($ofType($graphOf($out), 'ImageGallery')) === 1);
 
+$out = $buildFrom('<met figure src="/m/first.png" id="a">' . "\n\n" . '<met figure src="/m/rep.png" id="b" representative>');
+$check('a figure marked representative is the share image, not merely the first', $tag($out, 'og:image') === ['https://wiki.example/m/rep.png']
+    && ($graphOf($out)['https://wiki.example/p#/schema/image/b']['representativeOfPage'] ?? false) === true);
+
 echo "\nreferences and bibliographies\n";
 $out = $buildFrom("<met bibliography id=\"bib\" label=\"Literature\">\n"
     . "<met reference id=\"k\" authors=\"Kötsche, A.; {World Meteorological Organization}\" year=\"2026\" publication-title=\"Snow in turbulence\" container-title=\"ACP\" volume=\"26\" issue=\"3\" pages=\"1-2\" doi=\"https://doi.org/10.5194/acp-26-3277-2026\" license=\"CC BY 4.0\" language=\"en\">\nBody.\n</met>\n"
@@ -315,6 +319,10 @@ $out = $buildFrom("<met seo name=\"Programme\" description=\"Own description.\">
 $g = $graphOf($out);
 $e = $g['https://wiki.example/p#/schema/entity/main'] ?? [];
 $check('a page with both <met seo> and <met project> keeps the project header\'s people and institution', ($e['name'] ?? '') === 'Programme' && ($e['description'] ?? '') === 'Own description.');
+$out = $buildFrom("<met project layout=\"box\" width=\"wide\">\n\n===== Heading =====\nText\n</met>");
+$check('a bare <met project> (layout props only, the usual page wrapper) still describes the project', ($graphOf($out)['https://wiki.example/p#/schema/entity/main']['@type'] ?? '') === 'ResearchProject'
+    && ($graphOf($out)['https://wiki.example/p#webpage']['mainEntity']['@id'] ?? '') === 'https://wiki.example/p#/schema/entity/main');
+$valid('a bare project', $out);
 $out = $buildFrom('<met project structured-data="false" social-image="/share.jpg">');
 $check('structured-data="false" leaves out the entity but not an explicit share image', !isset($graphOf($out)['https://wiki.example/p#/schema/entity/main']) && $tag($out, 'og:image') === ['https://wiki.example/share.jpg']);
 $out = $buildFrom('<met seo name="Programme" entity="ResearchProject">

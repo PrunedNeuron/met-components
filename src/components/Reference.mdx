@@ -66,6 +66,11 @@ with one punctuation mark, outside a DOI or URL link.
 
 <Customization name="reference" />
 
+## SEO guidance
+
+- A reference is typed from its BibTeX `type` (`article` → `ScholarlyArticle`, `book` → `Book`, `phdthesis` → `Thesis`, `techreport` → `Report`, `dataset` → `Dataset`, `software` → `SoftwareSourceCode`, …) with authors (organizations in `{braces}`), volume/issue/journal chain, pages, `publisher`, `isbn`, `issn`, `language`, `license`, `keywords`, `abstract`, `arxiv` and `pmid`.
+- Its `@id` is the DOI URL when there is one, otherwise a page-scoped id from its anchor; two references with the same DOI are one node. A reference with no usable metadata is not described. On a scholarly page the references also become Google Scholar `citation_reference` tags.
+
 ## Related
 
 <Related name="reference" />

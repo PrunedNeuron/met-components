@@ -101,8 +101,9 @@ final class metcomponents_seo_build
         // A page with both: the explicit `<met seo>` wins field by field, the
         // project's remaining props and its header still apply.
         $props = array_merge($proj, array_filter($seo, static function ($v) { return $v !== ''; }));
-        $hasEntity = $seo !== [] || $proj !== [];
-        $optOut = $hasEntity && $seo === [] && array_key_exists('structured-data', $proj)
+        // A bare `<met project>` (no entity props at all) still describes the page's project.
+        $hasEntity = isset($rec['seo']) || isset($rec['project']);
+        $optOut = $hasEntity && !isset($rec['seo']) && array_key_exists('structured-data', $proj)
             && preg_match('/^(false|0|no|off)$/i', (string) $proj['structured-data']) === 1;
         $header = is_array($rec['project']['header'] ?? null) ? $rec['project']['header'] : [];
 
@@ -1082,7 +1083,15 @@ final class metcomponents_seo_build
                 return ['url' => $url, 'width' => $size[0] ?? null, 'height' => $size[1] ?? null, 'alt' => $alt, 'pageImageId' => $node['@id']];
             }
         }
+        // A figure marked `representative` is tried before the others.
+        $ordered = [];
         foreach ($images as $i => $id) {
+            if (!empty($this->rec['images'][$i]['representative'])) {
+                $ordered[$i] = $id;
+            }
+        }
+        $ordered += $images;
+        foreach ($ordered as $i => $id) {
             $node = $this->nodes[$id] ?? [];
             $url = (string) ($node['thumbnailUrl'] ?? $node['contentUrl'] ?? '');
             $content = (string) ($node['contentUrl'] ?? '');
