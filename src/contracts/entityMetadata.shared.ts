@@ -142,7 +142,7 @@ export type EntityMetadataProps = {
   extraMeta?: string;
 };
 
-export const ENTITY_TYPES = [
+const ENTITY_TYPES = [
   "ResearchProject",
   "Organization",
   "ResearchOrganization",
@@ -159,9 +159,9 @@ export const ENTITY_TYPES = [
   "SoftwareSourceCode",
   "CreativeWork",
 ] as const;
-export type EntityType = (typeof ENTITY_TYPES)[number];
+type EntityType = (typeof ENTITY_TYPES)[number];
 
-export const PAGE_TYPES = [
+const PAGE_TYPES = [
   "WebPage",
   "AboutPage",
   "CollectionPage",
@@ -171,7 +171,7 @@ export const PAGE_TYPES = [
   "ItemPage",
   "SearchResultsPage",
 ] as const;
-export type PageType = (typeof PAGE_TYPES)[number];
+type PageType = (typeof PAGE_TYPES)[number];
 
 export const plainTextProp = (description: string) =>
   ({
@@ -182,7 +182,7 @@ export const plainTextProp = (description: string) =>
     description,
   }) as const;
 
-export const navigationUrlProp = (description: string) =>
+const navigationUrlProp = (description: string) =>
   ({
     kind: "string",
     configurableDefault: false,
