@@ -221,8 +221,13 @@ function CitationLink({
         ? resolveReferencePresentation(settings, {
             contentSource: element.getAttribute("content-source"),
             authorStyle: element.getAttribute("author-style"),
+            authorConjunction: element.getAttribute("author-conjunction"),
           })
-        : { contentSource: "auto" as const, authorStyle: "meteo" as const };
+        : {
+            contentSource: "generated" as const,
+            authorStyle: "meteo" as const,
+            authorConjunction: "and" as const,
+          };
     const selected = resolveReferenceContent(
       presentation.contentSource,
       Boolean(metadata.bodyText),
@@ -237,11 +242,18 @@ function CitationLink({
         metadata.title ||
         (selected === "manual"
           ? metadata.bodyText
-          : formatReferenceFallback(metadata, presentation.authorStyle)) ||
+          : formatReferenceFallback(
+              metadata,
+              presentation.authorStyle,
+              presentation.authorConjunction,
+            )) ||
         triggerLabel,
       authorLabel:
-        formatAuthors(metadata.authors, presentation.authorStyle) ||
-        triggerLabel.replace(/[()]/g, ""),
+        formatAuthors(
+          metadata.authors,
+          presentation.authorStyle,
+          presentation.authorConjunction,
+        ) || triggerLabel.replace(/[()]/g, ""),
     };
   }, [metadata, target]);
   return (

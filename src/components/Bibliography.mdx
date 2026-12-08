@@ -33,13 +33,16 @@ ordinary DokuWiki bullet list - the site's own bullets, indent, gap and
 line height). The bibliography also sets the page's citation style:
 author-year (the default) or numeric.
 
-`content-source="auto"` keeps each authored reference body when present and
-generates one from metadata otherwise. Set `content-source="generated"` on the
-bibliography to generate every available entry, including ones with authored
-bodies; a reference can opt back into `manual`. The authored markup stays in
-the page, including its links and formatting. `author-style="meteo"` is the
+`content-source="generated"` (the default) writes every entry from its
+metadata, falling back to the authored body when a reference has none. Set
+`content-source="auto"` or `manual` on the bibliography to keep authored
+bodies instead; a reference can override either way. The authored markup stays
+in the page, including its links and formatting. `author-style="meteo"` is the
 default for generated entries: the first author is inverted, and later
-authors appear in natural order. A reference can override either setting.
+authors appear in natural order. `author-conjunction="and"` (the default)
+puts the word before the last author - `Seifert, A., F. Jakub, C. Siewert,
+L. von Terzi, and S. Kneifel, 2026` - with `ampersand` for `&` and `none` for
+a plain comma list. A reference can override any of these settings.
 
 The section needs no `label`: it is named after the page heading directly
 above it (`== References ==`), or "References". It carries the
@@ -171,6 +174,10 @@ applies underneath.
 ## Customization
 
 <Customization name="bibliography" />
+
+## SEO guidance
+
+- The bibliography is one `Collection` whose parts are its references; the page lists them as `citation`. Entries with a DOI are identified by their DOI URL and shared with every page that cites the same work.
 
 ## Related
 

@@ -17,6 +17,39 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 It uses the same entity fields as `<met project>`, and leaves the other components' structured data (bibliography, citations, figures, galleries, tables) intact.
 
+### One connected graph
+
+The page emits a single JSON-LD `@graph`. Every node has a unique, absolute `@id` (`<page URL>#/schema/<kind>/<name>`) and nodes refer to each other by `{"@id": …}` instead of repeating themselves: the page's `WebPage` points at its `WebSite`, publisher, main entity, figures (`ImageObject`), galleries, sections, tables, tabs, references (`citation`) and the things its cross-references name (`mentions`). A reference with a DOI is identified by its DOI URL, a person with an ORCID iD by the ORCID URL, so the same publication or person is one node on every page that mentions it.
+
+Before it is written, the graph is validated: relative URLs, malformed dates and language tags, empty values and references to nodes that do not exist are removed, and a node missing what its type requires (an `ImageObject` without `contentUrl`, a one-item breadcrumb) is left out rather than emitted half-valid. Nothing is written for a page that does not exist, an old revision, a hidden page or any view but the plain page.
+
+### What comes from where
+
+Every value is resolved in the same order, and a more specific source wins:
+
+1. an explicit prop on the component (`<met figure credit="…">`, `<met reference doi="…">`),
+2. `<met seo>` (or `<met project>`),
+3. the page's own DokuWiki metadata (`~~META:…~~`, title, abstract),
+4. what the page's content already says (first heading, first suitable figure, project header, references),
+5. the site defaults (the start page's `<met seo>`, plugin settings),
+6. nothing - a value that cannot be determined is left out, never guessed.
+
+Publication dates are never guessed from file times: `date-published` (or the plugin setting `seo_publish_dates = created`) supplies one, `dateModified` is the page's last change.
+
+### Entities
+
+`entity` chooses what the page is about: `ResearchProject`, `Organization`, `ResearchOrganization`, `EducationalOrganization`, `CollegeOrUniversity`, `Person` (the page becomes a `ProfilePage`), `ScholarlyArticle`, `Article`, `TechArticle`, `Report`, `Thesis`, `Book`, `Dataset`, `SoftwareSourceCode` or `CreativeWork`. Only properties valid for the type are written. Further `<met seo name="…" entity="…">` directives describe further things the page is about (a partner, a dataset).
+
+People and organizations (`author`, `creator`, `contributor`, `editor`, `principal-investigator`, `maintainer`, `funder`, `sponsor`, `institution`) take a `;`-separated list. Write each as `Name | link-or-ORCID`; `{Braces}` or an institutional name make an Organization, `Surname, Given` fills the structured names. Identifiers take a scheme prefix (`ror:`, `doi:`, `gepris:`) and become a `PropertyValue`.
+
+### Open Graph, Twitter and Google Scholar
+
+The same facts feed `og:*`, `article:*`, `profile:*`, `twitter:*` and, for scholarly entities with a title, author and date (or `scholar-tags="on"`), the Google Scholar `citation_*` tags - including one `citation_reference` per reference on the page. Share images are always a raster file (`jpg`, `png`, `gif`, `webp`) with its real size; vector images are skipped in favour of the next figure. `social-title`, `social-description`, `og-type`, `twitter-card`, `twitter-site`, `twitter-creator`, `robots` and `canonical` override the automatic values. A tag another plugin or template already wrote is respected; an explicit prop replaces it.
+
+### Escape hatches
+
+`json-ld` merges your own JSON-LD (an object or array) into the graph - by `@id` it can extend a generated node - and passes through the same validation. `extra-meta` writes allow-listed `name=value` meta tags (`author`, `theme-color`, `DC.*`, …). The plugin setting `seo_debug` adds a `#met-seo-problems` script listing everything the validator removed.
+
 ## Playground
 
 <Playground name="seo" />
@@ -54,6 +87,8 @@ It uses the same entity fields as `<met project>`, and leaves the other componen
 - Use `logo` for the organization's logo, `image` for representative imagery and `social-image` for a dedicated wide preview (1200×630). A page without any image falls back to the site logo, shown as a small summary card rather than a large preview.
 - Image values may be URLs or DokuWiki media IDs; they are checked and resolved to absolute URLs on the server. Share images and structured data always name the original file with its real size, never one of the compressed copies the page itself shows (see [Images and performance](?path=/docs/guides-images-and-performance--docs)).
 - Social tags are written on every page; the plugin setting `seo_all_pages` limits them, and the meta description, to pages that use the components.
+- On the start page also set `site-name`: it is what Google shows as the site name. Keep `canonical` unset unless the page really is a copy of another.
+- Check a page with Google's Rich Results Test or the schema.org validator; with `seo_debug` on, anything the plugin removed is listed in the page source.
 
 ## Related
 

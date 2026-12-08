@@ -10,5 +10,13 @@ defineMetElement(
   [getSheet("reference", styles)],
   {
     placeholderSlots: ["", "met-generated"],
+    // The list item role, already in place when the element connects: the
+    // bibliography's <ul>/<ol> would otherwise hold non-list-item children
+    // until React's first commit.
+    onConnect: (host) => {
+      if (host.parentElement?.localName === "met-bibliography") {
+        host.setAttribute("role", "listitem");
+      }
+    },
   },
 );

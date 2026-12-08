@@ -4,6 +4,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import type { SchemaProps } from "../../contracts/structuredData.shared";
 import {
   BIBLIOGRAPHY_DATASET_ATTRIBUTES,
   type ReferenceSettings,
@@ -13,6 +14,7 @@ import {
   sameReferenceSettings,
 } from "../../shared/bibliographySettings";
 import {
+  type AuthorConjunction,
   type AuthorStyle,
   type ContentSource,
   doiUrl,
@@ -35,13 +37,15 @@ import {
   subscribeScholarRegistry,
 } from "../../shared/scholarRegistry";
 
-export type ReferenceProps = {
+export type ReferenceProps = SchemaProps & {
   /** Stable native HTML id. Required for normal citation targeting. */
   id: string;
   /** Override the bibliography's displayed-content source. */
   contentSource?: ContentSource;
   /** Override the bibliography's generated author formatting. */
   authorStyle?: AuthorStyle;
+  /** Override the bibliography's word before the last generated author (`and`, `ampersand`, `none`). */
+  authorConjunction?: AuthorConjunction;
   /** Short author label for citations; derived from `authors` (A / A and B / A et al.) when omitted. */
   authorShort?: string;
   year?: string;
@@ -56,6 +60,17 @@ export type ReferenceProps = {
   url?: string;
   type?: string;
   bibtexKey?: string;
+  publisher?: string;
+  editor?: string;
+  isbn?: string;
+  issn?: string;
+  abstract?: string;
+  language?: string;
+  date?: string;
+  arxiv?: string;
+  pmid?: string;
+  license?: string;
+  keywords?: string;
 };
 
 const warnedDuplicateIds = new Set<string>();
@@ -183,8 +198,13 @@ function syncGeneratedEntry(
   host: HTMLElement,
   metadata: ReferenceMetadata,
   authorStyle: AuthorStyle,
+  authorConjunction: AuthorConjunction,
 ): void {
-  const parts = referenceFallbackParts(metadata, authorStyle);
+  const parts = referenceFallbackParts(
+    metadata,
+    authorStyle,
+    authorConjunction,
+  );
   let entry = Array.from(host.children).find((child) =>
     child.hasAttribute("data-met-reference-generated"),
   );
@@ -246,6 +266,7 @@ async function copyText(value: string): Promise<void> {
 export function Reference({
   contentSource,
   authorStyle,
+  authorConjunction,
   container,
 }: ReferenceProps & { container?: ShadowRoot }) {
   useSyncExternalStore(
@@ -258,8 +279,15 @@ export function Reference({
   const { hasBody, settings } = useReferenceHostState(host);
   const [status, setStatus] = useState("");
   const metadata = host ? readReferenceMetadata(host) : { id: "" };
-  const { contentSource: source, authorStyle: style } =
-    resolveReferencePresentation(settings, { contentSource, authorStyle });
+  const {
+    contentSource: source,
+    authorStyle: style,
+    authorConjunction: conjunction,
+  } = resolveReferencePresentation(settings, {
+    contentSource,
+    authorStyle,
+    authorConjunction,
+  });
   const displayedContent = resolveReferenceContent(
     source,
     hasBody,
@@ -267,7 +295,7 @@ export function Reference({
   );
   useLayoutEffect(() => {
     if (host && displayedContent === "generated") {
-      syncGeneratedEntry(host, metadata, style);
+      syncGeneratedEntry(host, metadata, style, conjunction);
     }
   });
   const citations = metadata.id ? getCitationElements(metadata.id) : [];
@@ -293,7 +321,10 @@ export function Reference({
     }
   }, [host, metadata.id]);
 
-  useEffect(() => {
+  // A layout effect: the role lands in the same commit as the first render,
+  // so no paint (or accessibility audit) sees a list whose children are not
+  // yet list items.
+  useLayoutEffect(() => {
     if (!host) return;
     // Ordinary ARIA list semantics (the bibliography's own <ul>/<ol> and
     // its entries as `listitem`s) rather than the deprecated DPUB

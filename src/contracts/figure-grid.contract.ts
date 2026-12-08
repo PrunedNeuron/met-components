@@ -1,6 +1,8 @@
 import type { FigureGridProps } from "../components/figure-grid/FigureGrid";
 import { defineComponentContract } from "./componentContract";
+import { plainTextProp } from "./entityMetadata.shared";
 import { FRAME_PROP_CONTRACT, withoutInheritance } from "./propGroups";
+import { schemaIdProps } from "./structuredData.shared";
 
 /**
  * The canonical machine-readable contract for
@@ -33,6 +35,13 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
     allowedChildren: ["figure", "figure-grid"],
   },
   props: {
+    ...schemaIdProps("the grid's images, as an `ImageGallery`"),
+    description: {
+      attribute: "description",
+      ...plainTextProp(
+        "Description of the gallery for structured data (`ImageGallery.description`). Defaults to `caption`. Not displayed.",
+      ),
+    },
     id: {
       attribute: "id",
       kind: "string",

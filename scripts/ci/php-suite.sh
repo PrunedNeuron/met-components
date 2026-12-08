@@ -35,6 +35,10 @@ group "Parsing and rendering regression suite"
 MET_GOLDEN_DIR="$PWD/tests/browser/fixtures" php "$plugin/test-syntax.php" "$DOKUWIKI_DIR"
 endgroup
 
+group "Search and sharing data (JSON-LD, Open Graph, Twitter, Scholar)"
+php "$plugin/test-seo.php" "$DOKUWIKI_DIR"
+endgroup
+
 group "GD (JPEG, PNG, WebP) for the image suite"
 bash scripts/ci/php-gd.sh "$GD_CACHE"
 endgroup

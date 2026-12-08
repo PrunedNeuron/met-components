@@ -381,7 +381,7 @@ test.describe("bibliography content-source fallback", () => {
       );
       await expect(generated).toBeVisible();
       await expect(generated).toContainText(
-        "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021",
+        "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021",
       );
       await expect(generated.locator("a")).toHaveAttribute(
         "href",
@@ -416,7 +416,7 @@ test.describe("bibliography content-source fallback", () => {
     );
     await expect(generated).toBeVisible();
     await expect(generated).toContainText(
-      "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021",
+      "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021",
     );
     await expect(generated.locator("a")).toHaveCSS("color", "rgb(0, 68, 238)");
     await expect(generated.locator("a")).toHaveCSS(
@@ -435,7 +435,7 @@ test.describe("bibliography content-source fallback", () => {
       .locator("met-bibliography")
       .evaluate((el) => el.setAttribute("author-style", "initials-first"));
     await expect(generated).toContainText(
-      "J.-Y. Chen, S. Trömel, A. Ryzhkov, C. Simmer, 2021",
+      "J.-Y. Chen, S. Trömel, A. Ryzhkov, and C. Simmer, 2021",
     );
     await expect(
       page.locator("#chen-manual .met-reference__content slot"),

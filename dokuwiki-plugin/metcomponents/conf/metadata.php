@@ -6,6 +6,11 @@
 $meta['seo_all_pages'] = ['onoff'];
 
 $meta['seo_cards'] = ['onoff'];
+$meta['seo_scholar_tags'] = ['multichoice', '_choices' => ['auto', 'on', 'off']];
+$meta['seo_publish_dates'] = ['multichoice', '_choices' => ['explicit', 'created']];
+$meta['seo_twitter_site'] = ['string'];
+$meta['seo_debug'] = ['onoff'];
+$meta['seo_limit'] = ['numeric'];
 
 $meta['math_delimiters'] = ['multichoice', '_choices' => ['components', 'everywhere', 'off']];
 

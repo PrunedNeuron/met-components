@@ -304,6 +304,12 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
             if (($data['name'] ?? '') === 'card') {
                 metcomponents_component_manifest::recordCardBoundary($renderer, $data);
             }
+            if (($data['name'] ?? '') === 'figure-grid') {
+                metcomponents_component_manifest::recordFigureGridBoundary($renderer, $data);
+            }
+            if (($data['name'] ?? '') === 'bibliography') {
+                metcomponents_component_manifest::recordBibliographyBoundary($renderer, $data);
+            }
             return true;
         }
         if ($format !== 'xhtml') {

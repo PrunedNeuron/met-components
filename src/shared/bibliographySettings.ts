@@ -15,8 +15,10 @@
  */
 
 import {
+  type AuthorConjunction,
   type AuthorStyle,
   type ContentSource,
+  resolveAuthorConjunction,
   resolveAuthorStyle,
   resolveContentSource,
 } from "./referenceMetadata";
@@ -59,6 +61,7 @@ export const BIBLIOGRAPHY_DATASET = {
   citationStyle: "metBibliographyCitationStyle",
   contentSource: "metBibliographyContentSource",
   authorStyle: "metBibliographyAuthorStyle",
+  authorConjunction: "metBibliographyAuthorConjunction",
 } as const;
 
 const toAttribute = (key: string) =>
@@ -126,6 +129,7 @@ export type ReferenceSettings = {
   citationStyle: CitationStyleSetting;
   contentSource: ContentSource;
   authorStyle: AuthorStyle;
+  authorConjunction: AuthorConjunction;
   /** Whether this reference is a direct child of a `<met-bibliography>` - only then is it a real list item. */
   inBibliography: boolean;
   number?: number;
@@ -138,22 +142,34 @@ export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
   backlinks: true,
   density: "compact",
   citationStyle: "author-year",
-  contentSource: "auto",
+  contentSource: "generated",
   authorStyle: "meteo",
+  authorConjunction: "and",
   inBibliography: false,
 };
 
 /** A reference's explicit presentation values take precedence over its owner. */
 export function resolveReferencePresentation(
   settings: ReferenceSettings,
-  explicit: { contentSource?: string | null; authorStyle?: string | null },
-): { contentSource: ContentSource; authorStyle: AuthorStyle } {
+  explicit: {
+    contentSource?: string | null;
+    authorStyle?: string | null;
+    authorConjunction?: string | null;
+  },
+): {
+  contentSource: ContentSource;
+  authorStyle: AuthorStyle;
+  authorConjunction: AuthorConjunction;
+} {
   return {
     contentSource: resolveContentSource(
       explicit.contentSource ?? settings.contentSource,
     ),
     authorStyle: resolveAuthorStyle(
       explicit.authorStyle ?? settings.authorStyle,
+    ),
+    authorConjunction: resolveAuthorConjunction(
+      explicit.authorConjunction ?? settings.authorConjunction,
     ),
   };
 }
@@ -226,6 +242,9 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
       data[BIBLIOGRAPHY_DATASET.contentSource],
     ),
     authorStyle: resolveAuthorStyle(data[BIBLIOGRAPHY_DATASET.authorStyle]),
+    authorConjunction: resolveAuthorConjunction(
+      data[BIBLIOGRAPHY_DATASET.authorConjunction],
+    ),
     inBibliography: true,
     number: referenceNumber(host) ?? 1,
   };

@@ -89,16 +89,18 @@ final class metcomponents_component_manifest
         }
     }
 
-    /** @return array{contentSource: string, authorStyle: string} */
+    /** @return array{contentSource: string, authorStyle: string, authorConjunction: string} */
     public static function referencePresentation(Doku_Renderer $renderer, array $attrs): array
     {
         $stack = self::$bibliographyPresentation[spl_object_id($renderer)] ?? [];
         $parent = $stack === [] ? [] : $stack[count($stack) - 1];
-        $source = $attrs['content-source'] ?? $parent['content-source'] ?? 'auto';
+        $source = $attrs['content-source'] ?? $parent['content-source'] ?? 'generated';
         $style = $attrs['author-style'] ?? $parent['author-style'] ?? 'meteo';
+        $conjunction = $attrs['author-conjunction'] ?? $parent['author-conjunction'] ?? 'and';
         return [
-            'contentSource' => in_array($source, ['auto', 'manual', 'generated'], true) ? $source : 'auto',
+            'contentSource' => in_array($source, ['auto', 'manual', 'generated'], true) ? $source : 'generated',
             'authorStyle' => in_array($style, ['meteo', 'surname-first', 'initials-first', 'full-name'], true) ? $style : 'meteo',
+            'authorConjunction' => in_array($conjunction, ['and', 'ampersand', 'none'], true) ? $conjunction : 'and',
         ];
     }
 
@@ -1327,6 +1329,7 @@ final class metcomponents_component_manifest
         if (!$renderer instanceof Doku_Renderer_metadata) {
             return;
         }
+        self::syncRenderer($renderer);
         $meta = &$renderer->meta['plugin_metcomponents'];
         if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
             $attrs = isset($data['attrs']) && is_string($data['attrs']) ? self::parseAttrs($data['attrs']) : [];
@@ -1338,13 +1341,28 @@ final class metcomponents_component_manifest
         }
         $open = array_pop(self::$sliderOpen);
         $last = count($meta['images'] ?? []);
-        if ($last <= $open['first'] || count($meta['galleries'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+        if ($last <= $open['first'] || count($meta['galleries'] ?? []) >= self::limit()) {
             return;
         }
-        $gallery = ['images' => range($open['first'], $last - 1)];
+        if (strtolower(self::plainText($open['attrs']['schema'] ?? '')) === 'none') {
+            return;
+        }
+        $gallery = ['images' => range($open['first'], $last - 1), 'kind' => 'slider'];
         $label = self::plainText($open['attrs']['label'] ?? '');
         if ($label !== '') {
             $gallery['title'] = $label;
+        }
+        $description = self::plainText($open['attrs']['description'] ?? '');
+        if ($description !== '') {
+            $gallery['description'] = $description;
+        }
+        $id = self::trimHtmlSpace($open['attrs']['id'] ?? '');
+        if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
+            $gallery['id'] = $id;
+        }
+        $schemaId = self::trimHtmlSpace($open['attrs']['schema-id'] ?? '');
+        if (preg_match('/^[A-Za-z][\w:.-]*$/', $schemaId) === 1) {
+            $gallery['schemaId'] = $schemaId;
         }
         $meta['galleries'][] = $gallery;
     }
@@ -1361,6 +1379,7 @@ final class metcomponents_component_manifest
         if (!$renderer instanceof Doku_Renderer_metadata) {
             return;
         }
+        self::syncRenderer($renderer);
         $meta = &$renderer->meta['plugin_metcomponents'];
         if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
             $attrs = isset($data['attrs']) && is_string($data['attrs']) ? self::parseAttrs($data['attrs']) : [];
@@ -1379,7 +1398,7 @@ final class metcomponents_component_manifest
             return;
         }
         $open = array_pop(self::$cardGridOpen);
-        if (count($meta['card_lists'] ?? []) >= self::STRUCTURED_DATA_LIMIT
+        if (count($meta['card_lists'] ?? []) >= self::limit()
             || strtolower(self::plainText($open['attrs']['schema'] ?? '')) === 'none') {
             // An opted-out grid's cards are in no list.
             return;
@@ -1419,6 +1438,7 @@ final class metcomponents_component_manifest
         if (!$renderer instanceof Doku_Renderer_metadata || ($data['valid'] ?? true) === false) {
             return;
         }
+        self::syncRenderer($renderer);
         if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
             self::$cardDepth++;
         } elseif (($data['state'] ?? null) === DOKU_LEXER_EXIT && self::$cardDepth > 0) {
@@ -1628,9 +1648,16 @@ final class metcomponents_component_manifest
      */
     private static array $contentDepth = [];
 
+    /** The renderer `$contentDepth` counts for: an earlier page's unclosed containers must not leak into the next. */
+    private static ?Doku_Renderer $contentOwner = null;
+
     /** Called by the container syntaxes on their ENTER and EXIT calls. */
     public static function trackComponentContent(Doku_Renderer $renderer, $state): void
     {
+        if (self::$contentOwner !== $renderer) {
+            self::$contentOwner = $renderer;
+            self::$contentDepth = [];
+        }
         $key = spl_object_id($renderer);
         if ($state === DOKU_LEXER_ENTER) {
             self::$contentDepth[$key] = (self::$contentDepth[$key] ?? 0) + 1;
@@ -1912,7 +1939,7 @@ final class metcomponents_component_manifest
      * @param array<string, string> $attrs
      */
     /** Format semicolon-separated `Family, Given[, suffix]` authors without reordering them. */
-    private static function formatReferenceAuthors(string $authors, string $style): string
+    private static function formatReferenceAuthors(string $authors, string $style, string $conjunction = 'and'): string
     {
         $initial = static function (string $part): string {
             if (preg_match('/^(?:\p{L}\.)+$/u', $part) === 1) {
@@ -1955,14 +1982,23 @@ final class metcomponents_component_manifest
                 ? $inverted
                 : $natural;
         }
-        return implode(', ', $out);
+        // `A`, `A and B`, `A, B, and C` (shared with referenceMetadata.ts joinAuthors()).
+        $word = $conjunction === 'ampersand' ? '&' : 'and';
+        if ($conjunction === 'none' || count($out) < 2) {
+            return implode(', ', $out);
+        }
+        if (count($out) === 2) {
+            return $out[0] . ' ' . $word . ' ' . $out[1];
+        }
+        $last = array_pop($out);
+        return implode(', ', $out) . ', ' . $word . ' ' . $last;
     }
 
-    public static function referenceFallbackHtml(array $attrs, string $authorStyle = 'meteo'): string
+    public static function referenceFallbackHtml(array $attrs, string $authorStyle = 'meteo', string $authorConjunction = 'and'): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $clean = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', $attrs[$key] ?? '') ?? '');
-        $authors = self::formatReferenceAuthors($clean('authors'), $authorStyle);
+        $authors = self::formatReferenceAuthors($clean('authors'), $authorStyle, $authorConjunction);
         $lead = implode(', ', array_filter([
             $authors !== '' ? $authors : $clean('author-short'),
             $clean('year') !== '' ? $clean('year') . $clean('year-suffix') : '',
@@ -2033,6 +2069,7 @@ final class metcomponents_component_manifest
         if (!$renderer instanceof Doku_Renderer_metadata || !is_array($data)) {
             return;
         }
+        self::syncRenderer($renderer);
         $name = (string) ($data['name'] ?? '');
         if ($name === '' || ($data['valid'] ?? true) === false) {
             return;
@@ -2749,21 +2786,30 @@ final class metcomponents_component_manifest
     {
         $meta = &$renderer->meta['plugin_metcomponents'];
         $plain = static fn(string $key): string => self::plainText($attrs[$key] ?? '');
+        $limit = self::limit();
         if ($name === 'project' || $name === 'seo') {
             // The page's first main-entity declaration of each kind: its
             // explicit metadata props. Both share one prop definition
             // (src/contracts/entityMetadata.shared.ts), read here from the
             // manifest - `seo` declares every entity attribute, `project`
             // the shared subset plus its own `structured-data` switch.
-            if (isset($meta[$name]['props'])) {
-                return;
-            }
             $props = [];
             foreach (self::entityMetadataAttributes($name) as $key) {
-                $value = $plain($key);
+                // `json-ld` is JSON text, kept as written (HTML-space trimmed).
+                $value = in_array($key, ['json-ld', 'extra-meta'], true)
+                    ? self::trimHtmlSpace(html_entity_decode($attrs[$key] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+                    : $plain($key);
                 if ($value !== '' || ($key === 'structured-data' && array_key_exists($key, $attrs))) {
                     $props[$key] = $value;
                 }
+            }
+            if (isset($meta[$name]['props'])) {
+                // A further `<met seo name=…>` describes another entity the
+                // page is about (a person, a dataset, a partner).
+                if ($name === 'seo' && isset($props['name']) && count($meta['seo']['extra'] ?? []) < 10) {
+                    $meta['seo']['extra'][] = $props;
+                }
+                return;
             }
             $meta[$name]['props'] = $props;
             return;
@@ -2774,7 +2820,7 @@ final class metcomponents_component_manifest
             $grid = self::$cardGridOpen === [] ? null : self::$cardGridOpen[count(self::$cardGridOpen) - 1];
             if ($grid === null || $grid['cardDepth'] !== self::$cardDepth
                 || strtolower($plain('schema')) === 'none'
-                || count($meta['cards'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+                || count($meta['cards'] ?? []) >= $limit) {
                 return;
             }
             $card = ['grid' => $grid['id']];
@@ -2800,12 +2846,13 @@ final class metcomponents_component_manifest
             }
             return;
         }
-        if ($name === 'slide') {
-            if (!isset($attrs['credit']) && isset($attrs['creator'])) {
+        if ($name === 'slide' || $name === 'figure') {
+            if ($name === 'slide' && !isset($attrs['credit']) && isset($attrs['creator'])) {
                 $attrs['credit'] = $attrs['creator'];
             }
             $image = self::structuredImage($attrs);
-            if ($image !== null && count($meta['images'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
+            if ($image !== null && count($meta['images'] ?? []) < $limit) {
+                $image['kind'] = $name;
                 $meta['images'][] = $image;
             }
             return;
@@ -2817,16 +2864,24 @@ final class metcomponents_component_manifest
             // Any HTML id (production tab ids are years: `2023`).
             if (preg_match('/^[\w:.-]+$/', $id) === 1 && $label !== ''
                 && !self::isIgnoredTab($attrs)
-                && count($meta['tabs'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
+                && count($meta['tabs'] ?? []) < $limit) {
                 $meta['tabs'][] = ['id' => $id, 'label' => $label];
             }
             return;
         }
-        if ($name === 'figure') {
-            $image = self::structuredImage($attrs);
-            if ($image !== null && count($meta['images'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
-                $meta['images'][] = $image;
+        if ($name === 'section' || $name === 'project-section' || $name === 'project-body' || $name === 'project-references') {
+            // A headed section is a named, deep-linkable part of the page;
+            // its id is the heading's own DokuWiki section id (the same
+            // one the rendered heading carries - flow.php sectionSemantics()).
+            $heading = $plain('heading');
+            if ($heading === '' || strtolower($plain('schema')) === 'none' || count($meta['sections'] ?? []) >= $limit) {
+                return;
             }
+            $id = method_exists($renderer, '_headerToLink')
+                ? $renderer->_headerToLink(trim($attrs['heading'] ?? ''), true)
+                : 'section-' . substr(md5($heading), 0, 8);
+            $kind = $plain('kind') !== '' ? $plain('kind') : ($name === 'project-references' ? 'references' : 'prose');
+            $meta['sections'][] = ['id' => $id, 'name' => $heading, 'kind' => $kind];
             return;
         }
         if ($name === 'figure-grid') {
@@ -2834,22 +2889,40 @@ final class metcomponents_component_manifest
             // JSON entries are images like any figure (nested <met figure>
             // children are recorded on their own).
             $gallery = [];
-            foreach (['title', 'caption'] as $key) {
+            foreach (['title', 'caption', 'description'] as $key) {
                 $value = $plain($key);
                 if ($value !== '') {
                     $gallery[$key] = $value;
                 }
             }
+            $id = self::trimHtmlSpace($attrs['id'] ?? '');
+            if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
+                $gallery['id'] = $id;
+            }
+            if (strtolower($plain('schema')) === 'none') {
+                $gallery['schema'] = 'none';
+            }
+            $schemaId = self::trimHtmlSpace($attrs['schema-id'] ?? '');
+            if (preg_match('/^[A-Za-z][\w:.-]*$/', $schemaId) === 1) {
+                $gallery['schemaId'] = $schemaId;
+            }
+            $gallery['kind'] = 'grid';
             $first = count($meta['images'] ?? []);
+            // A legacy `images` grid is a leaf (no close to wait for).
+            $leaf = isset($attrs['images']);
+            if (!$leaf) {
+                self::$gridOpen[] = ['first' => $first, 'gallery' => $gallery];
+            }
             $entries = json_decode(html_entity_decode($attrs['images'] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'), true);
             foreach (is_array($entries) ? $entries : [] as $entry) {
-                if (!is_array($entry) || count($meta['images'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+                if (!is_array($entry) || count($meta['images'] ?? []) >= $limit) {
                     continue;
                 }
                 $flat = [];
-                foreach (['src', 'title', 'caption', 'alt', 'credit', 'license', 'source'] as $key) {
-                    if (is_string($entry[$key] ?? null)) {
-                        $flat[$key] = $entry[$key];
+                foreach (['src', 'title', 'caption', 'alt', 'credit', 'license', 'source', 'creator', 'full-src', 'decorative'] as $key) {
+                    $camel = lcfirst(str_replace(' ', '', ucwords(str_replace('-', ' ', $key))));
+                    if (is_string($entry[$camel] ?? null)) {
+                        $flat[$key] = $entry[$camel];
                     }
                 }
                 foreach (['intrinsicWidth' => 'intrinsic-width', 'intrinsicHeight' => 'intrinsic-height'] as $from => $to) {
@@ -2859,14 +2932,14 @@ final class metcomponents_component_manifest
                 }
                 $image = self::structuredImage($flat);
                 if ($image !== null) {
+                    $image['kind'] = 'grid';
                     $meta['images'][] = $image;
                 }
             }
-            if ($gallery !== [] && count($meta['galleries'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
-                $gallery['images'] = range($first, count($meta['images'] ?? []) - 1);
-                if ($gallery['images'] === [] || count($meta['images'] ?? []) === $first) {
-                    unset($gallery['images']);
-                }
+            // Nested <met figure> children join this grid at its close
+            // (recordFigureGridBoundary()); a legacy leaf grid closes here.
+            if ($leaf && count($meta['images'] ?? []) > $first && count($meta['galleries'] ?? []) < $limit) {
+                $gallery['images'] = range($first, count($meta['images']) - 1);
                 $meta['galleries'][] = $gallery;
             }
             return;
@@ -2884,22 +2957,39 @@ final class metcomponents_component_manifest
             if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
                 $table['id'] = $id;
             }
+            if (strtolower($plain('schema')) === 'none') {
+                $table['schema'] = 'none';
+            }
             if (($table['caption'] ?? $table['title'] ?? $table['description'] ?? '') !== ''
-                && count($meta['tables'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
+                && count($meta['tables'] ?? []) < $limit) {
                 $meta['tables'][] = $table;
             }
             return;
         }
+        if ($name === 'xref') {
+            $target = self::trimHtmlSpace($attrs['target'] ?? '');
+            if ($target !== '' && count($meta['xrefs'] ?? []) < $limit * 4) {
+                $meta['xrefs'][] = $target;
+            }
+            return;
+        }
         if ($name === 'reference') {
-            if (count($meta['references'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+            if (count($meta['references'] ?? []) >= $limit) {
                 return;
             }
             $reference = [];
-            foreach (['publication-title', 'authors', 'year', 'container-title', 'volume', 'issue', 'pages', 'doi', 'url', 'type'] as $key) {
+            foreach (self::REFERENCE_FIELDS as $key) {
                 $value = $plain($key);
                 if ($value !== '') {
                     $reference[$key] = $value;
                 }
+            }
+            if (strtolower($plain('schema')) === 'none') {
+                $reference['schema'] = 'none';
+            }
+            $id = self::trimHtmlSpace($attrs['id'] ?? '');
+            if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
+                $reference['id'] = $id;
             }
             // Only references that identify a work (a title, a DOI or a
             // URL) are worth describing.
@@ -2907,6 +2997,112 @@ final class metcomponents_component_manifest
                 $meta['references'][] = $reference;
             }
         }
+    }
+
+    /** The `<met reference>` attributes recorded for a page's structured data. */
+    private const REFERENCE_FIELDS = ['publication-title', 'authors', 'year', 'container-title', 'volume', 'issue', 'pages', 'doi', 'url', 'type',
+        'publisher', 'editor', 'isbn', 'issn', 'abstract', 'language', 'date', 'arxiv', 'pmid', 'license', 'keywords'];
+
+    /** @var list<array{first: int, gallery: array<string, mixed>}> figure grids the metadata pass is inside */
+    private static array $gridOpen = [];
+
+    /** @var list<array{first: int, attrs: array<string, string>}> bibliographies the metadata pass is inside */
+    private static array $bibliographyOpen = [];
+
+    /** The most items of one kind described per page in structured data (setting `seo_limit`). */
+    private static function limit(): int
+    {
+        global $conf;
+        $limit = (int) ($conf['plugin']['metcomponents']['seo_limit'] ?? 60);
+        return $limit > 0 ? min($limit, 500) : self::STRUCTURED_DATA_LIMIT;
+    }
+
+    /** The renderer the per-page static recording state belongs to. */
+    private static ?Doku_Renderer $stateOwner = null;
+
+    /**
+     * The recording state (open grids, sliders, cards, bibliographies) is
+     * per page. A bulk indexer or a test renders several pages in one PHP
+     * process, and an unclosed container must never leak into the next page.
+     */
+    private static function syncRenderer(Doku_Renderer $renderer): void
+    {
+        if (self::$stateOwner === $renderer) {
+            return;
+        }
+        self::$stateOwner = $renderer;
+        self::$cardGridOpen = [];
+        self::$sliderOpen = [];
+        self::$gridOpen = [];
+        self::$bibliographyOpen = [];
+        self::$cardDepth = 0;
+        self::$cardGridSerial = 0;
+    }
+
+    /**
+     * Metadata pass, a figure grid's close (the grid is a `components`
+     * container): the figures recorded inside it - or its own legacy
+     * `images` - become one `ImageGallery`.
+     *
+     * @param array<string, mixed> $data the container's instruction data
+     */
+    public static function recordFigureGridBoundary(Doku_Renderer $renderer, array $data): void
+    {
+        if (!$renderer instanceof Doku_Renderer_metadata) {
+            return;
+        }
+        self::syncRenderer($renderer);
+        if (($data['state'] ?? null) !== DOKU_LEXER_EXIT || self::$gridOpen === []) {
+            return;
+        }
+        $meta = &$renderer->meta['plugin_metcomponents'];
+        $open = array_pop(self::$gridOpen);
+        $last = count($meta['images'] ?? []);
+        $gallery = $open['gallery'];
+        if ($last > $open['first']) {
+            $gallery['images'] = range($open['first'], $last - 1);
+        }
+        if (isset($gallery['images']) && count($meta['galleries'] ?? []) < self::limit()) {
+            $meta['galleries'][] = $gallery;
+        }
+    }
+
+    /**
+     * Metadata pass, a bibliography's own open/close: the references
+     * recorded between them are the bibliography's entries.
+     *
+     * @param array<string, mixed> $data the container's instruction data
+     */
+    public static function recordBibliographyBoundary(Doku_Renderer $renderer, array $data): void
+    {
+        if (!$renderer instanceof Doku_Renderer_metadata) {
+            return;
+        }
+        self::syncRenderer($renderer);
+        $meta = &$renderer->meta['plugin_metcomponents'];
+        if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
+            $attrs = isset($data['attrs']) && is_string($data['attrs']) ? self::parseAttrs($data['attrs']) : [];
+            self::$bibliographyOpen[] = ['first' => count($meta['references'] ?? []), 'attrs' => $attrs];
+            return;
+        }
+        if (($data['state'] ?? null) !== DOKU_LEXER_EXIT || self::$bibliographyOpen === []) {
+            return;
+        }
+        $open = array_pop(self::$bibliographyOpen);
+        $last = count($meta['references'] ?? []);
+        if ($last <= $open['first'] || strtolower(self::plainText($open['attrs']['schema'] ?? '')) === 'none') {
+            return;
+        }
+        $entry = ['refs' => range($open['first'], $last - 1)];
+        $id = self::trimHtmlSpace($open['attrs']['id'] ?? '');
+        if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
+            $entry['id'] = $id;
+        }
+        $label = self::plainText($open['attrs']['label'] ?? '');
+        if ($label !== '') {
+            $entry['label'] = $label;
+        }
+        $meta['bibliographies'][] = $entry;
     }
 
     /** Elements `<met text as="...">` may become (`p` keeps the paragraphs). */
@@ -3031,407 +3227,57 @@ final class metcomponents_component_manifest
         if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
             $image['id'] = $id;
         }
+        // A decorative image says nothing about the page: it is not described.
+        if (isset($attrs['decorative']) && preg_match('/^(?:false|0|no|off)$/i', trim($attrs['decorative'])) !== 1) {
+            $image['decorative'] = true;
+        }
+        if (strtolower(self::plainText($attrs['schema'] ?? '')) === 'none') {
+            $image['schema'] = 'none';
+        }
+        // The full-resolution original is the image's content; `src` its preview.
+        foreach (['full-src' => 'fullSrc', 'thumb' => 'thumb', 'href' => 'href', 'acquire-license-page' => 'acquireLicensePage'] as $from => $to) {
+            $value = self::trimHtmlSpace($attrs[$from] ?? '');
+            if ($value !== '' && self::isSafeUrl($value, false)) {
+                $image[$to] = $value;
+            }
+        }
+        foreach (['creator' => 'creator', 'copyright-holder' => 'copyrightHolder', 'copyright-year' => 'copyrightYear', 'keywords' => 'keywords', 'date-created' => 'dateCreated', 'schema-id' => 'schemaId'] as $from => $to) {
+            $value = self::plainText($attrs[$from] ?? '');
+            if ($value !== '') {
+                $image[$to] = $value;
+            }
+        }
+        if (isset($attrs['representative']) && preg_match('/^(?:false|0|no|off)$/i', trim($attrs['representative'])) !== 1) {
+            $image['representative'] = true;
+        }
         return $image;
     }
 
     /**
-     * The schema.org JSON-LD for a page from its recorded structured data
-     * (recordStructuredData()): a WebPage whose `image`s are the figures
-     * (ImageObject: contentUrl, caption, name, size) and whose `citation`s
-     * are the references (ScholarlyArticle for journal articles,
-     * CreativeWork otherwise: name, author, datePublished, isPartOf,
-     * DOI as identifier and sameAs). `$absolute` turns a relative image
-     * URL into an absolute one. Returns null when there is nothing to
-     * describe, so pages without figures or references get no block.
+     * A page's search and sharing data from its recorded metadata
+     * (recordStructuredData()): the schema.org JSON-LD graph (`jsonld`,
+     * null when there is nothing to say), the head tags (`tags`: Open Graph,
+     * Twitter, Google Scholar, robots, author, keywords) and what the
+     * validator removed and why (`problems`). All the rules live in
+     * seo.php and seo-build.php; `$ctx` is the page context only the
+     * caller knows (action.php pageContext()).
      *
      * @param array<string, mixed> $recorded
-     * @param callable(string): ?string $absolute
-     * @param array{name: string, url: string}|null $site the wiki itself, for `isPartOf`
-     * @return array<string, mixed>|null
+     * @param array<string, mixed> $ctx
+     * @return array{jsonld: ?array<string, mixed>, tags: list<array<string, mixed>>, problems: list<string>}
      */
-    /**
-     * @param array{breadcrumb?: list<array{name: string, url: string}>, dateModified?: int, dateCreated?: int, resolvePage?: callable, headings?: int} $context
-     *   page context only the caller knows: the namespace breadcrumb trail,
-     *   the page's dates, a resolver turning an internal link id
-     *   (`:researchers#jdoe`) into an absolute URL, and how many headings
-     *   the page has.
-     * @return array<string, mixed>|null the page node, or - when card lists
-     *   that are not the page's main content exist - `@context` and a
-     *   `@graph` whose first node is the page.
-     */
-    public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, string $language = '', ?array $site = null, array $context = []): ?array
+    public static function structuredData(array $recorded, array $ctx): array
     {
-        $images = [];
-        $imageAt = [];
-        foreach (is_array($recorded['images'] ?? null) ? $recorded['images'] : [] as $i => $image) {
-            $url = is_array($image) ? $absolute((string) ($image['src'] ?? '')) : null;
-            if ($url === null) {
-                continue;
-            }
-            $object = ['@type' => 'ImageObject', 'contentUrl' => $url, 'url' => $url];
-            if (isset($image['id'])) {
-                // The figure's own anchor: a stable identity search engines
-                // can deep-link to.
-                $object['@id'] = $pageUrl . '#' . rawurlencode((string) $image['id']);
-            }
-            if (isset($image['credit'])) {
-                $object['creditText'] = $image['credit'];
-            }
-            if (isset($image['licenseUrl'])) {
-                $object['license'] = $image['licenseUrl'];
-            }
-            if (isset($image['sourceUrl'])) {
-                $object['isBasedOn'] = $image['sourceUrl'];
-            } elseif (isset($image['source'])) {
-                $object['creditText'] ??= $image['source'];
-            }
-            if ($language !== '') {
-                $object['inLanguage'] = $language;
-            }
-            if (isset($image['title'])) {
-                $object['name'] = $image['title'];
-            }
-            $caption = $image['caption'] ?? $image['alt'] ?? null;
-            if ($caption !== null) {
-                $object['caption'] = $caption;
-                $object['description'] = $caption;
-            }
-            foreach (['width', 'height'] as $key) {
-                if (isset($image[$key])) {
-                    $object[$key] = $image[$key];
-                }
-            }
-            $imageAt[$i] = count($images);
-            $images[] = $object;
-        }
-
-        $parts = [];
-        foreach (is_array($recorded['galleries'] ?? null) ? $recorded['galleries'] : [] as $gallery) {
-            if (!is_array($gallery)) {
-                continue;
-            }
-            $part = ['@type' => 'ImageGallery'];
-            if (isset($gallery['title'])) {
-                $part['name'] = $gallery['title'];
-            }
-            if (isset($gallery['caption'])) {
-                $part['description'] = $gallery['caption'];
-            }
-            $media = [];
-            foreach (is_array($gallery['images'] ?? null) ? $gallery['images'] : [] as $index) {
-                if (isset($imageAt[$index])) {
-                    $media[] = $images[$imageAt[$index]];
-                }
-            }
-            if ($media !== []) {
-                $part['associatedMedia'] = $media;
-            }
-            $parts[] = $part;
-        }
-        foreach (is_array($recorded['tables'] ?? null) ? $recorded['tables'] : [] as $table) {
-            if (!is_array($table)) {
-                continue;
-            }
-            $part = ['@type' => 'Table'];
-            if (isset($table['id'])) {
-                $part['@id'] = $pageUrl . '#' . rawurlencode((string) $table['id']);
-            }
-            $name = trim(($table['title'] ?? '') . ' ' . ($table['caption'] ?? ''));
-            if ($name !== '') {
-                $part['name'] = $name;
-            }
-            if (isset($table['description'])) {
-                $part['description'] = $table['description'];
-            }
-            $parts[] = $part;
-        }
-
-        $citations = [];
-        foreach (is_array($recorded['references'] ?? null) ? $recorded['references'] : [] as $ref) {
-            if (!is_array($ref)) {
-                continue;
-            }
-            $type = strtolower((string) ($ref['type'] ?? ''));
-            $work = ['@type' => in_array($type, ['', 'article'], true) && isset($ref['container-title'])
-                ? 'ScholarlyArticle'
-                : 'CreativeWork'];
-            if (isset($ref['publication-title'])) {
-                $work['name'] = $ref['publication-title'];
-                $work['headline'] = $ref['publication-title'];
-            }
-            if (isset($ref['authors'])) {
-                $authors = array_values(array_filter(array_map('trim', explode(';', $ref['authors'])), 'strlen'));
-                // "Surname, Initials" (the wiki's convention) also gives
-                // the structured family/given names search engines match
-                // authors by.
-                $work['author'] = array_map(static function (string $name): array {
-                    $person = ['@type' => 'Person', 'name' => $name];
-                    $parts = array_map('trim', explode(',', $name, 2));
-                    if (count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '') {
-                        $person['familyName'] = $parts[0];
-                        $person['givenName'] = $parts[1];
-                    }
-                    return $person;
-                }, $authors);
-            }
-            if (isset($ref['year']) && preg_match('/^\d{4}$/', $ref['year']) === 1) {
-                $work['datePublished'] = $ref['year'];
-            }
-            if (isset($ref['container-title'])) {
-                // Periodical > PublicationVolume > PublicationIssue, as deep
-                // as the metadata goes (schema.org's own scholarly nesting).
-                $part = ['@type' => 'Periodical', 'name' => $ref['container-title']];
-                if (isset($ref['volume'])) {
-                    $part = ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $part];
-                }
-                if (isset($ref['issue'])) {
-                    $part = ['@type' => 'PublicationIssue', 'issueNumber' => $ref['issue'], 'isPartOf' => $part];
-                }
-                $work['isPartOf'] = $part;
-            }
-            if (isset($ref['pages'])) {
-                $work['pagination'] = $ref['pages'];
-                if (preg_match('/^\s*(\w+)\s*[-\x{2013}\x{2014}]+\s*(\w+)\s*$/u', $ref['pages'], $range) === 1) {
-                    $work['pageStart'] = $range[1];
-                    $work['pageEnd'] = $range[2];
-                }
-            }
-            if (isset($ref['doi'])) {
-                $doi = preg_replace('#^(?:https?://(?:dx\.)?doi\.org/|doi:)#i', '', $ref['doi']) ?? $ref['doi'];
-                $doiUrl = 'https://doi.org/' . implode('/', array_map('rawurlencode', explode('/', $doi)));
-                // The DOI URL is the work's global identity: search engines
-                // merge every page citing it into one entity.
-                $work['@id'] = $doiUrl;
-                $work['identifier'] = ['@type' => 'PropertyValue', 'propertyID' => 'DOI', 'value' => $doi];
-                $work['sameAs'] = $doiUrl;
-            }
-            if (isset($ref['url']) && self::isSafeUrl($ref['url'], false)) {
-                $work['url'] = $ref['url'];
-            }
-            $citations[] = $work;
-        }
-
-        $project = self::structuredProject($recorded, $pageUrl, $title, $description, $absolute, $context, $images);
-        $itemLists = ($context['cards'] ?? true) === false ? [] : self::structuredCardLists($recorded, $pageUrl, $absolute, $context);
-        $tabParts = [];
-        $seenParts = [];
-        foreach (is_array($recorded['tabs'] ?? null) ? $recorded['tabs'] : [] as $tab) {
-            if (!is_array($tab) || !is_string($tab['id'] ?? null) || !is_string($tab['label'] ?? null)) {
-                continue;
-            }
-            $partUrl = $pageUrl . '#' . rawurlencode($tab['id']);
-            // Two tabs with one id would merge into a single node.
-            if (isset($seenParts[$partUrl])) {
-                continue;
-            }
-            $seenParts[$partUrl] = true;
-            // A named, deep-linkable part of the page - what search engines
-            // use for "jump to" links into a long page. `[id="..."]`, not
-            // `#...`: production tab ids are years, and an id selector may
-            // not start with a digit.
-            $tabParts[] = [
-                '@type' => 'WebPageElement',
-                '@id' => $partUrl,
-                'name' => $tab['label'],
-                'url' => $partUrl,
-                'cssSelector' => '[id="' . addcslashes($tab['id'], '"\\') . '"]',
-            ];
-        }
-        $breadcrumb = [];
-        foreach ($context['breadcrumb'] ?? [] as $i => $crumb) {
-            if (is_array($crumb) && ($crumb['name'] ?? '') !== '' && ($crumb['url'] ?? '') !== '') {
-                $breadcrumb[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $crumb['name'], 'item' => $crumb['url']];
-            }
-        }
-        $entityProps = is_array($recorded['seo']['props'] ?? null)
-            ? $recorded['seo']['props']
-            : (is_array($recorded['project']['props'] ?? null) ? $recorded['project']['props'] : []);
-        // Social imagery is page metadata in its own right; a ResearchProject
-        // opt-out must not suppress an explicitly requested share preview.
-        $shareSource = $entityProps['social-image'] ?? ($entityProps['image'] ?? '');
-        $shareUrl = $shareSource !== '' ? self::resolveStructuredImageUrl($shareSource, $absolute) : null;
-        $shareImage = null;
-        if (is_string($shareUrl) && $shareUrl !== '') {
-            $shareImage = ['@type' => 'ImageObject', 'contentUrl' => $shareUrl, 'url' => $shareUrl];
-            if (($entityProps['social-image-alt'] ?? '') !== '') {
-                $shareImage['caption'] = $entityProps['social-image-alt'];
-            }
-            if ($language !== '') $shareImage['inLanguage'] = $language;
-        }
-        $publisher = is_array($site['publisher'] ?? null) ? $site['publisher'] : null;
-        if ($images === [] && $citations === [] && $parts === [] && $project === null && $tabParts === [] && $itemLists === [] && $shareImage === null
-            && $publisher === null) {
-            return null;
-        }
-        $seoProps = is_array($recorded['seo']['props'] ?? null) ? $recorded['seo']['props'] : [];
-        $pageType = self::enumValue('seo', 'page-type', $seoProps['page-type'] ?? null) ?? 'WebPage';
-        $page = ['@context' => 'https://schema.org', '@type' => $pageType, '@id' => $pageUrl, 'url' => $pageUrl];
-        if ($site !== null) {
-            // The site the page belongs to - how search engines group a
-            // wiki's pages under one entity, and (WebSite `name`,
-            // `alternateName`) the site name they show in results. Its
-            // publisher is the organization the start page's `<met seo>`
-            // declares, referenced by one @id from every page.
-            $page['isPartOf'] = ['@type' => 'WebSite', '@id' => rtrim($site['url'], '/') . '/#website', 'name' => $site['name'], 'url' => $site['url']];
-            $alternate = array_values(array_filter(
-                is_array($site['alternateName'] ?? null) ? $site['alternateName'] : [],
-                static fn ($n): bool => is_string($n) && $n !== '' && $n !== $site['name'],
-            ));
-            if ($alternate !== []) {
-                $page['isPartOf']['alternateName'] = count($alternate) === 1 ? $alternate[0] : $alternate;
-            }
-            if ($language !== '') {
-                $page['isPartOf']['inLanguage'] = $language;
-            }
-            if ($publisher !== null) {
-                $page['isPartOf']['publisher'] = $publisher;
-            }
-        }
-        if ($language !== '') {
-            $page['inLanguage'] = $language;
-        }
-        if ($title !== '') {
-            $page['name'] = $title;
-        }
-        if ($description !== '') {
-            $page['description'] = $description;
-        }
-        if ($images !== []) {
-            $page['image'] = $images;
-            $page['primaryImageOfPage'] = $images[0];
-        }
-        // Share imagery is a page-level choice: explicit social image,
-        // then the representative image. A logo is intentionally not used
-        // as a wide social preview; otherwise keep the first recorded image.
-        if ($shareImage !== null) {
-            $page['primaryImageOfPage'] = $shareImage;
-            if ($images === []) $page['image'] = [$shareImage];
-        }
-        if ($citations !== []) {
-            $page['citation'] = $citations;
-        }
-        $parts = array_merge($parts, $tabParts);
-        // A page whose content is a list of cards - a top-level grid, at
-        // most one heading - is a collection page with the list as its main
-        // entity, unless the author chose a type or the page is an entity
-        // page. Any other list is its own node of the page's graph: an
-        // ItemList is not a CreativeWork, so never one of its parts.
-        $standaloneLists = [];
-        $mainLists = [];
-        $collection = $project === null && !isset($seoProps['page-type'])
-            && (int) ($context['headings'] ?? 0) <= 1;
-        foreach ($itemLists as $list) {
-            if ($collection && $list['main']) {
-                $mainLists[] = $list['node'];
-            } else {
-                $standaloneLists[] = $list['node'];
-            }
-        }
-        if ($mainLists !== []) {
-            $page['@type'] = 'CollectionPage';
-            $page['mainEntity'] = count($mainLists) === 1 ? $mainLists[0] : $mainLists;
-        }
-        if ($parts !== []) {
-            $page['hasPart'] = $parts;
-        }
-        if (count($breadcrumb) > 1) {
-            $page['breadcrumb'] = ['@type' => 'BreadcrumbList', 'itemListElement' => $breadcrumb];
-        }
-        foreach (['dateModified' => 'dateModified', 'dateCreated' => 'datePublished'] as $from => $to) {
-            if (is_int($context[$from] ?? null) && $context[$from] > 0) {
-                $page[$to] = gmdate('c', $context[$from]);
-            }
-        }
-        if ($project !== null) {
-            // The works the project page cites are the project's own
-            // citations too - referenced by their DOI @id, never repeated.
-            $cited = [];
-            foreach ($citations as $work) {
-                if (isset($work['@id'])) {
-                    $cited[] = ['@id' => $work['@id']];
-                }
-            }
-            if ($cited !== []) {
-                $project['citation'] = $cited;
-            }
-            $page['mainEntity'] = $project;
-            $page['about'] = ['@id' => $project['@id']];
-        }
-        if ($standaloneLists !== []) {
-            // The page and its lists as one graph.
-            $context = $page['@context'];
-            unset($page['@context']);
-            return ['@context' => $context, '@graph' => [$page, ...$standaloneLists]];
-        }
-        return $page;
+        require_once __DIR__ . '/seo-build.php';
+        return metcomponents_seo_build::build($recorded, $ctx);
     }
-
-    /**
-     * Each card grid's cards as a schema.org `ItemList`. Only what the cards
-     * state is described - name, summary, link, image - so nothing is
-     * invented: no entity type, date or place is guessed from a card's text.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private static function structuredCardLists(array $recorded, string $pageUrl, callable $absolute, array $context): array
-    {
-        $resolve = $context['resolvePage'] ?? null;
-        $lists = [];
-        foreach (is_array($recorded['card_lists'] ?? null) ? $recorded['card_lists'] : [] as $n => $list) {
-            $items = [];
-            foreach (is_array($list['cards'] ?? null) ? $list['cards'] : [] as $index) {
-                $card = $recorded['cards'][$index] ?? null;
-                if (!is_array($card)) {
-                    continue;
-                }
-                $item = ['@type' => 'ListItem', 'position' => count($items) + 1];
-                if (isset($card['title'])) {
-                    $item['name'] = $card['title'];
-                }
-                if (isset($card['subtitle'])) {
-                    $item['description'] = $card['subtitle'];
-                }
-                $url = self::cardItemUrl($card['href'] ?? '', $absolute, $resolve);
-                if ($url !== null) {
-                    $item['url'] = $url;
-                }
-                if (isset($card['image'])) {
-                    $image = self::resolveStructuredImageUrl($card['image'], $absolute);
-                    if ($image !== null) {
-                        $item['image'] = $image;
-                    }
-                }
-                if (isset($item['name']) || isset($item['url'])) {
-                    $items[] = $item;
-                }
-            }
-            if ($items === []) {
-                continue;
-            }
-            // Positions follow the listed items, after any skipped card.
-            foreach ($items as $i => $item) {
-                $items[$i]['position'] = $i + 1;
-            }
-            $lists[] = [
-                'main' => (bool) ($list['main'] ?? true),
-                'node' => [
-                    '@type' => 'ItemList',
-                    '@id' => $pageUrl . '#/schema/cards' . ($n === 0 ? '' : '-' . ($n + 1)),
-                    'numberOfItems' => count($items),
-                    'itemListElement' => $items,
-                ],
-            ];
-        }
-        return $lists;
-    }
-
     /**
      * A card's `href` as an absolute URL for its list item, or null:
      * absolute URLs as written, protocol-relative ones on https, site paths
      * on the wiki's origin, and wiki links - `page`, `ns:page#section`,
      * `?id=ns:page`, `/doku.php?id=ns:page` - through the page resolver.
      */
-    private static function cardItemUrl(string $href, callable $absolute, $resolve): ?string
+    public static function cardItemUrl(string $href, callable $absolute, $resolve): ?string
     {
         if ($href === '') {
             return null;
@@ -3454,136 +3300,6 @@ final class metcomponents_component_manifest
         }
         return is_string($url) && $url !== '' ? $url : null;
     }
-
-    /**
-     * The page's research project as a schema.org `ResearchProject`, from
-     * the first `<met project>`'s metadata props and its
-     * `<met project-header>` (title and people - projectHeaderFromCalls()).
-     * Null when the page has no project, or it opted out with
-     * `structured-data="false"`.
-     */
-    private static function structuredProject(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, array $context, array $images): ?array
-    {
-        // Explicit page-level SEO metadata describes the main entity without
-        // imposing a project-article layout. It takes precedence if a page
-        // also contains a visual project shell.
-        $fromSeo = is_array($recorded['seo'] ?? null);
-        $project = $fromSeo ? $recorded['seo'] : (is_array($recorded['project'] ?? null) ? $recorded['project'] : null);
-        if ($project === null) {
-            return null;
-        }
-        $props = is_array($project['props'] ?? null) ? $project['props'] : [];
-        if (array_key_exists('structured-data', $props) && preg_match('/^(false|0|no|off)$/i', (string) $props['structured-data']) === 1) {
-            return null;
-        }
-        $header = is_array($project['header'] ?? null) ? $project['header'] : [];
-        $name = $props['name'] ?? ($header['title'] ?? $title);
-        if ($name === '') {
-            return null;
-        }
-        // A path-like fragment no authored element id (a tab, a heading) can
-        // take, so the project node never merges with a page part. The
-        // start page's `<met seo>` is the site's publishing organization:
-        // it takes the site-wide @id every page's WebSite references.
-        $type = $fromSeo ? (self::enumValue('seo', 'entity', $props['entity'] ?? null) ?? 'ResearchProject') : 'ResearchProject';
-        $id = $fromSeo && is_string($context['organizationId'] ?? null) ? $context['organizationId'] : $pageUrl . '#/schema/project';
-        $url = $pageUrl;
-        if (preg_match('#^https?://#i', (string) ($props['url'] ?? '')) === 1 && self::isSafeUrl($props['url'], false)) {
-            $url = $props['url'];
-        }
-        $node = ['@type' => $type, '@id' => $id, 'name' => $name, 'url' => $url, 'mainEntityOfPage' => ['@id' => $pageUrl]];
-        $about = trim((string) ($props['description'] ?? ''));
-        if ($about !== '' || $description !== '') {
-            $node['description'] = $about !== '' ? $about : $description;
-        }
-        $alternate = [];
-        foreach ([...explode(',', (string) ($props['alternate-name'] ?? '')), $title] as $alias) {
-            $alias = trim($alias);
-            if ($alias !== '' && $alias !== $name && !in_array($alias, $alternate, true)) {
-                $alternate[] = $alias;
-            }
-        }
-        if ($alternate !== []) {
-            $node['alternateName'] = count($alternate) === 1 ? $alternate[0] : $alternate;
-        }
-        $resolve = $context['resolvePage'] ?? null;
-        $members = [];
-        foreach (is_array($header['people'] ?? null) ? $header['people'] : [] as $person) {
-            if (!is_array($person) || !is_string($person['name'] ?? null)) {
-                continue;
-            }
-            $entity = ['@type' => 'Person', 'name' => $person['name']];
-            $url = is_callable($resolve) && is_string($person['id'] ?? null) ? $resolve($person['id']) : null;
-            if (is_string($url) && $url !== '') {
-                $entity['url'] = $url;
-            }
-            // A role ("PI", "PostDoc") wraps the person in an OrganizationRole -
-            // schema.org's own pattern for qualifying a membership.
-            $members[] = isset($person['role'])
-                ? ['@type' => 'OrganizationRole', 'roleName' => $person['role'], 'member' => $entity]
-                : $entity;
-        }
-        $institution = trim((string) ($props['institution'] ?? ($header['institution'] ?? '')));
-        if ($institution !== '') {
-            // The institution that carries out the project - schema.org's
-            // OrganizationRole qualifies the membership, as for people.
-            array_unshift($members, [
-                '@type' => 'OrganizationRole',
-                'roleName' => 'Host institution',
-                'member' => ['@type' => 'Organization', 'name' => $institution],
-            ]);
-        }
-        if ($members !== []) {
-            $node['member'] = $members;
-        }
-        // The project's own records elsewhere (e.g. the funder's project
-        // database): absolute http(s) links only.
-        $sameAs = [];
-        foreach (explode(',', (string) ($props['same-as'] ?? '')) as $url) {
-            $url = trim($url);
-            if (preg_match('#^https?://#i', $url) === 1 && self::isSafeUrl($url, false) && count($sameAs) < 10) {
-                $sameAs[] = $url;
-            }
-        }
-        if ($sameAs !== []) {
-            $node['sameAs'] = count($sameAs) === 1 ? $sameAs[0] : $sameAs;
-        }
-        if (($props['identifier'] ?? '') !== '') {
-            $node['identifier'] = $props['identifier'];
-        }
-        if (($props['funder'] ?? '') !== '') {
-            $node['funder'] = ['@type' => 'Organization', 'name' => $props['funder']];
-        }
-        if (($props['program'] ?? '') !== '') {
-            $node['parentOrganization'] = ['@type' => 'ResearchProject', 'name' => $props['program']];
-        }
-        foreach (['start-date' => 'foundingDate', 'end-date' => 'dissolutionDate'] as $from => $to) {
-            if (preg_match('/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/', $props[$from] ?? '') === 1) {
-                $node[$to] = $props[$from];
-            }
-        }
-        if (($props['keywords'] ?? '') !== '') {
-            $keywords = array_values(array_filter(array_map('trim', explode(',', $props['keywords'])), static fn($k) => $k !== ''));
-            if ($keywords !== []) {
-                $node['keywords'] = implode(', ', array_slice($keywords, 0, 20));
-            }
-        }
-        $logoSource = $props['logo'] ?? ($fromSeo ? '' : ($props['image'] ?? ''));
-        $imageSource = $props['image'] ?? '';
-        $logo = $logoSource !== '' ? self::resolveStructuredImageUrl($logoSource, $absolute) : null;
-        $image = $imageSource !== '' ? self::resolveStructuredImageUrl($imageSource, $absolute) : null;
-        if (is_string($logo) && $logo !== '') $node['logo'] = $logo;
-        if (is_string($image) && $image !== '') {
-            $node['image'] = $image;
-        } elseif ($images !== []) {
-            $node['image'] = $images[0]['contentUrl'] ?? null;
-            if ($node['image'] === null) {
-                unset($node['image']);
-            }
-        }
-        return $node;
-    }
-
     /** resolveStructuredImageUrl() for callers outside this class (action.php's site identity). */
     public static function structuredImageUrl(string $source, callable $absolute): ?string
     {
@@ -4191,6 +3907,94 @@ final class metcomponents_component_manifest
         'strong', 'b', 'em', 'i', 'u', 'span', 'br', 'code', 'sub', 'sup', 'small',
     ];
 
+    /** The inline CSS properties a caption's `style="..."` may set: text
+     * styling only (no positioning, no `url()`), the same on a body caption
+     * and a `caption="..."` attribute. Mirrored by docs/model/compile.ts. */
+    private const CAPTION_STYLE_PROPERTIES = [
+        'color', 'background-color', 'font-style', 'font-weight', 'font-size', 'font-family',
+        'font-variant', 'text-decoration', 'text-decoration-line', 'text-decoration-style',
+        'text-decoration-color', 'text-decoration-thickness', 'text-underline-offset',
+        'text-transform', 'letter-spacing', 'word-spacing', 'white-space', 'vertical-align',
+        'line-height', 'opacity',
+    ];
+
+    /**
+     * The attributes a caption tag keeps: `class`, `title` and a text-only
+     * `style` (the same set the `caption` attribute's sanitizer allows on
+     * these tags); anything else, including every `on*` handler, is dropped.
+     *
+     * @return list<array{0: string, 1: string}> name/value pairs in source order
+     */
+    public static function captionTagAttributes(string $source): array
+    {
+        $out = [];
+        $seen = [];
+        if (preg_match_all('/([a-zA-Z][a-zA-Z0-9-]*)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/', $source, $matches, PREG_SET_ORDER) < 1) {
+            return [];
+        }
+        foreach ($matches as $match) {
+            $name = strtolower($match[1]);
+            $value = html_entity_decode($match[2] !== '' ? $match[2] : ($match[3] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (isset($seen[$name])) {
+                continue;
+            }
+            if ($name === 'class') {
+                $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+                if ($value === '' || preg_match('/^[\w -]+$/u', $value) !== 1) {
+                    continue;
+                }
+            } elseif ($name === 'title') {
+                $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+                if ($value === '') {
+                    continue;
+                }
+            } elseif ($name === 'style') {
+                $value = self::safeCaptionStyle($value);
+                if ($value === '') {
+                    continue;
+                }
+            } else {
+                continue;
+            }
+            $seen[$name] = true;
+            $out[] = [$name, $value];
+        }
+        return $out;
+    }
+
+    /** A caption `style` reduced to its allowed text-styling declarations. */
+    public static function safeCaptionStyle(string $style): string
+    {
+        $kept = [];
+        foreach (explode(';', $style) as $declaration) {
+            $parts = explode(':', $declaration, 2);
+            if (count($parts) !== 2) {
+                continue;
+            }
+            $property = strtolower(trim($parts[0]));
+            $value = trim($parts[1]);
+            if (!in_array($property, self::CAPTION_STYLE_PROPERTIES, true)
+                || $value === ''
+                || strlen($value) > 120
+                || preg_match('/^[\p{L}\p{N}#%.,\s()+\-_\'"\/]+$/u', $value) !== 1
+                || preg_match('/url\s*\(|expression|javascript|image-set|var\s*\(/i', $value) === 1) {
+                continue;
+            }
+            $kept[] = $property . ':' . $value;
+        }
+        return implode(';', $kept);
+    }
+
+    /** The ` name="value"` text for {@see captionTagAttributes()} output. */
+    private static function captionAttributeString(array $attributes): string
+    {
+        $out = '';
+        foreach ($attributes as [$name, $value]) {
+            $out .= ' ' . $name . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+        }
+        return $out;
+    }
+
     /**
      * Compiles a figure body-caption's raw captured text (see
      * syntax/figure-caption.php) into safe XHTML for direct, real
@@ -4279,25 +4083,34 @@ final class metcomponents_component_manifest
                 continue;
             }
 
+            // A formatting tag; an opening one may carry class/title/style
+            // (captionTagAttributes()), exactly as in a `caption` attribute.
             if (
-                preg_match('#^</?([a-zA-Z][a-zA-Z0-9]*)\s*/?>$#', $piece, $m)
-                && in_array(strtolower($m[1]), self::CAPTION_BODY_ALLOWED_TAGS, true)
+                preg_match('#^<(/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^<>]*?)?)\s*(/?)>$#', $piece, $m)
+                && in_array(strtolower($m[2]), self::CAPTION_BODY_ALLOWED_TAGS, true)
+                && !($m[1] === '/' && trim($m[3]) !== '')
             ) {
-                $isClosing = $piece[1] === '/';
-                $tagName = strtolower($m[1]);
-                if ($tagName === 'code' && !str_ends_with($piece, '/>')) {
+                $isClosing = $m[1] === '/';
+                $tagName = strtolower($m[2]);
+                if ($tagName === 'code' && $m[4] !== '/') {
                     $codeDepth = max(0, $codeDepth + ($isClosing ? -1 : 1));
                 }
-                $out .= $isClosing ? ('</' . $tagName . '>') : ('<' . $tagName . '>');
+                $out .= $isClosing
+                    ? ('</' . $tagName . '>')
+                    : ('<' . $tagName . self::captionAttributeString(self::captionTagAttributes($m[3])) . '>');
                 continue;
             }
 
-            if (preg_match('#^<a\s+href\s*=\s*(["\'])(.*?)\1\s*>$#is', $piece, $m)) {
-                $href = $m[2];
-                if (self::isSafeUrl($href, false)) {
+            if (preg_match('#^<a(\s+[^<>]*)>$#is', $piece, $m)) {
+                $href = null;
+                if (preg_match('/\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $m[1], $hrefMatch) === 1) {
+                    $href = html_entity_decode($hrefMatch[1] !== '' ? $hrefMatch[1] : ($hrefMatch[2] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                }
+                if ($href !== null && self::isSafeUrl($href, false)) {
                     $out .= '<a href="'
                         . htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                        . '" rel="noopener noreferrer">';
+                        . '"' . self::captionAttributeString(self::captionTagAttributes($m[1]))
+                        . ' rel="noopener noreferrer">';
                 } else {
                     $openUnsafeLinks++;
                 }

@@ -273,6 +273,12 @@ export function defineMetElement<Props extends object>(
      * a long batch would be one long task.
      */
     commitFirstRenderTogether?: boolean;
+    /**
+     * Runs synchronously each time the element connects, before React's
+     * first commit - for host attributes (an ARIA role) that must already
+     * be right when the element becomes visible to assistive technology.
+     */
+    onConnect?: (host: HTMLElement) => void;
   },
 ): void {
   const shadowMode = options?.shadow ?? "open";
@@ -288,6 +294,7 @@ export function defineMetElement<Props extends object>(
         shadowMode,
         options?.commitFirstRenderTogether ?? false,
         options?.placeholderSlots ?? ["", "met-fallback"],
+        options?.onConnect,
       ),
     );
   }
@@ -300,6 +307,7 @@ function createMetElementConstructor<Props extends object>(
   shadowMode: "open" | "closed" | undefined,
   commitFirstRenderTogether: boolean,
   placeholderSlots: readonly string[],
+  onConnect?: (host: HTMLElement) => void,
 ): CustomElementConstructor {
   // A contract may document the host's stable HTML `id` (Figure and the
   // scholarly-reference targets do), but `HTMLElement.id` is already the
@@ -524,6 +532,7 @@ function createMetElementConstructor<Props extends object>(
         return;
       }
       this.#connected = true;
+      onConnect?.(this);
       scanDelimitedMathOnConnect(this, contract);
       // Re-renders on every future runtime-config load, not just this
       // one subscription callback firing once - a page's config may load

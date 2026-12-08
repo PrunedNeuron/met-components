@@ -1,3 +1,4 @@
+import type { SchemaIdProps } from "../../contracts/structuredData.shared";
 export const SLIDER_VARIANTS = [
   "classic",
   "hero",
@@ -15,7 +16,11 @@ export type SliderPagination =
   | "thumbs"
   | "none";
 
-export type SliderProps = {
+export type SliderProps = SchemaIdProps & {
+  /** Stable identifier (the gallery's fragment link and JSON-LD node). */
+  id?: string;
+  /** Description of the gallery for structured data; not displayed. */
+  description?: string;
   /** Visual preset. Every other prop overrides it. */
   variant?: SliderVariant;
   /** The preset used while the slider is narrower than 640px (phones). Defaults to `variant`. */

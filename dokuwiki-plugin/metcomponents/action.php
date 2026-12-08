@@ -20,7 +20,9 @@ class action_plugin_metcomponents extends ActionPlugin
 {
     public function register(EventHandler $controller): void
     {
-        $controller->register_hook('TPL_METAHEADER_OUTPUT', 'BEFORE', $this, 'injectAssets');
+        // A high sort value: run after the template's and other plugins' head
+        // tags are in the list, so de-duplication never depends on hook order.
+        $controller->register_hook('TPL_METAHEADER_OUTPUT', 'BEFORE', $this, 'injectAssets', null, 1000);
         $controller->register_hook('AJAX_CALL_UNKNOWN', 'BEFORE', $this, 'serveRuntimeConfig');
         $controller->register_hook('PARSER_HANDLER_DONE', 'AFTER', $this, 'repairUnclosedScopes');
         $controller->register_hook('MEDIA_SENDFILE', 'BEFORE', $this, 'allowCrossOriginMediaRead');
@@ -169,15 +171,21 @@ class action_plugin_metcomponents extends ActionPlugin
     }
 
     /**
-     * One schema.org JSON-LD block describing the page's figures (as
-     * images) and references (as scholarly citations) - see component.php
-     * structuredData(). Only on a normal page view, and only when the page
-     * has any.
+     * The page's search and sharing data, written into the head: one
+     * schema.org JSON-LD `@graph`, Open Graph and Twitter tags, the meta
+     * description, Google Scholar tags and the author's robots / canonical
+     * overrides. Only on a normal view of an existing, indexable page - not
+     * a missing page, an old revision, a hidden page or any other action.
+     * All the rules are in inc/seo.php and inc/seo-build.php.
      */
-    private function injectStructuredData(Event $event): void
+    private function injectSeo(Event $event): void
     {
-        global $ID, $ACT;
-        if (($ACT ?? '') !== 'show' || !is_string($ID ?? null) || !function_exists('p_get_metadata')) {
+        global $ID, $ACT, $REV, $INFO;
+        if (($ACT ?? '') !== 'show' || !is_string($ID ?? null) || !function_exists('p_get_metadata') || !empty($REV)) {
+            return;
+        }
+        $exists = is_array($INFO ?? null) && array_key_exists('exists', $INFO) ? (bool) $INFO['exists'] : page_exists($ID);
+        if (!$exists || (function_exists('isHiddenPage') && isHiddenPage($ID))) {
             return;
         }
         $recorded = p_get_metadata($ID, 'plugin_metcomponents');
@@ -188,89 +196,180 @@ class action_plugin_metcomponents extends ActionPlugin
             }
             $recorded = [];
         }
-        $title = (string) (p_get_metadata($ID, 'title') ?? '');
-        $description = metcomponents_component_manifest::metaDescription(
-            (string) (p_get_metadata($ID, 'description abstract') ?? ''),
-            300,
-        );
-        $origin = preg_match('#^(https?://[^/]+)#i', DOKU_URL, $m) === 1 ? $m[1] : '';
-        $absolute = static function (string $src) use ($origin): ?string {
-            if (preg_match('#^https?://#i', $src) === 1) {
-                return $src;
-            }
-            if ($origin === '' || str_starts_with($src, '//')) {
-                return null;
-            }
-            if (str_starts_with($src, '/')) {
-                return $origin . $src;
-            }
-            // A bare media id (`projects:fig.png`) or a relative path.
-            return preg_match('#^[\w.-]+(?::[\w.-]+)+$#', $src) === 1
-                ? ml($src, '', true, '', true)
-                : DOKU_URL . ltrim($src, './');
-        };
-        global $conf;
-        $language = is_string($conf['lang'] ?? null) ? (string) $conf['lang'] : '';
-        $pageUrl = wl($ID, '', true);
-        $identity = $this->siteIdentity($absolute);
-        $site = $identity['site'];
-        $start = is_string($conf['start'] ?? null) ? $conf['start'] : 'start';
-        $data = metcomponents_component_manifest::structuredData($recorded, $pageUrl, $title, $description, $absolute, $language, $site, [
-            // The start page's `<met seo>` is the site's publisher.
-            'organizationId' => $ID === $start && $identity['publisher'] !== null ? $identity['publisher']['@id'] : null,
-            'breadcrumb' => $this->breadcrumbTrail($ID, $title),
-            'cards' => (bool) $this->getConf('seo_cards'),
-            'dateModified' => (int) (p_get_metadata($ID, 'date modified') ?? 0),
-            'dateCreated' => (int) (p_get_metadata($ID, 'date created') ?? 0),
-            'headings' => count(is_array($toc = p_get_metadata($ID, 'description tableofcontents')) ? $toc : []),
-            'resolvePage' => static function (string $link) use ($ID): ?string {
-                [$page, $hash] = array_pad(explode('#', $link, 2), 2, '');
-                if (class_exists('\\dokuwiki\\File\\PageResolver')) {
-                    $page = (new \dokuwiki\File\PageResolver($ID))->resolveId($page);
-                }
-                if ($page === '' || !page_exists($page)) {
-                    return null;
-                }
-                return wl($page, '', true) . ($hash !== '' ? '#' . rawurlencode(sectionID($hash, $unused)) : '');
-            },
-        ]);
-        // The page node: the whole result, or the first node of its graph.
-        $pageNode = is_array($data['@graph'][0] ?? null) ? $data['@graph'][0] : $data;
-        if ($allPages || !empty($recorded['present']) || !empty($recorded['tags'])) {
-            // No image of its own: the site logo, as a small (not a wide)
-            // card - better than a bare link.
-            $image = $pageNode['primaryImageOfPage'] ?? null;
-            $logo = $identity['publisher']['logo'] ?? null;
-            if ($image === null && is_string($logo)) {
-                $image = ['contentUrl' => $logo, 'caption' => $identity['publisher']['name'] ?? '', 'isLogo' => true];
-            }
-            $modified = (int) (p_get_metadata($ID, 'date modified') ?? 0);
-            $created = (int) (p_get_metadata($ID, 'date created') ?? 0);
-            $this->injectSocialMeta(
-                $event, $pageUrl, $title, $description, $image,
-                $pageNode['dateModified'] ?? ($modified > 0 ? gmdate('c', $modified) : ''),
-                $pageNode['datePublished'] ?? ($created > 0 ? gmdate('c', $created) : ''),
-                $site['name'] ?? '',
-            );
-        }
-        if ($data === null) {
+        if (!$allPages && empty($recorded['present']) && empty($recorded['tags'])) {
             return;
         }
-        $json = json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        if ($json !== false) {
-            $event->data['script'][] = ['type' => 'application/ld+json', '_data' => $json];
+        $result = metcomponents_component_manifest::structuredData($recorded, $this->pageContext($ID));
+        $this->applyTags($event, $result['tags']);
+        if ($result['jsonld'] !== null) {
+            $json = metcomponents_seo::encode($result['jsonld']);
+            if ($json !== null) {
+                $event->data['script'][] = ['type' => 'application/ld+json', '_data' => $json];
+            }
+        }
+        if ($this->getConf('seo_debug') && $result['problems'] !== []) {
+            // What the validator removed and why, for the page source.
+            $event->data['script'][] = ['type' => 'application/json', 'id' => 'met-seo-problems', '_data' => (string) json_encode($result['problems'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)];
         }
     }
 
     /**
-     * The site's identity for structured data and link previews: the wiki
-     * (name, URL, alternate names) and the organization that publishes it,
-     * both declared once by the start page's `<met seo>` (its `site-name`,
-     * `name`, `alternate-name`, `logo`, `same-as`) and read here from that
-     * page's metadata - so every page's WebSite references the same
-     * publisher by @id, without any site configuration.
+     * The canonical URL of a page, the one core writes into
+     * `<link rel="canonical">`: the start page is the site root.
+     */
+    private function pageUrl(string $id): string
+    {
+        global $conf;
+        return is_string($conf['start'] ?? null) && $id === $conf['start'] ? DOKU_URL : wl($id, '', true, '&');
+    }
+
+    /**
+     * What the builder needs to know about this page and wiki and cannot
+     * read from the page's recorded metadata.
      *
-     * @return array{site: ?array<string, mixed>, publisher: ?array<string, mixed>}
+     * @return array<string, mixed>
+     */
+    private function pageContext(string $id): array
+    {
+        global $conf;
+        $origin = preg_match('#^(https?://[^/]+)#i', DOKU_URL, $m) === 1 ? $m[1] : '';
+        $scheme = strtolower((string) parse_url(DOKU_URL, PHP_URL_SCHEME));
+        $absolute = static function (string $src) use ($origin, $scheme): ?string {
+            $src = trim($src);
+            if (preg_match('#^https?://#i', $src) === 1) {
+                return $src;
+            }
+            if ($origin === '') {
+                return null;
+            }
+            if (strpos($src, '//') === 0) {
+                return ($scheme === 'https' ? 'https:' : 'http:') . $src;
+            }
+            if ($src !== '' && $src[0] === '/') {
+                return $origin . $src;
+            }
+            // A bare media id (`projects:fig.png`): the original file, never a resized copy.
+            if (preg_match('#^[\w.-]+(?::[\w.-]+)+$#', $src) === 1) {
+                return ml($src, '', true, '&', true);
+            }
+            // A relative path: from the wiki's root, never up out of it.
+            if ($src === '' || strpos($src, '..') !== false || preg_match('#^[\w][\w./%~+-]*$#', $src) !== 1) {
+                return null;
+            }
+            return DOKU_URL . preg_replace('#^\./#', '', $src);
+        };
+        $imageSize = static function (string $src): ?array {
+            $media = null;
+            if (preg_match('#^[\w.-]+(?::[\w.-]+)+$#', $src) === 1) {
+                $media = $src;
+            } elseif (preg_match('#[?&]media=([^&\#]+)#', $src, $m) === 1) {
+                $media = rawurldecode($m[1]);
+            }
+            if ($media === null || !function_exists('mediaFN')) {
+                return null;
+            }
+            $file = mediaFN(cleanID($media));
+            $size = is_file($file) ? @getimagesize($file) : false;
+            return is_array($size) && $size[0] > 0 && $size[1] > 0 ? [$size[0], $size[1]] : null;
+        };
+        $identity = $this->siteIdentity($absolute);
+        $start = is_string($conf['start'] ?? null) ? $conf['start'] : 'start';
+        $title = (string) (p_get_metadata($id, 'title') ?? '');
+        $pageUrl = $this->pageUrl($id);
+        return [
+            'pageId' => $id,
+            'pageUrl' => $pageUrl,
+            'isStart' => $id === $start,
+            'title' => $title,
+            'abstract' => (string) (p_get_metadata($id, 'description abstract') ?? ''),
+            'language' => is_string($conf['lang'] ?? null) ? $conf['lang'] : '',
+            'site' => $identity['site'],
+            'siteProps' => $identity['props'],
+            'absolute' => $absolute,
+            'imageSize' => $imageSize,
+            'breadcrumb' => $this->breadcrumbTrail($id, $title),
+            'cards' => (bool) $this->getConf('seo_cards'),
+            'scholar' => (string) $this->getConf('seo_scholar_tags'),
+            'publishDates' => (string) $this->getConf('seo_publish_dates'),
+            'twitterSite' => (string) $this->getConf('seo_twitter_site'),
+            'dateModified' => (int) (p_get_metadata($id, 'date modified') ?? 0),
+            'dateCreated' => (int) (p_get_metadata($id, 'date created') ?? 0),
+            'headings' => count(is_array($toc = p_get_metadata($id, 'description tableofcontents')) ? $toc : []),
+            'resolvePage' => static function (string $link) use ($id): ?string {
+                [$page, $hash] = array_pad(explode('#', $link, 2), 2, '');
+                if (class_exists('\\dokuwiki\\File\\PageResolver')) {
+                    $page = (new \dokuwiki\File\PageResolver($id))->resolveId($page);
+                }
+                if ($page === '' || !page_exists($page)) {
+                    return null;
+                }
+                return wl($page, '', true, '&') . ($hash !== '' ? '#' . rawurlencode(sectionID($hash, $unused)) : '');
+            },
+        ];
+    }
+
+    /**
+     * Writes the builder's head tags. Every tag is added once, and only when
+     * nothing else (the template, another plugin, core) already wrote it -
+     * unless the author's own value is explicit (`replace`), which then
+     * takes the other's place. Tags that may legitimately repeat
+     * (`article:tag`, `citation_author`, …) are never merged with a
+     * template's.
+     *
+     * @param list<array<string, mixed>> $tags
+     */
+    private function applyTags(Event $event, array $tags): void
+    {
+        $keyOf = static function (array $meta): string {
+            return strtolower((string) ($meta['property'] ?? $meta['name'] ?? ''));
+        };
+        $foreign = [];
+        foreach ($event->data['meta'] ?? [] as $meta) {
+            if ($keyOf($meta) !== '') {
+                $foreign[$keyOf($meta)] = true;
+            }
+        }
+        $repeatable = metcomponents_seo::repeatableKeys();
+        $written = [];
+        foreach ($tags as $tag) {
+            $key = (string) $tag['key'];
+            $value = (string) $tag['value'];
+            if ($key === 'canonical') {
+                $replaced = false;
+                foreach ($event->data['link'] ?? [] as $i => $link) {
+                    if (($link['rel'] ?? '') === 'canonical') {
+                        $event->data['link'][$i]['href'] = $value;
+                        $replaced = true;
+                    }
+                }
+                if (!$replaced) {
+                    $event->data['link'][] = ['rel' => 'canonical', 'href' => $value];
+                }
+                continue;
+            }
+            $isRepeatable = in_array($key, $repeatable, true);
+            if (!empty($tag['replace']) && isset($foreign[$key])) {
+                $event->data['meta'] = array_values(array_filter($event->data['meta'] ?? [], static function ($meta) use ($key, $keyOf): bool {
+                    return $keyOf($meta) !== $key;
+                }));
+                unset($foreign[$key]);
+            }
+            if (isset($foreign[$key]) || (!$isRepeatable && isset($written[$key])) || isset($written[$key . "\0" . $value])) {
+                continue;
+            }
+            $event->data['meta'][] = [(string) $tag['attr'] => $key, 'content' => $value];
+            $written[$key] = true;
+            $written[$key . "\0" . $value] = true;
+        }
+    }
+
+    /**
+     * The site's identity: the wiki (name, URL, alternate names) and the
+     * props of the start page's `<met seo>`, from which the builder makes the
+     * organization that publishes it - declared once there, referenced by
+     * one @id from every page.
+     *
+     * @return array{site: ?array<string, mixed>, props: array<string, string>}
      */
     private function siteIdentity(callable $absolute): array
     {
@@ -278,39 +377,26 @@ class action_plugin_metcomponents extends ActionPlugin
         $start = is_string($conf['start'] ?? null) ? $conf['start'] : 'start';
         $props = p_get_metadata($start, 'plugin_metcomponents seo props');
         $props = is_array($props) ? $props : [];
-        $plain = static fn (string $key): string => trim((string) ($props[$key] ?? ''));
+        $plain = static function (string $key) use ($props): string {
+            return trim((string) ($props[$key] ?? ''));
+        };
         $siteName = $plain('site-name') !== '' ? $plain('site-name') : (is_string($conf['title'] ?? null) ? trim($conf['title']) : '');
         if ($siteName === '') {
-            return ['site' => null, 'publisher' => null];
+            return ['site' => null, 'props' => []];
         }
         $site = ['name' => $siteName, 'url' => DOKU_URL];
-        $publisher = null;
         if ($plain('name') !== '') {
-            $alternate = array_values(array_filter(array_map('trim', explode(',', $plain('alternate-name')))));
-            $site['alternateName'] = array_values(array_unique([$plain('name'), ...$alternate]));
-            $type = metcomponents_component_manifest::enumValue('seo', 'entity', $props['entity'] ?? null) ?? 'ResearchProject';
-            $publisher = ['@type' => $type, '@id' => rtrim(DOKU_URL, '/') . '/#organization', 'name' => $plain('name'), 'url' => wl($start, '', true)];
-            $logo = metcomponents_component_manifest::structuredImageUrl($plain('logo'), $absolute);
-            if ($logo !== null) {
-                $publisher['logo'] = $logo;
-            }
-            $sameAs = array_values(array_filter(
-                array_map('trim', explode(',', $plain('same-as'))),
-                static fn (string $url): bool => preg_match('#^https?://#i', $url) === 1 && metcomponents_component_manifest::isSafeUrl($url, false),
-            ));
-            if ($sameAs !== []) {
-                $publisher['sameAs'] = count($sameAs) === 1 ? $sameAs[0] : $sameAs;
-            }
-            $site['publisher'] = $publisher;
+            $alternate = metcomponents_seo::listOf($plain('alternate-name'), ',', 20);
+            $site['alternateName'] = array_values(array_unique(array_merge([$plain('name')], $alternate)));
         }
-        return ['site' => $site, 'publisher' => $publisher];
+        return ['site' => $site, 'props' => $props];
     }
 
     /**
      * The page's place in the wiki as a breadcrumb trail for structured
      * data: the start page, each namespace that has its own start page,
      * and the page itself. Namespace and page names are their first
-     * heading where DokuWiki knows one.
+     * heading where DokuWiki knows one. URLs are the canonical ones.
      *
      * @return list<array{name: string, url: string}>
      */
@@ -325,7 +411,7 @@ class action_plugin_metcomponents extends ActionPlugin
         $siteName = is_string($conf['title'] ?? null) && trim($conf['title']) !== '' ? trim($conf['title']) : 'Home';
         $trail = [];
         if ($id !== $start && page_exists($start)) {
-            $trail[] = ['name' => $siteName, 'url' => wl($start, '', true)];
+            $trail[] = ['name' => $siteName, 'url' => $this->pageUrl($start)];
         }
         $ns = '';
         $parts = explode(':', $id);
@@ -335,112 +421,13 @@ class action_plugin_metcomponents extends ActionPlugin
             // A namespace's own page: ns:start, else ns:ns, else a page named ns.
             foreach ([$ns . ':' . $start, $ns . ':' . $part, $ns] as $candidate) {
                 if ($candidate !== $id && page_exists($candidate)) {
-                    $trail[] = ['name' => $heading($candidate, ucfirst(str_replace('_', ' ', $part))), 'url' => wl($candidate, '', true)];
+                    $trail[] = ['name' => $heading($candidate, ucfirst(str_replace('_', ' ', $part))), 'url' => $this->pageUrl($candidate)];
                     break;
                 }
             }
         }
-        $trail[] = ['name' => $title !== '' ? $title : $heading($id, noNS($id)), 'url' => wl($id, '', true)];
+        $trail[] = ['name' => $title !== '' ? $title : $heading($id, noNS($id)), 'url' => $this->pageUrl($id)];
         return $trail;
-    }
-
-    /**
-     * Open Graph and Twitter card tags, so a link to the page shared in a
-     * chat, a social network or an AI assistant shows its title, summary
-     * and lead figure instead of a bare URL. DokuWiki core emits none.
-     * Each tag is added only when nothing else (template, another plugin)
-     * already did.
-     *
-     * @param array<string, mixed>|null $image the page's primary ImageObject
-     */
-    private function injectSocialMeta(Event $event, string $pageUrl, string $title, string $description, ?array $image, string $modified = '', string $published = '', string $siteName = ''): void
-    {
-        global $conf;
-        $present = [];
-        foreach ($event->data['meta'] ?? [] as $meta) {
-            $key = strtolower((string) ($meta['property'] ?? $meta['name'] ?? ''));
-            if ($key !== '') {
-                $present[$key] = true;
-            }
-        }
-        $add = static function (string $attr, string $key, $value) use (&$event, &$present): void {
-            $value = trim((string) $value);
-            if ($value === '' || isset($present[$key])) {
-                return;
-            }
-            $event->data['meta'][] = [$attr => $key, 'content' => $value];
-            $present[$key] = true;
-        };
-        global $ID;
-        // The wiki's start page is the site itself; every other page an article.
-        $start = is_string($conf['start'] ?? null) ? $conf['start'] : 'start';
-        $isArticle = !(is_string($ID ?? null) && noNS($ID) === $start && getNS($ID) === false);
-        $add('property', 'og:type', $isArticle ? 'article' : 'website');
-        if ($isArticle) {
-            $add('property', 'article:published_time', $published);
-            $add('property', 'article:modified_time', $modified);
-        }
-        $add('property', 'og:url', $pageUrl);
-        $add('property', 'og:title', $title);
-        $add('property', 'og:description', $description);
-        $add('property', 'og:site_name', $siteName !== '' ? $siteName : (is_string($conf['title'] ?? null) ? $conf['title'] : ''));
-        $add('name', 'twitter:title', $title);
-        $add('name', 'twitter:description', $description);
-        if (is_string($conf['lang'] ?? null) && preg_match('/^[a-z]{2}(?:-[a-z]{2})?$/i', $conf['lang']) === 1) {
-            $add('property', 'og:locale', str_replace('-', '_', $conf['lang']));
-        }
-        $imageUrl = is_array($image) ? (string) ($image['contentUrl'] ?? '') : '';
-        if ($imageUrl !== '') {
-            $add('property', 'og:image', $imageUrl);
-            if (strtolower((string) parse_url($imageUrl, PHP_URL_SCHEME)) === 'https') {
-                $add('property', 'og:image:secure_url', $imageUrl);
-            }
-            $add('name', 'twitter:image', $imageUrl);
-            $types = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'avif' => 'image/avif', 'gif' => 'image/gif', 'svg' => 'image/svg+xml'];
-            $extension = strtolower(pathinfo((string) parse_url($imageUrl, PHP_URL_PATH), PATHINFO_EXTENSION));
-            $add('property', 'og:image:type', $types[$extension] ?? '');
-            if (isset($image['width'], $image['height'])) {
-                $add('property', 'og:image:width', (string) $image['width']);
-                $add('property', 'og:image:height', (string) $image['height']);
-            }
-            $imageAlt = (string) ($image['caption'] ?? $image['name'] ?? '');
-            $add('property', 'og:image:alt', $imageAlt);
-            $add('name', 'twitter:image:alt', $imageAlt);
-        }
-        // A logo fallback is a square-ish mark: the small card shows it whole.
-        $add('name', 'twitter:card', $imageUrl !== '' && empty($image['isLogo']) ? 'summary_large_image' : 'summary');
-    }
-
-    /**
-     * `<meta name="description">` from the page's abstract (its authored
-     * `~~META:description abstract~~`, or DokuWiki's own generated one),
-     * which DokuWiki core never emits: search engines otherwise build the
-     * result snippet from arbitrary page text. Only on a normal view of a
-     * page that uses met-components, and never when a template or another
-     * plugin has already added a description.
-     */
-    private function injectMetaDescription(Event $event): void
-    {
-        global $ID, $ACT;
-        if (($ACT ?? '') !== 'show' || !is_string($ID ?? null) || !function_exists('p_get_metadata')) {
-            return;
-        }
-        foreach ($event->data['meta'] ?? [] as $meta) {
-            if (strtolower((string) ($meta['name'] ?? '')) === 'description') {
-                return;
-            }
-        }
-        if (!$this->getConf('seo_all_pages')
-            && !p_get_metadata($ID, 'plugin_metcomponents present')
-            && !p_get_metadata($ID, 'plugin_metcomponents tags')) {
-            return;
-        }
-        $description = metcomponents_component_manifest::metaDescription(
-            (string) (p_get_metadata($ID, 'description abstract') ?? ''),
-        );
-        if ($description !== '') {
-            $event->data['meta'][] = ['name' => 'description', 'content' => $description];
-        }
     }
 
     public function injectAssets(Event $event): void
@@ -449,9 +436,9 @@ class action_plugin_metcomponents extends ActionPlugin
         // have loaded the shared helper class (and its PHP 7.4 polyfills)
         // that the head entries below use.
         require_once __DIR__ . '/inc/component.php';
+        require_once __DIR__ . '/inc/seo.php';
         $this->injectStylesheets($event);
-        $this->injectMetaDescription($event);
-        $this->injectStructuredData($event);
+        $this->injectSeo($event);
         // `math_delimiters=off` turns delimiter math off in the browser too
         // (src/shared/delimiterMath.ts reads this), not only in the syntax
         // mode, so script-inserted or formatted text is left alone as well.

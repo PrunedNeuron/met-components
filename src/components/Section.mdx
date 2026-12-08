@@ -51,6 +51,10 @@ It shares the hero's measure scale (`width`: `reading`, `wide`, `full`), and add
 - Widths, spacing and variants use the host site's design tokens with restrained fallbacks; below 48em the section spans the page with a 1rem gutter, and on phones (below 36em) the full page width, lining up with the hero and slider.
 - Choose heading levels by document order, not by their visual size.
 
+## SEO guidance
+
+- A section with a heading is a `WebPageElement` in the page's `hasPart`, with its real heading anchor as `url`. `id` sets the anchor; `schema="none"` leaves the section out.
+
 ## Related
 
 <Related name="section" />

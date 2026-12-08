@@ -1,8 +1,10 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
 import {
+  type AuthorConjunction,
   type AuthorStyle,
   normalizeDoi,
   referenceFallbackParts,
+  resolveAuthorConjunction,
   resolveAuthorStyle,
   resolveContentSource,
   resolveReferenceContent,
@@ -263,6 +265,88 @@ const CAPTION_BODY_ALLOWED_TAGS = new Set([
   "small",
 ]);
 
+/** inc/component.php CAPTION_STYLE_PROPERTIES. */
+const CAPTION_STYLE_PROPERTIES = new Set([
+  "color",
+  "background-color",
+  "font-style",
+  "font-weight",
+  "font-size",
+  "font-family",
+  "font-variant",
+  "text-decoration",
+  "text-decoration-line",
+  "text-decoration-style",
+  "text-decoration-color",
+  "text-decoration-thickness",
+  "text-underline-offset",
+  "text-transform",
+  "letter-spacing",
+  "word-spacing",
+  "white-space",
+  "vertical-align",
+  "line-height",
+  "opacity",
+]);
+
+/** inc/component.php safeCaptionStyle(): only text-styling declarations. */
+function safeCaptionStyle(style: string): string {
+  const kept: string[] = [];
+  for (const declaration of style.split(";")) {
+    const at = declaration.indexOf(":");
+    if (at === -1) continue;
+    const property = declaration.slice(0, at).trim().toLowerCase();
+    const value = declaration.slice(at + 1).trim();
+    if (
+      !CAPTION_STYLE_PROPERTIES.has(property) ||
+      value === "" ||
+      value.length > 120 ||
+      !/^[\p{L}\p{N}#%.,\s()+\-_'"/]+$/u.test(value) ||
+      /url\s*\(|expression|javascript|image-set|var\s*\(/i.test(value)
+    ) {
+      continue;
+    }
+    kept.push(`${property}:${value}`);
+  }
+  return kept.join(";");
+}
+
+const decodeEntities = (value: string) =>
+  value
+    .replace(/&quot;/g, '"')
+    .replace(/&#0*39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+
+/** inc/component.php captionTagAttributes(): class, title and text-only style. */
+function captionTagAttributes(source: string): [string, string][] {
+  const out: [string, string][] = [];
+  const seen = new Set<string>();
+  for (const match of source.matchAll(
+    /([a-zA-Z][a-zA-Z0-9-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g,
+  )) {
+    const name = (match[1] as string).toLowerCase();
+    if (seen.has(name)) continue;
+    let value = decodeEntities(match[2] || (match[3] ?? ""));
+    if (name === "class") {
+      value = value.replace(/\s+/gu, " ").trim();
+      if (value === "" || !/^[\p{L}\p{N}_ -]+$/u.test(value)) continue;
+    } else if (name === "title") {
+      value = value.replace(/\s+/gu, " ").trim();
+      if (value === "") continue;
+    } else if (name === "style") {
+      value = safeCaptionStyle(value);
+      if (value === "") continue;
+    } else {
+      continue;
+    }
+    seen.add(name);
+    out.push([name, value]);
+  }
+  return out;
+}
+
 /** `compileInlineCaptionBody()` - Figure's `<span slot="caption">` content. */
 function compileInlineCaptionBody(body: string): HNode[] {
   const token = `(?:[^'">]|"[^"]*"|'[^']*')`;
@@ -313,30 +397,39 @@ function compileInlineCaptionBody(body: string): HNode[] {
       append(el(tag, safeAttrs(name, parseAttrsForCaption(attrsRaw))));
       continue;
     }
-    const simple = piece.match(/^<\/?([a-zA-Z][a-zA-Z0-9]*)\s*\/?>$/);
+    const simple = piece.match(
+      /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^<>]*?)?)\s*(\/?)>$/,
+    );
     if (
       simple &&
-      CAPTION_BODY_ALLOWED_TAGS.has((simple[1] as string).toLowerCase())
+      CAPTION_BODY_ALLOWED_TAGS.has((simple[2] as string).toLowerCase()) &&
+      !(simple[1] === "/" && (simple[3] as string).trim() !== "")
     ) {
-      const tagName = (simple[1] as string).toLowerCase();
-      if (piece[1] === "/") {
+      const tagName = (simple[2] as string).toLowerCase();
+      if (simple[1] === "/") {
         const idx = stack.map((e) => e.tag).lastIndexOf(tagName);
         if (idx !== -1) stack.length = idx;
       } else if (tagName === "br") {
-        append(el("br"));
+        append(el("br", captionTagAttributes(simple[3] as string)));
       } else {
-        const e = el(tagName);
+        const e = el(tagName, captionTagAttributes(simple[3] as string));
         append(e);
         stack.push(e);
       }
       continue;
     }
-    const link = piece.match(/^<a\s+href\s*=\s*(["'])([\s\S]*?)\1\s*>$/i);
+    const link = piece.match(/^<a(\s+[^<>]*)>$/i);
     if (link) {
-      const href = link[2] as string;
-      if (isSafeUrl(href, false)) {
+      const hrefMatch = (link[1] as string).match(
+        /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i,
+      );
+      const href = hrefMatch
+        ? decodeEntities(hrefMatch[1] || (hrefMatch[2] ?? ""))
+        : null;
+      if (href !== null && isSafeUrl(href, false)) {
         const e = el("a", [
           ["href", href],
+          ...captionTagAttributes(link[1] as string),
           ["rel", "noopener noreferrer"],
         ]);
         append(e);
@@ -1029,8 +1122,13 @@ class Compiler {
       const authorStyle = resolveAuthorStyle(
         n.attrs["author-style"] ?? owner?.["author-style"],
       );
+      const authorConjunction = resolveAuthorConjunction(
+        n.attrs["author-conjunction"] ?? owner?.["author-conjunction"],
+      );
       const generated =
-        n.name === "reference" ? referenceFallback(n.attrs, authorStyle) : [];
+        n.name === "reference"
+          ? referenceFallback(n.attrs, authorStyle, authorConjunction)
+          : [];
       const useGenerated =
         n.name === "reference" &&
         resolveReferenceContent(
@@ -1301,6 +1399,7 @@ function hasText(nodes: readonly HNode[]): boolean {
 function referenceFallback(
   attrs: Record<string, string>,
   authorStyle: AuthorStyle,
+  authorConjunction: AuthorConjunction,
 ): HNode[] {
   const clean = (key: string) =>
     (attrs[key] ?? "").replace(/\s+/gu, " ").trim();
@@ -1322,6 +1421,7 @@ function referenceFallback(
       url: url && isSafeUrl(url, false) ? url : undefined,
     },
     authorStyle,
+    authorConjunction,
   );
   const head = [parts.lead, parts.title].filter(Boolean).join(": ");
   const href = parts.doiUrl ?? parts.url;

@@ -1,3 +1,4 @@
+import type { SchemaProps } from "../../contracts/structuredData.shared";
 export type ProjectSectionKind =
   | "prose"
   | "references"
@@ -6,7 +7,7 @@ export type ProjectSectionKind =
   | "aside"
   | "appendix";
 
-export type ProjectSectionProps = {
+export type ProjectSectionProps = SchemaProps & {
   /** What the section holds - sets its typography, semantics and defaults. */
   kind?: ProjectSectionKind;
   /** Optional visible heading, rendered server-side as a real `<hN>`. */

@@ -1,4 +1,5 @@
-export type TableProps = {
+import type { SchemaProps } from "../../contracts/structuredData.shared";
+export type TableProps = SchemaProps & {
   /** Stable native HTML id (a link target). */
   id?: string;
   /**

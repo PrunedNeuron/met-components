@@ -159,7 +159,7 @@ describe("<met-bibliography>/<met-reference>", () => {
       expect(
         reference.querySelector("[data-met-reference-generated]"),
       ).toHaveTextContent(
-        "Kötsche, A., M. Maahn, 2026: Snow microphysical processes",
+        "Kötsche, A. and M. Maahn, 2026: Snow microphysical processes",
       ),
     );
     expect(
@@ -237,7 +237,7 @@ describe("<met-bibliography>/<met-reference>", () => {
       reference.querySelector("[data-met-reference-generated]");
     await waitFor(() =>
       expect(generated()).toHaveTextContent(
-        "A. Kötsche, M. Maahn, 2026: Snow microphysical processes",
+        "A. Kötsche and M. Maahn, 2026: Snow microphysical processes",
       ),
     );
     expect(
@@ -250,9 +250,29 @@ describe("<met-bibliography>/<met-reference>", () => {
     });
     await waitFor(() =>
       expect(generated()).toHaveTextContent(
+        "Kötsche, A. and Maahn, M., 2026: Snow microphysical processes",
+      ),
+    );
+    await act(async () => {
+      bibliography.setAttribute("author-conjunction", "ampersand");
+    });
+    await waitFor(() =>
+      expect(generated()).toHaveTextContent(
+        "Kötsche, A. & Maahn, M., 2026: Snow microphysical processes",
+      ),
+    );
+    await act(async () => {
+      reference.setAttribute("author-conjunction", "none");
+    });
+    await waitFor(() =>
+      expect(generated()).toHaveTextContent(
         "Kötsche, A., Maahn, M., 2026: Snow microphysical processes",
       ),
     );
+    await act(async () => {
+      reference.removeAttribute("author-conjunction");
+      bibliography.removeAttribute("author-conjunction");
+    });
     await act(async () => {
       reference.setAttribute("content-source", "manual");
     });

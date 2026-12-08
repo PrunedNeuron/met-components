@@ -651,6 +651,27 @@ assertRenders(
 );
 
 assertRenders(
+    // The same inline HTML a `caption="..."` attribute accepts: a styled
+    // span (underline/italic panel labels), with the text styling kept.
+    'a figure body-caption keeps class, title and text styling on its inline tags, as a caption attribute does',
+    "<met figure src=\"a.png\">\n<br><span style='text-decoration:underline; font-style:italic;' class=\"panel\" title=\"Panel a\">Panel (a)</span>: Median \$K_{DP}\$ values.\n</met>",
+    '<span slot="caption"><br><span style="text-decoration:underline;font-style:italic" class="panel" title="Panel a">Panel (a)</span>: Median <met-math tex="K_{DP}">',
+);
+
+assertRenders(
+    'a figure body-caption drops event handlers, unknown attributes and unsafe CSS but keeps the text and the safe declarations',
+    "<met figure src=\"a.png\">\nA <span onclick=\"alert(1)\" data-x=\"1\" style=\"position:fixed;color:red;background:url(x.png);font-style:italic\">word</span>.\n</met>",
+    '<span style="color:red;font-style:italic">word</span>',
+    ['onclick', 'data-x', 'position', 'url('],
+);
+
+assertRenders(
+    'a figure body-caption link may carry class and style next to a safe href',
+    "<met figure src=\"a.png\">\nSee <a href=\"https://example.com/a?b=1&amp;c=2\" class=\"ref\" style=\"color:red\">the paper</a>.\n</met>",
+    '<a href="https://example.com/a?b=1&amp;c=2" class="ref" style="color:red" rel="noopener noreferrer">the paper</a>',
+);
+
+assertRenders(
     "a figure body-caption never emits an unsafe href - the link's own text still renders",
     "<met figure src=\"a.png\">\nA <a href=\"javascript:alert(1)\">bad link</a>.\n</met>",
     'A bad link.',
@@ -1178,13 +1199,37 @@ assertRenders(
 
 assertRenders(
     'a bibliography composes direct references while preserving manually-authored DokuWiki flow content and links inside each stable target',
-    "<met bibliography id=\"refs-2026\" label=\"References\" variant=\"plain\">\n<met reference id=\"ref-kotsche\" author-short=\"Kötsche et al.\" year=\"2026\" title=\"Snow processes\" doi=\"10.5194/example\">\nKötsche et al., 2026: Snow processes, [[https://doi.org/10.5194/example|https://doi.org/10.5194/example]].\n</met>\n</met>",
-    '<met-bibliography id="refs-2026" label="References" variant="plain"><met-reference id="ref-kotsche" author-short="Kötsche et al." year="2026" title="Snow processes" doi="10.5194/example">',
+    "<met bibliography id=\"refs-2026\" label=\"References\" variant=\"plain\" content-source=\"manual\">\n<met reference id=\"ref-kotsche\" author-short=\"Kötsche et al.\" year=\"2026\" title=\"Snow processes\" doi=\"10.5194/example\">\nKötsche et al., 2026: Snow processes, [[https://doi.org/10.5194/example|https://doi.org/10.5194/example]].\n</met>\n</met>",
+    '<met-bibliography id="refs-2026" label="References" variant="plain" content-source="manual"><met-reference id="ref-kotsche" author-short="Kötsche et al." year="2026" title="Snow processes" doi="10.5194/example">',
+);
+
+$referenceWithAuthors = static function (string $bibAttrs, string $refAttrs): string {
+    return "<met bibliography label=\"References\"$bibAttrs>\n<met reference id=\"r\"$refAttrs authors=\"Seifert, Axel; Jakub, F.; Kneifel, S.\" year=\"2026\" publication-title=\"Title\">\n</met>\n</met>";
+};
+assertRenders(
+    'a generated reference puts "and" before the last author by default (and generated content is the default source)',
+    $referenceWithAuthors('', ''),
+    'Seifert, A., F. Jakub, and S. Kneifel, 2026: Title',
+);
+assertRenders(
+    'author-conjunction on the bibliography changes every generated entry (none: a plain comma list)',
+    $referenceWithAuthors(' author-conjunction="none"', ''),
+    'Seifert, A., F. Jakub, S. Kneifel, 2026: Title',
+);
+assertRenders(
+    'author-conjunction on a reference overrides its bibliography',
+    $referenceWithAuthors(' author-conjunction="none"', ' author-conjunction="ampersand"'),
+    'Seifert, A., F. Jakub, &amp; S. Kneifel, 2026: Title',
+);
+assertRenders(
+    'two generated authors read "A and B" without a comma',
+    "<met reference id=\"two\" authors=\"Seifert, A.; Kneifel, S.\" year=\"2026\" publication-title=\"Title\">\n</met>",
+    'Seifert, A. and S. Kneifel, 2026: Title',
 );
 
 assertRenders(
     'the authoritative manually-authored reference body is rendered by DokuWiki rather than reconstructed from metadata',
-    "<met bibliography label=\"References\">\n<met reference id=\"ref-manual\" title=\"Metadata title\">\nManual **bibliography text** with [[https://example.com|a link]].\n</met>\n</met>",
+    "<met bibliography label=\"References\" content-source=\"manual\">\n<met reference id=\"ref-manual\" title=\"Metadata title\">\nManual **bibliography text** with [[https://example.com|a link]].\n</met>\n</met>",
     '<strong>bibliography text</strong> with <a href="https://example.com" class="urlextern" title="https://example.com" rel="ugc nofollow">a link</a>',
 );
 
@@ -2531,667 +2576,8 @@ if ($metaFor('off') && !$metaFor('components') && !$metaFor('everywhere')) {
     echo "  FAIL  math_delimiters=off writes the met-math-delimiters meta the browser scanner honors (and only then)\n";
 }
 
-echo "\nstructured data (JSON-LD) and first-image priority\n";
-$recordedOf = static function (string $wikitext): array {
-    $renderer = new Doku_Renderer_metadata();
-    $renderer->meta = [];
-    $renderer->persistent = [];
-    foreach (p_get_instructions($wikitext) as $instruction) {
-        call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-    }
-    return $renderer->meta['plugin_metcomponents'] ?? [];
-};
-$recorded = $recordedOf(
-    "<met figure src=\"/wiki/media/radar.png\" title=\"Figure 1\" caption=\"Radar <b>loop</b>\" intrinsic-width=\"800\" intrinsic-height=\"400\">\n\n"
-    . "<met figure src=\"javascript:alert(1)\" caption=\"x\">\n\n"
-    . "<met bibliography>\n<met reference id=\"k\" authors=\"Kötsche, A.; Maahn, M.\" year=\"2026\" publication-title=\"Snow in turbulence\" container-title=\"ACP\" volume=\"26\" pages=\"1-2\" doi=\"https://doi.org/10.5194/acp-26-3277-2026\">\nBody.\n</met>\n<met reference id=\"n\">\nNo metadata at all.\n</met>\n</met>"
-);
-$jsonLd = metcomponents_component_manifest::structuredData(
-    $recorded,
-    'https://wiki.example/doku.php?id=p',
-    'CORSIPP',
-    'Snowfall in complex terrain.',
-    static fn(string $src): ?string => str_starts_with($src, '/') ? 'https://wiki.example' . $src : null,
-);
-$image = $jsonLd['image'][0] ?? [];
-$citation = $jsonLd['citation'][0] ?? [];
-$expectations = [
-    'a page with figures and references gets a schema.org WebPage' => ($jsonLd['@type'] ?? null) === 'WebPage' && ($jsonLd['name'] ?? null) === 'CORSIPP',
-    'a figure becomes an ImageObject with an absolute URL, plain-text caption and its size' => ($image['contentUrl'] ?? null) === 'https://wiki.example/wiki/media/radar.png' && ($image['caption'] ?? null) === 'Radar loop' && ($image['width'] ?? null) === 800,
-    'an unsafe image URL is never recorded' => count($jsonLd['image'] ?? []) === 1,
-    'a reference becomes a ScholarlyArticle with authors, year, journal volume and a normalized DOI' => ($citation['@type'] ?? null) === 'ScholarlyArticle'
-        && ($citation['author'][1]['name'] ?? null) === 'Maahn, M.'
-        && ($citation['datePublished'] ?? null) === '2026'
-        && ($citation['isPartOf']['isPartOf']['name'] ?? null) === 'ACP'
-        && ($citation['identifier']['value'] ?? null) === '10.5194/acp-26-3277-2026'
-        && ($citation['sameAs'] ?? null) === 'https://doi.org/10.5194/acp-26-3277-2026',
-    'a reference with no identifying metadata is left out' => count($jsonLd['citation'] ?? []) === 1,
-    'authors carry structured family and given names' => ($citation['author'][0]['familyName'] ?? null) === 'Kötsche' && ($citation['author'][0]['givenName'] ?? null) === 'A.',
-    'a page range gives pageStart and pageEnd' => ($citation['pageStart'] ?? null) === '1' && ($citation['pageEnd'] ?? null) === '2',
-    'a metadata-only reference gets its entry text in the page HTML' => str_contains(
-        renderWiki("<met bibliography>\n<met reference id=\"v\" authors=\"von Terzi, L.; Kneifel, S.\" year=\"2022\" publication-title=\"Ice <b>processes</b>\" container-title=\"ACP\" volume=\"22\" pages=\"1–2\" doi=\"10.5194/acp-22-11795-2022\">\n</met>\n</met>"),
-        '<p data-met-reference-generated slot="met-generated">von Terzi, L., S. Kneifel, 2022: Ice &lt;b&gt;processes&lt;/b&gt;, <i>ACP</i>, 22, 1–2, <a class="urlextern" href="https://doi.org/10.5194/acp-22-11795-2022">https://doi.org/10.5194/acp-22-11795-2022</a>.</p></met-reference>',
-    ),
-    'generated source retains authored markup and adds selected server content' => (static function (): bool {
-        $html = renderWiki("<met bibliography content-source=\"generated\" author-style=\"meteo\">\n<met reference id=\"chen\" authors=\"Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.\" year=\"2021\" publication-title=\"Assessing C-band radar\" doi=\"10.1175/JHM-D-20-0299.1\">\nAuthored //reference//.\n</met>\n</met>");
-        return str_contains($html, 'data-met-reference-display="generated"')
-            && str_contains($html, 'Authored <em>reference</em>.')
-            && str_contains($html, '<p data-met-reference-generated slot="met-generated">Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing C-band radar, <a class="urlextern" href="https://doi.org/10.1175/JHM-D-20-0299.1">https://doi.org/10.1175/JHM-D-20-0299.1</a>.</p>');
-    })(),
-    'reference source and author-style override bibliography defaults' => (static function (): bool {
-        $html = renderWiki("<met bibliography content-source=\"generated\" author-style=\"initials-first\">\n<met reference id=\"manual\" content-source=\"manual\" authors=\"Chen, J.-Y.; Trömel, S.\" year=\"2021\">\nWritten.\n</met>\n<met reference id=\"styled\" author-style=\"surname-first\" authors=\"Chen, J.-Y.; Trömel, S.\" year=\"2021\">\n</met>\n</met>");
-        return str_contains($html, 'content-source="manual"')
-            && str_contains($html, 'Written.')
-            && substr_count($html, 'data-met-reference-generated') === 1
-            && str_contains($html, '<p data-met-reference-generated slot="met-generated">Chen, J.-Y., Trömel, S., 2021.</p>');
-    })(),
-    'all generated author styles preserve order and Unicode names' => (static function (): bool {
-        $attrs = ['authors' => 'van der Waals, María-José Anne; O’Neill-Smith, Élodie, Jr.; World Meteorological Organization', 'year' => '2021'];
-        $expected = [
-            'meteo' => 'van der Waals, M.-J. A., É. O’Neill-Smith, Jr., World Meteorological Organization, 2021.',
-            'surname-first' => 'van der Waals, M.-J. A., O’Neill-Smith, É., Jr., World Meteorological Organization, 2021.',
-            'initials-first' => 'M.-J. A. van der Waals, É. O’Neill-Smith, Jr., World Meteorological Organization, 2021.',
-            'full-name' => 'María-José Anne van der Waals, Élodie O’Neill-Smith, Jr., World Meteorological Organization, 2021.',
-        ];
-        foreach ($expected as $style => $text) {
-            if (!str_contains(metcomponents_component_manifest::referenceFallbackHtml($attrs, $style), $text)) {
-                return false;
-            }
-        }
-        return true;
-    })(),
-    'compact initials survive every generated author style' => (static function (): bool {
-        $attrs = ['authors' => 'Grabowski, W.W.; Morrison, H.'];
-        $expected = [
-            'meteo' => 'Grabowski, W.W., H. Morrison.',
-            'surname-first' => 'Grabowski, W.W., Morrison, H.',
-            'initials-first' => 'W.W. Grabowski, H. Morrison.',
-            'full-name' => 'W.W. Grabowski, H. Morrison.',
-        ];
-        foreach ($expected as $style => $text) {
-            if (!str_contains(metcomponents_component_manifest::referenceFallbackHtml($attrs, $style), $text)) {
-                return false;
-            }
-        }
-        return true;
-    })(),
-    'issue-only metadata cannot replace authored reference content' => (static function (): bool {
-        $html = renderWiki("<met bibliography content-source=\"generated\">\n<met reference id=\"issue-only\" issue=\"10\">\nAuthored.\n</met>\n</met>");
-        return str_contains($html, 'Authored.')
-            && !str_contains($html, 'data-met-reference-display="generated"')
-            && !str_contains($html, 'data-met-reference-generated');
-    })(),
-    'an authored reference body is never replaced' => !str_contains(
-        renderWiki("<met bibliography>\n<met reference id=\"k\" year=\"2026\" doi=\"10.1/x\">\nAuthored.\n</met>\n</met>"),
-        'class="urlextern" href="https://doi.org/10.1/x"',
-    ),
-    'a DOI reference is identified by its DOI URL' => ($citation['@id'] ?? null) === 'https://doi.org/10.5194/acp-26-3277-2026',
-    'an issue nests as Periodical > PublicationVolume > PublicationIssue' => (metcomponents_component_manifest::structuredData(
-        ['references' => [['publication-title' => 'T', 'container-title' => 'J', 'volume' => '26', 'issue' => '4']]],
-        'u', 't', 'd', static fn($s) => $s,
-    )['citation'][0]['isPartOf'] ?? null) === ['@type' => 'PublicationIssue', 'issueNumber' => '4', 'isPartOf' => ['@type' => 'PublicationVolume', 'volumeNumber' => '26', 'isPartOf' => ['@type' => 'Periodical', 'name' => 'J']]],
-    'a multi-reference citation gets one fallback link per reference' => metcomponents_component_manifest::inlineFallback('cite', ['ref' => 'a b, c'])
-        === '<a slot="met-fallback" href="#a">a</a>; <a slot="met-fallback" href="#b">b</a>; <a slot="met-fallback" href="#c">c</a>',
-    'a single citation keeps its one fallback link' => metcomponents_component_manifest::inlineFallback('cite', ['ref' => 'a', 'text' => 'A, 2020'])
-        === '<a slot="met-fallback" href="#a">A, 2020</a>',
-    'a page with neither gets no JSON-LD block at all' => metcomponents_component_manifest::structuredData([], 'u', 't', 'd', static fn($s) => $s) === null,
-    'a figure carries its anchor, credit, license URL, source and language' => (static function (): bool {
-        $recorded = [];
-        $renderer = new Doku_Renderer_metadata();
-        $renderer->meta = [];
-        $renderer->persistent = [];
-        foreach (p_get_instructions('<met figure id="fig-radar" src="/m/r.png" caption="Radar" credit="DWD" license="<a href=&quot;https://creativecommons.org/licenses/by/4.0/&quot;>CC BY 4.0</a>" source="https://example.org/orig">') as $instruction) {
-            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-        }
-        $recorded = $renderer->meta['plugin_metcomponents'] ?? [];
-        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en');
-        $image = $data['image'][0] ?? [];
-        return ($image['@id'] ?? null) === 'https://w/p#fig-radar'
-            && ($image['creditText'] ?? null) === 'DWD'
-            && ($image['license'] ?? null) === 'https://creativecommons.org/licenses/by/4.0/'
-            && ($image['isBasedOn'] ?? null) === 'https://example.org/orig'
-            && ($data['inLanguage'] ?? null) === 'en';
-    })(),
-    'a pre-rendered expression becomes real MathML in the fallback slot; a miss or a tagged equation keeps the TeX source' => (static function (): bool {
-        $property = new ReflectionProperty('metcomponents_component_manifest', 'mathCache');
-        $property->setAccessible(true);
-        $saved = $property->getValue();
-        $property->setValue(null, [
-            sha1('I|x^2') => '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>',
-            sha1('D|y') => '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>y</mi></math>',
-        ]);
-        try {
-            $hit = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'x^2']);
-            $miss = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'z']);
-            // The number of a tagged equation is only known once it renders.
-            $tagged = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'y', 'display' => 'true', 'tag' => '3']);
-            return str_contains($hit, 'data-met-prerendered') && str_contains($hit, '<math xmlns')
-                && $miss === '<span slot="met-fallback" data-met-fallback-text>z</span>'
-                && $tagged === '<span slot="met-fallback" data-met-fallback-text>y</span>';
-        } finally {
-            $property->setValue(null, $saved);
-        }
-    })(),
-    'cached MathML is only accepted from the allowlist' => (static function (): bool {
-        $ns = 'xmlns="http://www.w3.org/1998/Math/MathML"';
-        return metcomponents_component_manifest::isSafeMathml("<math $ns display=\"block\"><mi mathvariant=\"bold\">x</mi><mo>&lt;</mo></math>")
-            && !metcomponents_component_manifest::isSafeMathml("<math $ns><mi href=\"javascript:x\">x</mi></math>")
-            && !metcomponents_component_manifest::isSafeMathml("<math $ns><mi style=\"position:fixed\">x</mi></math>")
-            && !metcomponents_component_manifest::isSafeMathml("<math $ns><script>x</script></math>")
-            && !metcomponents_component_manifest::isSafeMathml("<math $ns><mi>x</mi></math><img src=x/>")
-            && !metcomponents_component_manifest::isSafeMathml('<script>alert(1)</script>');
-    })(),
-    'a card grid is listed as an ItemList of what its cards state, and schema="none" opts out' => (static function (): bool {
-        $meta = static function (string $wiki): array {
-            $renderer = new Doku_Renderer_metadata();
-            $renderer->meta = [];
-            $renderer->persistent = [];
-            foreach (p_get_instructions($wiki) as $instruction) {
-                call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-            }
-            return $renderer->meta['plugin_metcomponents'] ?? [];
-        };
-        $build = static fn(array $recorded, array $context = []) => metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en', null, $context);
-        $wiki = "<met card-grid>\n<met card title=\"A\" subtitle=\"Sub\" href=\"/p/a\" image=\"/m/a.png\">\n</met>\n<met card title=\"Hidden\" schema=\"none\" href=\"/p/h\">\n</met>\n<met card title=\"Bad\" href=\"javascript:x\">\n</met>\n</met>";
-        $list = $build($meta($wiki))['mainEntity'] ?? [];
-        $items = $list['itemListElement'] ?? [];
-        return ($list['@type'] ?? null) === 'ItemList'
-            && count($items) === 2
-            && ($items[0]['name'] ?? null) === 'A'
-            && ($items[0]['description'] ?? null) === 'Sub'
-            && ($items[0]['url'] ?? null) === 'https://w/p/a'
-            && ($items[0]['image'] ?? null) === 'https://w/m/a.png'
-            && ($items[1]['name'] ?? null) === 'Bad' && !isset($items[1]['url'])
-            && !isset($items[0]['@type_guess'])
-            && $build($meta(str_replace('<met card-grid>', '<met card-grid schema="none">', $wiki))) === null
-            && $build($meta($wiki), ['cards' => false]) === null;
-    })(),
-    'a sorted grid lists its cards in the order the page shows them' => (static function (): bool {
-        $meta = static function (string $wiki): array {
-            $renderer = new Doku_Renderer_metadata();
-            $renderer->meta = [];
-            $renderer->persistent = [];
-            foreach (p_get_instructions($wiki) as $instruction) {
-                call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-            }
-            return $renderer->meta['plugin_metcomponents'] ?? [];
-        };
-        $data = metcomponents_component_manifest::structuredData($meta("<met card-grid sort=\"desc\" sort-by=\"date\" sort-type=\"date\">\n<met card title=\"Old\" data-date=\"2020-01-01\">\n</met>\n<met card title=\"None\">\n</met>\n<met card title=\"New\" data-date=\"2024-05-01\">\n</met>\n</met>"), 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s);
-        $names = array_column($data['mainEntity']['itemListElement'] ?? [], 'name');
-        return $names === ['New', 'Old', 'None'];
-    })(),
-    'nested grids: each card is in exactly one list, a card inside a card in none' => (static function (): bool {
-        $renderer = new Doku_Renderer_metadata();
-        $renderer->meta = [];
-        $renderer->persistent = [];
-        $wiki = "<met card-grid>\n<met card title=\"Outer\">\n<met card-section>\n<met card-grid>\n<met card title=\"Inner\">\n</met>\n</met>\n</met>\n</met>\n<met card title=\"Outer 2\">\n</met>\n</met>";
-        foreach (p_get_instructions($wiki) as $instruction) {
-            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-        }
-        $recorded = $renderer->meta['plugin_metcomponents'] ?? [];
-        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s);
-        $graph = $data['@graph'] ?? [];
-        $lists = [
-            array_column($graph[0]['mainEntity']['itemListElement'] ?? [], 'name'),
-            array_column($graph[1]['itemListElement'] ?? [], 'name'),
-        ];
-        sort($lists);
-        // The inner grid is nested in a card section: its list is not the
-        // page's main content.
-        return $lists === [['Inner'], ['Outer', 'Outer 2']]
-            && ($data['@graph'][0]['@type'] ?? null) === 'CollectionPage'
-            && ($data['@graph'][1]['@type'] ?? null) === 'ItemList';
-    })(),
-    'an article with headings and a small grid stays a WebPage; its list is a node of the graph, not a part' => (static function (): bool {
-        $recorded = [
-            'cards' => [['grid' => 1, 'title' => 'A', 'href' => '/x']],
-            'card_lists' => [['cards' => [0], 'main' => true]],
-        ];
-        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en', null, ['headings' => 4]);
-        $page = $data['@graph'][0] ?? [];
-        return ($data['@context'] ?? null) === 'https://schema.org'
-            && ($page['@type'] ?? null) === 'WebPage'
-            && !isset($page['hasPart']) && !isset($page['mainEntity']) && !isset($page['@context'])
-            && ($data['@graph'][1]['@type'] ?? null) === 'ItemList';
-    })(),
-    'card links: protocol-relative, ?id= and doku.php?id= links resolve; relative ones through the page resolver' => (static function (): bool {
-        $cards = [];
-        foreach (['//other.example/a', '?id=ns:page#Sec', '/doku.php?id=ns:other', 'ns:third', '/abs/path'] as $i => $href) {
-            $cards[] = ['grid' => 1, 'title' => 'C' . $i, 'href' => $href];
-        }
-        $recorded = ['cards' => $cards, 'card_lists' => [['cards' => [0, 1, 2, 3, 4], 'main' => true]]];
-        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en', null, [
-            'resolvePage' => static fn(string $link): string => 'https://w/doku.php?id=' . $link,
-        ]);
-        return array_column($data['mainEntity']['itemListElement'] ?? [], 'url') === [
-            'https://other.example/a',
-            'https://w/doku.php?id=ns:page#Sec',
-            'https://w/doku.php?id=ns:other',
-            'https://w/doku.php?id=ns:third',
-            'https://w/abs/path',
-        ];
-    })(),
-    'a captioned grid is an ImageGallery whose legacy images are ImageObjects' => (static function (): bool {
-        $renderer = new Doku_Renderer_metadata();
-        $renderer->meta = [];
-        $renderer->persistent = [];
-        foreach (p_get_instructions("<met figure-grid title=\"Figure 3\" caption=\"Two panels\" images='[{\"src\":\"/m/a.png\",\"caption\":\"A\"},{\"src\":\"/m/b.png\",\"alt\":\"B\"}]'>") as $instruction) {
-            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-        }
-        $data = metcomponents_component_manifest::structuredData($renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s);
-        $gallery = $data['hasPart'][0] ?? [];
-        return count($data['image'] ?? []) === 2
-            && ($gallery['@type'] ?? null) === 'ImageGallery'
-            && ($gallery['name'] ?? null) === 'Figure 3'
-            && ($gallery['description'] ?? null) === 'Two panels'
-            && ($gallery['associatedMedia'][1]['contentUrl'] ?? null) === 'https://w/m/b.png';
-    })(),
-    'a captioned table is a schema.org Table; an uncaptioned one is not recorded' => (static function (): bool {
-        $recordedOf = static function (string $wikitext): array {
-            $renderer = new Doku_Renderer_metadata();
-            $renderer->meta = [];
-            $renderer->persistent = [];
-            foreach (p_get_instructions($wikitext) as $instruction) {
-                call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-            }
-            return $renderer->meta['plugin_metcomponents'] ?? [];
-        };
-        $with = metcomponents_component_manifest::structuredData(
-            $recordedOf("<met table title=\"Table 1.\" caption=\"Radar sites\" description=\"Four radars.\">\n^ A ^ B ^\n| 1 | 2 |\n</met>"),
-            'https://w/p', 't', 'd', static fn($s) => $s,
-        );
-        $without = metcomponents_component_manifest::structuredData(
-            $recordedOf("<met table>\n^ A ^ B ^\n| 1 | 2 |\n</met>"),
-            'https://w/p', 't', 'd', static fn($s) => $s,
-        );
-        $table = $with['hasPart'][0] ?? [];
-        return ($table['@type'] ?? null) === 'Table'
-            && ($table['name'] ?? null) === 'Table 1. Radar sites'
-            && ($table['description'] ?? null) === 'Four radars.'
-            && $without === null;
-    })(),
-    'the first fallback image is promoted to eager loading' => str_contains(
-        renderWiki("<met figure src=\"a.png\">\n\n<met figure src=\"b.png\">"),
-        '<img slot="met-fallback" src="a.png" alt="" fetchpriority="high" loading="eager" decoding="async"></met-figure>',
-    ) && str_contains(
-        renderWiki("<met figure src=\"a.png\">\n\n<met figure src=\"b.png\">"),
-        '<img slot="met-fallback" src="b.png" alt="" loading="lazy" decoding="async">',
-    ),
-    'an authored priority on the first image is respected, and no later image is promoted instead' => str_contains(
-        renderWiki("<met figure src=\"a.png\" fetch-priority=\"low\">\n\n<met figure src=\"b.png\">"),
-        'src="a.png" alt="" fetchpriority="low" loading="lazy"',
-    ) && str_contains(
-        renderWiki("<met figure src=\"a.png\" fetch-priority=\"low\">\n\n<met figure src=\"b.png\">"),
-        'src="b.png" alt="" loading="lazy"',
-    ),
-    'an image hidden in a not-initially-open tab is never promoted; the visible one is' => (static function (): bool {
-        $html = metcomponents_component_manifest::prioritizeFirstImage(
-            '<met-tabs><met-tab id="a" data-met-initial><p>x</p></met-tab><met-tab id="b">'
-            . '<img slot="met-fallback" src="hidden.png" loading="lazy"></met-tab></met-tabs>'
-            . '<img slot="met-fallback" src="after.png" loading="lazy">'
-        );
-        return str_contains($html, 'src="hidden.png" loading="lazy"')
-            && str_contains($html, 'src="after.png" fetchpriority="high" loading="eager"');
-    })(),
-    'a promoted <picture> goes eager with high priority and loses sizes=auto (valid on lazy images only), sources untouched' => (static function (): bool {
-        $html = metcomponents_component_manifest::prioritizeFirstImage(
-            '<picture slot="met-fallback"><source type="image/webp" srcset="a.webp 640w" sizes="auto, 100vw">'
-            . '<img src="a.png" sizes="auto, 100vw" width="2" height="1" loading="lazy" decoding="async"></picture>'
-            . '<picture slot="met-fallback"><img src="b.png" loading="lazy"></picture>'
-        );
-        return str_contains($html, '<source type="image/webp" srcset="a.webp 640w" sizes="100vw">')
-            && str_contains($html, '<img src="a.png" sizes="100vw" width="2" height="1" fetchpriority="high" loading="eager" decoding="async">')
-            && str_contains($html, '<img src="b.png" loading="lazy">');
-    })(),
-    'a slider renders its slides as real figure markup inside a scroll track, and the initial slide alone is active and prioritized' => (static function (): bool {
-        $html = renderWiki("<met slider label=\"Highlights\" initial-slide=\"1\" heading-level=\"2\">\n"
-            . "<met slide src=\"a.png\" title=\"A\">First</met>\n<met slide src=\"b.png\" title=\"B\" href=\"https://example.com\">Second</met>\n</met>");
-        return str_contains($html, '<met-slider label="Highlights"')
-            && str_contains($html, '<div class="met-slider__track">')
-            && substr_count($html, '<figure class="met-slide__figure">') === 2
-            && substr_count($html, ' data-active') === 1
-            && preg_match('#<met-slide data-active[^>]*src="b\.png".*?<img data-met-media src="b\.png"#s', $html) === 1
-            && !str_contains($html, '<img data-met-media src="a.png"')
-            && str_contains($html, '<h2 class="met-slide__title">B</h2>')
-            && str_contains($html, 'fetchpriority="high" loading="eager"')
-            && substr_count($html, 'loading="lazy"') === 1
-            && str_contains($html, '<a class="met-slide__cta" href="https://example.com">More Information</a>');
-    })(),
-    'a slider names its phone preset in data-mobile-variant: mobile-variant, else variant, else classic' => (static function (): bool {
-        $slide = "\n<met slide src=\"a.png\" title=\"A\"></met>\n</met>";
-        return str_contains(renderWiki('<met slider variant="cards" mobile-variant="hero">' . $slide), ' data-mobile-variant="hero"')
-            && str_contains(renderWiki('<met slider variant="cards">' . $slide), ' data-mobile-variant="cards"')
-            && str_contains(renderWiki('<met slider variant="gallery" mobile-variant="bogus">' . $slide), ' data-mobile-variant="gallery"')
-            && str_contains(renderWiki('<met slider variant="&quot;x">' . $slide), ' data-mobile-variant="classic"')
-            && str_contains(renderWiki('<met slider>' . $slide), ' data-mobile-variant="classic"');
-    })(),
-    'a slider writes its radius and colors as custom properties for the first paint, and only safe values' => (static function (): bool {
-        $slide = "\n<met slide src=\"a.png\" title=\"A\"></met>\n</met>";
-        $styled = renderWiki('<met slider radius="12" shadow="soft" border="subtle" border-color="#047857" accent-color="rgb(194 65 12)">' . $slide);
-        $unsafe = renderWiki('<met slider radius="12px" border-color="red;background:url(x)" accent-color="var(--x)">' . $slide);
-        $plain = renderWiki('<met slider>' . $slide);
-        return str_contains($styled, ' style="--met-slider-radius-attr:12px;--met-slider-border-color-attr:#047857;--met-slider-accent-attr:rgb(194 65 12)"')
-            && str_contains($styled, 'shadow="soft"') && str_contains($styled, 'border="subtle"')
-            && preg_match('#<met-slider[^>]* style=#', $unsafe) === 0
-            && preg_match('#<met-slider[^>]* style=#', $plain) === 0;
-    })(),
-    'slide images ask for the width each variant gives them, on phones and wider, lazy ones included' => (static function (): bool {
-        $column = metcomponents_component_manifest::imageSizes('slide', []);
-        $slides = '<met-slide><img src="a.png" sizes="' . $column . '"></met-slide>'
-            . '<met-slide><picture><source srcset="b.webp 640w" sizes="auto, ' . $column . '"><img src="b.png" sizes="auto, ' . $column . '" loading="lazy"></picture></met-slide>';
-        $cards = metcomponents_component_manifest::finishSlider($slides, ['variant' => 'cards']);
-        $hero = metcomponents_component_manifest::finishSlider($slides, ['variant' => 'cards', 'mobile-variant' => 'hero']);
-        $wideCards = '(min-width: 75rem) 23rem, (min-width: 60rem) 33vw, 50vw';
-        return metcomponents_component_manifest::sliderImageSizes([]) === '(max-width: 40rem) 88vw, ' . $column
-            && substr_count($cards, 'sizes="(max-width: 40rem) 84vw, ' . $wideCards . '"') === 1
-            && substr_count($cards, 'sizes="auto, (max-width: 40rem) 84vw, ' . $wideCards . '"') === 2
-            && substr_count($hero, '(max-width: 40rem) 100vw, ' . $wideCards) === 3
-            && !str_contains($cards . $hero, 'sizes="' . $column . '"');
-    })(),
-    'a slide caption with markup stays escaped text with its source in data-met-rich, never live markup' => (static function (): bool {
-        $html = renderWiki("<met slider>\n<met slide src=\"a.png\" title=\"A\">Plain <b>bold</b></met>\n</met>");
-        return str_contains($html, 'data-met-rich="Plain &lt;b&gt;bold&lt;/b&gt;"')
-            && !str_contains($html, '<b>bold</b>');
-    })(),
-    'a slider is one ImageGallery of its slides in the page metadata' => (static function (): bool {
-        $renderer = new Doku_Renderer_metadata();
-        $renderer->meta = [];
-        $renderer->persistent = [];
-        $wikitext = "<met slider label=\"Highlights\">\n<met slide src=\"a.png\" title=\"A\"></met>\n<met slide src=\"b.png\" title=\"B\"></met>\n</met>";
-        foreach (p_get_instructions($wikitext) as $instruction) {
-            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-        }
-        $meta = $renderer->meta['plugin_metcomponents'] ?? [];
-        return count($meta['images'] ?? []) === 2
-            && ($meta['galleries'][0]['title'] ?? null) === 'Highlights'
-            && ($meta['galleries'][0]['images'] ?? null) === [0, 1]
-            && isset($meta['tags']['met-slider']);
-    })(),
-    'preset="page" expands to the production attributes; explicit ones win' => str_contains(
-        renderWiki("<met project preset=\"page\" width=\"full\">\nx\n</met>"),
-        '<met-project preset="page" width="full" layout="box" padding="md" border="none" background="surface">',
-    ),
-    'a section heading is a real heading with an id, and names the region' => (static function (): bool {
-        $html = normHtml(renderWiki("<met project-section heading=\"Key findings\" kind=\"summary\">\nx\n</met>"));
-        return preg_match('#<met-project-section heading="Key findings" kind="summary" role="region" aria-labelledby="(key_findings[0-9]*)"><h3 data-met-section-heading id="\1">Key findings</h3>#', $html) === 1;
-    })(),
-    'references are a doc-bibliography landmark; an unnamed prose section gets no role' => str_contains(
-        renderWiki("<met project-references>\n  * A\n</met>"),
-        '<met-project-references role="doc-bibliography">',
-    ) && str_contains(renderWiki("<met project-body>\nx\n</met>"), '<met-project-body>'),
-    'a header eyebrow is rendered as text before the title' => str_contains(
-        normHtml(renderWiki("<met project-header eyebrow=\"SPP 2115 · Phase 2\">\n===== Title =====\n</met>")),
-        '<met-project-header eyebrow="SPP 2115 · Phase 2"><p data-met-header-eyebrow>SPP 2115 · Phase 2</p>',
-    ),
-    'a project page is described as a ResearchProject with members, tab parts and breadcrumbs' => (static function (): bool {
-        $renderer = new Doku_Renderer_metadata();
-        $renderer->meta = [];
-        $renderer->persistent = [];
-        $wikitext = "<met project preset=\"page\" program=\"SPP 2115 PROM\" funder=\"DFG\" start-date=\"2019\" keywords=\"radar, snowfall\" same-as=\"https://gepris.dfg.de/gepris/projekt/1, javascript:alert(1)\" identifier=\"GEPRIS 1\">\n"
-            . "<met project-header>\n===== A seamless column (HydroColumn) =====\n\nProject by\\\\\n**DWD**\n\n"
-            . "DWD: [[:researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[:researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n"
-            . "<met tabs active=\"abstract\">\n<met tab id=\"abstract\" label=\"Abstract\">\nText\n</met>\n<met tab id=\"2023\" label=\"Status 2023\">\nMore\n</met>\n</met>\n</met>";
-        foreach (p_get_instructions($wikitext) as $instruction) {
-            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-        }
-        $data = metcomponents_component_manifest::structuredData(
-            $renderer->meta['plugin_metcomponents'] ?? [],
-            'https://w/p', 'HydroColumn', 'An abstract.', static fn($s) => $s, 'en', ['name' => 'W', 'url' => 'https://w/'],
-            [
-                'breadcrumb' => [['name' => 'Home', 'url' => 'https://w/'], ['name' => 'Projects', 'url' => 'https://w/projects'], ['name' => 'HydroColumn', 'url' => 'https://w/p']],
-                'dateModified' => 1700000000,
-                'resolvePage' => static fn(string $id) => 'https://w/' . ltrim($id, ':'),
-            ],
-        );
-        $project = $data['mainEntity'] ?? [];
-        $members = $project['member'] ?? [];
-        return ($project['@type'] ?? null) === 'ResearchProject'
-            && ($project['name'] ?? null) === 'A seamless column (HydroColumn)'
-            && ($project['alternateName'] ?? null) === 'HydroColumn'
-            && ($project['description'] ?? null) === 'An abstract.'
-            && ($project['funder']['name'] ?? null) === 'DFG'
-            && ($project['parentOrganization']['name'] ?? null) === 'SPP 2115 PROM'
-            && ($project['foundingDate'] ?? null) === '2019'
-            && ($project['keywords'] ?? null) === 'radar, snowfall'
-            && count($members) === 3
-            && ($members[0]['roleName'] ?? null) === 'Host institution'
-            && ($members[0]['member']['@type'] ?? null) === 'Organization'
-            && ($members[0]['member']['name'] ?? null) === 'DWD'
-            && ($members[2]['@type'] ?? null) === 'OrganizationRole'
-            && ($members[2]['roleName'] ?? null) === 'PI'
-            && ($members[2]['member']['name'] ?? null) === 'Michael Frech'
-            && ($members[2]['member']['url'] ?? null) === 'https://w/researchers#michaelfrech'
-            && ($project['sameAs'] ?? null) === 'https://gepris.dfg.de/gepris/projekt/1'
-            && ($project['identifier'] ?? null) === 'GEPRIS 1'
-            && ($project['mainEntityOfPage']['@id'] ?? null) === 'https://w/p'
-            && ($data['isPartOf']['@id'] ?? null) === 'https://w/#website'
-            && ($data['about']['@id'] ?? null) === 'https://w/p#/schema/project'
-            && ($data['hasPart'][1]['url'] ?? null) === 'https://w/p#2023'
-            && ($data['hasPart'][1]['name'] ?? null) === 'Status 2023'
-            && ($data['hasPart'][1]['cssSelector'] ?? null) === '[id="2023"]'
-            && !isset($project['additionalProperty'])
-            && ($data['breadcrumb']['itemListElement'][2]['position'] ?? null) === 3
-            && ($data['dateModified'] ?? null) === gmdate('c', 1700000000);
-    })(),
-    'a linked institution names the host organization, not a person; tab ids never collide with the project node' => (static function (): bool {
-        $renderer = new Doku_Renderer_metadata();
-        $renderer->meta = [];
-        $renderer->persistent = [];
-        $wikitext = "<met project>\n<met project-header>\n===== T =====\n\nProject by\\\\\n**[[:inst:dwd|DWD]]**\n\nDWD: [[:researchers#a|Ann A (PI)]]\n</met>\n"
-            . "<met tabs active=\"project\">\n<met tab id=\"project\" label=\"Project\">\nx\n</met>\n<met tab id=\"project\" label=\"Again\">\ny\n</met>\n</met>\n</met>";
-        foreach (p_get_instructions($wikitext) as $instruction) {
-            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-        }
-        $data = metcomponents_component_manifest::structuredData(
-            $renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => $s, 'en', ['name' => 'W', 'url' => 'https://w/'],
-            ['resolvePage' => static fn(string $id) => 'https://w/' . ltrim($id, ':')],
-        );
-        $members = $data['mainEntity']['member'] ?? [];
-        return count($members) === 2
-            && ($members[0]['member']['@type'] ?? null) === 'Organization'
-            && ($members[0]['member']['name'] ?? null) === 'DWD'
-            && ($members[1]['member']['name'] ?? null) === 'Ann A'
-            && count($data['hasPart'] ?? []) === 1
-            && ($data['hasPart'][0]['@id'] ?? null) !== ($data['mainEntity']['@id'] ?? null);
-    })(),
-    'an authored role or aria-label on a section is never duplicated' => (static function (): bool {
-        $html = renderWiki("<met project-section heading=\"Notes\" role=\"note\" aria-label=\"Side notes\">\nx\n</met>");
-        return substr_count($html, ' role=') === 1 && str_contains($html, 'role="note"')
-            && !str_contains($html, 'aria-labelledby') && substr_count($html, 'aria-label=') === 1;
-    })(),
-    'a native section keeps safe globals, resolves its enum defaults to data hooks and needs no region role' => (static function (): bool {
-        $html = renderWiki('<met section heading="About" id="programme" aria-label="Programme information" class="intro" onclick="alert(1)" width="bogus">x</met>');
-        return str_contains($html, '<section class="met-section intro" data-width="reading" data-spacing="md" data-variant="plain" data-align="start" id="programme" aria-label="Programme information"><h2 data-met-section-heading id="about">About</h2>')
-            && !str_contains($html, 'role=')
-            && !str_contains($html, 'aria-labelledby')
-            && !str_contains($html, 'onclick=')
-            && !str_contains($html, '<met-section');
-    })(),
-    'a section speaks the project container vocabulary: shadow/padding only when authored, no surface' => (static function (): bool {
-        $card = renderWiki('<met section label="Research areas" variant="card">x</met>');
-        $over = renderWiki('<met section label="Research areas" variant="CARD" shadow="none" padding="lg" surface="rule">x</met>');
-        $bad = renderWiki('<met section label="Research areas" variant="glass" shadow="huge">x</met>');
-        return str_contains($card, 'data-variant="card" data-align="start" aria-label="Research areas"')
-            && !str_contains($card, 'data-shadow') && !str_contains($card, 'data-padding')
-            && str_contains($over, 'data-variant="card" data-shadow="none" data-padding="lg" data-align="start"')
-            && !str_contains($over, 'surface')
-            && str_contains($bad, 'data-variant="plain" data-align="start"') && !str_contains($bad, 'data-shadow');
-    })(),
-    'a native section with an empty authored name is still named by its heading' => (static function (): bool {
-        $html = renderWiki('<met section heading="Goals" aria-label="" heading-level="3">x</met>');
-        return preg_match('#<section class="met-section" data-width="reading" data-spacing="md" data-variant="plain" data-align="start" aria-labelledby="(goals[0-9]*)"><h3 data-met-section-heading id="\1">Goals</h3>#', $html) === 1
-            && !str_contains($html, 'aria-label=""')
-            && !str_contains($html, 'data-heading-level');
-    })(),
-    'a hero is a native header with its eyebrow, one h1 (title and subtitle line) and summary' => (static function (): bool {
-        $html = renderWiki('<met hero title="Programme &amp; Co" subtitle="Second line" eyebrow="DFG" summary="Short summary." width="wide" tone="neutral" onmouseover="x">Body</met>');
-        return str_contains($html, '<header class="met-hero" data-align="center" data-width="wide" data-title-size="md" data-tone="neutral"><p class="met-hero__eyebrow">DFG</p><h1 class="met-hero__title" id="programme_co">Programme &amp; Co <span class="met-hero__subtitle">Second line</span></h1><p class="met-hero__summary">Short summary.</p>')
-            && substr_count($html, '<h1') === 1
-            && !str_contains($html, 'onmouseover')
-            && !str_contains($html, ' title=')
-            && str_contains($html, '</header>');
-    })(),
-    'a hero without a title falls back to the page title, then the wiki title - never the page id' => (static function (): bool {
-        global $conf, $ID;
-        $savedTitle = $conf['title'];
-        $savedId = $ID;
-        $conf['title'] = 'Wiki Name';
-        $ID = 'no_such_page_for_hero';
-        $html = renderWiki('<met hero summary="Only a summary"></met>');
-        $conf['title'] = $savedTitle;
-        $ID = $savedId;
-        return str_contains($html, '>Wiki Name</h1><p class="met-hero__summary">Only a summary</p>')
-            && !str_contains($html, '>no_such_page_for_hero<');
-    })(),
-    'a logo grid is a named native list of logos with real sizes and no custom element or script' => (static function (): bool {
-        $html = renderWiki("<met logo-grid columns=\"4\" variant=\"muted\">\n<met logo src=\"wiki:dokuwiki-128.png\" alt=\"DokuWiki\" href=\"https://example.org/\" width=\"64\">\n<met logo src=\"https://example.org/l.svg\" alt=\"External\" loading=\"lazy\">\n<met logo src=\"javascript:alert(1)\" alt=\"Bad\">\n<met logo src=\"/x.png\" alt=\"Bad link\" href=\"javascript:alert(1)\">\n</met>");
-        return str_contains($html, '<ul class="met-logo-grid" data-columns="4" data-gap="md" data-variant="muted" data-logo-height="auto" role="list" aria-label="Partner and funder logos">')
-            && preg_match('#<li class="met-logo"><a href="https://example.org/" rel="noopener"><img src="[^"]*fetch\.php\?media=wiki:dokuwiki-128\.png" alt="DokuWiki" width="64" height="64" loading="eager" decoding="async"></a></li>#', $html) === 1
-            && str_contains($html, '<li class="met-logo"><img src="https://example.org/l.svg" alt="External" loading="lazy" decoding="async"></li>')
-            && str_contains($html, '<li class="met-logo"><img src="/x.png" alt="Bad link" loading="eager" decoding="async"></li>')
-            && !str_contains($html, 'javascript:')
-            && !str_contains($html, 'data-loading')
-            && !str_contains($html, '<met-');
-    })(),
-    'a logo grid takes an authored accessible name and drops an empty label' => (static function (): bool {
-        return str_contains(renderWiki("<met logo-grid label=\"Funders\">\n<met logo src=\"/a.png\" alt=\"A\">\n</met>"), 'role="list" aria-label="Funders"')
-            && str_contains(renderWiki("<met logo-grid label=\"\" aria-labelledby=\"h\">\n<met logo src=\"/a.png\" alt=\"A\">\n</met>"), 'aria-labelledby="h" role="list">');
-    })(),
-    'a large local image gets an automatic, token-signed srcset capped at its display width; small, external and SVG images do not' => (static function (): bool {
-        // A PNG header is all getimagesize() reads: a 1000x500 image (padded past the 8 KB under which an image is left alone).
-        $ihdr = pack('NNCCCCC', 1000, 500, 8, 2, 0, 0, 0);
-        $png = "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . $ihdr . pack('N', crc32('IHDR' . $ihdr)) . str_repeat("\0", 9000);
-        $file = mediaFN('wiki:met-srcset-test.png');
-        io_makeFileDir($file);
-        file_put_contents($file, $png);
-        metcomponents_image_source::forget();
-        metcomponents_image_markup::reset();
-        $logo = renderWiki("<met logo-grid>\n<met logo src=\"wiki:met-srcset-test.png\" alt=\"Wide\" width=\"300\">\n</met>");
-        $figure = renderWiki('<met figure src="' . ml('wiki:met-srcset-test.png', '', true, '&', false) . '" alt="Wide" width="400">');
-        $pretty = renderWiki('<met figure src="' . DOKU_BASE . 'media/wiki/met-srcset-test.png" alt="Pretty">');
-        $small = renderWiki('<met figure src="' . ml('wiki:dokuwiki-128.png', '', true, '&', false) . '" alt="Small">');
-        $authored = renderWiki('<met figure src="' . ml('wiki:met-srcset-test.png', '', true, '&', false) . '" srcset="/a.png 1x" alt="Authored">');
-        $off = renderWiki('<met figure src="' . ml('wiki:met-srcset-test.png', '', true, '&', false) . '" image-optimize="off" alt="Off">');
-        @unlink($file);
-        metcomponents_image_source::forget();
-        metcomponents_image_markup::reset();
-        // 300px display -> candidates up to 600 css-px-at-2x, in steps of at least 1.5x, then the original.
-        return preg_match('#<img src="[^"]*media=wiki:met-srcset-test\.png" alt="Wide" width="300" height="150" srcset="[^"]*w=320&amp;tok=[0-9a-f]+&amp;media=wiki:met-srcset-test\.png 320w, [^"]* 640w, [^"]*media=wiki:met-srcset-test\.png 1000w" sizes="min\(300px, 100vw\)"#', $logo) === 1
-            && !str_contains($logo, ' 800w')
-            && preg_match('#<met-figure [^>]*intrinsic-width="1000" intrinsic-height="500"#', $figure) === 1
-            && preg_match('#<img(?: slot="met-fallback")? src="[^"]*" srcset="[^"]* 320w,[^"]* 1000w" sizes="[^"]*min\(400px, 100vw\)" alt="Wide" width="1000" height="500"#', $figure) === 1
-            // the pretty /<base>/media/ URL most production figures use is recognised, and keeps its authored src
-            && preg_match('#<met-figure [^>]*intrinsic-width="1000"#', $pretty) === 1
-            && str_contains($pretty, 'src="' . DOKU_BASE . 'media/wiki/met-srcset-test.png"')
-            && !str_contains($small, 'srcset=')
-            && str_contains($authored, 'srcset="/a.png 1x"') && !str_contains($authored, 'sizes=')
-            && !str_contains($off, 'srcset=') && str_contains($off, 'width="1000" height="500"');
-    })(),
-    'native-element components record their stylesheet, never a script chunk; seo records only metadata' => (static function (): bool {
-        $renderer = new Doku_Renderer_metadata();
-        $renderer->meta = [];
-        $renderer->persistent = [];
-        foreach (p_get_instructions("<met seo name=\"Programme\">\n<met hero title=\"T\"></met>\n<met section heading=\"S\">x</met>\n<met logo-grid>\n<met logo src=\"/a.png\" alt=\"A\">\n</met>\n<met figure src=\"/f.png\" alt=\"F\">") as $instruction) {
-            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-        }
-        $meta = $renderer->meta['plugin_metcomponents'] ?? [];
-        $styles = array_keys($meta['styles'] ?? []);
-        sort($styles);
-        return !empty($meta['present'])
-            && $styles === ['met-hero', 'met-logo-grid', 'met-section']
-            && array_keys($meta['tags'] ?? []) === ['met-figure']
-            && ($meta['seo']['props']['name'] ?? null) === 'Programme';
-    })(),
-    'the start page seo declares the site publisher every page references, with the entity type and page type it names' => (static function (): bool {
-        $site = ['name' => 'PROM', 'url' => 'https://w/', 'alternateName' => ['Polarimetric Radar', 'PROM'],
-            'publisher' => ['@type' => 'ResearchProject', '@id' => 'https://w/#organization', 'name' => 'Polarimetric Radar', 'logo' => 'https://w/logo.png']];
-        $other = metcomponents_component_manifest::structuredData([], 'https://w/other', 'Other', '', static fn($s) => $s, 'en', $site);
-        $home = metcomponents_component_manifest::structuredData(
-            ['seo' => ['props' => ['name' => 'Polarimetric Radar', 'entity' => 'Organization', 'page-type' => 'AboutPage', 'alternate-name' => 'PROM, SPP 2115', 'description' => 'About it.', 'url' => 'https://programme.example/']]],
-            'https://w/start', 'Home title', 'Page description', static fn($s) => $s, 'en', $site, ['organizationId' => 'https://w/#organization'],
-        );
-        return ($other['isPartOf']['publisher']['@id'] ?? null) === 'https://w/#organization'
-            && ($other['isPartOf']['alternateName'] ?? null) === 'Polarimetric Radar'
-            && ($other['@type'] ?? null) === 'WebPage'
-            && ($home['@type'] ?? null) === 'AboutPage'
-            && ($home['mainEntity']['@type'] ?? null) === 'Organization'
-            && ($home['mainEntity']['@id'] ?? null) === 'https://w/#organization'
-            && ($home['mainEntity']['url'] ?? null) === 'https://programme.example/'
-            && ($home['mainEntity']['description'] ?? null) === 'About it.'
-            && ($home['mainEntity']['alternateName'] ?? null) === ['PROM', 'SPP 2115', 'Home title'];
-    })(),
-    'hero title and summary populate page metadata without replacing explicit metadata' => (static function (): bool {
-        $renderer = new Doku_Renderer_metadata();
-        $renderer->meta = [];
-        $renderer->persistent = [];
-        foreach (p_get_instructions('<met hero title="Homepage title" summary="A concise overview"></met>') as $instruction) {
-            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-        }
-        $generated = $renderer->meta;
-        $explicitRenderer = new Doku_Renderer_metadata();
-        $explicitRenderer->meta = ['title' => 'Authored page title', 'description' => ['abstract' => 'Authored abstract']];
-        $explicitRenderer->persistent = [];
-        metcomponents_component_manifest::recordComponent($explicitRenderer, [
-            'name' => 'hero', 'attrs' => 'title="Homepage title" summary="A concise overview"', 'valid' => true,
-        ]);
-        $explicit = $explicitRenderer->meta;
-        return ($generated['title'] ?? null) === 'Homepage title'
-            && ($generated['description']['abstract'] ?? null) === 'A concise overview'
-            && ($explicit['title'] ?? null) === 'Authored page title'
-            && ($explicit['description']['abstract'] ?? null) === 'Authored abstract';
-    })(),
-    'structured-data="false" leaves the project out' => (static function (): bool {
-        $renderer = new Doku_Renderer_metadata();
-        $renderer->meta = [];
-        $renderer->persistent = [];
-        foreach (p_get_instructions("<met project structured-data=\"false\">\n<met project-header>\n===== T =====\n</met>\n</met>") as $instruction) {
-            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-        }
-        return metcomponents_component_manifest::structuredData($renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => $s) === null;
-    })(),
-    'structured logo and social image resolve namespaced media IDs before URL validation' => (static function (): bool {
-        $resolved = [];
-        $data = metcomponents_component_manifest::structuredData(
-            ['seo' => ['props' => ['name' => 'Programme', 'logo' => 'add:dfg_priority_2115_prom.jpeg', 'social-image' => 'add:share_preview.png']]],
-            'https://w/p', 'Programme', '', static function (string $src) use (&$resolved): ?string {
-                $resolved[] = $src;
-                return 'https://w/lib/exe/fetch.php?media=' . rawurlencode($src);
-            },
-        );
-        return ($data['mainEntity']['logo'] ?? '') === 'https://w/lib/exe/fetch.php?media=add%3Adfg_priority_2115_prom.jpeg'
-            && ($data['primaryImageOfPage']['contentUrl'] ?? '') === 'https://w/lib/exe/fetch.php?media=add%3Ashare_preview.png'
-            && $resolved === ['add:dfg_priority_2115_prom.jpeg', 'add:share_preview.png'];
-    })(),
-    'unsafe URI schemes are rejected before invoking the structured image resolver' => (static function (): bool {
-        $calls = 0;
-        $data = metcomponents_component_manifest::structuredData(
-            ['seo' => ['props' => ['name' => 'Programme', 'logo' => 'javascript:alert(1)', 'social-image' => 'data:image/png;base64,abc']]],
-            'https://w/p', 'Programme', '', static function (string $src) use (&$calls): string { $calls++; return 'https://w/' . $src; },
-        );
-        return $calls === 0 && !isset($data['mainEntity']['logo']) && !isset($data['primaryImageOfPage']);
-    })(),
-    'an explicit social image survives structured-data="false" without project data' => (static function (): bool {
-        $renderer = new Doku_Renderer_metadata();
-        $renderer->meta = [];
-        $renderer->persistent = [];
-        foreach (p_get_instructions('<met project structured-data="false" social-image="/share.jpg"></met>') as $instruction) {
-            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
-        }
-        $data = metcomponents_component_manifest::structuredData(
-            $renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => str_starts_with($s, '/') ? 'https://w' . $s : $s,
-        );
-        return ($data['primaryImageOfPage']['contentUrl'] ?? null) === 'https://w/share.jpg'
-            && !isset($data['mainEntity']);
-    })(),
-];
-foreach ($expectations as $label => $ok) {
-    if ($ok) {
-        echo "  PASS  $label\n";
-    } else {
-        $failures++;
-        echo "  FAIL  $label\n";
-    }
-}
+// Structured data (JSON-LD, Open Graph, Twitter, Scholar), its recording from
+// <met …> directives and the head tags: see test-seo.php.
 
 echo "\na sorted card grid arrives in its sorted order (container.php, sortCardGridChildren())\n";
 $cardOrder = static function (string $grid, array $keys): string {
@@ -3254,9 +2640,11 @@ try {
         ],
     ]));
     saveWikiText($preloadPage, "Snowfall plays an important role in the water cycle.\n\n<met tabs>\n<met tab id=\"a\" label=\"A\">\n<met figure src=\"a.png\">\n\n</met>\n<met tab id=\"b\" label=\"B\">\n<met math tex=\"x\">\n</met>\n</met>", 'metcomponents test');
-    global $ID, $ACT;
+    global $ID, $ACT, $INFO, $REV;
     $ID = $preloadPage;
     $ACT = 'show';
+    $REV = '';
+    $INFO = pageinfo();
     $head = $injectAll();
     $preloads = array_values(array_map(
         static fn(array $link): string => $link['href'],
@@ -3278,10 +2666,13 @@ try {
     }
     $ldScripts = array_values(array_filter($head['script'], static fn(array $s): bool => ($s['type'] ?? '') === 'application/ld+json'));
     $ld = json_decode($ldScripts[0]['_data'] ?? 'null', true);
-    if (count($ldScripts) === 1 && ($ld['@type'] ?? null) === 'WebPage'
-        && str_ends_with((string) ($ld['image'][0]['contentUrl'] ?? ''), '/a.png')
-        && preg_match('#^https?://#', (string) ($ld['image'][0]['contentUrl'] ?? '')) === 1) {
-        echo "  PASS  a page view gets one JSON-LD block describing its figure with an absolute image URL\n";
+    $imageNodes = array_values(array_filter($ld['@graph'] ?? [], static fn(array $n): bool => ($n['@type'] ?? '') === 'ImageObject'));
+    $pageNodes = array_values(array_filter($ld['@graph'] ?? [], static fn(array $n): bool => ($n['@type'] ?? '') === 'WebPage'));
+    $imageUrl = (string) ($imageNodes[0]['contentUrl'] ?? '');
+    if (count($ldScripts) === 1 && count($pageNodes) === 1 && str_ends_with($imageUrl, '/a.png')
+        && preg_match('#^https?://#', $imageUrl) === 1
+        && ($pageNodes[0]['image'][0]['@id'] ?? null) === ($imageNodes[0]['@id'] ?? '')) {
+        echo "  PASS  a page view gets one JSON-LD graph describing its figure with an absolute image URL\n";
     } else {
         $failures++;
         echo '  FAIL  JSON-LD in the page head: ' . json_encode($ldScripts) . "\n";

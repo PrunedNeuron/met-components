@@ -1,4 +1,5 @@
 import { type CSSProperties, useId, useLayoutEffect, useState } from "react";
+import type { SchemaProps } from "../../contracts/structuredData.shared";
 import {
   BIBLIOGRAPHY_DATASET,
   type BibliographyActions,
@@ -11,13 +12,15 @@ import {
 } from "../../shared/bibliographySettings";
 import { resolveSpacing } from "../../shared/cssLength";
 import {
+  type AuthorConjunction,
   type AuthorStyle,
   type ContentSource,
+  resolveAuthorConjunction,
   resolveAuthorStyle,
   resolveContentSource,
 } from "../../shared/referenceMetadata";
 
-export type BibliographyProps = {
+export type BibliographyProps = SchemaProps & {
   /** Stable native HTML id for linking to the bibliography as a whole. */
   id?: string;
   /**
@@ -38,6 +41,8 @@ export type BibliographyProps = {
   contentSource?: ContentSource;
   /** Default formatting for metadata-generated author lists. */
   authorStyle?: AuthorStyle;
+  /** The word before the last generated author: `and` (default), `ampersand` or `none`. */
+  authorConjunction?: AuthorConjunction;
   /** Marker beside each entry; `auto` follows the variant and citation style. */
   marker?: BibliographyMarker;
   /** Quiet ordinal numbers for `marker="auto"` (plain, soft, cards). */
@@ -202,8 +207,9 @@ export function Bibliography(
     label,
     variant: rawVariant = "plain",
     citationStyle = "author-year",
-    contentSource: rawContentSource = "auto",
+    contentSource: rawContentSource = "generated",
     authorStyle: rawAuthorStyle = "meteo",
+    authorConjunction: rawAuthorConjunction = "and",
     marker = "auto",
     numbered = true,
     actions = "auto",
@@ -220,6 +226,7 @@ export function Bibliography(
     : "plain";
   const contentSource = resolveContentSource(rawContentSource);
   const authorStyle = resolveAuthorStyle(rawAuthorStyle);
+  const authorConjunction = resolveAuthorConjunction(rawAuthorConjunction);
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
   // variant controls presentation; heading-level controls the visible
@@ -266,6 +273,7 @@ export function Bibliography(
       [BIBLIOGRAPHY_DATASET.citationStyle]: citationStyle,
       [BIBLIOGRAPHY_DATASET.contentSource]: contentSource,
       [BIBLIOGRAPHY_DATASET.authorStyle]: authorStyle,
+      [BIBLIOGRAPHY_DATASET.authorConjunction]: authorConjunction,
     };
     for (const [key, value] of Object.entries(next)) {
       if (host.dataset[key] !== value) host.dataset[key] = value;
@@ -282,6 +290,7 @@ export function Bibliography(
     citationStyle,
     contentSource,
     authorStyle,
+    authorConjunction,
   ]);
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;

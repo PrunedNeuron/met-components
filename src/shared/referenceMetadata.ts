@@ -15,6 +15,17 @@ export type ReferenceMetadata = {
   url?: string;
   type?: string;
   bibtexKey?: string;
+  publisher?: string;
+  editor?: string;
+  isbn?: string;
+  issn?: string;
+  abstract?: string;
+  language?: string;
+  date?: string;
+  arxiv?: string;
+  pmid?: string;
+  license?: string;
+  keywords?: string;
   /** Plain-text form of the authoritative authored light-DOM body. */
   bodyText?: string;
 };
@@ -28,11 +39,20 @@ const AUTHOR_STYLES = [
   "full-name",
 ] as const;
 export type AuthorStyle = (typeof AUTHOR_STYLES)[number];
+/** How the last author of a generated entry is joined: `and`, `&`, or a bare comma list. */
+const AUTHOR_CONJUNCTIONS = ["and", "ampersand", "none"] as const;
+export type AuthorConjunction = (typeof AUTHOR_CONJUNCTIONS)[number];
 
+/** Generated entries are the default: metadata is the single source of truth. */
 export const resolveContentSource = (value: unknown): ContentSource =>
   CONTENT_SOURCES.includes(value as ContentSource)
     ? (value as ContentSource)
-    : "auto";
+    : "generated";
+
+export const resolveAuthorConjunction = (value: unknown): AuthorConjunction =>
+  AUTHOR_CONJUNCTIONS.includes(value as AuthorConjunction)
+    ? (value as AuthorConjunction)
+    : "and";
 
 export const resolveAuthorStyle = (value: unknown): AuthorStyle =>
   AUTHOR_STYLES.includes(value as AuthorStyle)
@@ -105,6 +125,17 @@ export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
     url: collapseWhitespace(element.getAttribute("url")),
     type: collapseWhitespace(element.getAttribute("type")),
     bibtexKey: collapseWhitespace(element.getAttribute("bibtex-key")),
+    publisher: collapseWhitespace(element.getAttribute("publisher")),
+    editor: collapseWhitespace(element.getAttribute("editor")),
+    isbn: collapseWhitespace(element.getAttribute("isbn")),
+    issn: collapseWhitespace(element.getAttribute("issn")),
+    abstract: collapseWhitespace(element.getAttribute("abstract")),
+    language: collapseWhitespace(element.getAttribute("language")),
+    date: collapseWhitespace(element.getAttribute("date")),
+    arxiv: collapseWhitespace(element.getAttribute("arxiv")),
+    pmid: collapseWhitespace(element.getAttribute("pmid")),
+    license: collapseWhitespace(element.getAttribute("license")),
+    keywords: collapseWhitespace(element.getAttribute("keywords")),
     bodyText: referenceAuthoredBodyText(element),
   };
 }
@@ -152,6 +183,7 @@ function givenInitials(given: string): string {
 export function formatAuthors(
   authors: string | undefined,
   style: AuthorStyle,
+  conjunction: AuthorConjunction = "and",
 ): string | undefined {
   const formatted = splitAuthors(authors).map((author, index) => {
     const [family, given, ...suffixParts] = author
@@ -167,7 +199,21 @@ export function formatAuthors(
     }
     return natural;
   });
-  return formatted.length ? formatted.join(", ") : undefined;
+  return formatted.length ? joinAuthors(formatted, conjunction) : undefined;
+}
+
+/**
+ * `A`, `A and B`, `A, B, and C`: the serial comma stays, the word before
+ * the last author is the chosen conjunction (`none` keeps a bare comma list).
+ */
+export function joinAuthors(
+  names: readonly string[],
+  conjunction: AuthorConjunction,
+): string {
+  const word = conjunction === "ampersand" ? "&" : "and";
+  if (conjunction === "none" || names.length < 2) return names.join(", ");
+  if (names.length === 2) return `${names[0]} ${word} ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")}, ${word} ${names[names.length - 1]}`;
 }
 
 /**
@@ -564,9 +610,11 @@ export type ReferenceFallbackParts = {
 export function referenceFallbackParts(
   metadata: ReferenceMetadata,
   authorStyle: AuthorStyle = "meteo",
+  authorConjunction: AuthorConjunction = "and",
 ): ReferenceFallbackParts {
   const authors =
-    formatAuthors(metadata.authors, authorStyle) ?? metadata.authorShort;
+    formatAuthors(metadata.authors, authorStyle, authorConjunction) ??
+    metadata.authorShort;
   const year = yearLabel(metadata);
   const lead = [authors, year].filter(Boolean).join(", ") || undefined;
   const volume =
@@ -617,8 +665,13 @@ export function doiUrl(doi: string): string {
 export function formatReferenceFallback(
   metadata: ReferenceMetadata,
   authorStyle: AuthorStyle = "meteo",
+  authorConjunction: AuthorConjunction = "and",
 ): string {
-  const parts = referenceFallbackParts(metadata, authorStyle);
+  const parts = referenceFallbackParts(
+    metadata,
+    authorStyle,
+    authorConjunction,
+  );
   const head = [parts.lead, parts.title].filter(Boolean).join(": ");
   const value = [
     head,
@@ -720,6 +773,22 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
     ["volume", metadata.volume],
     ["number", metadata.issue],
     ["pages", metadata.pages],
+    ["publisher", metadata.publisher],
+    [
+      "editor",
+      metadata.editor
+        ?.split(";")
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(" and "),
+    ],
+    ["isbn", metadata.isbn],
+    ["issn", metadata.issn],
+    ["abstract", metadata.abstract],
+    ["language", metadata.language],
+    ["eprint", metadata.arxiv],
+    ["pmid", metadata.pmid],
+    ["keywords", metadata.keywords],
     ["doi", metadata.doi],
     ["url", metadata.url],
   ];

@@ -669,11 +669,26 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
   match a `dir="rtl"` attribute. A component that needs right-to-left
   styling sets its own attribute from its computed `direction` (Tabs:
   `data-rtl` on `.met-tabs__wrapper`).
-- **Structured data lives in the head, not the XHTML**: figures and
-  references are recorded in page metadata during the metadata render
-  (`component.php` `recordComponent()`), and `action.php` emits one
-  schema.org JSON-LD block on page views. Keeping it out of the rendered
-  XHTML keeps the docs compiler's DokuWiki port (§7) free of it.
+- **Structured data lives in the head, not the XHTML**: components record
+  what they know in page metadata during the metadata render
+  (`component.php` `recordComponent()` / `recordStructuredData()`), and
+  `action.php` `injectSeo()` turns the record into head tags on page views.
+  Keeping it out of the rendered XHTML keeps the docs compiler's DokuWiki
+  port (§7) free of it. Three layers, each testable on its own
+  (`test-seo.php`):
+  - `inc/seo.php` - value rules (URLs, ISO dates, languages, DOIs,
+    licenses, people/organizations), the `@id` scheme
+    (`<page>#/schema/<kind>/<name>`), node merging, the validator that
+    drops invalid or half-valid nodes, and the Open Graph / Twitter /
+    Google Scholar tag rules.
+  - `inc/seo-build.php` - builds the single `@graph` from the record and
+    the page context (title, abstract, site identity, breadcrumb, URL
+    resolver). Precedence: component prop > `<met seo>` > `~~META~~` >
+    derived from content > site defaults > omitted.
+  - `action.php` - gating (existing, current, non-hidden `show` view),
+    the page URL (identical to core's canonical), de-duplication against
+    tags other plugins wrote, and emission.
+  Recording state is per renderer (`syncRenderer()`), never per process.
 
 - **Visual design**: the current "Liquid Glass" (glassmorphism/blur)
   direction is a deliberate, explicit choice — not up for unprompted

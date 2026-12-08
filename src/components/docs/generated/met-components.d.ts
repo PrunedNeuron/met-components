@@ -17,6 +17,42 @@ type MetElement<A> = Omit<MetElementBase, keyof A> & A;
  */
 export interface MetFigureAttributes {
   /**
+   * Structured data. `auto` (default): the figure's image is described in the page's JSON-LD. `none`: leave it out. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
+   * The identity of this component's JSON-LD node: `<page>#/schema/…/<value>`. Defaults to its `id`, else its position on the page. Set it to link to the node from another page's structured data or from `json-ld`.
+   */
+  "schema-id"?: string;
+  /**
+   * Copyright holder of the image, `;`-separated, each `Name` or `Name | https://…` (`copyrightHolder`). Written with the year as the `copyrightNotice` unless the licence is text.
+   */
+  "copyright-holder"?: string;
+  /**
+   * Copyright year of the image (`copyrightYear`).
+   */
+  "copyright-year"?: string;
+  /**
+   * A page where the image can be licensed or its terms read (`acquireLicensePage`) - Google's licensable-image badge needs it with `license`.
+   */
+  "acquire-license-page"?: string;
+  /**
+   * Marks this as the page's representative image (`representativeOfPage`); the page's share image prefers it.
+   */
+  "representative"?: true | "true" | "false";
+  /**
+   * Comma-separated keywords of the image (`keywords`).
+   */
+  "keywords"?: string;
+  /**
+   * When the image was made - `YYYY`, `YYYY-MM`, `YYYY-MM-DD` (`dateCreated`).
+   */
+  "date-created"?: string;
+  /**
+   * Photographer or author of the image, `;`-separated, each `Name`, `Name | https://…` or `Name | <ORCID iD>` (`creator`). Also the credit when `credit` is not set.
+   */
+  "creator"?: string;
+  /**
    * Stable native HTML id used for fragment navigation and scholarly cross-references.
    */
   "id"?: string;
@@ -253,6 +289,18 @@ export interface MetFigureAttributes {
  * Attributes of `<met-figure-grid>`.
  */
 export interface MetFigureGridAttributes {
+  /**
+   * Structured data. `auto` (default): the grid's images, as an `ImageGallery` is described in the page's JSON-LD. `none`: leave it out. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
+   * The identity of this component's JSON-LD node: `<page>#/schema/…/<value>`. Defaults to its `id`, else its position on the page. Set it to link to the node from another page's structured data or from `json-ld`.
+   */
+  "schema-id"?: string;
+  /**
+   * Description of the gallery for structured data (`ImageGallery.description`). Defaults to `caption`. Not displayed.
+   */
+  "description"?: string;
   /**
    * Stable native HTML id: a link target (`#id`) for the whole gallery.
    */
@@ -811,6 +859,210 @@ export interface MetProjectAttributes {
    */
   "social-image-alt"?: string;
   /**
+   * The schema.org type of the page's main entity: an organization (`ResearchProject`, `Organization`, `ResearchOrganization`, `EducationalOrganization`, `CollegeOrUniversity`), a `Person`, or a work (`ScholarlyArticle`, `Article`, `TechArticle`, `Report`, `Thesis`, `Book`, `Dataset`, `SoftwareSourceCode`, `CreativeWork`). Only the properties valid for the type are written; a `Person` page is a `ProfilePage` unless `page-type` says otherwise. A `ResearchProject` is itself an organization, so on the start page it is also the site's publisher.
+   */
+  "entity"?: "ResearchProject" | "Organization" | "ResearchOrganization" | "EducationalOrganization" | "CollegeOrUniversity" | "Person" | "ScholarlyArticle" | "Article" | "TechArticle" | "Report" | "Thesis" | "Book" | "Dataset" | "SoftwareSourceCode" | "CreativeWork";
+  /**
+   * The schema.org type of the page itself (`WebPage`, `AboutPage`, `CollectionPage`, `ContactPage`, `ProfilePage`, `FAQPage`, `ItemPage`, `SearchResultsPage`). Left out, it is `ProfilePage` for a `Person` entity, `CollectionPage` for a page that is just a card grid, else `WebPage`.
+   */
+  "page-type"?: "WebPage" | "AboutPage" | "CollectionPage" | "ContactPage" | "ProfilePage" | "FAQPage" | "ItemPage" | "SearchResultsPage";
+  /**
+   * Other names people search for, comma-separated (`"PROM, SPP 2115"`) - schema.org `alternateName`, also offered as the site's alternate name on the start page.
+   */
+  "alternate-name"?: string;
+  /**
+   * The entity's description, and the page's meta description and link-preview text. Defaults to the page's own abstract (its `~~META:description abstract~~`).
+   */
+  "description"?: string;
+  /**
+   * The entity's canonical URL when it is not this page (an external programme website).
+   */
+  "url"?: string;
+  /**
+   * The page's title for search and sharing (`name`, `og:title`) when it should differ from the wiki page title. Defaults to the page title.
+   */
+  "title"?: string;
+  /**
+   * An article-type entity's headline (at most 110 characters recommended). Defaults to the entity name.
+   */
+  "headline"?: string;
+  /**
+   * A work-type entity's abstract (`abstract`). Defaults to nothing: the description is the page's abstract.
+   */
+  "abstract"?: string;
+  /**
+   * An organization's official name (`legalName`).
+   */
+  "legal-name"?: string;
+  /**
+   * A tagline (`slogan`).
+   */
+  "slogan"?: string;
+  /**
+   * A contact e-mail address (`email`). Validated; an invalid address is left out.
+   */
+  "email"?: string;
+  /**
+   * A contact telephone number (`telephone`).
+   */
+  "telephone"?: string;
+  /**
+   * A postal address, `;`-separated: `"street; locality; region; postal code; country"`. Fewer parts fill from the left (`"Auf dem Huegel 20; Bonn"`).
+   */
+  "address"?: string;
+  /**
+   * For a `Person`: the job title (`jobTitle`).
+   */
+  "job-title"?: string;
+  /**
+   * An organization's ROR id (`03yrm5c26` or `https://ror.org/03yrm5c26`): added to `sameAs` and `identifier`.
+   */
+  "ror"?: string;
+  /**
+   * A person's ORCID iD (`0000-0002-1825-0097`): added to `sameAs` and `identifier`.
+   */
+  "orcid"?: string;
+  /**
+   * The entity's Wikidata item (`Q42`): added to `sameAs`.
+   */
+  "wikidata"?: string;
+  /**
+   * A work-type entity's DOI (`10.5194/acp-26-1` or its doi.org URL): `identifier`, `sameAs` and Google Scholar's `citation_doi`.
+   */
+  "doi"?: string;
+  /**
+   * A `Book`'s ISBN (`isbn`).
+   */
+  "isbn"?: string;
+  /**
+   * The grant number of the funding (`GEPRIS 408011764`): written as a `MonetaryGrant` with the `funder`.
+   */
+  "funding-id"?: string;
+  /**
+   * Sponsor organizations, `;`-separated, each `Name` or `Name | https://…` (`sponsor`).
+   */
+  "sponsor"?: string;
+  /**
+   * The author(s), `;`-separated, each `Name`, `Name | https://…` or `Name | 0000-0002-1825-0097` (an ORCID iD): `"Doe, Jane | 0000-0002-1825-0097; {Working Group X}"`. Braces mark an organization. On a work: `author`; on an organization: a `member` role. Also `<meta name="author">` and Scholar's `citation_author`.
+   */
+  "author"?: string;
+  /**
+   * The creator(s), written like `author`.
+   */
+  "creator"?: string;
+  /**
+   * The contributor(s), written like `author`.
+   */
+  "contributor"?: string;
+  /**
+   * The editor(s), written like `author`.
+   */
+  "editor"?: string;
+  /**
+   * The principal investigator(s), written like `author` (an organization `member` role named `Principal investigator`).
+   */
+  "principal-investigator"?: string;
+  /**
+   * The maintainer(s), written like `author`.
+   */
+  "maintainer"?: string;
+  /**
+   * Publication date - `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or an ISO 8601 date-time. Never guessed: without it the page has no `datePublished` (a file's creation time is not a publication date; see the `seo_publish_dates` setting).
+   */
+  "date-published"?: string;
+  /**
+   * Last modification date. Defaults to the page's last edit.
+   */
+  "date-modified"?: string;
+  /**
+   * Creation date of a work-type entity (`dateCreated`).
+   */
+  "date-created"?: string;
+  /**
+   * The language of the page's content as a BCP 47 tag (`de`, `en-GB`). Defaults to the wiki's language.
+   */
+  "in-language"?: string;
+  /**
+   * The content's licence: a URL, or a name such as `CC BY 4.0` (mapped to its deed), `CC0`, `MIT`. Other text is written as the `copyrightNotice`.
+   */
+  "license"?: string;
+  /**
+   * The copyright holder, written like `sponsor`.
+   */
+  "copyright-holder"?: string;
+  /**
+   * The copyright year (`2026`).
+   */
+  "copyright-year"?: string;
+  /**
+   * A work-type entity's genre (`genre`).
+   */
+  "genre"?: string;
+  /**
+   * What the work is about, comma-separated topics (`about`, as named `Thing`s).
+   */
+  "about"?: string;
+  /**
+   * What the work mentions, comma-separated (`mentions`).
+   */
+  "mentions"?: string;
+  /**
+   * `true` or `false`: whether the content is free to read (`isAccessibleForFree`).
+   */
+  "is-accessible-for-free"?: string;
+  /**
+   * CSS selectors, comma-separated, of the parts a voice assistant may read aloud (`speakable`).
+   */
+  "speakable"?: string;
+  /**
+   * The last breadcrumb's name when it should differ from the page title.
+   */
+  "breadcrumb-name"?: string;
+  /**
+   * Robots directives, comma-separated, that replace DokuWiki's own: `index`, `noindex`, `follow`, `nofollow`, `noarchive`, `nosnippet`, `noimageindex`, `notranslate`, `max-snippet:N`, `max-image-preview:none|standard|large`, `max-video-preview:N`.
+   */
+  "robots"?: string;
+  /**
+   * The page's canonical URL when it is a copy of another page (replaces the `<link rel="canonical">` DokuWiki writes).
+   */
+  "canonical"?: string;
+  /**
+   * The link preview's title (`og:title`, `twitter:title`) when it should differ from the page title.
+   */
+  "social-title"?: string;
+  /**
+   * The link preview's description (`og:description`, `twitter:description`) when it should differ from the page description.
+   */
+  "social-description"?: string;
+  /**
+   * Open Graph type: `website`, `article` or `profile`. Defaults to `website` for the start page, `profile` for a `Person`, else `article`.
+   */
+  "og-type"?: string;
+  /**
+   * `summary` or `summary_large_image`. Defaults to the large card when the page has a share image that is not the site logo.
+   */
+  "twitter-card"?: string;
+  /**
+   * The site's Twitter / X handle (`@prom_spp`; `twitter:site`). Defaults to the wiki's `seo_twitter_site` setting.
+   */
+  "twitter-site"?: string;
+  /**
+   * The author's Twitter / X handle (`twitter:creator`).
+   */
+  "twitter-creator"?: string;
+  /**
+   * Google Scholar `citation_*` tags (title, authors, date, DOI and one `citation_reference` per reference). `auto` writes them for scholarly entities (`ScholarlyArticle`, `Report`, `Thesis`, `Book`, `TechArticle`) that have a title, an author and a date; Scholar ignores incomplete sets, so none are written otherwise.
+   */
+  "scholar-tags"?: "auto" | "on" | "off";
+  /**
+   * Additional schema.org JSON-LD: one JSON object or a list, merged into the page's graph by `@id` (so it can extend a generated node, such as the main entity `<page>#/schema/entity/main`) - for anything the props above do not cover (`FAQPage` questions, `Event`s). Every value is checked like generated data: an object without a `@type` and invalid URLs, dates and languages are dropped.
+   */
+  "json-ld"?: string;
+  /**
+   * Additional `<meta>` tags, `;`-separated `name=value` pairs, for `author`, `theme-color`, `application-name`, `publisher`, `color-scheme`, `referrer`, and Dublin Core `DC.*` / `DCTERMS.*`: `"DC.rights=CC BY 4.0; theme-color=#0b3d91"`.
+   */
+  "extra-meta"?: string;
+  /**
    * Describes the project to search engines in the page's JSON-LD, rendered on the server: a schema.org `ResearchProject` (name, description, members with their roles from the header's people links, funder, programme, dates) as the page's main entity, plus a breadcrumb trail and each tab as a named, deep-linkable part of the page. `structured-data="false"` leaves the project out.
    */
   "structured-data"?: true | "true" | "false";
@@ -850,6 +1102,10 @@ export interface MetProjectHeaderAttributes {
  * Attributes of `<met-project-body>`.
  */
 export interface MetProjectBodyAttributes {
+  /**
+   * Structured data. `auto` (default): the section's heading, as a named part of the page is described in the page's JSON-LD. `none`: leave it out. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
   /**
    * What the section holds. `"prose"` - running text, figures and math (the main body); `"references"` - a reference list or `<met-bibliography>`, set slightly smaller, never justified, long DOIs/URLs wrap, and exposed as a `doc-bibliography` landmark; `"summary"` - a highlighted key-findings block on a tinted card; `"notes"` - smaller, muted supplementary notes; `"aside"` - a side remark with an accent rule; `"appendix"` - supplementary material, smaller and separated by a rule.
    */
@@ -920,6 +1176,10 @@ export interface MetProjectBodyAttributes {
  * Attributes of `<met-project-references>`.
  */
 export interface MetProjectReferencesAttributes {
+  /**
+   * Structured data. `auto` (default): the section's heading, as a named part of the page is described in the page's JSON-LD. `none`: leave it out. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
   /**
    * What the section holds. `"prose"` - running text, figures and math (the main body); `"references"` - a reference list or `<met-bibliography>`, set slightly smaller, never justified, long DOIs/URLs wrap, and exposed as a `doc-bibliography` landmark; `"summary"` - a highlighted key-findings block on a tinted card; `"notes"` - smaller, muted supplementary notes; `"aside"` - a side remark with an accent rule; `"appendix"` - supplementary material, smaller and separated by a rule.
    */
@@ -1034,6 +1294,10 @@ export interface MetCiteAttributes {
  */
 export interface MetBibliographyAttributes {
   /**
+   * Structured data. `auto` (default): the bibliography, as a collection of its references is described in the page's JSON-LD. `none`: leave it out. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
    * Stable native HTML id for the bibliography section.
    */
   "id"?: string;
@@ -1050,13 +1314,17 @@ export interface MetBibliographyAttributes {
    */
   "citation-style"?: "author-year" | "numeric" | "superscript";
   /**
-   * Default displayed content for child references. `auto` and `manual` prefer authored bodies; `generated` prefers metadata. Each reference may override it.
+   * Default displayed content for child references. `generated` (default) is built from the reference's metadata, falling back to an authored body when there is none; `auto` and `manual` prefer authored bodies. Each reference may override it.
    */
   "content-source"?: "auto" | "manual" | "generated";
   /**
    * Default author order for metadata-generated entries. `meteo` inverts only the first author; child references may override it.
    */
   "author-style"?: "meteo" | "surname-first" | "initials-first" | "full-name";
+  /**
+   * The word before the last author of metadata-generated entries: `and` (default) - `Seifert, A., F. Jakub, and S. Kneifel, 2026`; `ampersand` - `&`; `none` - a plain comma list. Each reference may override it.
+   */
+  "author-conjunction"?: "and" | "ampersand" | "none";
   /**
    * The marker beside each entry. `auto` (default) follows the variant and citation style: bullets for `legacy`, quiet numbers for `plain`/`soft`/`cards` (none with `numbered="false"`), [1] for `citation-style="numeric"`. `number` - 1, 2, 3; `bracket` - [1], [2]; `disc`/`circle`/`square`/`dash` - bullets.
    */
@@ -1128,17 +1396,25 @@ export interface MetBibliographyAttributes {
  */
 export interface MetReferenceAttributes {
   /**
+   * Structured data. `auto` (default): the reference, as a cited work is described in the page's JSON-LD. `none`: leave it out. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
    * Stable native HTML id used as the citation navigation target.
    */
   "id"?: string;
   /**
-   * Override the bibliography's displayed-content source: `auto`/`manual` prefer authored text; `generated` prefers metadata, with fallback when unavailable.
+   * Override the bibliography's displayed-content source: `generated` (default) prefers metadata, with the authored body as fallback when there is none; `auto`/`manual` prefer authored text.
    */
   "content-source"?: "auto" | "manual" | "generated";
   /**
    * Override the bibliography's author order for metadata-generated entries.
    */
   "author-style"?: "meteo" | "surname-first" | "initials-first" | "full-name";
+  /**
+   * Override the bibliography's word before the last author of the generated entry: `and`, `ampersand` (`&`) or `none` (plain comma list).
+   */
+  "author-conjunction"?: "and" | "ampersand" | "none";
   /**
    * Short author label used for generated inline citations.
    */
@@ -1191,6 +1467,50 @@ export interface MetReferenceAttributes {
    * Explicit BibTeX citation key.
    */
   "bibtex-key"?: string;
+  /**
+   * Publisher or institution that published the work.
+   */
+  "publisher"?: string;
+  /**
+   * Editors, semicolon-separated like `authors` (`Surname, Initials`).
+   */
+  "editor"?: string;
+  /**
+   * ISBN of a book or chapter.
+   */
+  "isbn"?: string;
+  /**
+   * ISSN of the journal or series.
+   */
+  "issn"?: string;
+  /**
+   * The work's abstract, for structured data and Google Scholar.
+   */
+  "abstract"?: string;
+  /**
+   * Language of the work as a BCP 47 tag (`en`, `de`).
+   */
+  "language"?: string;
+  /**
+   * Full publication date (`YYYY-MM-DD`, `YYYY-MM`) when more than the year is known.
+   */
+  "date"?: string;
+  /**
+   * arXiv identifier (`2301.01234`).
+   */
+  "arxiv"?: string;
+  /**
+   * PubMed identifier.
+   */
+  "pmid"?: string;
+  /**
+   * Licence of the work: a URL or a name such as `CC BY 4.0`.
+   */
+  "license"?: string;
+  /**
+   * Comma-separated keywords.
+   */
+  "keywords"?: string;
 }
 
 /**
@@ -1498,6 +1818,10 @@ export interface MetCardSectionAttributes {
  */
 export interface MetTableAttributes {
   /**
+   * Structured data. `auto` (default): the table is described in the page's JSON-LD. `none`: leave it out. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
    * Stable native HTML id: a link target (`#id`) and the table's identity in the page's structured data.
    */
   "id"?: string;
@@ -1648,6 +1972,10 @@ export interface MetTableAttributes {
  */
 export interface MetProjectSectionAttributes {
   /**
+   * Structured data. `auto` (default): the section's heading, as a named part of the page is described in the page's JSON-LD. `none`: leave it out. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
    * What the section holds. `"prose"` - running text, figures and math (the main body); `"references"` - a reference list or `<met-bibliography>`, set slightly smaller, never justified, long DOIs/URLs wrap, and exposed as a `doc-bibliography` landmark; `"summary"` - a highlighted key-findings block on a tinted card; `"notes"` - smaller, muted supplementary notes; `"aside"` - a side remark with an accent rule; `"appendix"` - supplementary material, smaller and separated by a rule.
    */
   "kind"?: "prose" | "references" | "summary" | "notes" | "aside" | "appendix";
@@ -1717,6 +2045,22 @@ export interface MetProjectSectionAttributes {
  * Attributes of `<met-slider>`.
  */
 export interface MetSliderAttributes {
+  /**
+   * Structured data. `auto` (default): the slides' images, as an `ImageGallery` is described in the page's JSON-LD. `none`: leave it out. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
+   * The identity of this component's JSON-LD node: `<page>#/schema/…/<value>`. Defaults to its `id`, else its position on the page. Set it to link to the node from another page's structured data or from `json-ld`.
+   */
+  "schema-id"?: string;
+  /**
+   * Stable identifier: the gallery's fragment link and JSON-LD node.
+   */
+  "id"?: string;
+  /**
+   * Description of the gallery for structured data (`ImageGallery.description`). Not displayed.
+   */
+  "description"?: string;
   /**
    * Visual preset: `classic` (framed images with captions and dots), `hero` (a large opener: editorial type on the image, a progress bar), `gallery` (photographs first: the whole picture on a dark stage, a counter), `cards` (several items at once, each a linked card), `thumbs` (a stage and a filmstrip to jump to any picture), `editorial` (the picture beside a typographic panel). Each has its own design for phones. An unknown value renders as `classic`.
    */
@@ -1872,6 +2216,38 @@ export interface MetSliderAttributes {
  * Attributes of `<met-slide>`.
  */
 export interface MetSlideAttributes {
+  /**
+   * Structured data. `auto` (default): the slide's image is described in the page's JSON-LD. `none`: leave it out. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
+   * The identity of this component's JSON-LD node: `<page>#/schema/…/<value>`. Defaults to its `id`, else its position on the page. Set it to link to the node from another page's structured data or from `json-ld`.
+   */
+  "schema-id"?: string;
+  /**
+   * Copyright holder of the image, `;`-separated, each `Name` or `Name | https://…` (`copyrightHolder`). Written with the year as the `copyrightNotice` unless the licence is text.
+   */
+  "copyright-holder"?: string;
+  /**
+   * Copyright year of the image (`copyrightYear`).
+   */
+  "copyright-year"?: string;
+  /**
+   * A page where the image can be licensed or its terms read (`acquireLicensePage`) - Google's licensable-image badge needs it with `license`.
+   */
+  "acquire-license-page"?: string;
+  /**
+   * Marks this as the page's representative image (`representativeOfPage`); the page's share image prefers it.
+   */
+  "representative"?: true | "true" | "false";
+  /**
+   * Comma-separated keywords of the image (`keywords`).
+   */
+  "keywords"?: string;
+  /**
+   * When the image was made - `YYYY`, `YYYY-MM`, `YYYY-MM-DD` (`dateCreated`).
+   */
+  "date-created"?: string;
   /**
    * Stable native HTML id: a deep-link target (`#id` opens the slide) and the structured-data identifier of its image.
    */

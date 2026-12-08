@@ -4,19 +4,8 @@ import {
   entityMetadataProps,
   plainTextProp,
 } from "./entityMetadata.shared";
-import { enumProp } from "./layout.shared";
 
 export type SeoProps = EntityMetadataProps & {
-  entity?: "ResearchProject" | "Organization";
-  pageType?:
-    | "WebPage"
-    | "AboutPage"
-    | "CollectionPage"
-    | "ContactPage"
-    | "ProfilePage";
-  alternateName?: string;
-  description?: string;
-  url?: string;
   siteName?: string;
 };
 
@@ -36,40 +25,7 @@ export const seoContract = defineComponentContract<SeoProps>()({
   tag: "met-seo",
   dokuwiki: { content: "leaf", paragraph: "block", metadata: true },
   props: {
-    entity: enumProp(
-      "entity",
-      ["ResearchProject", "Organization"],
-      "ResearchProject",
-      "The schema.org type of the page's main entity. A `ResearchProject` is itself an organization, so on the start page it is also the site's publisher.",
-    ),
-    pageType: enumProp(
-      "page-type",
-      ["WebPage", "AboutPage", "CollectionPage", "ContactPage", "ProfilePage"],
-      "WebPage",
-      "The schema.org type of the page itself.",
-    ),
     ...entityMetadataProps,
-    alternateName: {
-      attribute: "alternate-name",
-      ...plainTextProp(
-        'Other names people search for, comma-separated (`"PROM, SPP 2115"`) - schema.org `alternateName`, also offered as the site\'s alternate name on the start page.',
-      ),
-    },
-    description: {
-      attribute: "description",
-      ...plainTextProp(
-        "The entity's description. Defaults to the page's own description (its `~~META~~` abstract).",
-      ),
-    },
-    url: {
-      attribute: "url",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "navigation-url",
-      description:
-        "The entity's canonical URL when it is not this page (an external programme website).",
-    },
     siteName: {
       attribute: "site-name",
       ...plainTextProp(

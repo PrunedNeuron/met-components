@@ -217,6 +217,12 @@ Colors (`background`, `accent-color`, `border-color`) and the
 `--met-*` design tokens on the [Foundations](?path=/docs/guides-foundations--docs)
 page style figures site-wide; every attribute overrides the preset.
 
+## SEO guidance
+
+- Each figure becomes one `ImageObject` (absolute URL, caption, size, MIME type), defined once and referenced by the page and any gallery it belongs to; the first suitable figure is the share image.
+- `credit`, `creator`, `copyright-holder`, `copyright-year`, `license` (a URL or a name such as `CC BY 4.0`) and `acquire-license-page` make the image eligible for Google's licensable-image badge. `full-src` is named as the image, `src` as its thumbnail.
+- `decorative` or `schema="none"` keep a figure out of the structured data; `schema-id` sets the node's `@id` so other data can link to it; `representative` makes it the page's primary image.
+
 ## Related
 
 <Related name="figure" />

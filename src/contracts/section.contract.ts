@@ -9,8 +9,9 @@ import {
   type Measure,
   optionalEnumProp,
 } from "./layout.shared";
+import { type SchemaProps, schemaProps } from "./structuredData.shared";
 
-export type SectionProps = {
+export type SectionProps = SchemaProps & {
   heading?: string;
   headingLevel?: "2" | "3" | "4" | "5" | "6";
   label?: string;
@@ -34,6 +35,7 @@ export const sectionContract = defineComponentContract<SectionProps>()({
   tag: "met-section",
   dokuwiki: { content: "flow", paragraph: "stack", element: "section" },
   props: {
+    ...schemaProps("the section's heading, as a named part of the page"),
     heading: {
       attribute: "heading",
       ...plainTextProp(
