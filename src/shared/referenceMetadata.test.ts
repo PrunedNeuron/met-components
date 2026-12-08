@@ -9,6 +9,7 @@ import {
   formatReferenceFallback,
   GENERATED_REFERENCE_ATTRIBUTE,
   hasGeneratedReference,
+  joinAuthors,
   normalizeDoi,
   readReferenceMetadata,
   referenceAuthoredBodyText,
@@ -142,41 +143,60 @@ describe("reference presentation", () => {
 
   it("formats the requested author orders without changing metadata order", () => {
     expect(formatAuthors(chen, "meteo")).toBe(
-      "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer",
+      "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer",
     );
     expect(formatAuthors(chen, "surname-first")).toBe(
-      "Chen, J.-Y., Trömel, S., Ryzhkov, A., Simmer, C.",
+      "Chen, J.-Y., Trömel, S., Ryzhkov, A., and Simmer, C.",
     );
     expect(formatAuthors(chen, "initials-first")).toBe(
-      "J.-Y. Chen, S. Trömel, A. Ryzhkov, C. Simmer",
+      "J.-Y. Chen, S. Trömel, A. Ryzhkov, and C. Simmer",
     );
     expect(formatAuthors(chen, "full-name")).toBe(
-      "J.-Y. Chen, S. Trömel, A. Ryzhkov, C. Simmer",
+      "J.-Y. Chen, S. Trömel, A. Ryzhkov, and C. Simmer",
     );
 
     const compact = "Grabowski, W.W.; Morrison, H.";
     expect(formatAuthors(compact, "meteo")).toBe(
-      "Grabowski, W.W., H. Morrison",
+      "Grabowski, W.W. and H. Morrison",
     );
     expect(formatAuthors(compact, "surname-first")).toBe(
-      "Grabowski, W.W., Morrison, H.",
+      "Grabowski, W.W. and Morrison, H.",
     );
     expect(formatAuthors(compact, "initials-first")).toBe(
-      "W.W. Grabowski, H. Morrison",
+      "W.W. Grabowski and H. Morrison",
     );
     expect(formatAuthors(compact, "full-name")).toBe(
-      "W.W. Grabowski, H. Morrison",
+      "W.W. Grabowski and H. Morrison",
     );
+  });
+
+  it("puts the chosen conjunction before the last author, with the serial comma", () => {
+    const five =
+      "Seifert, Axel; Jakub, F.; Siewert, C.; von Terzi, L.; Kneifel, S.";
+    expect(formatAuthors(five, "meteo")).toBe(
+      "Seifert, A., F. Jakub, C. Siewert, L. von Terzi, and S. Kneifel",
+    );
+    expect(formatAuthors(five, "meteo", "ampersand")).toBe(
+      "Seifert, A., F. Jakub, C. Siewert, L. von Terzi, & S. Kneifel",
+    );
+    expect(formatAuthors(five, "meteo", "none")).toBe(
+      "Seifert, A., F. Jakub, C. Siewert, L. von Terzi, S. Kneifel",
+    );
+    expect(formatAuthors("Kneifel, S.", "meteo")).toBe("Kneifel, S.");
+    expect(
+      formatAuthors("Seifert, A.; Kneifel, S.", "meteo", "ampersand"),
+    ).toBe("Seifert, A. & S. Kneifel");
+    expect(joinAuthors(["A", "B", "C"], "and")).toBe("A, B, and C");
   });
 
   it("handles full names, hyphens, particles, suffixes, Unicode, and organizations", () => {
     const names =
       "van der Waals, María-José Anne; O’Neill-Smith, Élodie, Jr.; World Meteorological Organization";
     expect(formatAuthors(names, "meteo")).toBe(
-      "van der Waals, M.-J. A., É. O’Neill-Smith, Jr., World Meteorological Organization",
+      "van der Waals, M.-J. A., É. O’Neill-Smith, Jr., and World Meteorological Organization",
     );
     expect(formatAuthors(names, "full-name")).toBe(
-      "María-José Anne van der Waals, Élodie O’Neill-Smith, Jr., World Meteorological Organization",
+      "María-José Anne van der Waals, Élodie O’Neill-Smith, Jr., and World Meteorological Organization",
     );
     expect(formatAuthors("Grabowski, W. W.", "meteo")).toBe("Grabowski, W. W.");
     expect(formatAuthors(undefined, "meteo")).toBeUndefined();
@@ -197,7 +217,7 @@ describe("reference presentation", () => {
         doi: "10.1175/JHM-D-20-0299.1",
       }),
     ).toBe(
-      "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
     );
     expect(
       formatReferenceFallback({ id: "x", title: "Acronyms and C-band." }),

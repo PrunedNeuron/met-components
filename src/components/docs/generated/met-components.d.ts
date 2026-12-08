@@ -1314,13 +1314,17 @@ export interface MetBibliographyAttributes {
    */
   "citation-style"?: "author-year" | "numeric" | "superscript";
   /**
-   * Default displayed content for child references. `auto` and `manual` prefer authored bodies; `generated` prefers metadata. Each reference may override it.
+   * Default displayed content for child references. `generated` (default) is built from the reference's metadata, falling back to an authored body when there is none; `auto` and `manual` prefer authored bodies. Each reference may override it.
    */
   "content-source"?: "auto" | "manual" | "generated";
   /**
    * Default author order for metadata-generated entries. `meteo` inverts only the first author; child references may override it.
    */
   "author-style"?: "meteo" | "surname-first" | "initials-first" | "full-name";
+  /**
+   * The word before the last author of metadata-generated entries: `and` (default) - `Seifert, A., F. Jakub, and S. Kneifel, 2026`; `ampersand` - `&`; `none` - a plain comma list. Each reference may override it.
+   */
+  "author-conjunction"?: "and" | "ampersand" | "none";
   /**
    * The marker beside each entry. `auto` (default) follows the variant and citation style: bullets for `legacy`, quiet numbers for `plain`/`soft`/`cards` (none with `numbered="false"`), [1] for `citation-style="numeric"`. `number` - 1, 2, 3; `bracket` - [1], [2]; `disc`/`circle`/`square`/`dash` - bullets.
    */
@@ -1400,13 +1404,17 @@ export interface MetReferenceAttributes {
    */
   "id"?: string;
   /**
-   * Override the bibliography's displayed-content source: `auto`/`manual` prefer authored text; `generated` prefers metadata, with fallback when unavailable.
+   * Override the bibliography's displayed-content source: `generated` (default) prefers metadata, with the authored body as fallback when there is none; `auto`/`manual` prefer authored text.
    */
   "content-source"?: "auto" | "manual" | "generated";
   /**
    * Override the bibliography's author order for metadata-generated entries.
    */
   "author-style"?: "meteo" | "surname-first" | "initials-first" | "full-name";
+  /**
+   * Override the bibliography's word before the last author of the generated entry: `and`, `ampersand` (`&`) or `none` (plain comma list).
+   */
+  "author-conjunction"?: "and" | "ampersand" | "none";
   /**
    * Short author label used for generated inline citations.
    */

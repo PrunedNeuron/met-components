@@ -164,12 +164,14 @@ function ensureStarted(): void {
       "keywords",
       "content-source",
       "author-style",
+      "author-conjunction",
       "src",
       "caption",
       "data-met-bibliography-previews",
       "data-met-bibliography-citation-style",
       "data-met-bibliography-content-source",
       "data-met-bibliography-author-style",
+      "data-met-bibliography-author-conjunction",
     ],
   });
   document.addEventListener(FIGURE_STATE_CHANGE_EVENT, queueFigureNotify);

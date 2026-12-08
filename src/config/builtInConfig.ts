@@ -263,8 +263,9 @@ export const citeDefaults: CiteDefaults = {
 export const bibliographyDefaults: BibliographyDefaults = {
   variant: "plain",
   citationStyle: "author-year",
-  contentSource: "auto",
+  contentSource: "generated",
   authorStyle: "meteo",
+  authorConjunction: "and",
   marker: "auto",
   numbered: true,
   actions: "auto",

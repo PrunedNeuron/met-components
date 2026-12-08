@@ -26,11 +26,16 @@ server, so it is in the page's HTML for search engines and readers without
 JavaScript (see the "Metadata only" preset): "Authors, Year: Title,
 *Journal*, Volume(Issue), Pages, DOI link".
 
-`content-source="auto"` (the default) shows the authored body when present.
-`manual` explicitly prefers it; `generated` prefers metadata even if a body
-exists. Either choice falls back to the available source. These values inherit
+`content-source="generated"` (the default) shows the entry written from
+metadata. `manual` and `auto` prefer the authored body when there is one.
+Either choice falls back to the available source. These values inherit
 from the bibliography unless set on the reference. Authored HTML, links and
 formatting stay intact when generated text is selected.
+
+Generated entries put `author-conjunction="and"` before the last author by
+default (`A, B, and C`; two authors read `A and B`); `ampersand` uses `&` and
+`none` a plain comma list. A reference's own value overrides the
+bibliography's.
 
 Generated entries use `author-style="meteo"` by default: only the first
 personal author appears surname first. `surname-first` inverts every author,

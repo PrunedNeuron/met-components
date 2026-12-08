@@ -651,6 +651,27 @@ assertRenders(
 );
 
 assertRenders(
+    // The same inline HTML a `caption="..."` attribute accepts: a styled
+    // span (underline/italic panel labels), with the text styling kept.
+    'a figure body-caption keeps class, title and text styling on its inline tags, as a caption attribute does',
+    "<met figure src=\"a.png\">\n<br><span style='text-decoration:underline; font-style:italic;' class=\"panel\" title=\"Panel a\">Panel (a)</span>: Median \$K_{DP}\$ values.\n</met>",
+    '<span slot="caption"><br><span style="text-decoration:underline;font-style:italic" class="panel" title="Panel a">Panel (a)</span>: Median <met-math tex="K_{DP}">',
+);
+
+assertRenders(
+    'a figure body-caption drops event handlers, unknown attributes and unsafe CSS but keeps the text and the safe declarations',
+    "<met figure src=\"a.png\">\nA <span onclick=\"alert(1)\" data-x=\"1\" style=\"position:fixed;color:red;background:url(x.png);font-style:italic\">word</span>.\n</met>",
+    '<span style="color:red;font-style:italic">word</span>',
+    ['onclick', 'data-x', 'position', 'url('],
+);
+
+assertRenders(
+    'a figure body-caption link may carry class and style next to a safe href',
+    "<met figure src=\"a.png\">\nSee <a href=\"https://example.com/a?b=1&amp;c=2\" class=\"ref\" style=\"color:red\">the paper</a>.\n</met>",
+    '<a href="https://example.com/a?b=1&amp;c=2" class="ref" style="color:red" rel="noopener noreferrer">the paper</a>',
+);
+
+assertRenders(
     "a figure body-caption never emits an unsafe href - the link's own text still renders",
     "<met figure src=\"a.png\">\nA <a href=\"javascript:alert(1)\">bad link</a>.\n</met>",
     'A bad link.',
@@ -1178,13 +1199,37 @@ assertRenders(
 
 assertRenders(
     'a bibliography composes direct references while preserving manually-authored DokuWiki flow content and links inside each stable target',
-    "<met bibliography id=\"refs-2026\" label=\"References\" variant=\"plain\">\n<met reference id=\"ref-kotsche\" author-short=\"Kötsche et al.\" year=\"2026\" title=\"Snow processes\" doi=\"10.5194/example\">\nKötsche et al., 2026: Snow processes, [[https://doi.org/10.5194/example|https://doi.org/10.5194/example]].\n</met>\n</met>",
-    '<met-bibliography id="refs-2026" label="References" variant="plain"><met-reference id="ref-kotsche" author-short="Kötsche et al." year="2026" title="Snow processes" doi="10.5194/example">',
+    "<met bibliography id=\"refs-2026\" label=\"References\" variant=\"plain\" content-source=\"manual\">\n<met reference id=\"ref-kotsche\" author-short=\"Kötsche et al.\" year=\"2026\" title=\"Snow processes\" doi=\"10.5194/example\">\nKötsche et al., 2026: Snow processes, [[https://doi.org/10.5194/example|https://doi.org/10.5194/example]].\n</met>\n</met>",
+    '<met-bibliography id="refs-2026" label="References" variant="plain" content-source="manual"><met-reference id="ref-kotsche" author-short="Kötsche et al." year="2026" title="Snow processes" doi="10.5194/example">',
+);
+
+$referenceWithAuthors = static function (string $bibAttrs, string $refAttrs): string {
+    return "<met bibliography label=\"References\"$bibAttrs>\n<met reference id=\"r\"$refAttrs authors=\"Seifert, Axel; Jakub, F.; Kneifel, S.\" year=\"2026\" publication-title=\"Title\">\n</met>\n</met>";
+};
+assertRenders(
+    'a generated reference puts "and" before the last author by default (and generated content is the default source)',
+    $referenceWithAuthors('', ''),
+    'Seifert, A., F. Jakub, and S. Kneifel, 2026: Title',
+);
+assertRenders(
+    'author-conjunction on the bibliography changes every generated entry (none: a plain comma list)',
+    $referenceWithAuthors(' author-conjunction="none"', ''),
+    'Seifert, A., F. Jakub, S. Kneifel, 2026: Title',
+);
+assertRenders(
+    'author-conjunction on a reference overrides its bibliography',
+    $referenceWithAuthors(' author-conjunction="none"', ' author-conjunction="ampersand"'),
+    'Seifert, A., F. Jakub, &amp; S. Kneifel, 2026: Title',
+);
+assertRenders(
+    'two generated authors read "A and B" without a comma',
+    "<met reference id=\"two\" authors=\"Seifert, A.; Kneifel, S.\" year=\"2026\" publication-title=\"Title\">\n</met>",
+    'Seifert, A. and S. Kneifel, 2026: Title',
 );
 
 assertRenders(
     'the authoritative manually-authored reference body is rendered by DokuWiki rather than reconstructed from metadata',
-    "<met bibliography label=\"References\">\n<met reference id=\"ref-manual\" title=\"Metadata title\">\nManual **bibliography text** with [[https://example.com|a link]].\n</met>\n</met>",
+    "<met bibliography label=\"References\" content-source=\"manual\">\n<met reference id=\"ref-manual\" title=\"Metadata title\">\nManual **bibliography text** with [[https://example.com|a link]].\n</met>\n</met>",
     '<strong>bibliography text</strong> with <a href="https://example.com" class="urlextern" title="https://example.com" rel="ugc nofollow">a link</a>',
 );
 

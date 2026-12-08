@@ -34,7 +34,7 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Override the bibliography's displayed-content source: `auto`/`manual` prefer authored text; `generated` prefers metadata, with fallback when unavailable.",
+        "Override the bibliography's displayed-content source: `generated` (default) prefers metadata, with the authored body as fallback when there is none; `auto`/`manual` prefer authored text.",
     },
     authorStyle: {
       attribute: "author-style",
@@ -45,6 +45,16 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       security: "none",
       description:
         "Override the bibliography's author order for metadata-generated entries.",
+    },
+    authorConjunction: {
+      attribute: "author-conjunction",
+      kind: "enum",
+      values: ["and", "ampersand", "none"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's word before the last author of the generated entry: `and`, `ampersand` (`&`) or `none` (plain comma list).",
     },
     authorShort: metadata(
       "author-short",

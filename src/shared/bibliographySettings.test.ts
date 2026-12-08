@@ -81,12 +81,29 @@ describe("bibliography settings", () => {
     expect(resolveReferencePresentation(settings, {})).toEqual({
       contentSource: "generated",
       authorStyle: "initials-first",
+      authorConjunction: "and",
     });
     expect(
       resolveReferencePresentation(settings, {
         contentSource: "manual",
         authorStyle: "full-name",
       }),
-    ).toEqual({ contentSource: "manual", authorStyle: "full-name" });
+    ).toEqual({
+      contentSource: "manual",
+      authorStyle: "full-name",
+      authorConjunction: "and",
+    });
+    expect(
+      resolveReferencePresentation(
+        { ...settings, authorConjunction: "none" as const },
+        {},
+      ).authorConjunction,
+    ).toBe("none");
+    expect(
+      resolveReferencePresentation(
+        { ...settings, authorConjunction: "none" as const },
+        { authorConjunction: "ampersand" },
+      ).authorConjunction,
+    ).toBe("ampersand");
   });
 });

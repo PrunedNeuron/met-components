@@ -119,7 +119,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
      * Open `<met reference>` bodies during rendering: where each started
      * in the output and its attributes (render()).
      *
-     * @var list<array{0: int, 1: array<string, string>, 2: array{contentSource: string, authorStyle: string}, 3: string}>
+     * @var list<array{0: int, 1: array<string, string>, 2: array{contentSource: string, authorStyle: string, authorConjunction: string}, 3: string}>
      */
     private static array $referenceBodies = [];
 
@@ -615,7 +615,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 ? metcomponents_component_manifest::referencePresentation($renderer, $parsedAttrs)
                 : null;
             $generatedFallback = $referencePresentation !== null && $referencePresentation['contentSource'] === 'generated'
-                ? metcomponents_component_manifest::referenceFallbackHtml($parsedAttrs, $referencePresentation['authorStyle'])
+                ? metcomponents_component_manifest::referenceFallbackHtml($parsedAttrs, $referencePresentation['authorStyle'], $referencePresentation['authorConjunction'])
                 : '';
             // The tab its `<met-tabs>` opens first, shown alone before the
             // upgrade - see annotateTabsPreviews().
@@ -701,7 +701,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 if (!$hasBody || $presentation['contentSource'] === 'generated') {
                     $renderer->doc .= $fallback !== ''
                         ? $fallback
-                        : metcomponents_component_manifest::referenceFallbackHtml($attrs, $presentation['authorStyle']);
+                        : metcomponents_component_manifest::referenceFallbackHtml($attrs, $presentation['authorStyle'], $presentation['authorConjunction']);
                 }
             }
             if ($data['name'] === 'text' && self::$textBodies !== []) {

@@ -186,6 +186,7 @@ describe("<met-cite> bibliography-level previews", () => {
       bibliographyWithReference(),
     );
     await act(async () => {
+      bibliography.setAttribute("content-source", "auto");
       ref.setAttribute("authors", "Chen, Jian-Yu; Trömel, Silke");
       ref.textContent = "Authored entry text.";
     });
@@ -205,11 +206,19 @@ describe("<met-cite> bibliography-level previews", () => {
     await waitFor(() =>
       expect(
         preview()?.querySelector(".met-scholar-preview__title"),
-      ).toHaveTextContent("J.-Y. Chen, S. Trömel, 2020."),
+      ).toHaveTextContent("J.-Y. Chen and S. Trömel, 2020."),
     );
     expect(
       preview()?.querySelector(".met-scholar-preview__meta span"),
-    ).toHaveTextContent("J.-Y. Chen, S. Trömel");
+    ).toHaveTextContent("J.-Y. Chen and S. Trömel");
+    await act(async () => {
+      bibliography.setAttribute("author-conjunction", "none");
+    });
+    await waitFor(() =>
+      expect(
+        preview()?.querySelector(".met-scholar-preview__title"),
+      ).toHaveTextContent("J.-Y. Chen, S. Trömel, 2020."),
+    );
   });
 
   it("previews default to enabled when the owning bibliography doesn't set the previews attribute at all", async () => {

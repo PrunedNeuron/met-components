@@ -14,6 +14,7 @@ import {
   sameReferenceSettings,
 } from "../../shared/bibliographySettings";
 import {
+  type AuthorConjunction,
   type AuthorStyle,
   type ContentSource,
   doiUrl,
@@ -43,6 +44,8 @@ export type ReferenceProps = SchemaProps & {
   contentSource?: ContentSource;
   /** Override the bibliography's generated author formatting. */
   authorStyle?: AuthorStyle;
+  /** Override the bibliography's word before the last generated author (`and`, `ampersand`, `none`). */
+  authorConjunction?: AuthorConjunction;
   /** Short author label for citations; derived from `authors` (A / A and B / A et al.) when omitted. */
   authorShort?: string;
   year?: string;
@@ -195,8 +198,13 @@ function syncGeneratedEntry(
   host: HTMLElement,
   metadata: ReferenceMetadata,
   authorStyle: AuthorStyle,
+  authorConjunction: AuthorConjunction,
 ): void {
-  const parts = referenceFallbackParts(metadata, authorStyle);
+  const parts = referenceFallbackParts(
+    metadata,
+    authorStyle,
+    authorConjunction,
+  );
   let entry = Array.from(host.children).find((child) =>
     child.hasAttribute("data-met-reference-generated"),
   );
@@ -258,6 +266,7 @@ async function copyText(value: string): Promise<void> {
 export function Reference({
   contentSource,
   authorStyle,
+  authorConjunction,
   container,
 }: ReferenceProps & { container?: ShadowRoot }) {
   useSyncExternalStore(
@@ -270,8 +279,15 @@ export function Reference({
   const { hasBody, settings } = useReferenceHostState(host);
   const [status, setStatus] = useState("");
   const metadata = host ? readReferenceMetadata(host) : { id: "" };
-  const { contentSource: source, authorStyle: style } =
-    resolveReferencePresentation(settings, { contentSource, authorStyle });
+  const {
+    contentSource: source,
+    authorStyle: style,
+    authorConjunction: conjunction,
+  } = resolveReferencePresentation(settings, {
+    contentSource,
+    authorStyle,
+    authorConjunction,
+  });
   const displayedContent = resolveReferenceContent(
     source,
     hasBody,
@@ -279,7 +295,7 @@ export function Reference({
   );
   useLayoutEffect(() => {
     if (host && displayedContent === "generated") {
-      syncGeneratedEntry(host, metadata, style);
+      syncGeneratedEntry(host, metadata, style, conjunction);
     }
   });
   const citations = metadata.id ? getCitationElements(metadata.id) : [];

@@ -89,16 +89,18 @@ final class metcomponents_component_manifest
         }
     }
 
-    /** @return array{contentSource: string, authorStyle: string} */
+    /** @return array{contentSource: string, authorStyle: string, authorConjunction: string} */
     public static function referencePresentation(Doku_Renderer $renderer, array $attrs): array
     {
         $stack = self::$bibliographyPresentation[spl_object_id($renderer)] ?? [];
         $parent = $stack === [] ? [] : $stack[count($stack) - 1];
-        $source = $attrs['content-source'] ?? $parent['content-source'] ?? 'auto';
+        $source = $attrs['content-source'] ?? $parent['content-source'] ?? 'generated';
         $style = $attrs['author-style'] ?? $parent['author-style'] ?? 'meteo';
+        $conjunction = $attrs['author-conjunction'] ?? $parent['author-conjunction'] ?? 'and';
         return [
-            'contentSource' => in_array($source, ['auto', 'manual', 'generated'], true) ? $source : 'auto',
+            'contentSource' => in_array($source, ['auto', 'manual', 'generated'], true) ? $source : 'generated',
             'authorStyle' => in_array($style, ['meteo', 'surname-first', 'initials-first', 'full-name'], true) ? $style : 'meteo',
+            'authorConjunction' => in_array($conjunction, ['and', 'ampersand', 'none'], true) ? $conjunction : 'and',
         ];
     }
 
@@ -1937,7 +1939,7 @@ final class metcomponents_component_manifest
      * @param array<string, string> $attrs
      */
     /** Format semicolon-separated `Family, Given[, suffix]` authors without reordering them. */
-    private static function formatReferenceAuthors(string $authors, string $style): string
+    private static function formatReferenceAuthors(string $authors, string $style, string $conjunction = 'and'): string
     {
         $initial = static function (string $part): string {
             if (preg_match('/^(?:\p{L}\.)+$/u', $part) === 1) {
@@ -1980,14 +1982,23 @@ final class metcomponents_component_manifest
                 ? $inverted
                 : $natural;
         }
-        return implode(', ', $out);
+        // `A`, `A and B`, `A, B, and C` (shared with referenceMetadata.ts joinAuthors()).
+        $word = $conjunction === 'ampersand' ? '&' : 'and';
+        if ($conjunction === 'none' || count($out) < 2) {
+            return implode(', ', $out);
+        }
+        if (count($out) === 2) {
+            return $out[0] . ' ' . $word . ' ' . $out[1];
+        }
+        $last = array_pop($out);
+        return implode(', ', $out) . ', ' . $word . ' ' . $last;
     }
 
-    public static function referenceFallbackHtml(array $attrs, string $authorStyle = 'meteo'): string
+    public static function referenceFallbackHtml(array $attrs, string $authorStyle = 'meteo', string $authorConjunction = 'and'): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $clean = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', $attrs[$key] ?? '') ?? '');
-        $authors = self::formatReferenceAuthors($clean('authors'), $authorStyle);
+        $authors = self::formatReferenceAuthors($clean('authors'), $authorStyle, $authorConjunction);
         $lead = implode(', ', array_filter([
             $authors !== '' ? $authors : $clean('author-short'),
             $clean('year') !== '' ? $clean('year') . $clean('year-suffix') : '',
@@ -3896,6 +3907,94 @@ final class metcomponents_component_manifest
         'strong', 'b', 'em', 'i', 'u', 'span', 'br', 'code', 'sub', 'sup', 'small',
     ];
 
+    /** The inline CSS properties a caption's `style="..."` may set: text
+     * styling only (no positioning, no `url()`), the same on a body caption
+     * and a `caption="..."` attribute. Mirrored by docs/model/compile.ts. */
+    private const CAPTION_STYLE_PROPERTIES = [
+        'color', 'background-color', 'font-style', 'font-weight', 'font-size', 'font-family',
+        'font-variant', 'text-decoration', 'text-decoration-line', 'text-decoration-style',
+        'text-decoration-color', 'text-decoration-thickness', 'text-underline-offset',
+        'text-transform', 'letter-spacing', 'word-spacing', 'white-space', 'vertical-align',
+        'line-height', 'opacity',
+    ];
+
+    /**
+     * The attributes a caption tag keeps: `class`, `title` and a text-only
+     * `style` (the same set the `caption` attribute's sanitizer allows on
+     * these tags); anything else, including every `on*` handler, is dropped.
+     *
+     * @return list<array{0: string, 1: string}> name/value pairs in source order
+     */
+    public static function captionTagAttributes(string $source): array
+    {
+        $out = [];
+        $seen = [];
+        if (preg_match_all('/([a-zA-Z][a-zA-Z0-9-]*)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/', $source, $matches, PREG_SET_ORDER) < 1) {
+            return [];
+        }
+        foreach ($matches as $match) {
+            $name = strtolower($match[1]);
+            $value = html_entity_decode($match[2] !== '' ? $match[2] : ($match[3] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (isset($seen[$name])) {
+                continue;
+            }
+            if ($name === 'class') {
+                $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+                if ($value === '' || preg_match('/^[\w -]+$/u', $value) !== 1) {
+                    continue;
+                }
+            } elseif ($name === 'title') {
+                $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+                if ($value === '') {
+                    continue;
+                }
+            } elseif ($name === 'style') {
+                $value = self::safeCaptionStyle($value);
+                if ($value === '') {
+                    continue;
+                }
+            } else {
+                continue;
+            }
+            $seen[$name] = true;
+            $out[] = [$name, $value];
+        }
+        return $out;
+    }
+
+    /** A caption `style` reduced to its allowed text-styling declarations. */
+    public static function safeCaptionStyle(string $style): string
+    {
+        $kept = [];
+        foreach (explode(';', $style) as $declaration) {
+            $parts = explode(':', $declaration, 2);
+            if (count($parts) !== 2) {
+                continue;
+            }
+            $property = strtolower(trim($parts[0]));
+            $value = trim($parts[1]);
+            if (!in_array($property, self::CAPTION_STYLE_PROPERTIES, true)
+                || $value === ''
+                || strlen($value) > 120
+                || preg_match('/^[\p{L}\p{N}#%.,\s()+\-_\'"\/]+$/u', $value) !== 1
+                || preg_match('/url\s*\(|expression|javascript|image-set|var\s*\(/i', $value) === 1) {
+                continue;
+            }
+            $kept[] = $property . ':' . $value;
+        }
+        return implode(';', $kept);
+    }
+
+    /** The ` name="value"` text for {@see captionTagAttributes()} output. */
+    private static function captionAttributeString(array $attributes): string
+    {
+        $out = '';
+        foreach ($attributes as [$name, $value]) {
+            $out .= ' ' . $name . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+        }
+        return $out;
+    }
+
     /**
      * Compiles a figure body-caption's raw captured text (see
      * syntax/figure-caption.php) into safe XHTML for direct, real
@@ -3984,25 +4083,34 @@ final class metcomponents_component_manifest
                 continue;
             }
 
+            // A formatting tag; an opening one may carry class/title/style
+            // (captionTagAttributes()), exactly as in a `caption` attribute.
             if (
-                preg_match('#^</?([a-zA-Z][a-zA-Z0-9]*)\s*/?>$#', $piece, $m)
-                && in_array(strtolower($m[1]), self::CAPTION_BODY_ALLOWED_TAGS, true)
+                preg_match('#^<(/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^<>]*?)?)\s*(/?)>$#', $piece, $m)
+                && in_array(strtolower($m[2]), self::CAPTION_BODY_ALLOWED_TAGS, true)
+                && !($m[1] === '/' && trim($m[3]) !== '')
             ) {
-                $isClosing = $piece[1] === '/';
-                $tagName = strtolower($m[1]);
-                if ($tagName === 'code' && !str_ends_with($piece, '/>')) {
+                $isClosing = $m[1] === '/';
+                $tagName = strtolower($m[2]);
+                if ($tagName === 'code' && $m[4] !== '/') {
                     $codeDepth = max(0, $codeDepth + ($isClosing ? -1 : 1));
                 }
-                $out .= $isClosing ? ('</' . $tagName . '>') : ('<' . $tagName . '>');
+                $out .= $isClosing
+                    ? ('</' . $tagName . '>')
+                    : ('<' . $tagName . self::captionAttributeString(self::captionTagAttributes($m[3])) . '>');
                 continue;
             }
 
-            if (preg_match('#^<a\s+href\s*=\s*(["\'])(.*?)\1\s*>$#is', $piece, $m)) {
-                $href = $m[2];
-                if (self::isSafeUrl($href, false)) {
+            if (preg_match('#^<a(\s+[^<>]*)>$#is', $piece, $m)) {
+                $href = null;
+                if (preg_match('/\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $m[1], $hrefMatch) === 1) {
+                    $href = html_entity_decode($hrefMatch[1] !== '' ? $hrefMatch[1] : ($hrefMatch[2] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                }
+                if ($href !== null && self::isSafeUrl($href, false)) {
                     $out .= '<a href="'
                         . htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                        . '" rel="noopener noreferrer">';
+                        . '"' . self::captionAttributeString(self::captionTagAttributes($m[1]))
+                        . ' rel="noopener noreferrer">';
                 } else {
                     $openUnsafeLinks++;
                 }

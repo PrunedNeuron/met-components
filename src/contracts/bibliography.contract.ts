@@ -56,12 +56,12 @@ export const bibliographyContract =
         attribute: "content-source",
         kind: "enum",
         values: ["auto", "manual", "generated"],
-        default: "auto",
+        default: "generated",
         configurableDefault: true,
         inheritable: false,
         security: "none",
         description:
-          "Default displayed content for child references. `auto` and `manual` prefer authored bodies; `generated` prefers metadata. Each reference may override it.",
+          "Default displayed content for child references. `generated` (default) is built from the reference's metadata, falling back to an authored body when there is none; `auto` and `manual` prefer authored bodies. Each reference may override it.",
       },
       authorStyle: {
         attribute: "author-style",
@@ -73,6 +73,17 @@ export const bibliographyContract =
         security: "none",
         description:
           "Default author order for metadata-generated entries. `meteo` inverts only the first author; child references may override it.",
+      },
+      authorConjunction: {
+        attribute: "author-conjunction",
+        kind: "enum",
+        values: ["and", "ampersand", "none"],
+        default: "and",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "The word before the last author of metadata-generated entries: `and` (default) - `Seifert, A., F. Jakub, and S. Kneifel, 2026`; `ampersand` - `&`; `none` - a plain comma list. Each reference may override it.",
       },
       marker: {
         attribute: "marker",
