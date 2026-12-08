@@ -231,6 +231,24 @@ $out = $buildFrom('<met figure src="/m/first.png" id="a">' . "\n\n" . '<met figu
 $check('a figure marked representative is the share image, not merely the first', $tag($out, 'og:image') === ['https://wiki.example/m/rep.png']
     && ($graphOf($out)['https://wiki.example/p#/schema/image/b']['representativeOfPage'] ?? false) === true);
 
+$out = $buildFrom('<met figure-grid id="gx" schema-id="stable-gallery">' . "\n" . '<met figure src="/m/g1.png" id="g1">' . "\n</met>\n\n"
+    . '<met slider label="S" schema-id="stable-slider">' . "\n" . '<met slide src="/m/s1.jpg">' . "\n</met>\n</met>");
+$check('an explicit schema-id names a gallery or slider node', isset($graphOf($out)['https://wiki.example/p#/schema/gallery/stable-gallery']) && isset($graphOf($out)['https://wiki.example/p#/schema/gallery/stable-slider']));
+$out = $buildFrom('<met figure src="/m/thumb.png" full-src="/m/full.png" id="a" intrinsic-width="400" intrinsic-height="300">', ['imageSize' => static function (string $s): ?array { return $s === '/m/full.png' ? [1600, 1200] : ($s === '/m/thumb.png' ? [400, 300] : null); }]);
+$check('the share image is measured as the file that is offered (full-src), not its thumbnail', $tag($out, 'og:image') === ['https://wiki.example/m/full.png'] && $tag($out, 'og:image:width') === ['1600']);
+$problems = [];
+$list = metcomponents_seo::validate([
+    'https://w/#p' => ['@type' => 'WebPage', '@id' => 'https://w/#p', 'url' => 'https://w/', 'name' => 'P', 'citation' => [['@id' => 'https://w/#gone'], ['@id' => 'https://w/#r']]],
+    'https://w/#r' => ['@type' => 'Book', '@id' => 'https://w/#r', 'name' => 'R'],
+], $problems);
+$cited = null;
+foreach ($list as $n) {
+    if (($n['@id'] ?? '') === 'https://w/#p') {
+        $cited = $n['citation'] ?? null;
+    }
+}
+$check('removing a dangling reference from a list leaves a list, not a sparse object', json_encode($cited) === '[{"@id":"https:\/\/w\/#r"}]' || json_encode($cited) === '{"@id":"https:\/\/w\/#r"}', json_encode($cited));
+
 echo "\nreferences and bibliographies\n";
 $out = $buildFrom("<met bibliography id=\"bib\" label=\"Literature\">\n"
     . "<met reference id=\"k\" authors=\"Kötsche, A.; {World Meteorological Organization}\" year=\"2026\" publication-title=\"Snow in turbulence\" container-title=\"ACP\" volume=\"26\" issue=\"3\" pages=\"1-2\" doi=\"https://doi.org/10.5194/acp-26-3277-2026\" license=\"CC BY 4.0\" language=\"en\">\nBody.\n</met>\n"

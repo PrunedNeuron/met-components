@@ -1358,6 +1358,10 @@ final class metcomponents_component_manifest
         if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
             $gallery['id'] = $id;
         }
+        $schemaId = self::trimHtmlSpace($open['attrs']['schema-id'] ?? '');
+        if (preg_match('/^[A-Za-z][\w:.-]*$/', $schemaId) === 1) {
+            $gallery['schemaId'] = $schemaId;
+        }
         $meta['galleries'][] = $gallery;
     }
 
@@ -2886,6 +2890,10 @@ final class metcomponents_component_manifest
             }
             if (strtolower($plain('schema')) === 'none') {
                 $gallery['schema'] = 'none';
+            }
+            $schemaId = self::trimHtmlSpace($attrs['schema-id'] ?? '');
+            if (preg_match('/^[A-Za-z][\w:.-]*$/', $schemaId) === 1) {
+                $gallery['schemaId'] = $schemaId;
             }
             $gallery['kind'] = 'grid';
             $first = count($meta['images'] ?? []);

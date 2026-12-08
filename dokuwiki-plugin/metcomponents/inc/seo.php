@@ -615,6 +615,8 @@ final class metcomponents_seo
             $problems[] = $owner . ': reference to a missing node ' . $value['@id'];
             return null;
         }
+        // A list stays a list when entries are removed (no sparse keys).
+        $isList = $value === [] || array_keys($value) === range(0, count($value) - 1);
         $out = [];
         foreach ($value as $key => $item) {
             $item = self::dropDanglingRefs($item, $nodes, $owner, $problems);
@@ -622,7 +624,7 @@ final class metcomponents_seo
                 $out[$key] = $item;
             }
         }
-        return array_keys($out) === range(0, count($out) - 1) ? array_values($out) : $out;
+        return $isList ? array_values($out) : $out;
     }
 
     /** The JSON-LD text of a graph: `</script>`-proof, never silently dropped. */

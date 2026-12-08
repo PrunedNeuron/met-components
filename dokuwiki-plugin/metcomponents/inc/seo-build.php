@@ -1098,10 +1098,13 @@ final class metcomponents_seo_build
             $candidate = metcomponents_seo::socialImageType($content) !== null ? $content : (metcomponents_seo::socialImageType($url) !== null ? $url : '');
             if ($candidate !== '') {
                 $image = $this->rec['images'][$i] ?? [];
-                $size = $this->size((string) ($image['src'] ?? ''));
+                // Measure the file that is offered, not the preview next to it.
+                $isFull = $candidate === $content && isset($image['fullSrc']);
+                $size = $this->size((string) ($isFull ? $image['fullSrc'] : ($image['src'] ?? '')));
                 return [
                     'url' => $candidate,
-                    'width' => $size[0] ?? ($node['width'] ?? null), 'height' => $size[1] ?? ($node['height'] ?? null),
+                    'width' => $size[0] ?? ($isFull ? null : ($node['width'] ?? null)),
+                    'height' => $size[1] ?? ($isFull ? null : ($node['height'] ?? null)),
                     'alt' => $alt !== '' ? $alt : (string) ($node['description'] ?? $node['caption'] ?? $node['name'] ?? ''),
                     'nodeId' => $id,
                 ];
