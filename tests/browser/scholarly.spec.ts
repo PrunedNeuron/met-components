@@ -354,7 +354,7 @@ test.describe("scholarly navigation, tabs, and actions", () => {
       if (!zone) return;
       zone.innerHTML = `
         <p>Dynamic <met-cite id="cite-dynamic" ref="ref-dynamic" text="(Dynamic, 2027)"></met-cite>.</p>
-        <met-reference id="ref-dynamic" author-short="Dynamic" year="2027" title="A dynamically inserted reference">
+        <met-reference id="ref-dynamic" content-source="manual" author-short="Dynamic" year="2027" title="A dynamically inserted reference">
           Dynamic, A., 2027: A dynamically inserted reference.
         </met-reference>`;
     });

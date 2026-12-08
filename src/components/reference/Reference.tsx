@@ -321,7 +321,10 @@ export function Reference({
     }
   }, [host, metadata.id]);
 
-  useEffect(() => {
+  // A layout effect: the role lands in the same commit as the first render,
+  // so no paint (or accessibility audit) sees a list whose children are not
+  // yet list items.
+  useLayoutEffect(() => {
     if (!host) return;
     // Ordinary ARIA list semantics (the bibliography's own <ul>/<ol> and
     // its entries as `listitem`s) rather than the deprecated DPUB
