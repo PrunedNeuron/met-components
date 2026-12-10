@@ -1,3 +1,5 @@
+import { decodeHTML } from "entities/decode";
+
 /**
  * Strips HTML markup and decodes entities to produce read-aloud-safe
  * plain text from a possibly-HTML string - built specifically for
@@ -9,53 +11,97 @@
  * Deliberately much narrower than RichCaption.tsx's sanitize+render
  * pipeline (`sanitizeRichText`/`RichCaption`): `alt` text is read-only
  * prose for assistive tech, so this never needs to preserve any markup
- * at all (links, icons, inline formatting) - only extract the words a
- * screen reader should actually say, with sensible word-boundary
- * handling where markup implied one (`<br>`).
+ * at all - only extract the words a screen reader should say, with a
+ * word boundary where markup implied one (`<br>`).
  *
- * Implementation note: this project has no existing "extract plain text
- * from HTML" helper to stay consistent with (RichCaption.tsx/
- * useCaptionHtml.ts both build/sanitize HTML, they never reduce it to
- * plain text) - the approach here (a detached, never-appended element +
- * `.textContent`) is the standard DOM-native way to do this, works
- * identically in jsdom (this project's Vitest environment) since
- * `innerHTML`'s HTML-parsing/entity-decoding is part of the DOM API
- * jsdom implements, not something added by attaching to a real document,
- * and needs no separate sanitization pass first: `innerHTML`-inserted
- * `<script>` elements never execute regardless of attachment, and this
- * only ever reads `.textContent` back out, never renders the element.
+ * Security: this is a pure string transform and never hands its input
+ * to an HTML parser (`innerHTML`, `DOMParser`, `<template>`, ...). The
+ * input is often attribute text read straight off the DOM, and
+ * re-parsing that as HTML is exactly what CodeQL's
+ * `js/xss-through-dom` ("DOM text reinterpreted as HTML") forbids. The
+ * result is plain text: callers must keep putting it through
+ * `textContent`, `alt`/`setAttribute`, or an escaper - never `innerHTML`.
+ * It is the same approach as the docs compiler's `plainText()` (a mirror
+ * of inc/component.php), plus dropping `<script>`/`<style>` bodies and
+ * decoding the full WHATWG named-entity set (`entities`, the decoder
+ * behind htmlparser2/cheerio), so the text matches what the browser's own
+ * `textContent` gave before.
  */
+
+/** Index just past the `>` closing a tag opened at `start`, honouring quotes. */
+function tagEnd(html: string, start: number): number {
+  let quote = "";
+  for (let i = start; i < html.length; i++) {
+    const ch = html[i];
+    if (quote) {
+      if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i + 1;
+    }
+  }
+  return html.length;
+}
+
+const isLetter = (ch: string | undefined): boolean =>
+  ch !== undefined && /[a-zA-Z]/.test(ch);
+
+/** Lower-cased name of the tag opening at `start` (just past `<` or `</`). */
+function tagName(html: string, start: number): string {
+  let end = start;
+  while (end < html.length && /[a-zA-Z0-9-]/.test(html[end] ?? "")) end++;
+  return html.slice(start, end).toLowerCase();
+}
+
+/**
+ * One left-to-right pass, the way the HTML tokenizer reads markup: text is
+ * copied, tags and comments are skipped, `<br>` leaves a space, and a
+ * `<script>`/`<style>` body (JS/CSS source, never prose) is skipped whole.
+ * A `<` that does not start a tag stays as text, as it does in HTML.
+ */
+function stripMarkup(html: string): string {
+  let out = "";
+  let i = 0;
+  while (i < html.length) {
+    const ch = html[i] as string;
+    if (ch !== "<") {
+      out += ch;
+      i++;
+      continue;
+    }
+    if (html.startsWith("<!--", i)) {
+      const close = html.indexOf("-->", i + 4);
+      i = close === -1 ? html.length : close + 3;
+      continue;
+    }
+    const closing = html[i + 1] === "/";
+    const nameStart = i + (closing ? 2 : 1);
+    if (closing && html[nameStart] === ">") {
+      i = nameStart + 1; // `</>` is dropped, as the HTML parser does
+      continue;
+    }
+    if (!isLetter(html[nameStart])) {
+      out += ch;
+      i++;
+      continue;
+    }
+    const name = tagName(html, nameStart);
+    i = tagEnd(html, nameStart);
+    if (name === "br") {
+      out += " ";
+    } else if (!closing && (name === "script" || name === "style")) {
+      const close = html.toLowerCase().indexOf(`</${name}`, i);
+      i = close === -1 ? html.length : tagEnd(html, close);
+    }
+  }
+  return out;
+}
+
 export function toPlainText(html: string): string {
   if (!html) return "";
-
-  // A <br> is a line break, i.e. a word boundary - collapsing it away to
-  // nothing (which is what .textContent alone would do, since it has no
-  // concept of layout/line breaks at all) would mash the words on either
-  // side of it together with no separator. Handled before parsing, as a
-  // literal space, rather than trying to recover it after the fact.
-  const withLineBreaks = html.replace(/<br\s*\/?>/gi, " ");
-
-  const el = document.createElement("div");
-  // Never appended to `document` - parsed entirely off-screen. The
-  // browser's/jsdom's own HTML parser handles nested tags and entity
-  // decoding (`&amp;`, `&#39;`, ...) as a side effect of building the
-  // element tree; `.textContent` then just concatenates every resulting
-  // text node, in document order, regardless of nesting depth.
-  el.innerHTML = withLineBreaks;
-  // `<script>`/`<style>` content is stored as a text-node child of the
-  // element itself, so `.textContent` would otherwise include raw JS/CSS
-  // source verbatim in the "plain text" - never something a screen
-  // reader should announce as part of the alt text. These never execute
-  // either way (see this file's own header comment), this is purely
-  // about what ends up in the extracted text.
-  for (const scriptOrStyle of el.querySelectorAll("script, style")) {
-    scriptOrStyle.remove();
-  }
-  const text = el.textContent ?? "";
-
-  // Collapses the run of whitespace the <br>-to-space substitution above
-  // (or ordinary multi-line/multi-space source HTML) can leave behind,
-  // and trims the ends - alt text should read as one clean sentence, not
-  // carry incidental source formatting.
-  return text.replace(/\s+/g, " ").trim();
+  // Entities are decoded last, after all markup is gone, so an encoded
+  // `&lt;b&gt;` reads as the literal text "<b>" - the same as the
+  // browser's own textContent would give.
+  return decodeHTML(stripMarkup(html)).replace(/\s+/g, " ").trim();
 }

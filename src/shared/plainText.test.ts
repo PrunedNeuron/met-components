@@ -52,3 +52,53 @@ describe("toPlainText", () => {
     expect(toPlainText("<script>alert(1)</script>hello")).toBe("hello");
   });
 });
+
+describe("toPlainText edge cases", () => {
+  it("drops style bodies and comments", () => {
+    expect(toPlainText("<style>p{}</style>a<!-- x -->b")).toBe("ab");
+  });
+
+  it("keeps encoded markup as literal text instead of re-parsing it", () => {
+    expect(toPlainText("&lt;img src=x onerror=alert(1)&gt;")).toBe(
+      "<img src=x onerror=alert(1)>",
+    );
+  });
+
+  it("decodes numeric and named HTML entities", () => {
+    expect(toPlainText("caf&#xE9; &eacute; &mdash; &middot;")).toBe(
+      "café é — ·",
+    );
+  });
+
+  it("does not need a DOM", () => {
+    expect(toPlainText("a < b and c > d")).toBe("a < b and c > d");
+  });
+});
+
+describe("toPlainText with rich-text captions", () => {
+  it("keeps the words of links, icons and inline formatting", () => {
+    expect(
+      toPlainText(
+        '<a href="/x">Link</a> &amp; <em>it</em> x<sup>2</sup> <i class="fa fa-x"></i>Icon',
+      ),
+    ).toBe("Link & it x2 Icon");
+  });
+
+  it("handles a '>' inside a quoted attribute value", () => {
+    expect(toPlainText("<span title='a>b'>t</span>")).toBe("t");
+  });
+});
+
+describe("toPlainText tokenizer edge cases", () => {
+  it("keeps a '<' that does not start a tag", () => {
+    expect(toPlainText("<3 you, a < b")).toBe("<3 you, a < b");
+  });
+
+  it("drops an empty end tag and an unterminated comment", () => {
+    expect(toPlainText("a</>b<!-- open")).toBe("ab");
+  });
+
+  it("does not let fragments join into a tag", () => {
+    expect(toPlainText("<<b>script>x")).toBe("<script>x");
+  });
+});
