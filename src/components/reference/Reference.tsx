@@ -19,6 +19,7 @@ import {
 import { copyText } from "../../shared/copyText";
 import { isPlainPrimaryClick } from "../../shared/domEvents";
 import type { ExtractMode } from "../../shared/extractMode";
+import { documentAnchor } from "../../shared/fragment";
 import {
   type AuthorConjunction,
   type AuthorStyle,
@@ -41,7 +42,6 @@ import {
   navigateToScholarTarget,
 } from "../../shared/scholarNavigation";
 import {
-  documentAnchor,
   getCitationElements,
   getElementMetadata,
   getReferenceNumber,

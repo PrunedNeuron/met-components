@@ -1,5 +1,6 @@
 import { owningBibliography, referenceNumber } from "./bibliographySettings";
 import { FIGURE_STATE_CHANGE_EVENT } from "./figureEvents";
+import { documentAnchor } from "./fragment";
 import {
   onExtractorReady,
   type ReferenceMetadata,
@@ -44,16 +45,6 @@ let figureNotifyQueued = false;
 export const CITATION_MIRROR_ATTRIBUTE = "data-met-cite-instance";
 const isMirror = (element: Element) =>
   element.getAttribute(CITATION_MIRROR_ATTRIBUTE) === "mirror";
-
-/** The document-level element a node sits in, crossing shadow roots. */
-export function documentAnchor(element: Element): Element {
-  let current: Element = element;
-  for (;;) {
-    const root = current.getRootNode();
-    if (!(root instanceof ShadowRoot)) return current;
-    current = root.host;
-  }
-}
 
 function documentOrder(a: Element, b: Element): number {
   if (a === b) return 0;

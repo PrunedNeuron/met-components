@@ -45,6 +45,45 @@ afterEach(async () => {
 });
 
 describe("<met-cite>", () => {
+  it("copies the entry as the bibliography renders it", async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    await act(async () => {
+      const element = document.createElement("met-reference");
+      element.id = "ref-copy";
+      element.setAttribute("authors", "Chen, Jian-Yu");
+      element.setAttribute("year", "2020");
+      element.setAttribute("publication-title", "A study");
+      element.setAttribute("title-style", "quoted");
+      element.setAttribute("content-source", "generated");
+      element.setAttribute("extract", "auto");
+      // Extraction may infer a journal; the rendered entry never shows it.
+      element.textContent = "Chen, J.-Y., 2020: A study, Some Journal, 3, 1-5.";
+      document.body.append(element);
+      mounted.push(element);
+    });
+    const cite = await act(async () => citation({ ref: "ref-copy" }));
+    await waitFor(() =>
+      expect(cite.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    fireEvent.focus(cite.shadowRoot?.querySelector("a") as HTMLElement);
+    const copy = await waitFor(() => {
+      const button = [
+        ...(cite.shadowRoot?.querySelectorAll("button") ?? []),
+      ].find((b) => b.textContent?.includes("Copy citation"));
+      expect(button).toBeDefined();
+      return button as HTMLButtonElement;
+    });
+    await act(async () => copy.click());
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    const text = String(writeText.mock.calls[0]?.[0]);
+    expect(text).toContain("\u201cA study");
+    expect(text).not.toContain("Some Journal");
+  });
+
   it("generates parenthetical and narrative labels from normalized metadata", async () => {
     await act(async () => reference());
     const element = await act(async () =>

@@ -1,5 +1,6 @@
 import {
   containingTabs,
+  documentAnchor,
   nextLayout,
   readFragmentId,
   writeFragment,
@@ -35,7 +36,10 @@ export async function navigateToScholarTarget(
 ): Promise<void> {
   // A target inside a collapsed project section: open it first (a pushed
   // fragment fires neither `hashchange` nor `beforematch`).
-  for (let el = target.parentElement; el; el = el.parentElement) {
+  // A citation in a figure caption sits in the figure's shadow root: its
+  // tabs and sections are the figure's.
+  const anchor = documentAnchor(target);
+  for (let el = anchor.parentElement; el; el = el.parentElement) {
     if (
       COLLAPSIBLE_SECTION.test(el.localName) &&
       el.hasAttribute("data-collapsed")
@@ -43,7 +47,7 @@ export async function navigateToScholarTarget(
       (el as HTMLElement & { open?: boolean }).open = true;
     }
   }
-  for (const { tab, tabs } of containingTabs(target)) {
+  for (const { tab, tabs } of containingTabs(anchor)) {
     if (tab.id && typeof tabs.activate === "function") {
       tabs.activate(tab.id, { focus: false, updateUrl: false });
     }

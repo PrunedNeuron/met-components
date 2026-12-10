@@ -10,6 +10,7 @@ import {
   type CitationMode,
   type CitationPart,
   citationPartsText,
+  explicitMetadata,
   formatAuthors,
   formatCitation,
   formatReferenceFallback,
@@ -270,11 +271,15 @@ function CitationLink({
             contentSource: element.getAttribute("content-source"),
             authorStyle: element.getAttribute("author-style"),
             authorConjunction: element.getAttribute("author-conjunction"),
+            containerStyle: element.getAttribute("container-style"),
+            titleStyle: element.getAttribute("title-style"),
           })
         : {
             contentSource: "generated" as const,
             authorStyle: "meteo" as const,
             authorConjunction: "and" as const,
+            containerStyle: "italic" as const,
+            titleStyle: "plain" as const,
           };
     const selected = resolveReferenceContent(
       presentation.contentSource,
@@ -285,10 +290,16 @@ function CitationLink({
     const citationText =
       selected === "manual"
         ? metadata.bodyText
-        : formatReferenceFallback(
-            metadata,
+        : // Exactly the entry the bibliography renders: authored fields
+          // only (never extracted ones) in its resolved presentation.
+          formatReferenceFallback(
+            explicitMetadata(metadata),
             presentation.authorStyle,
             presentation.authorConjunction,
+            {
+              containerStyle: presentation.containerStyle,
+              titleStyle: presentation.titleStyle,
+            },
           );
     // A long author list is shortened to three names for the card; the
     // full list stays in the bibliography entry.
