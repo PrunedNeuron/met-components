@@ -84,6 +84,22 @@ describe("RIS and CSL-JSON", () => {
     doi: "10.5194/acp-22-11795-2022",
   };
 
+  it.each([
+    ["article-journal", "article", "article-journal", "JOUR"],
+    ["paper-conference", "inproceedings", "paper-conference", "CPAPER"],
+    ["Chapter", "incollection", "chapter", "CHAP"],
+    ["webpage", "online", "webpage", "ELEC"],
+    ["preprint", "unpublished", "manuscript", "UNPB"],
+    ["inproceedings", "inproceedings", "paper-conference", "CPAPER"],
+  ])("type %s exports as @%s, CSL %s and RIS %s", (type, bib, csl, ris) => {
+    const typed = { ...record, type };
+    expect(exportReference(typed, "bibtex")).toMatch(new RegExp(`^@${bib}\\{`));
+    expect(JSON.parse(exportReference(typed, "csl"))[0].type).toBe(csl);
+    expect(exportReference(typed, "ris")).toMatch(
+      new RegExp(`^TY {2}- ${ris}\\r`),
+    );
+  });
+
   it("RIS uses one tag per line with a closing ER", () => {
     const lines = exportReference(record, "ris").trim().split(/\r?\n/);
     expect(lines[0]).toBe("TY  - JOUR");

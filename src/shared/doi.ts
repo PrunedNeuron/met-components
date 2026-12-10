@@ -50,7 +50,9 @@ export function normalizeDoi(
     .replace(/^(?:urn:)?doi\s*:\s*/iu, "")
     .replace(/^(?:https?:\/\/)?(?:dx\.|www\.)?doi\.org\//iu, "")
     .trim();
-  return decodeEscapes(bare) || undefined;
+  // `%` itself stays `%25`: a decoded `%` before hex digits would read as a
+  // new escape next time, so stored DOIs could change on every pass.
+  return decodeEscapes(bare, /%/u) || undefined;
 }
 
 /**

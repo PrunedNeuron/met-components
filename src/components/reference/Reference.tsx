@@ -321,7 +321,7 @@ export function Reference({
   const displayedContent = resolveReferenceContent(
     presentation.contentSource,
     hasBody,
-    hasGeneratedReference(metadata),
+    hasGeneratedReference(metadata, presentation),
   );
   useLayoutEffect(() => {
     if (!host) return;

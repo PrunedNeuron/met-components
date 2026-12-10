@@ -129,6 +129,29 @@ describe("<met-bibliography>/<met-reference>", () => {
     );
   });
 
+  it("moves a shadow-root citation's count when its ref changes", async () => {
+    const { bibliography, reference } = await act(async () => mount());
+    const other = document.createElement("met-reference");
+    other.id = "ref-other";
+    other.setAttribute("publication-title", "Another title");
+    const host = document.createElement("div");
+    const citation = document.createElement("met-cite");
+    await act(async () => {
+      bibliography.append(other);
+      citation.setAttribute("ref", "ref-kotsche-2026");
+      host.attachShadow({ mode: "open" }).append(citation);
+      document.body.append(host);
+    });
+    const backlink = (element: HTMLElement) =>
+      element.shadowRoot?.querySelector(".met-reference__action--backlink");
+    await waitFor(() =>
+      expect(backlink(reference)).toHaveTextContent("Cited 1×"),
+    );
+    await act(async () => citation.setAttribute("ref", "ref-other"));
+    await waitFor(() => expect(backlink(other)).toHaveTextContent("Cited 1×"));
+    expect(backlink(reference)).toBeNull();
+  });
+
   it("leaves a modified click on the Cited N× backlink to native anchor behavior", async () => {
     const { reference } = await act(async () => mount());
     const citation = document.createElement("met-cite");

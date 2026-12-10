@@ -253,6 +253,9 @@ describe("reference presentation", () => {
     expect(hasGeneratedReference({ id: "x", title: "A title" })).toBe(true);
     expect(hasGeneratedReference({ id: "x" })).toBe(false);
     expect(hasGeneratedReference({ id: "x", issue: "10" })).toBe(false);
+    const doiOnly = { id: "x", doi: "10.1/x" };
+    expect(hasGeneratedReference(doiOnly)).toBe(true);
+    expect(hasGeneratedReference(doiOnly, { doiStyle: "none" })).toBe(false);
     expect(formatReferenceFallback({ id: "x", issue: "10" })).toBe("");
     expect(hasGeneratedReference({ id: "x", volume: "22", issue: "10" })).toBe(
       true,

@@ -145,11 +145,15 @@ export function Cite({
 
   // A citation inside a shadow root (a figure caption) is invisible to a
   // document query: it registers itself, so backlinks and counts see it.
+  // The document observer cannot see attribute changes in a shadow root,
+  // so a changed `ref` re-registers it, which re-syncs the index.
+  const targetsKey = ids.join(" ");
   useEffect(() => {
     if (!(host instanceof HTMLElement) || mirror) return;
     if (!(host.getRootNode() instanceof ShadowRoot)) return;
+    void targetsKey;
     return registerCitation(host);
-  }, [host, mirror]);
+  }, [host, mirror, targetsKey]);
 
   // A styling hook only - an unresolved citation stays readable as is.
   const unresolved = missing.length > 0;
@@ -286,7 +290,7 @@ function CitationLink({
     const selected = resolveReferenceContent(
       presentation.contentSource,
       Boolean(metadata.bodyText),
-      hasGeneratedReference(metadata),
+      hasGeneratedReference(metadata, presentation),
     );
     const triggerLabel = formatCitation([metadata], "bare");
     const citationText =

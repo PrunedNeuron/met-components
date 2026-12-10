@@ -948,18 +948,15 @@ function referenceFallbackParts(
   };
 }
 
-/** Whether AUTHORED metadata can build an entry. Extracted fields never
- * count: extraction must not switch a manual reference to generated. */
-export function hasGeneratedReference(metadata: ReferenceMetadata): boolean {
-  const {
-    lead,
-    title,
-    container,
-    details,
-    doiUrl: doi,
-    url,
-  } = referenceFallbackParts(explicitMetadata(metadata));
-  return Boolean(lead || title || container || details || doi || url);
+/** Whether AUTHORED metadata builds a non-empty entry under this
+ * presentation (so `doi-style="none"` on a DOI-only reference keeps its
+ * authored body). Extracted fields never count: extraction must not switch
+ * a manual reference to generated. */
+export function hasGeneratedReference(
+  metadata: ReferenceMetadata,
+  presentation: ReferencePresentation = {},
+): boolean {
+  return referenceSegments(explicitMetadata(metadata), presentation).length > 0;
 }
 
 /** How the container (journal) and title of a generated entry are set. */

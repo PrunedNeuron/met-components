@@ -29,12 +29,41 @@ const TYPES: Record<string, { csl: string; ris: string }> = {
   thesis: { csl: "thesis", ris: "THES" },
   dataset: { csl: "dataset", ris: "DATA" },
   software: { csl: "software", ris: "COMP" },
+  unpublished: { csl: "manuscript", ris: "UNPB" },
+  manual: { csl: "book", ris: "BOOK" },
+  booklet: { csl: "pamphlet", ris: "PAMP" },
+  proceedings: { csl: "book", ris: "CONF" },
+  online: { csl: "webpage", ris: "ELEC" },
+  patent: { csl: "patent", ris: "PAT" },
   misc: { csl: "document", ris: "GEN" },
 };
 
+/** CSL and other common names for the `type` attribute, as the BibTeX name
+ * their export uses (the preview's labels accept the same names). */
+const TYPE_ALIASES: Record<string, string> = {
+  "article-journal": "article",
+  "article-magazine": "article",
+  "article-newspaper": "article",
+  journal: "article",
+  "paper-conference": "inproceedings",
+  chapter: "incollection",
+  "report-technical": "techreport",
+  webpage: "online",
+  "post-weblog": "online",
+  website: "online",
+  manuscript: "unpublished",
+  preprint: "unpublished",
+  pamphlet: "booklet",
+  data: "dataset",
+};
+
 function entryType(metadata: ReferenceMetadata): string {
-  const type = metadata.type?.replace(/[^a-z]/gi, "").toLowerCase();
-  return type && type in TYPES ? type : type || "misc";
+  const authored = metadata.type?.trim().toLowerCase();
+  if (!authored) return "misc";
+  const alias = TYPE_ALIASES[authored.replace(/[\s_]+/g, "-")];
+  if (alias) return alias;
+  const type = authored.replace(/[^a-z]/g, "");
+  return TYPE_ALIASES[type] ?? (type || "misc");
 }
 
 /* ---------- BibTeX ---------- */

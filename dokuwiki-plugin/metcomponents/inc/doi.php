@@ -33,7 +33,8 @@ final class metcomponents_doi
         $collapsed = trim(preg_replace('/\s+/u', ' ', (string) $value) ?? '');
         $bare = preg_replace('/^(?:urn:)?doi\s*:\s*/iu', '', $collapsed) ?? $collapsed;
         $bare = trim(preg_replace('#^(?:https?://)?(?:dx\.|www\.)?doi\.org/#iu', '', $bare) ?? $bare);
-        return self::decodeEscapes($bare);
+        // '%' itself stays %25, so a stored DOI is stable (doi.ts normalizeDoi()).
+        return self::decodeEscapes($bare, '/%/u');
     }
 
     /** The doi.org link: rawurlencode() per path segment, kept %XX escapes passed through (doi.ts doiUrl()). */

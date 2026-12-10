@@ -45,9 +45,9 @@
     },
     {
       "input": "10.1000/100%25",
-      "normalize": "10.1000/100%",
+      "normalize": "10.1000/100%25",
       "url": "https://doi.org/10.1000/100%25",
-      "display": "https://doi.org/10.1000/100%"
+      "display": "https://doi.org/10.1000/100%25"
     },
     {
       "input": "10.1000/bad%E0%A4%Gnd%",
@@ -73,8 +73,26 @@
       "url": "https://doi.org/10.1000/x%28y%29z",
       "display": "https://doi.org/10.1000/x(y)z"
     },
-    { "input": "doi:   ", "normalize": "" },
-    { "input": "", "normalize": "" }
+    {
+      "input": "https://doi.org/10.1000/a%252Fb",
+      "normalize": "10.1000/a%252Fb",
+      "url": "https://doi.org/10.1000/a%252Fb",
+      "display": "https://doi.org/10.1000/a%252Fb"
+    },
+    {
+      "input": "10.1000/100%",
+      "normalize": "10.1000/100%",
+      "url": "https://doi.org/10.1000/100%25",
+      "display": "https://doi.org/10.1000/100%"
+    },
+    {
+      "input": "doi:   ",
+      "normalize": ""
+    },
+    {
+      "input": "",
+      "normalize": ""
+    }
   ],
   "links": [
     {
