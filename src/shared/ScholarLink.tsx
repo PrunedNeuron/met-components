@@ -27,6 +27,7 @@ export function ScholarLink({
   const triggerFocused = useRef(false);
   const previewPointerInside = useRef(false);
   const previewPointerDown = useRef(false);
+  const previewFocused = useRef(false);
   const lastPointerType = useRef<string | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const previewId = `met-scholar-${useId().replaceAll(":", "")}`;
@@ -66,6 +67,7 @@ export function ScholarLink({
     triggerFocused.current ||
     previewPointerInside.current ||
     previewPointerDown.current ||
+    previewFocused.current ||
     previewHasSelection();
 
   const closeNow = () => {
@@ -129,13 +131,31 @@ export function ScholarLink({
       else if (!shouldStayOpen()) scheduleClose();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeNow();
+      if (event.key !== "Escape") return;
+      const focusInside = previewFocused.current;
+      closeNow();
+      // Escape from inside the card hands focus back to its citation.
+      if (focusInside) linkRef.current?.focus({ preventScroll: true });
+    };
+    // A tap or click anywhere else dismisses the card (the only way to
+    // close a tap-opened preview on a touch screen).
+    const onOutsidePointerDown = (event: PointerEvent) => {
+      const path = event.composedPath();
+      const preview = previewElement();
+      if (path.includes(linkRef.current as EventTarget)) return;
+      if (preview && path.includes(preview)) return;
+      triggerPointerInside.current = false;
+      previewPointerInside.current = false;
+      previewFocused.current = false;
+      closeNow();
     };
     window.addEventListener("pointerup", onPointerUp);
+    document.addEventListener("pointerdown", onOutsidePointerDown, true);
     document.addEventListener("selectionchange", onSelectionChange);
     document.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("pointerup", onPointerUp);
+      document.removeEventListener("pointerdown", onOutsidePointerDown, true);
       document.removeEventListener("selectionchange", onSelectionChange);
       document.removeEventListener("keydown", onKeyDown);
     };
@@ -184,6 +204,18 @@ export function ScholarLink({
           scheduleClose();
         }}
         onClick={(event) => {
+          // Touch has no hover: the first tap shows the card (which offers
+          // "Go to entry"); a second tap on the citation then navigates.
+          if (
+            lastPointerType.current === "touch" &&
+            previewEnabled &&
+            previewModel &&
+            !open
+          ) {
+            event.preventDefault();
+            openNow();
+            return;
+          }
           closeNow();
           // Leave a modified click (open in new tab/window, save-as, ...)
           // or a non-primary button to native anchor behavior - only an
@@ -218,6 +250,15 @@ export function ScholarLink({
         onPointerDown={() => {
           previewPointerDown.current = true;
           cancelClose();
+        }}
+        onFocusChange={(focused) => {
+          previewFocused.current = focused;
+          if (focused) cancelClose();
+          else scheduleClose();
+        }}
+        onNavigate={(event) => {
+          closeNow();
+          onNavigate(event);
         }}
       />
     </>

@@ -148,7 +148,7 @@ export function Cite({
     if (!(host instanceof HTMLElement) || mirror) return;
     if (!(host.getRootNode() instanceof ShadowRoot)) return;
     return registerCitation(host);
-  }, [host, mirror, rawRef]);
+  }, [host, mirror]);
 
   // A styling hook only - an unresolved citation stays readable as is.
   const unresolved = missing.length > 0;
@@ -282,26 +282,42 @@ function CitationLink({
       hasGeneratedReference(metadata),
     );
     const triggerLabel = formatCitation([metadata], "bare");
+    const citationText =
+      selected === "manual"
+        ? metadata.bodyText
+        : formatReferenceFallback(
+            metadata,
+            presentation.authorStyle,
+            presentation.authorConjunction,
+          );
+    // A long author list is shortened to three names for the card; the
+    // full list stays in the bibliography entry.
+    const authorList = (metadata.authors ?? "")
+      .split(";")
+      .map((name) => name.trim())
+      .filter(Boolean);
+    const shownAuthors =
+      authorList.length > 4
+        ? authorList.slice(0, 3).join("; ")
+        : metadata.authors;
+    const authorLabel =
+      formatAuthors(
+        shownAuthors,
+        presentation.authorStyle,
+        authorList.length > 4 ? "none" : presentation.authorConjunction,
+      ) || triggerLabel.replace(/[()]/g, "");
     return {
       kind: "citation" as const,
       metadata,
       triggerLabel,
-      displayText:
-        metadata.title ||
-        (selected === "manual"
-          ? metadata.bodyText
-          : formatReferenceFallback(
-              metadata,
-              presentation.authorStyle,
-              presentation.authorConjunction,
-            )) ||
-        triggerLabel,
+      displayText: metadata.title || citationText || triggerLabel,
+      // Without a title, the card shows the entry itself rather than
+      // restating authors and journal beneath it.
+      displayIsEntry: !metadata.title && Boolean(citationText),
       authorLabel:
-        formatAuthors(
-          metadata.authors,
-          presentation.authorStyle,
-          presentation.authorConjunction,
-        ) || triggerLabel.replace(/[()]/g, ""),
+        authorList.length > 4 ? `${authorLabel}, et al.` : authorLabel,
+      citationText,
+      entryHref: `#${encodeURIComponent(target)}`,
     };
   }, [metadata, target]);
   return (

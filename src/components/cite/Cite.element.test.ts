@@ -197,7 +197,7 @@ describe("<met-cite> bibliography-level previews", () => {
       element.shadowRoot?.querySelector(".met-scholar-preview");
     await waitFor(() => expect(preview()).not.toBeNull());
     expect(
-      preview()?.querySelector(".met-scholar-preview__title"),
+      preview()?.querySelector(".met-scholar-preview__entry"),
     ).toHaveTextContent("Authored entry text.");
     await act(async () => {
       bibliography.setAttribute("content-source", "generated");
@@ -205,18 +205,18 @@ describe("<met-cite> bibliography-level previews", () => {
     });
     await waitFor(() =>
       expect(
-        preview()?.querySelector(".met-scholar-preview__title"),
+        preview()?.querySelector(".met-scholar-preview__entry"),
       ).toHaveTextContent("J.-Y. Chen and S. Trömel, 2020."),
     );
     expect(
-      preview()?.querySelector(".met-scholar-preview__meta span"),
+      preview()?.querySelector(".met-scholar-preview__entry"),
     ).toHaveTextContent("J.-Y. Chen and S. Trömel");
     await act(async () => {
       bibliography.setAttribute("author-conjunction", "none");
     });
     await waitFor(() =>
       expect(
-        preview()?.querySelector(".met-scholar-preview__title"),
+        preview()?.querySelector(".met-scholar-preview__entry"),
       ).toHaveTextContent("J.-Y. Chen, S. Trömel, 2020."),
     );
   });
@@ -401,8 +401,8 @@ describe("<met-cite> multi-reference and styles", () => {
     return (clone.textContent ?? "").replace(/\s+/g, " ").trim();
   };
   const links = (el: HTMLElement) =>
-    Array.from(el.shadowRoot?.querySelectorAll("a") ?? []).map((a) =>
-      a.getAttribute("href"),
+    Array.from(el.shadowRoot?.querySelectorAll("a.met-scholar-link") ?? []).map(
+      (a) => a.getAttribute("href"),
     );
 
   it("groups authors and links each year to its own entry", async () => {
