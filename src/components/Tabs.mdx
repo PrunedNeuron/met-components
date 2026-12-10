@@ -178,7 +178,11 @@ from the side of the tab you chose - from the end when moving forward, from
 the start when moving back, mirrored in right-to-left text. `fade`,
 `fade-up`, `scale`, `blur` and `none` are also available, and
 `transition-duration` / `--met-tabs-transition-easing` tune the timing.
-The panel visible when the page loads never animates.
+The panel visible when the page loads never animates. When the new
+panel is taller or shorter, the tab set glides to its height instead of
+jumping, so the content below moves smoothly
+(`--met-tabs-height-duration`, `--met-tabs-height-easing`). The glide is
+off with `transition="none"` and under reduced motion.
 
 <Example of="tabs/transition-blur" />
 

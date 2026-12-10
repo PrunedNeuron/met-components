@@ -99,7 +99,11 @@
      contract's `transition-duration` default. An explicitly authored or
      configured `transition-duration` overrides it inline (Tabs.tsx). */
   --met-tabs-transition-duration: 220ms;
-  --met-tabs-transition-distance: 4px;
+  --met-tabs-transition-distance: 6px;
+  /* The tab set's height glides between panels of different length
+     (usePanelHeightMorph.ts): a quick start and a long, soft landing. */
+  --met-tabs-height-duration: 320ms;
+  --met-tabs-height-easing: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Density - "auto" (the default) scales CONTINUOUSLY with this
@@ -2313,7 +2317,9 @@
 .met-tabs__wrapper[data-transition="scale"] ::slotted(met-tab),
 .met-tabs__wrapper[data-transition="blur"] ::slotted(met-tab) {
   animation-duration: var(--met-tabs-transition-duration);
-  animation-timing-function: var(--met-tabs-transition-easing, var(--met-easing-standard));
+  /* Decelerating ease-out (quint): the new panel arrives quickly and
+     settles gently, the feel of modern native tab switches. */
+  animation-timing-function: var(--met-tabs-transition-easing, cubic-bezier(0.22, 1, 0.36, 1));
   animation-fill-mode: both;
 }
 .met-tabs__wrapper[data-transition="fade"] ::slotted(met-tab) {

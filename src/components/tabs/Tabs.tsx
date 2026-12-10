@@ -21,6 +21,7 @@ import { revealActiveDockTab, TabsDock } from "./TabsDock";
 import { TabsMoreMenu } from "./TabsMoreMenu";
 import type { TabIconName } from "./tabIconNames";
 import { TAB_ICONS } from "./tabIcons";
+import { usePanelHeightMorph } from "./usePanelHeightMorph";
 import { useHoverHighlight, useSlidingIndicator } from "./useSlidingIndicator";
 import {
   resetTabToFallback,
@@ -1333,6 +1334,7 @@ export function Tabs({
   // shipped CSS. Read from the element's own computed direction, after
   // every render (cheap: one computed-style read, and renders are rare).
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  usePanelHeightMorph(wrapperRef, state.activeId, transition !== "none");
   const [rtl, setRtl] = useState(false);
   useLayoutEffect(() => {
     const el = wrapperRef.current;

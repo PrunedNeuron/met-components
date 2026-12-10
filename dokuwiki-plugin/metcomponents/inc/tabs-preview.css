@@ -48,7 +48,9 @@
     --met-tabs-panel-gap: 16px;
     --met-tabs-edge-size: 2rem;
     --met-tabs-transition-duration: 220ms;
-    --met-tabs-transition-distance: 4px;
+    --met-tabs-transition-distance: 6px;
+    --met-tabs-height-duration: 320ms;
+    --met-tabs-height-easing: cubic-bezier(0.22, 1, 0.36, 1);
   }
   .met-tabs__tablist[data-density="comfortable"] {
     --met-tabs-padding-inline-base: 20px;

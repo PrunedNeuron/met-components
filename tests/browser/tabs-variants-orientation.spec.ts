@@ -650,3 +650,51 @@ test.describe("vertical tabs collapsed to a horizontal strip", () => {
     });
   }
 });
+
+test.describe("panel height glide", () => {
+  const markup = (transition: string) =>
+    `<met-tabs id="glide" transition="${transition}"><met-tab id="g-short" label="Short"><p>One line.</p></met-tab><met-tab id="g-tall" label="Tall"><p style="block-size: 400px">Tall panel.</p></met-tab></met-tabs>`;
+
+  for (const [transition, expected] of [
+    ["slide", true],
+    ["none", false],
+  ] as const) {
+    test(`transition="${transition}" ${expected ? "glides" : "does not glide"} between panel heights`, async ({
+      page,
+    }) => {
+      await page.goto("/tabs.html");
+      await page.evaluate((html) => {
+        document.body.insertAdjacentHTML("afterbegin", html);
+      }, markup(transition));
+      const tabs = page.locator("met-tabs#glide");
+      await expect(tabs).toHaveAttribute("data-enhanced", /.*/);
+      await tabs.getByRole("tab", { name: "Tall" }).click();
+      const running = await tabs.evaluate(
+        (el) =>
+          el.shadowRoot
+            ?.querySelector(".met-tabs__wrapper")
+            ?.getAnimations()
+            .some((a) => a.playState === "running") ?? false,
+      );
+      expect(running).toBe(expected);
+    });
+  }
+
+  test("reduced motion never glides", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/tabs.html");
+    await page.evaluate((html) => {
+      document.body.insertAdjacentHTML("afterbegin", html);
+    }, markup("slide"));
+    const tabs = page.locator("met-tabs#glide");
+    await expect(tabs).toHaveAttribute("data-enhanced", /.*/);
+    await tabs.getByRole("tab", { name: "Tall" }).click();
+    expect(
+      await tabs.evaluate(
+        (el) =>
+          el.shadowRoot?.querySelector(".met-tabs__wrapper")?.getAnimations()
+            .length ?? 0,
+      ),
+    ).toBe(0);
+  });
+});

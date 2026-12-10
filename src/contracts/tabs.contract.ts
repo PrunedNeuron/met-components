@@ -429,7 +429,17 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     {
       name: "--met-tabs-transition-easing",
       description:
-        "Panel entrance easing curve. Defaults to the shared `--met-easing-standard` token.",
+        "Panel entrance easing curve. Defaults to a decelerating ease-out, `cubic-bezier(0.22, 1, 0.36, 1)`.",
+    },
+    {
+      name: "--met-tabs-height-duration",
+      description:
+        'How long the tab set takes to glide between panels of different height (default `320ms`). Not used with `transition="none"` or reduced motion.',
+    },
+    {
+      name: "--met-tabs-height-easing",
+      description:
+        "Easing of that height glide (default `cubic-bezier(0.22, 1, 0.36, 1)`).",
     },
     {
       name: "--met-tabs-tab-font-size",
