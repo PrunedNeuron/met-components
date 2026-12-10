@@ -707,3 +707,75 @@ test.describe("panel height glide", () => {
     ).toBe(0);
   });
 });
+
+test.describe("vertical sliding indicator in right-to-left text", () => {
+  for (const [variant, side] of [
+    ["underline", "end"],
+    ["overline", "start"],
+    ["rail", "end"],
+  ] as const) {
+    test(`variant="${variant}" keeps its line on the inline ${side}`, async ({
+      page,
+    }) => {
+      await page.goto("/tabs.html");
+      await page.evaluate((v) => {
+        const wrap = document.createElement("div");
+        wrap.dir = "rtl";
+        wrap.style.inlineSize = "900px";
+        wrap.innerHTML = `<met-tabs id="rtl-v" orientation="vertical" variant="${v}"><met-tab id="r-a" label="Alpha"><p>A</p></met-tab><met-tab id="r-b" label="Beta"><p>B</p></met-tab></met-tabs>`;
+        document.body.prepend(wrap);
+      }, variant);
+      const list = page.locator(
+        "met-tabs#rtl-v .met-tabs__bar .met-tabs__tablist",
+      );
+      await expect(list).toHaveAttribute("data-indicator", "ready");
+      const { left, right } = await list
+        .locator("> .met-tabs__indicator")
+        .evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const cs = getComputedStyle(el, "::before");
+          const l = Number.parseFloat(cs.left);
+          const w = Number.parseFloat(cs.width);
+          return { left: l, right: box.width - l - w };
+        });
+      // In RTL the inline end is the left edge, the inline start the right.
+      if (side === "end") expect(left).toBeLessThan(right);
+      else expect(right).toBeLessThan(left);
+    });
+  }
+});
+
+test("a tab switch during a height glide lands on the new panel's height", async ({
+  page,
+}) => {
+  await page.goto("/tabs.html");
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      `<met-tabs id="glide2" transition="slide"><met-tab id="h-short" label="Short"><p>One line.</p></met-tab><met-tab id="h-tall" label="Tall"><p style="block-size: 400px">Tall.</p></met-tab><met-tab id="h-mid" label="Mid"><p style="block-size: 150px">Mid.</p></met-tab></met-tabs>`,
+    );
+  });
+  const tabs = page.locator("met-tabs#glide2");
+  await expect(tabs).toHaveAttribute("data-enhanced", /.*/);
+  await tabs.getByRole("tab", { name: "Tall" }).click();
+  await tabs.getByRole("tab", { name: "Mid" }).click({ delay: 0 });
+  const result = await tabs.evaluate((el) => {
+    const wrapper = el.shadowRoot?.querySelector(
+      ".met-tabs__wrapper",
+    ) as HTMLElement;
+    const running = wrapper
+      .getAnimations()
+      .filter((a) => a.playState === "running");
+    const last = running.at(-1)?.effect as KeyframeEffect | undefined;
+    const target = last?.getKeyframes().at(-1)?.blockSize as string | undefined;
+    running.forEach((a) => {
+      a.cancel();
+    });
+    return { running: running.length, target, natural: wrapper.offsetHeight };
+  });
+  expect(result.running).toBe(1);
+  expect(Number.parseFloat(result.target ?? "0")).toBeCloseTo(
+    result.natural,
+    0,
+  );
+});

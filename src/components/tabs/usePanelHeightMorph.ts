@@ -53,7 +53,16 @@ export function usePanelHeightMorph(
     const changed = lastKey.current !== activeKey;
     lastKey.current = activeKey;
     if (!wrapper || !changed || !enabled) return;
-    const from = lastHeight.current;
+    // A glide still running pins the wrapper's height: start the next one
+    // from where it is on screen now, and cancel it before measuring the
+    // new panel's natural height (offsetHeight would read the pinned,
+    // intermediate size).
+    const running = glide.current?.playState === "running";
+    const from = running
+      ? wrapper.getBoundingClientRect().height
+      : lastHeight.current;
+    glide.current?.cancel();
+    glide.current = undefined;
     const to = wrapper.offsetHeight;
     lastHeight.current = to;
     if (
@@ -69,7 +78,6 @@ export function usePanelHeightMorph(
     const easing =
       style.getPropertyValue("--met-tabs-height-easing").trim() ||
       "cubic-bezier(0.22, 1, 0.36, 1)";
-    glide.current?.cancel();
     glide.current = wrapper.animate(
       [
         { blockSize: `${from}px`, overflowY: "clip" },

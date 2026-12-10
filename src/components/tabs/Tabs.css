@@ -1207,7 +1207,10 @@
   background: var(--met-tabs-tab-active-color);
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="underline"] .met-tabs__indicator::before {
-  inset: 15% -1px 15% auto;
+  /* Logical insets: the line sits on the divider's side, the inline end
+     (the right in LTR, the left in RTL), as the tabs' own ::after did. */
+  inset-block: 15%;
+  inset-inline: auto -1px;
   inline-size: var(--met-tabs-underline-thickness);
   border-radius: 999px;
   background: var(--met-tabs-tab-active-color);
@@ -1218,7 +1221,8 @@
   background: color-mix(in srgb, var(--met-tabs-tab-active-color) 88%, black);
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="overline"] .met-tabs__indicator::before {
-  inset: 0 auto 0 0;
+  inset-block: 0;
+  inset-inline: 0 auto;
   inline-size: var(--met-tabs-underline-thickness);
   background: color-mix(in srgb, var(--met-tabs-tab-active-color) 88%, black);
 }
@@ -1235,7 +1239,8 @@
   background: var(--met-tabs-tab-active-color);
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="rail"] .met-tabs__indicator::before {
-  inset: 0 calc(-1 * var(--met-tabs-padding-inline, var(--met-tabs-padding-inline-base)) - 2px) 0 auto;
+  inset-block: 0;
+  inset-inline: auto calc(-1 * var(--met-tabs-padding-inline, var(--met-tabs-padding-inline-base)) - 2px);
   inline-size: 3px;
   border-radius: 3px;
   background: var(--met-tabs-tab-active-color);
