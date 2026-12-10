@@ -46,6 +46,24 @@ test.describe("scholarly citations and previews", () => {
     ).toHaveCount(0);
   });
 
+  for (const width of [1280, 390]) {
+    test(`a short preview has no scrollbar at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const link = citationLink(page, "#cite-kotsche");
+      const card = preview(page, "#cite-kotsche");
+      await link.hover();
+      await expect(card).toHaveAttribute("aria-hidden", "false");
+      const box = await card.evaluate((el) => ({
+        sh: el.scrollHeight,
+        ch: el.clientHeight,
+        sw: el.scrollWidth,
+        cw: el.clientWidth,
+      }));
+      expect(box.sh).toBeLessThanOrEqual(box.ch);
+      expect(box.sw).toBeLessThanOrEqual(box.cw);
+    });
+  }
+
   test("hover and keyboard focus open the preview; Escape closes it", async ({
     page,
   }) => {

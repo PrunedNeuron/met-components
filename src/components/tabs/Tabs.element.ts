@@ -24,12 +24,19 @@ function registerLengthProperties(): void {
   ) {
     return;
   }
-  for (const name of ["--met-tabs-sticky-top"]) {
+  // The dock row's edge fades (Tabs.css `met-tabs-dock-fade`) animate
+  // these: only a registered property interpolates, and `@property` in a
+  // shadow root's stylesheet is ignored.
+  for (const [name, inherits] of [
+    ["--met-tabs-sticky-top", true],
+    ["--met-tabs-fade-start", false],
+    ["--met-tabs-fade-end", false],
+  ] as const) {
     try {
       CSS.registerProperty({
         name,
         syntax: "<length>",
-        inherits: true,
+        inherits,
         initialValue: "0px",
       });
     } catch {

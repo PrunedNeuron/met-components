@@ -178,3 +178,78 @@ test.describe("<met-project> - units, variants and layouts", () => {
     expect(narrow.contentTop).toBeGreaterThanOrEqual(narrow.titleBottom - 1);
   });
 });
+
+test.describe("<met-project-section> - frame props shared with <met section>", () => {
+  test("variant, padding and the kind default", async ({ page }) => {
+    await page.goto("/project.html");
+    const style = (id: string) =>
+      page.locator(`#${id}`).evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          border: cs.borderTopWidth,
+          shadow: cs.boxShadow,
+          padding: Number.parseFloat(cs.paddingTop),
+        };
+      });
+    const card = await style("section-card");
+    expect(card.border).toBe("1px");
+    expect(card.padding).toBeGreaterThan(16);
+    // An authored variant wins over the kind's default surface...
+    const plain = await style("section-plain-summary");
+    expect(plain.border).toBe("0px");
+    expect(plain.padding).toBe(0);
+    // ...and without one the kind default is unchanged.
+    const legacy = await style("section-legacy-summary");
+    expect(legacy.border).toBe("1px");
+    // padding and shadow apply without a variant, over the kind default.
+    const overrides = await style("section-summary-overrides");
+    expect(overrides.border).toBe("1px");
+    expect(overrides.padding).toBe(0);
+    expect(overrides.shadow).toBe("none");
+    expect((await style("section-plain-padded")).padding).toBeGreaterThan(16);
+  });
+});
+
+test.describe("<met-project-section collapsible> glide", () => {
+  test("closing glides over the visible content, then hides it", async ({
+    page,
+  }) => {
+    await page.goto("/project.html");
+    const section = page.locator("#section-collapse");
+    const toggle = section.locator("[data-met-section-toggle]");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const mid = await section.evaluate((el) => ({
+      running: el.getAnimations().some((a) => a.playState === "running"),
+      contentShown:
+        getComputedStyle(el.querySelector("p") as HTMLElement).display !==
+        "none",
+    }));
+    expect(mid.running).toBe(true);
+    expect(mid.contentShown).toBe(true);
+    await expect(section).not.toHaveAttribute("data-closing", /.*/);
+    expect(
+      await section.evaluate((el) => el.getBoundingClientRect().height),
+    ).toBeLessThan(120);
+  });
+
+  test("reduced motion toggles instantly", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/project.html");
+    const section = page.locator("#section-collapse");
+    await section.locator("[data-met-section-toggle]").click();
+    expect(await section.evaluate((el) => el.getAnimations().length)).toBe(0);
+  });
+
+  test("the # permalink appears on hover", async ({ page }) => {
+    await page.goto("/project.html");
+    const heading = page.locator(
+      "#section-collapse [data-met-section-heading]",
+    );
+    const link = heading.locator("a[data-met-section-anchor]");
+    await expect(link).toHaveCSS("opacity", "0");
+    await heading.hover();
+    await expect(link).toHaveCSS("opacity", "1");
+  });
+});

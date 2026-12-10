@@ -65,10 +65,20 @@ strip scrolls. Screen readers always hear the full label.
 
 ### Variants
 
-Eleven visual treatments share one behavior: `soft` (default), `underline`,
+Fifteen visual treatments share one behavior: `soft` (default), `underline`,
 `minimal`, `pill`, `bordered`, `legacy`, and the modern `segmented`,
-`enclosed`, `solid`, `overline` and `glass`. None of them changes a label's
-font weight on selection, so switching tabs never shifts the layout.
+`enclosed`, `solid`, `overline`, `glass`, `floating` (a raised pill that
+glides between tabs), `ghost` (a hover highlight that follows the pointer,
+with a short underline under the active tab), `contained` (a rounded track
+holding a sliding pill) and `rail` (a bold underline sitting on a full-width
+rail). None of them changes a label's font weight on selection, so switching
+tabs never shifts the layout.
+
+The active marker is a single shared element that slides and resizes
+between tabs on a gentle spring (`--met-tabs-indicator-duration`,
+`--met-tabs-indicator-easing`); with reduced motion it moves instantly.
+The server renders the strip in its final shape for every variant, so
+tabs appear with the page and nothing shifts when the script arrives.
 
 <VariantGallery name="tabs" prop="variant" of="quick-start" />
 
@@ -131,7 +141,20 @@ Set `--met-tabs-sticky-top` to the height of a fixed site header (SPP
 scroll-down and lowers that offset - SPP 2115 does on narrower screens -
 the dock glides up into the freed space and back down with the header
 (`--met-tabs-sticky-duration`, `--met-tabs-sticky-easing`). Style it
-with `--met-tabs-dock-bg` and `--met-tabs-dock-shadow`. It is a `<nav>`
+with `--met-tabs-dock-bg` and `--met-tabs-dock-shadow`.
+
+`sticky-variant` picks the dock's look:
+
+- `frosted` (default): a translucent, blurred bar with a hairline border
+  and a thin reading-progress line
+- `solid`: an opaque surface, no blur
+- `minimal`: transparent, a hairline only
+- `floating`: a detached rounded capsule centered below the header
+- `compact`: a shorter strip with smaller type
+- `inherit`: mirrors the strip's own `variant`
+
+In every look the active marker slides between sections, and the edges
+fade while the dock scrolls sideways. It is a `<nav>`
 of buttons named like the tab list, the shown section marked
 `aria-current`; while hidden it is out of the tab order. While the dock
 is offered the host publishes `--met-tabs-strip-height`, so links to a
@@ -155,7 +178,11 @@ from the side of the tab you chose - from the end when moving forward, from
 the start when moving back, mirrored in right-to-left text. `fade`,
 `fade-up`, `scale`, `blur` and `none` are also available, and
 `transition-duration` / `--met-tabs-transition-easing` tune the timing.
-The panel visible when the page loads never animates.
+The panel visible when the page loads never animates. When the new
+panel is taller or shorter, the tab set glides to its height instead of
+jumping, so the content below moves smoothly
+(`--met-tabs-height-duration`, `--met-tabs-height-easing`). The glide is
+off with `transition="none"` and under reduced motion.
 
 <Example of="tabs/transition-blur" />
 

@@ -334,6 +334,10 @@ export interface MetFigureGridAttributes {
    */
   "min-item-width"?: number | `${number}`;
   /**
+   * Space between images, in every layout (grid, row, justified, masonry, strip). Presets `none`, `xs` (0.25rem), `sm` (0.4rem), `md` (0.65rem, the default), `lg` (1rem), `xl` (1.5rem), `2xl` (2.25rem); or an exact value - a bare number is pixels (`"12"`), or any CSS length (`"1rem"`, `"2%"`, `"clamp(4px, 1cqi, 16px)"`). Invalid values are ignored.
+   */
+  "gap"?: "none" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | `${number}` | number | string;
+  /**
    * "grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image's width, and every item's total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed. "masonry": balanced columns (up to `columns`, each at least `min-item-width`) where every image keeps its own height - no cropping, no ragged row gaps. "strip": one horizontal, swipeable row that snaps to each image - compact on a phone, keyboard-scrollable.
    */
   "layout"?: "grid" | "row" | "justified" | "masonry" | "strip";
@@ -516,9 +520,9 @@ export interface MetTabsAttributes {
    */
   "activation"?: "auto" | "manual";
   /**
-   * Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, a bordered/boxed treatment where each tab carries its own outline, or "legacy" - compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs behavior and accessibility. Modern additions: "segmented" - an iOS-style segmented control (tabs sit on a rounded track, the active one is a raised chip); "enclosed" - folder/browser tabs whose active tab opens into the panel below; "solid" - the active tab filled with the accent color and white text; "overline" - an accent bar on the active tab's top edge (inline-start edge when vertical); "glass" - a frosted, translucent track for tabs placed over imagery or tinted surfaces. Every variant keeps the same label font-weight active/inactive, so selection never shifts layout.
+   * Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, a bordered/boxed treatment where each tab carries its own outline, or "legacy" - compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs behavior and accessibility. Modern additions: "segmented" - an iOS-style segmented control (tabs sit on a rounded track, the active one is a raised chip); "enclosed" - folder/browser tabs whose active tab opens into the panel below; "solid" - the active tab filled with the accent color and white text; "overline" - an accent bar on the active tab's top edge (inline-start edge when vertical); "glass" - a frosted, translucent track for tabs placed over imagery or tinted surfaces; "floating" - tabs with no track or divider, the active one a raised, hairline-outlined chip; "ghost" - text-only tabs with a soft highlight that follows the pointer from tab to tab and a short accent line under the active label; "contained" - the whole strip in one outlined capsule with an accent-tinted active pill; "rail" - a full-length quiet track with a bold accent segment for the active tab. The filled and line variants move one indicator from tab to tab with a gentle spring (instant under reduced motion). Every variant keeps the same label font-weight active/inactive, so selection never shifts layout.
    */
-  "variant"?: "soft" | "underline" | "minimal" | "pill" | "bordered" | "legacy" | "segmented" | "enclosed" | "solid" | "overline" | "glass";
+  "variant"?: "soft" | "underline" | "minimal" | "pill" | "bordered" | "legacy" | "segmented" | "enclosed" | "solid" | "overline" | "glass" | "floating" | "ghost" | "contained" | "rail";
   /**
    * Tab list axis. `"horizontal"` (the default) is a row above the panel content. `"vertical"` renders a side tab column (using CSS logical properties, so it sits at the correct physical edge in both LTR and RTL) with panel content beside it - Home/End still jump to the first/last enabled tab, but cross-tab arrow navigation uses `ArrowUp`/`ArrowDown` instead of `ArrowLeft`/`ArrowRight`, matching the WAI-ARIA Tabs pattern's own vertical-orientation guidance.
    */
@@ -571,6 +575,10 @@ export interface MetTabsAttributes {
    * Keeps the tabs reachable while the panels are read. The strip itself always stays where it is and scrolls away with the page; once it has, a compact docked bar - full viewport width, plain text tabs with an underline indicator, lined up with the text column - slides in below the site header, and slides away again when you scroll back up to the strip. `"auto"` (the default) offers the dock on narrower viewports (under 64rem) for every variant, and on wider viewports for every variant except `"legacy"` (which keeps its classic, unpinned behavior there); never in a short viewport (a phone held sideways, under 30rem tall). `"always"` offers it at every size; `"none"` never. A vertical column beside its panels simply stays in view instead. A nested tab set defaults to `"none"`. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` - when a site lowers that offset (e.g. while its header slides away on scroll), the dock glides into the freed space. While the dock is offered the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below it.
    */
   "sticky"?: "auto" | "always" | "none";
+  /**
+   * The look of the docked bar `sticky` shows once the strip has scrolled away. `"frosted"` (the default): a translucent, blurred full-width bar with a hairline edge, a sliding accent underline and a thin reading-progress line. `"solid"`: the same bar, opaque. `"minimal"`: no backdrop or shadow, only a hairline - the page shows through. `"floating"`: a detached, rounded capsule centered below the site header, with a sliding pill. `"compact"`: a shorter, smaller bar for dense pages. `"inherit"`: the frosted bar with the indicator style of the strip's own `variant` (a pill for the filled variants, a line for the others). All of them follow `--met-tabs-sticky-top`, and the progress line, the edge fades and the slide are dropped under reduced motion.
+   */
+  "sticky-variant"?: "frosted" | "solid" | "minimal" | "floating" | "compact" | "inherit";
   /**
    * What happens to the page when a reader switches tabs while the strip is pinned (scrolled into a long panel). `"auto"` (the default) scrolls the new panel's start just below the strip, so reading continues from its beginning; `"never"` leaves the scroll position alone. Never applies to URL-, API- or citation-driven activations, or while the strip is not pinned.
    */
@@ -1159,6 +1167,22 @@ export interface MetProjectBodyAttributes {
    */
   "surface"?: "none" | "subtle" | "card" | "rule";
   /**
+   * Container appearance, the same names and looks as `<met section>` and `<met project>`: `plain` (no frame), `card` (an elevated surface with a quiet border, rounded corners and a subtle shadow), `outlined` (a stronger border, no shadow), `elevated` (no border, a medium shadow) or `tinted` (a soft accent-tinted surface). Every framed variant gets the `md` inner padding unless `padding` says otherwise. Unset, `surface` and `kind` decide (the previous behavior).
+   */
+  "variant"?: "plain" | "card" | "outlined" | "elevated" | "tinted";
+  /**
+   * Overrides the variant's elevation - the `<met project>` scale (`subtle` = the card default).
+   */
+  "shadow"?: "none" | "subtle" | "medium" | "strong";
+  /**
+   * Overrides the variant's inner padding (`md` for framed variants, `none` for `plain`) - the `<met project>` scale, fluid on phones.
+   */
+  "padding"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Alignment of the heading (and of the content, with `center`).
+   */
+  "align"?: "start" | "center";
+  /**
    * Vertical space before and after the section (`"md"` 1.5em by default). Collapses to nothing at the very start or end of its container.
    */
   "spacing"?: "none" | "sm" | "md" | "lg";
@@ -1166,6 +1190,10 @@ export interface MetProjectBodyAttributes {
    * Adds a disclosure button to the `heading` so readers can collapse the section - useful for long reference lists and appendices on a phone. The content stays in the page (crawlers, find-in-page and printing all still see it): a find-in-page match or a link into it opens the section. Needs a `heading`; without one it is ignored.
    */
   "collapsible"?: true | "true" | "false";
+  /**
+   * Shows a small `#` link beside the `heading` on hover or keyboard focus - a permalink readers can copy to share this section. Needs a `heading`; without one it is ignored.
+   */
+  "anchor"?: true | "true" | "false";
   /**
    * With `collapsible`: whether the section starts expanded (the default). `open="false"` starts it collapsed.
    */
@@ -1233,6 +1261,22 @@ export interface MetProjectReferencesAttributes {
    */
   "surface"?: "none" | "subtle" | "card" | "rule";
   /**
+   * Container appearance, the same names and looks as `<met section>` and `<met project>`: `plain` (no frame), `card` (an elevated surface with a quiet border, rounded corners and a subtle shadow), `outlined` (a stronger border, no shadow), `elevated` (no border, a medium shadow) or `tinted` (a soft accent-tinted surface). Every framed variant gets the `md` inner padding unless `padding` says otherwise. Unset, `surface` and `kind` decide (the previous behavior).
+   */
+  "variant"?: "plain" | "card" | "outlined" | "elevated" | "tinted";
+  /**
+   * Overrides the variant's elevation - the `<met project>` scale (`subtle` = the card default).
+   */
+  "shadow"?: "none" | "subtle" | "medium" | "strong";
+  /**
+   * Overrides the variant's inner padding (`md` for framed variants, `none` for `plain`) - the `<met project>` scale, fluid on phones.
+   */
+  "padding"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Alignment of the heading (and of the content, with `center`).
+   */
+  "align"?: "start" | "center";
+  /**
    * Vertical space before and after the section (`"md"` 1.5em by default). Collapses to nothing at the very start or end of its container.
    */
   "spacing"?: "none" | "sm" | "md" | "lg";
@@ -1240,6 +1284,10 @@ export interface MetProjectReferencesAttributes {
    * Adds a disclosure button to the `heading` so readers can collapse the section - useful for long reference lists and appendices on a phone. The content stays in the page (crawlers, find-in-page and printing all still see it): a find-in-page match or a link into it opens the section. Needs a `heading`; without one it is ignored.
    */
   "collapsible"?: true | "true" | "false";
+  /**
+   * Shows a small `#` link beside the `heading` on hover or keyboard focus - a permalink readers can copy to share this section. Needs a `heading`; without one it is ignored.
+   */
+  "anchor"?: true | "true" | "false";
   /**
    * With `collapsible`: whether the section starts expanded (the default). `open="false"` starts it collapsed.
    */
@@ -2068,6 +2116,22 @@ export interface MetProjectSectionAttributes {
    */
   "surface"?: "none" | "subtle" | "card" | "rule";
   /**
+   * Container appearance, the same names and looks as `<met section>` and `<met project>`: `plain` (no frame), `card` (an elevated surface with a quiet border, rounded corners and a subtle shadow), `outlined` (a stronger border, no shadow), `elevated` (no border, a medium shadow) or `tinted` (a soft accent-tinted surface). Every framed variant gets the `md` inner padding unless `padding` says otherwise. Unset, `surface` and `kind` decide (the previous behavior).
+   */
+  "variant"?: "plain" | "card" | "outlined" | "elevated" | "tinted";
+  /**
+   * Overrides the variant's elevation - the `<met project>` scale (`subtle` = the card default).
+   */
+  "shadow"?: "none" | "subtle" | "medium" | "strong";
+  /**
+   * Overrides the variant's inner padding (`md` for framed variants, `none` for `plain`) - the `<met project>` scale, fluid on phones.
+   */
+  "padding"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Alignment of the heading (and of the content, with `center`).
+   */
+  "align"?: "start" | "center";
+  /**
    * Vertical space before and after the section (`"md"` 1.5em by default). Collapses to nothing at the very start or end of its container.
    */
   "spacing"?: "none" | "sm" | "md" | "lg";
@@ -2075,6 +2139,10 @@ export interface MetProjectSectionAttributes {
    * Adds a disclosure button to the `heading` so readers can collapse the section - useful for long reference lists and appendices on a phone. The content stays in the page (crawlers, find-in-page and printing all still see it): a find-in-page match or a link into it opens the section. Needs a `heading`; without one it is ignored.
    */
   "collapsible"?: true | "true" | "false";
+  /**
+   * Shows a small `#` link beside the `heading` on hover or keyboard focus - a permalink readers can copy to share this section. Needs a `heading`; without one it is ignored.
+   */
+  "anchor"?: true | "true" | "false";
   /**
    * With `collapsible`: whether the section starts expanded (the default). `open="false"` starts it collapsed.
    */

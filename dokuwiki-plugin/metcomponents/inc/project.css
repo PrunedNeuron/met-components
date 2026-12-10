@@ -514,10 +514,26 @@ met-project:not([layout="box"], [layout="stack"]) > met-tabs:is([variant="segmen
 met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs:is([variant="segmented"], [variant="glass"]):not([divider="false"])::part(scroller) {
   border-block-end: 1px solid var(--met-project-divider-color);
 }
-/* The same inset for the pre-upgrade strip (fallback.css). */
-met-project:not([layout="box"], [layout="stack"]) > met-tabs > [data-met-tabs-preview],
-met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs > [data-met-tabs-preview] {
-  --met-tabs-preview-inline: var(--met-project-tabs-inline);
+/* The same rules for the pre-upgrade strip (tabs.css), which carries the
+   enhanced strip's classes. The repeated class only lifts specificity over
+   tabs-preview.css's variant rules, as `::part()` outranks the shadow
+   stylesheet above. */
+:is(met-project:not([layout="box"], [layout="stack"]) > met-tabs, met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs)
+  > [data-met-tabs-preview] .met-tabs__tablist.met-tabs__tablist.met-tabs__tablist {
+  padding-inline: var(--met-project-tabs-inline);
+}
+:is(met-project:not([layout="box"], [layout="stack"]) > met-tabs, met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs)
+  > [data-met-tabs-preview] .met-tabs__tablist.met-tabs__tablist.met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"]) {
+  padding-inline: var(--met-tabs-track-padding, 4px);
+  margin-block: clamp(8px, 1.4cqi, 12px);
+}
+:is(met-project:not([layout="box"], [layout="stack"]) > met-tabs, met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs)
+  > [data-met-tabs-preview] .met-tabs__tablist.met-tabs__tablist.met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"]):not([data-align="center"], [data-align="end"]) {
+  margin-inline-start: var(--met-project-tabs-inline);
+}
+:is(met-project:not([layout="box"], [layout="stack"]) > met-tabs, met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs)
+  > [data-met-tabs-preview] .met-tabs__scroller.met-tabs__scroller:has(> .met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"]):not([data-divider="false"])) {
+  border-block-end: 1px solid var(--met-project-divider-color);
 }
 
 /* ---- panel/pane: project-scoped padding on a <met-tab> child of the
@@ -1262,6 +1278,72 @@ met-project-header[variant="minimal"] :is(p, li) {
   font-size: 0.92em;
 }
 
+/* ---- variant / shadow / padding / align - the frame vocabulary shared
+   with <met section> (layout.css .met-section) and <met project>, the
+   same tokens and looks. An authored `variant` wins over `surface` and
+   the kind's default surface (doubled attribute: one step more specific
+   than those rules); unset, nothing here applies. ---- */
+:is(met-project-section, met-project-body, met-project-references)[variant][variant] {
+  --met-section-bg-resolved: transparent;
+  --met-section-border-resolved: 0 solid transparent;
+  --met-section-shadow-resolved: none;
+  --met-section-padding-resolved: 0;
+  --met-section-radius-resolved: 0;
+  border: var(--met-section-border-resolved);
+  border-radius: var(--met-section-radius-resolved);
+  background: var(--met-section-bg-resolved);
+  box-shadow: var(--met-section-shadow-resolved);
+  padding: var(--met-section-padding-resolved);
+  color: inherit;
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][variant]:not([variant="plain"]) {
+  --met-section-radius-resolved: var(--met-radius-xl, 16px);
+  --met-section-padding-resolved: var(--met-inset-md, clamp(14px, 4vw, 24px));
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][variant="card"] {
+  --met-section-bg-resolved: var(--met-project-section-surface, var(--met-color-surface-elevated, #fff));
+  --met-section-border-resolved: 1px solid color-mix(in srgb, var(--met-color-text, #22272b) 12%, transparent);
+  --met-section-shadow-resolved: var(--met-container-shadow-subtle);
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][variant="outlined"] {
+  --met-section-border-resolved: 1px solid color-mix(in srgb, var(--met-color-text, #22272b) 28%, transparent);
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][variant="elevated"] {
+  --met-section-bg-resolved: var(--met-project-section-surface, var(--met-color-surface-elevated, #fff));
+  --met-section-shadow-resolved: var(--met-container-shadow-medium);
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][variant="tinted"] {
+  --met-section-bg-resolved: var(
+    --met-project-section-surface,
+    color-mix(in srgb, var(--met-color-accent, #2563eb) 6%, var(--met-color-surface-elevated, #ffffff))
+  );
+  --met-section-border-resolved: 1px solid color-mix(in srgb, var(--met-color-accent, #2563eb) 16%, transparent);
+}
+/* Explicit overrides, with or without a `variant`: over the variant's
+   frame, or over the kind/surface default when there is none (doubled
+   attribute: as specific as the variant rules above, and later). */
+:is(met-project-section, met-project-body, met-project-references)[shadow][shadow="none"] { box-shadow: none; }
+:is(met-project-section, met-project-body, met-project-references)[shadow][shadow="subtle"] { box-shadow: var(--met-container-shadow-subtle); }
+:is(met-project-section, met-project-body, met-project-references)[shadow][shadow="medium"] { box-shadow: var(--met-container-shadow-medium); }
+:is(met-project-section, met-project-body, met-project-references)[shadow][shadow="strong"] { box-shadow: var(--met-container-shadow-strong); }
+:is(met-project-section, met-project-body, met-project-references)[padding][padding="none"] { padding: 0; }
+:is(met-project-section, met-project-body, met-project-references)[padding][padding="sm"] { padding: var(--met-inset-sm, clamp(10px, 3vw, 16px)); }
+:is(met-project-section, met-project-body, met-project-references)[padding][padding="md"] { padding: var(--met-inset-md, clamp(14px, 4vw, 24px)); }
+:is(met-project-section, met-project-body, met-project-references)[padding][padding="lg"] { padding: var(--met-inset-lg, clamp(18px, 5vw, 36px)); }
+/* A framed section's content sits flush with its padding. */
+:is(met-project-section, met-project-body, met-project-references)[variant]:not([variant="plain"]) > :first-child {
+  margin-block-start: 0;
+}
+:is(met-project-section, met-project-body, met-project-references)[variant]:not([variant="plain"]) > :last-child {
+  margin-block-end: 0;
+}
+:is(met-project-section, met-project-body, met-project-references)[align="center"] {
+  text-align: center;
+}
+:is(met-project-section, met-project-body, met-project-references)[align="center"] > [data-met-section-heading] {
+  text-wrap: balance;
+}
+
 /* ---- references - one look for a plain DokuWiki list AND a
    <met-bibliography> of <met-reference> entries, so migrating a page from
    one to the other changes nothing visually. font-size/line-height/
@@ -1341,6 +1423,38 @@ met-project-header[variant="minimal"] :is(p, li) {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- anchor: a `#` permalink beside the heading, revealed on hover or
+   keyboard focus (always shown on touch screens, which cannot hover). ---- */
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-anchor] {
+  margin-inline-start: 0.4em;
+  padding-inline: 0.15em;
+  border-radius: var(--met-radius-sm, 4px);
+  color: var(--met-color-text-muted, #454c53);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 160ms ease, color 160ms ease;
+}
+:where(met-project-section, met-project-body, met-project-references)
+  > [data-met-section-heading]:hover
+  > [data-met-section-anchor],
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-anchor]:focus-visible {
+  opacity: 1;
+}
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-anchor]:hover {
+  color: var(--met-color-accent, #2563eb);
+}
+@media (hover: none) {
+  :where(met-project-section, met-project-body, met-project-references) [data-met-section-anchor] {
+    opacity: 0.55;
+  }
+}
+@media print {
+  :where(met-project-section, met-project-body, met-project-references) [data-met-section-anchor] {
+    display: none;
+  }
+}
+
 /* ---- collapsible (ProjectSection.element.ts adds the toggle) ---- */
 :where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle] {
   all: unset;
@@ -1360,7 +1474,34 @@ met-project-header[variant="minimal"] :is(p, li) {
   border-right: 2px solid currentColor;
   opacity: 0.6;
   transform: translateY(-0.15em) rotate(45deg);
-  transition: transform var(--met-duration-instant, 100ms) var(--met-easing-standard, ease);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease;
+}
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle]:hover::after {
+  opacity: 1;
+}
+/* The height glide (ProjectSection.element.ts): a closing section keeps
+   its content visible while it shrinks over it; an opening one fades its
+   content in as it grows. */
+:where(met-project-section, met-project-body, met-project-references)[data-closing] > [data-met-section-hidden] {
+  display: revert !important;
+  content-visibility: visible !important;
+  animation: met-project-section-fade-out 260ms ease both;
+}
+:where(met-project-section, met-project-body, met-project-references)[data-opening] > :not([data-met-section-heading]) {
+  animation: met-project-section-fade-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes met-project-section-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes met-project-section-fade-out {
+  to {
+    opacity: 0;
+  }
 }
 :where(met-project-section, met-project-body, met-project-references)[data-collapsed] [data-met-section-toggle]::after {
   transform: translateY(0.05em) rotate(-45deg);
@@ -1378,6 +1519,9 @@ met-project-header[variant="minimal"] :is(p, li) {
 @media (prefers-reduced-motion: reduce) {
   :where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle]::after {
     transition: none;
+  }
+  :where(met-project-section, met-project-body, met-project-references):is([data-opening], [data-closing]) > * {
+    animation: none !important;
   }
 }
 @media print {

@@ -81,13 +81,17 @@ export const tabsContract = defineComponentContract<TabsProps>()({
         "solid",
         "overline",
         "glass",
+        "floating",
+        "ghost",
+        "contained",
+        "rail",
       ],
       default: "soft",
       configurableDefault: true,
       inheritable: false,
       security: "none",
       description:
-        'Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, a bordered/boxed treatment where each tab carries its own outline, or "legacy" - compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs behavior and accessibility. Modern additions: "segmented" - an iOS-style segmented control (tabs sit on a rounded track, the active one is a raised chip); "enclosed" - folder/browser tabs whose active tab opens into the panel below; "solid" - the active tab filled with the accent color and white text; "overline" - an accent bar on the active tab\'s top edge (inline-start edge when vertical); "glass" - a frosted, translucent track for tabs placed over imagery or tinted surfaces. Every variant keeps the same label font-weight active/inactive, so selection never shifts layout.',
+        'Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, a bordered/boxed treatment where each tab carries its own outline, or "legacy" - compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs behavior and accessibility. Modern additions: "segmented" - an iOS-style segmented control (tabs sit on a rounded track, the active one is a raised chip); "enclosed" - folder/browser tabs whose active tab opens into the panel below; "solid" - the active tab filled with the accent color and white text; "overline" - an accent bar on the active tab\'s top edge (inline-start edge when vertical); "glass" - a frosted, translucent track for tabs placed over imagery or tinted surfaces; "floating" - tabs with no track or divider, the active one a raised, hairline-outlined chip; "ghost" - text-only tabs with a soft highlight that follows the pointer from tab to tab and a short accent line under the active label; "contained" - the whole strip in one outlined capsule with an accent-tinted active pill; "rail" - a full-length quiet track with a bold accent segment for the active tab. The filled and line variants move one indicator from tab to tab with a gentle spring (instant under reduced motion). Every variant keeps the same label font-weight active/inactive, so selection never shifts layout.',
     },
     orientation: {
       attribute: "orientation",
@@ -233,6 +237,17 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       security: "none",
       description:
         'Keeps the tabs reachable while the panels are read. The strip itself always stays where it is and scrolls away with the page; once it has, a compact docked bar - full viewport width, plain text tabs with an underline indicator, lined up with the text column - slides in below the site header, and slides away again when you scroll back up to the strip. `"auto"` (the default) offers the dock on narrower viewports (under 64rem) for every variant, and on wider viewports for every variant except `"legacy"` (which keeps its classic, unpinned behavior there); never in a short viewport (a phone held sideways, under 30rem tall). `"always"` offers it at every size; `"none"` never. A vertical column beside its panels simply stays in view instead. A nested tab set defaults to `"none"`. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` - when a site lowers that offset (e.g. while its header slides away on scroll), the dock glides into the freed space. While the dock is offered the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below it.',
+    },
+    stickyVariant: {
+      attribute: "sticky-variant",
+      kind: "enum",
+      values: ["frosted", "solid", "minimal", "floating", "compact", "inherit"],
+      default: "frosted",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'The look of the docked bar `sticky` shows once the strip has scrolled away. `"frosted"` (the default): a translucent, blurred full-width bar with a hairline edge, a sliding accent underline and a thin reading-progress line. `"solid"`: the same bar, opaque. `"minimal"`: no backdrop or shadow, only a hairline - the page shows through. `"floating"`: a detached, rounded capsule centered below the site header, with a sliding pill. `"compact"`: a shorter, smaller bar for dense pages. `"inherit"`: the frosted bar with the indicator style of the strip\'s own `variant` (a pill for the filled variants, a line for the others). All of them follow `--met-tabs-sticky-top`, and the progress line, the edge fades and the slide are dropped under reduced motion.',
     },
     scrollOnChange: {
       attribute: "scroll-on-change",
@@ -414,7 +429,17 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     {
       name: "--met-tabs-transition-easing",
       description:
-        "Panel entrance easing curve. Defaults to the shared `--met-easing-standard` token.",
+        "Panel entrance easing curve. Defaults to a decelerating ease-out, `cubic-bezier(0.22, 1, 0.36, 1)`.",
+    },
+    {
+      name: "--met-tabs-height-duration",
+      description:
+        'How long the tab set takes to glide between panels of different height (default `320ms`). Not used with `transition="none"` or reduced motion.',
+    },
+    {
+      name: "--met-tabs-height-easing",
+      description:
+        "Easing of that height glide (default `cubic-bezier(0.22, 1, 0.36, 1)`).",
     },
     {
       name: "--met-tabs-tab-font-size",

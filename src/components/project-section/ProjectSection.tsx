@@ -34,8 +34,18 @@ export type ProjectSectionProps = SchemaProps & {
   numbered?: boolean;
   /** Visual surface behind the section. */
   surface?: "none" | "subtle" | "card" | "rule";
+  /** Container appearance, shared with `<met section>` (overrides `surface`). */
+  variant?: "plain" | "card" | "outlined" | "elevated" | "tinted";
+  /** Overrides the variant's elevation. */
+  shadow?: "none" | "subtle" | "medium" | "strong";
+  /** Overrides the variant's inner padding. */
+  padding?: "none" | "sm" | "md" | "lg";
+  /** Alignment of the heading (and the content, with `center`). */
+  align?: "start" | "center";
   /** Vertical space around the section. */
   spacing?: "none" | "sm" | "md" | "lg";
+  /** A `#` permalink beside the heading, shown on hover and focus. */
+  anchor?: boolean;
   /** Lets readers collapse the section (content stays findable). */
   collapsible?: boolean;
   /** With `collapsible`: starts expanded. */

@@ -21,6 +21,8 @@ import { revealActiveDockTab, TabsDock } from "./TabsDock";
 import { TabsMoreMenu } from "./TabsMoreMenu";
 import type { TabIconName } from "./tabIconNames";
 import { TAB_ICONS } from "./tabIcons";
+import { usePanelHeightMorph } from "./usePanelHeightMorph";
+import { useHoverHighlight, useSlidingIndicator } from "./useSlidingIndicator";
 import {
   resetTabToFallback,
   type TabDescriptor,
@@ -36,6 +38,26 @@ import { useTabsUrlSync } from "./useTabsUrlSync";
 
 /** Marks the panel shown at the enhanced component's first paint - see the light-DOM mutation effect. */
 const INITIAL_PANEL_ATTR = "data-met-initial";
+
+type TabsStickyVariant =
+  | "frosted"
+  | "solid"
+  | "minimal"
+  | "floating"
+  | "compact"
+  | "inherit";
+
+/** Strip variants whose docked bar, under `sticky-variant="inherit"`, uses
+ * a sliding pill rather than an underline. */
+const FILLED_VARIANTS = new Set([
+  "soft",
+  "pill",
+  "solid",
+  "segmented",
+  "glass",
+  "floating",
+  "contained",
+]);
 
 export type TabsProps = {
   /** Accessible name for the tab list. Falls back to a generic label when omitted - real project pages should author an explicit one. */
@@ -56,7 +78,11 @@ export type TabsProps = {
     | "enclosed"
     | "solid"
     | "overline"
-    | "glass";
+    | "glass"
+    | "floating"
+    | "ghost"
+    | "contained"
+    | "rail";
   /** Tab list axis - a horizontal row above the panel content (the default), or a vertical side column beside it. */
   orientation?: "horizontal" | "vertical";
   /** Intrinsic-width labels, or tabs stretched to fill the available width. */
@@ -85,6 +111,8 @@ export type TabsProps = {
   size?: "sm" | "md" | "lg";
   /** Pins the tab strip below the site chrome while its panels scroll: `auto` (default) pins it except in a short viewport (a phone held sideways); `always` pins at every size; `none` never pins. Legacy boolean spellings are accepted. */
   sticky?: TabsStickyMode | boolean;
+  /** The docked bar's look: frosted (default), solid, minimal, floating, compact, or inherit (matches the strip's variant). */
+  stickyVariant?: TabsStickyVariant;
   /** After a user switches tabs while the strip is pinned, scroll the new panel's start into view just below the strip (`auto`, the default) or leave the page where it is (`never`). */
   scrollOnChange?: "auto" | "never";
   /** Whether the divider line between the tab strip and the panels is drawn. */
@@ -490,6 +518,7 @@ export function Tabs({
   align = "start",
   size = "md",
   sticky: stickyProp = "auto",
+  stickyVariant = "frosted",
   scrollOnChange = "auto",
   divider = true,
   accent,
@@ -526,12 +555,26 @@ export function Tabs({
   // keeps the actual node in its own internal state), so the scroll-active
   // effect needs its own handle on the same element to measure visibility.
   const scrollerElRef = useRef<HTMLElement | null>(null);
+  const [tablistEl, setTablistEl] = useState<HTMLElement | null>(null);
+  const mergedTablistRef = useCallback(
+    (node: HTMLElement | null) => {
+      tablistRef(node);
+      setTablistEl(node);
+    },
+    [tablistRef],
+  );
 
   const [state, setState] = useState<EnhancementState>({
     activeId: undefined,
     enhanced: false,
   });
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
+  useSlidingIndicator(
+    tablistEl,
+    '.met-tabs__tab[aria-selected="true"]',
+    state.activeId,
+  );
+  useHoverHighlight(tablistEl, variant === "ghost");
 
   const previousAuthoredActiveRef = useRef(authoredActive);
   // Values written by this component's own live-selection reflection.
@@ -1291,6 +1334,7 @@ export function Tabs({
   // shipped CSS. Read from the element's own computed direction, after
   // every render (cheap: one computed-style read, and renders are rare).
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  usePanelHeightMorph(wrapperRef, state.activeId, transition !== "none");
   const [rtl, setRtl] = useState(false);
   useLayoutEffect(() => {
     const el = wrapperRef.current;
@@ -1416,7 +1460,7 @@ export function Tabs({
         data-edge-end={showEndControl ? "" : undefined}
       >
         <div
-          ref={tablistRef}
+          ref={mergedTablistRef}
           role="tablist"
           part="tablist"
           className="met-tabs__tablist"
@@ -1480,6 +1524,12 @@ export function Tabs({
               </button>
             );
           })}
+          {/* The sliding indicator (useSlidingIndicator): drawn by the
+              variants that move one highlight between tabs. */}
+          <span className="met-tabs__indicator" aria-hidden="true" />
+          {variant === "ghost" && (
+            <span className="met-tabs__hover" aria-hidden="true" />
+          )}
         </div>
       </div>
       {menuMode && isOverflowing && (
@@ -1532,6 +1582,13 @@ export function Tabs({
             tabs={tabs}
             activeId={state.activeId}
             label={label?.trim() || defaultTabsLabel(hostEl)}
+            variant={stickyVariant}
+            indicator={
+              stickyVariant === "floating" ||
+              (stickyVariant === "inherit" && FILLED_VARIANTS.has(variant))
+                ? "pill"
+                : "line"
+            }
             style={
               accentColor
                 ? ({ "--met-tabs-accent": accentColor } as React.CSSProperties)

@@ -104,6 +104,37 @@ describe("<met-project-section> and its presets", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("adds a # permalink to the heading with anchor, after the collapse toggle", async () => {
+    document.body.innerHTML = `<met-project-section heading="Methods" anchor collapsible><p>x</p></met-project-section>`;
+    await flush();
+    const el = document.querySelector("met-project-section") as HTMLElement & {
+      anchor?: boolean;
+    };
+    const heading = el.querySelector(
+      "[data-met-section-heading]",
+    ) as HTMLElement;
+    const link = heading.querySelector(
+      ":scope > a[data-met-section-anchor]",
+    ) as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe(`#${heading.id}`);
+    expect(link.getAttribute("aria-label")).toBe(
+      "Link to this section: Methods",
+    );
+    // The link sits beside the toggle, not inside it.
+    expect(heading.querySelector("button")?.textContent).toBe("Methods");
+    expect(heading.querySelectorAll("a[data-met-section-anchor]")).toHaveLength(
+      1,
+    );
+    el.removeAttribute("anchor");
+    expect(heading.querySelector("a[data-met-section-anchor]")).toBeNull();
+  });
+
+  it("has no permalink without the anchor prop", async () => {
+    document.body.innerHTML = `<met-project-section heading="Methods"><p>x</p></met-project-section>`;
+    await flush();
+    expect(document.querySelector("a[data-met-section-anchor]")).toBeNull();
+  });
+
   it("leaves a section without heading or label as plain content", async () => {
     document.body.innerHTML = `<met-project-body><p>x</p></met-project-body>`;
     await flush();

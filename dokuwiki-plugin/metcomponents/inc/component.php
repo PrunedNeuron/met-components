@@ -837,7 +837,7 @@ final class metcomponents_component_manifest
      */
     private static function tabsPreview(array $tabsAttrs, array $tabs): ?array
     {
-        if (count($tabs) < 2 || !self::tabsPreviewMatches($tabsAttrs)) {
+        if (count($tabs) < 2) {
             return null;
         }
         $seen = [];
@@ -912,10 +912,10 @@ final class metcomponents_component_manifest
     /** Their valid values (tabs.contract.ts) - anything else falls back to the default. */
     private const TABS_LAYOUT_VALUES = [
         'orientation' => ['horizontal', 'vertical'],
-        'variant' => ['soft', 'underline', 'minimal', 'pill', 'bordered', 'legacy', 'segmented', 'enclosed', 'solid', 'overline', 'glass'],
+        'variant' => ['soft', 'underline', 'minimal', 'pill', 'bordered', 'legacy', 'segmented', 'enclosed', 'solid', 'overline', 'glass', 'floating', 'ghost', 'contained', 'rail'],
         'density' => ['auto', 'compact', 'comfortable'],
         'fit' => ['content', 'fill'],
-        'overflow' => ['scroll', 'wrap'],
+        'overflow' => ['scroll', 'wrap', 'menu'],
         'align' => ['start', 'center', 'end'],
         'size' => ['sm', 'md', 'lg'],
     ];
@@ -939,13 +939,56 @@ final class metcomponents_component_manifest
     {
         return $shortLabel === ''
             ? $escape($label)
-            : '<span data-met-tabs-full>' . $escape($label) . '</span><span data-met-tabs-short>' . $escape($shortLabel) . '</span>';
+            : '<span class="met-tabs__tab-label-full" data-met-tabs-full>' . $escape($label) . '</span><span class="met-tabs__tab-label-short" data-met-tabs-short>' . $escape($shortLabel) . '</span>';
     }
 
-    public static function tabsPreviewHtml(array $labels, string $ariaLabel = ''): string
+    /**
+     * The layout `<met-tabs>` will render with: each layout attribute as
+     * authored when valid, else its default (TABS_PREVIEW_DEFAULTS, the
+     * contract's defaults). The preview strip carries these as the same
+     * data attributes the enhanced strip has, so tabs-preview.css (generated
+     * from Tabs.css) draws every variant exactly as it will look.
+     *
+     * @param array<string, string> $tabsAttrs
+     * @return array<string, string>
+     */
+    public static function tabsPreviewLayout(array $tabsAttrs): array
+    {
+        $layout = [];
+        $contract = (self::entry('tabs') ?? [])['attributes'] ?? [];
+        foreach (self::TABS_PREVIEW_DEFAULTS as $name => $default) {
+            $value = strtolower(trim($tabsAttrs[$name] ?? ''));
+            $values = $contract[$name]['values'] ?? self::TABS_LAYOUT_VALUES[$name];
+            $layout[$name] = in_array($value, $values, true) ? $value : $default;
+        }
+        return $layout;
+    }
+
+    /**
+     * The pre-upgrade tab strip: the enhanced strip's own structure and
+     * classes (Tabs.tsx: `.met-tabs__bar > .met-tabs__scroller >
+     * .met-tabs__tablist > .met-tabs__tab`), with a link to each enabled
+     * panel so a reader can switch panels before the component loads
+     * (tabs.css shows the `:target` panel), and a plain label for a
+     * disabled one.
+     *
+     * @param array<string, string> $tabsAttrs
+     */
+    public static function tabsPreviewHtml(array $labels, string $ariaLabel = '', array $tabsAttrs = []): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $html = '<nav data-met-tabs-preview' . (trim($ariaLabel) !== '' ? ' aria-label="' . $escape($ariaLabel) . '"' : '') . '>';
+        $layout = self::tabsPreviewLayout($tabsAttrs);
+        $divider = !isset($tabsAttrs['divider']) || self::boolAttr(strtolower(trim($tabsAttrs['divider'])));
+        $html = '<nav data-met-tabs-preview class="met-tabs__bar"' . (trim($ariaLabel) !== '' ? ' aria-label="' . $escape($ariaLabel) . '"' : '') . '>'
+            . '<div class="met-tabs__scroller" data-overflow="' . ($layout['overflow'] === 'wrap' ? 'wrap' : 'scroll') . '">'
+            . '<div class="met-tabs__tablist"'
+            . ' data-variant="' . $layout['variant'] . '"'
+            . ' data-fit="' . $layout['fit'] . '"'
+            . ' data-density="' . $layout['density'] . '"'
+            . ' data-align="' . $layout['align'] . '"'
+            . ' data-size="' . $layout['size'] . '"'
+            . ($divider ? '' : ' data-divider="false"')
+            . '>';
         foreach ($labels as $tab) {
             // A tab's `badge` follows its label, as on the enhanced button;
             // the leading space (collapsed on screen) keeps the accessible
@@ -953,14 +996,15 @@ final class metcomponents_component_manifest
             $badge = trim((string) ($tab['badge'] ?? ''));
             // An icon is reserved as an empty box of the enhanced icon's
             // size, so the strip keeps its width on upgrade.
-            $label = (($tab['icon'] ?? '') !== '' ? '<span data-met-tabs-icon aria-hidden="true"></span>' : '')
-                . self::tabLabelHtml((string) $tab['label'], (string) ($tab['short'] ?? ''), $escape)
-                . ($badge !== '' ? '<span data-met-tabs-badge> ' . $escape($badge) . '</span>' : '');
+            $label = (($tab['icon'] ?? '') !== '' ? '<span class="met-tabs__tab-icon" data-met-tabs-icon aria-hidden="true"></span>' : '')
+                . '<span class="met-tabs__tab-label">' . self::tabLabelHtml((string) $tab['label'], (string) ($tab['short'] ?? ''), $escape) . '</span>'
+                . ($badge !== '' ? '<span class="met-tabs__tab-badge" data-met-tabs-badge> ' . $escape($badge) . '</span>' : '');
+            $state = ($tab['active'] ? ' data-active' : '') . ($tab['disabled'] ? ' data-disabled' : '');
             $html .= $tab['disabled'] || !isset($tab['id'])
-                ? '<span' . ($tab['active'] ? ' data-active' : '') . ($tab['disabled'] ? ' data-disabled' : '') . '>' . $label . '</span>'
-                : '<a href="#' . $escape((string) $tab['id']) . '"' . ($tab['active'] ? ' data-active' : '') . '>' . $label . '</a>';
+                ? '<span class="met-tabs__tab"' . $state . '>' . $label . '</span>'
+                : '<a class="met-tabs__tab" href="#' . $escape((string) $tab['id']) . '"' . $state . '>' . $label . '</a>';
         }
-        return $html . '</nav>';
+        return $html . '</div></div></nav>';
     }
 
     /**

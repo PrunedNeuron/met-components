@@ -199,3 +199,50 @@ test('layout="grid" - a slotted <met-figure> narrower than its cell (capped by -
   expect(marginLeft).toBe(marginRight);
   expect(Number.parseFloat(marginLeft)).toBeGreaterThan(0);
 });
+
+test('layout="justified" with a percentage gap packs rows to the grid width', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.goto("/figure-grid-slotted.html");
+  await page.evaluate(
+    ({ src }) => {
+      const grid = document.createElement("met-figure-grid");
+      grid.setAttribute("layout", "justified");
+      grid.setAttribute("gap", "6%");
+      for (let i = 0; i < 7; i++) {
+        const fig = document.createElement("met-figure");
+        fig.setAttribute("src", src);
+        grid.appendChild(fig);
+      }
+      document.querySelector("#host")?.appendChild(grid);
+    },
+    { src: IMG },
+  );
+  await page.waitForFunction(
+    () => customElements.get("met-figure-grid") !== undefined,
+  );
+  await page.waitForTimeout(600);
+  // Every row but the last ends at the grid's end edge: a gap mis-measured
+  // as 6px instead of 6% would overfill the row, wrap its last item and
+  // leave the row short.
+  const rows = await page.evaluate(() => {
+    const list = document
+      .querySelector("met-figure-grid")
+      ?.shadowRoot?.querySelector(".met-figure-grid__items") as HTMLElement;
+    const box = list.getBoundingClientRect();
+    const ends = new Map<number, number>();
+    for (const item of Array.from(list.children)) {
+      const r = item.getBoundingClientRect();
+      const top = Math.round(r.top);
+      ends.set(top, Math.max(ends.get(top) ?? 0, r.right));
+    }
+    return [...ends.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([, right]) => box.right - right);
+  });
+  expect(rows.length).toBeGreaterThan(1);
+  for (const shortfall of rows.slice(0, -1)) {
+    expect(Math.abs(shortfall)).toBeLessThanOrEqual(2);
+  }
+});

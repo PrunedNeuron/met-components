@@ -23,7 +23,7 @@ pre-commit:
       run: pnpm run typecheck
     generated:
       # Design tokens, editor metadata and docs samples derive from these.
-      glob: "{build.config.yaml,src/contracts/**,src/config/**,scripts/generate-*.mjs}"
+      glob: "{build.config.yaml,src/contracts/**,src/config/**,src/components/tabs/Tabs.css,scripts/generate-*.mjs}"
       run: pnpm run check:generated
 
 pre-push:

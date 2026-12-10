@@ -439,18 +439,43 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
      *
      * @return array{attrs: string, html: string}
      */
+    /**
+     * Heading levels of the open sections, innermost last: an int for a
+     * section with a heading, null for an unnamed one. A nested section
+     * without its own `heading-level` takes the level below the nearest
+     * enclosing heading, so the outline follows the markup's hierarchy.
+     *
+     * @var list<int|null>
+     */
+    private static array $sectionLevels = [];
+
+    private const SECTION_NAMES = ['section', 'project-section', 'project-body', 'project-references'];
+
+    /** The default heading level of a section: one below its nearest headed ancestor. */
+    private static function inheritedSectionLevel(string $name): int
+    {
+        for ($i = count(self::$sectionLevels) - 1; $i >= 0; $i--) {
+            if (self::$sectionLevels[$i] !== null) {
+                return min(6, self::$sectionLevels[$i] + 1);
+            }
+        }
+        return $name === 'section' ? 2 : 3;
+    }
+
     private static function sectionSemantics(Doku_Renderer $renderer, string $name, array $attrs): array
     {
         $none = ['attrs' => '', 'html' => ''];
-        if (!in_array($name, ['section', 'project-section', 'project-body', 'project-references'], true)) {
+        if (!in_array($name, self::SECTION_NAMES, true)) {
             return $none;
         }
         $esc = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $kind = $attrs['kind'] ?? ($name === 'project-references' ? 'references' : 'prose');
         $heading = trim($attrs['heading'] ?? '');
         $label = trim($attrs['label'] ?? '');
-        $defaultLevel = $name === 'section' ? 2 : 3;
-        $level = in_array($attrs['heading-level'] ?? '', ['2', '3', '4', '5', '6'], true) ? (int) $attrs['heading-level'] : $defaultLevel;
+        $level = in_array($attrs['heading-level'] ?? '', ['2', '3', '4', '5', '6'], true)
+            ? (int) $attrs['heading-level']
+            : self::inheritedSectionLevel($name);
+        self::$sectionLevels[] = $heading !== '' ? $level : null;
         // A named native <section> already is a region landmark; only the
         // project-section custom elements need the explicit role.
         $role = $kind === 'references' ? 'doc-bibliography'
@@ -613,6 +638,10 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 metcomponents_component_manifest::endRenderSuppression($renderer, true);
             }
             return true;
+        }
+
+        if ($data['state'] === DOKU_LEXER_EXIT && in_array($data['name'], self::SECTION_NAMES, true)) {
+            array_pop(self::$sectionLevels);
         }
 
         if ($data['state'] === DOKU_LEXER_ENTER) {

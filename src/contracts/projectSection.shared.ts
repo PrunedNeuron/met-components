@@ -6,6 +6,7 @@ import {
   type ComponentContract,
   defineComponentContract,
 } from "./componentContract";
+import { sectionFrameProps } from "./layout.shared";
 import { schemaProps } from "./structuredData.shared";
 
 /**
@@ -168,6 +169,7 @@ export function defineProjectSectionContract<Name extends string>(options: {
         description:
           'Visual surface. Unset, it follows `kind` (`"summary"` gets a card, `"aside"` an accent rule, `"appendix"` a top rule, the rest none). `"subtle"` - a faint tinted panel; `"card"` - a bordered, rounded panel; `"rule"` - a single divider line above.',
       },
+      ...sectionFrameProps({}),
       spacing: {
         attribute: "spacing",
         kind: "enum",
@@ -188,6 +190,16 @@ export function defineProjectSectionContract<Name extends string>(options: {
         security: "none",
         description:
           "Adds a disclosure button to the `heading` so readers can collapse the section - useful for long reference lists and appendices on a phone. The content stays in the page (crawlers, find-in-page and printing all still see it): a find-in-page match or a link into it opens the section. Needs a `heading`; without one it is ignored.",
+      },
+      anchor: {
+        attribute: "anchor",
+        kind: "boolean",
+        default: false,
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description:
+          "Shows a small `#` link beside the `heading` on hover or keyboard focus - a permalink readers can copy to share this section. Needs a `heading`; without one it is ignored.",
       },
       open: {
         attribute: "open",

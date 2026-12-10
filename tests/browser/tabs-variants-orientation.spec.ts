@@ -298,10 +298,17 @@ test.describe("met-tabs (modern variants and strip options)", () => {
     });
     expect(track.bg).not.toBe("rgba(0, 0, 0, 0)");
     expect(track.divider).toBe("0px");
-    const active = await tabs
-      .getByRole("tab", { name: "Alpha" })
-      .evaluate((el) => getComputedStyle(el).boxShadow);
-    expect(active).not.toBe("none");
+    // The raised chip is the shared sliding indicator behind the active tab.
+    const indicator = tabs.locator(".met-tabs__tablist > .met-tabs__indicator");
+    await expect(tabs.locator('[role="tablist"]')).toHaveAttribute(
+      "data-indicator",
+      "ready",
+    );
+    expect(
+      await indicator.evaluate(
+        (el) => getComputedStyle(el, "::before").boxShadow,
+      ),
+    ).not.toBe("none");
   });
 
   test('variant="solid" fills the active tab and keeps the inactive one transparent', async ({
@@ -314,7 +321,16 @@ test.describe("met-tabs (modern variants and strip options)", () => {
       tabs
         .getByRole("tab", { name })
         .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(await bg("Alpha")).not.toBe("rgba(0, 0, 0, 0)");
+    // The fill is the shared sliding indicator behind the active tab
+    // (the tab's own background is cleared once it is placed): wait for
+    // it, so the result does not depend on how fast the strip upgrades.
+    const list = tabs.locator(".met-tabs__bar .met-tabs__tablist");
+    await expect(list).toHaveAttribute("data-indicator", "ready");
+    expect(
+      await list
+        .locator("> .met-tabs__indicator")
+        .evaluate((el) => getComputedStyle(el, "::before").backgroundColor),
+    ).not.toBe("rgba(0, 0, 0, 0)");
     expect(await bg("Beta")).toBe("rgba(0, 0, 0, 0)");
     await expect(tabs.getByRole("tab", { name: "Alpha" })).toHaveCSS(
       "color",
@@ -613,4 +629,153 @@ test("the More menu stays within the viewport near its bottom edge", async ({
   });
   expect(box.top).toBeGreaterThanOrEqual(0);
   expect(box.bottom).toBeLessThanOrEqual(box.viewport);
+});
+
+test.describe("vertical tabs collapsed to a horizontal strip", () => {
+  for (const variant of ["underline", "overline", "rail"]) {
+    test(`variant="${variant}" turns its sliding indicator horizontal`, async ({
+      page,
+    }) => {
+      await page.goto("/tabs.html");
+      await page.evaluate((v) => {
+        const wrap = document.createElement("div");
+        wrap.style.inlineSize = "360px";
+        wrap.innerHTML = `<met-tabs id="collapsed" orientation="vertical" variant="${v}"><met-tab id="c-alpha" label="Alpha"><p>A</p></met-tab><met-tab id="c-beta" label="Beta"><p>B</p></met-tab></met-tabs>`;
+        document.body.prepend(wrap);
+      }, variant);
+      const tabs = page.locator("met-tabs#collapsed");
+      const list = tabs.locator(".met-tabs__bar .met-tabs__tablist");
+      await expect(list).toHaveAttribute("data-indicator", "ready");
+      const box = await list
+        .locator("> .met-tabs__indicator")
+        .evaluate((el) => {
+          const cs = getComputedStyle(el, "::before");
+          return {
+            w: Number.parseFloat(cs.width),
+            h: Number.parseFloat(cs.height),
+          };
+        });
+      expect(box.w).toBeGreaterThan(box.h * 4);
+    });
+  }
+});
+
+test.describe("panel height glide", () => {
+  const markup = (transition: string) =>
+    `<met-tabs id="glide" transition="${transition}"><met-tab id="g-short" label="Short"><p>One line.</p></met-tab><met-tab id="g-tall" label="Tall"><p style="block-size: 400px">Tall panel.</p></met-tab></met-tabs>`;
+
+  for (const [transition, expected] of [
+    ["slide", true],
+    ["none", false],
+  ] as const) {
+    test(`transition="${transition}" ${expected ? "glides" : "does not glide"} between panel heights`, async ({
+      page,
+    }) => {
+      await page.goto("/tabs.html");
+      await page.evaluate((html) => {
+        document.body.insertAdjacentHTML("afterbegin", html);
+      }, markup(transition));
+      const tabs = page.locator("met-tabs#glide");
+      await expect(tabs).toHaveAttribute("data-enhanced", /.*/);
+      await tabs.getByRole("tab", { name: "Tall" }).click();
+      const running = await tabs.evaluate(
+        (el) =>
+          el.shadowRoot
+            ?.querySelector(".met-tabs__wrapper")
+            ?.getAnimations()
+            .some((a) => a.playState === "running") ?? false,
+      );
+      expect(running).toBe(expected);
+    });
+  }
+
+  test("reduced motion never glides", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/tabs.html");
+    await page.evaluate((html) => {
+      document.body.insertAdjacentHTML("afterbegin", html);
+    }, markup("slide"));
+    const tabs = page.locator("met-tabs#glide");
+    await expect(tabs).toHaveAttribute("data-enhanced", /.*/);
+    await tabs.getByRole("tab", { name: "Tall" }).click();
+    expect(
+      await tabs.evaluate(
+        (el) =>
+          el.shadowRoot?.querySelector(".met-tabs__wrapper")?.getAnimations()
+            .length ?? 0,
+      ),
+    ).toBe(0);
+  });
+});
+
+test.describe("vertical sliding indicator in right-to-left text", () => {
+  for (const [variant, side] of [
+    ["underline", "end"],
+    ["overline", "start"],
+    ["rail", "end"],
+  ] as const) {
+    test(`variant="${variant}" keeps its line on the inline ${side}`, async ({
+      page,
+    }) => {
+      await page.goto("/tabs.html");
+      await page.evaluate((v) => {
+        const wrap = document.createElement("div");
+        wrap.dir = "rtl";
+        wrap.style.inlineSize = "900px";
+        wrap.innerHTML = `<met-tabs id="rtl-v" orientation="vertical" variant="${v}"><met-tab id="r-a" label="Alpha"><p>A</p></met-tab><met-tab id="r-b" label="Beta"><p>B</p></met-tab></met-tabs>`;
+        document.body.prepend(wrap);
+      }, variant);
+      const list = page.locator(
+        "met-tabs#rtl-v .met-tabs__bar .met-tabs__tablist",
+      );
+      await expect(list).toHaveAttribute("data-indicator", "ready");
+      const { left, right } = await list
+        .locator("> .met-tabs__indicator")
+        .evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const cs = getComputedStyle(el, "::before");
+          const l = Number.parseFloat(cs.left);
+          const w = Number.parseFloat(cs.width);
+          return { left: l, right: box.width - l - w };
+        });
+      // In RTL the inline end is the left edge, the inline start the right.
+      if (side === "end") expect(left).toBeLessThan(right);
+      else expect(right).toBeLessThan(left);
+    });
+  }
+});
+
+test("a tab switch during a height glide lands on the new panel's height", async ({
+  page,
+}) => {
+  await page.goto("/tabs.html");
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      `<met-tabs id="glide2" transition="slide"><met-tab id="h-short" label="Short"><p>One line.</p></met-tab><met-tab id="h-tall" label="Tall"><p style="block-size: 400px">Tall.</p></met-tab><met-tab id="h-mid" label="Mid"><p style="block-size: 150px">Mid.</p></met-tab></met-tabs>`,
+    );
+  });
+  const tabs = page.locator("met-tabs#glide2");
+  await expect(tabs).toHaveAttribute("data-enhanced", /.*/);
+  await tabs.getByRole("tab", { name: "Tall" }).click();
+  await tabs.getByRole("tab", { name: "Mid" }).click({ delay: 0 });
+  const result = await tabs.evaluate((el) => {
+    const wrapper = el.shadowRoot?.querySelector(
+      ".met-tabs__wrapper",
+    ) as HTMLElement;
+    const running = wrapper
+      .getAnimations()
+      .filter((a) => a.playState === "running");
+    const last = running.at(-1)?.effect as KeyframeEffect | undefined;
+    const target = last?.getKeyframes().at(-1)?.blockSize as string | undefined;
+    running.forEach((a) => {
+      a.cancel();
+    });
+    return { running: running.length, target, natural: wrapper.offsetHeight };
+  });
+  expect(result.running).toBe(1);
+  expect(Number.parseFloat(result.target ?? "0")).toBeCloseTo(
+    result.natural,
+    0,
+  );
 });

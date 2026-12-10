@@ -409,10 +409,13 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
             if (!empty($data['preview']) && is_array($data['preview'])) {
                 // `<met-tabs>`'s pre-upgrade strip - see
                 // annotateTabsPreviews() and tabs.css.
-                $renderer->doc .= '<' . $tag . $safeAttrs . ' data-met-preview>'
+                $tabsAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
+                $orientation = metcomponents_component_manifest::tabsPreviewLayout($tabsAttrs)['orientation'];
+                $renderer->doc .= '<' . $tag . $safeAttrs . ' data-met-preview data-met-orientation="' . $orientation . '">'
                     . metcomponents_component_manifest::tabsPreviewHtml(
                         $data['preview'],
-                        metcomponents_component_manifest::parseAttrs($data['attrs'])['label'] ?? '',
+                        $tabsAttrs['label'] ?? '',
+                        $tabsAttrs,
                     );
                 return true;
             }

@@ -99,7 +99,11 @@
      contract's `transition-duration` default. An explicitly authored or
      configured `transition-duration` overrides it inline (Tabs.tsx). */
   --met-tabs-transition-duration: 220ms;
-  --met-tabs-transition-distance: 4px;
+  --met-tabs-transition-distance: 6px;
+  /* The tab set's height glides between panels of different length
+     (usePanelHeightMorph.ts): a quick start and a long, soft landing. */
+  --met-tabs-height-duration: 320ms;
+  --met-tabs-height-easing: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Density - "auto" (the default) scales CONTINUOUSLY with this
@@ -895,6 +899,368 @@
   transform: none;
 }
 
+/* ---- variant: floating - tabs float on the page with no track or
+   divider; the active one is a raised, hairline-outlined chip that glides
+   between tabs. ---- */
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="floating"] {
+  border-block-end: 0;
+  padding-inline: 0;
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="floating"] {
+  border-inline-end: 0;
+}
+.met-tabs__tablist[data-variant="floating"] {
+  --met-tabs-chip-bg: var(--met-color-surface-elevated);
+  --met-tabs-chip-border: color-mix(in srgb, var(--met-color-text) 10%, transparent);
+  --met-tabs-chip-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 14px -4px rgba(16, 24, 40, 0.14);
+  gap: 2px;
+}
+.met-tabs__tablist[data-variant="floating"] .met-tabs__tab {
+  border-radius: 999px;
+}
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="floating"] .met-tabs__tab:hover:not(:disabled, [aria-selected="true"]) {
+    color: var(--met-color-text);
+    background: color-mix(in srgb, var(--met-color-text) 5%, transparent);
+  }
+}
+.met-tabs__tablist[data-variant="floating"] .met-tabs__tab[aria-selected="true"] {
+  color: var(--met-color-text);
+  background: var(--met-tabs-chip-bg);
+  box-shadow: inset 0 0 0 1px var(--met-tabs-chip-border), var(--met-tabs-chip-shadow);
+}
+
+/* ---- variant: ghost - text-only tabs, no chrome at rest. A soft
+   highlight follows the pointer from tab to tab (useHoverHighlight), and
+   the active tab is marked by its stronger text and a short accent line
+   under the label. ---- */
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="ghost"] {
+  padding-inline: 0;
+}
+.met-tabs__tablist[data-variant="ghost"] {
+  gap: 2px;
+}
+.met-tabs__tablist[data-variant="ghost"] .met-tabs__tab {
+  position: relative;
+}
+.met-tabs__tablist[data-variant="ghost"] .met-tabs__tab[aria-selected="true"] {
+  color: var(--met-color-text);
+}
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="ghost"]:not([data-hover]) .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-color-text);
+    background: color-mix(in srgb, var(--met-color-text) 6%, transparent);
+  }
+  .met-tabs__tablist[data-variant="ghost"][data-hover] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-color-text);
+  }
+}
+.met-tabs__tablist[data-variant="ghost"] .met-tabs__tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: calc(50% - 0.75rem);
+  inset-block-end: 0;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--met-tabs-tab-active-color);
+}
+.met-tabs__hover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  inline-size: var(--met-tabs-hov-w, 0px);
+  block-size: var(--met-tabs-hov-h, 0px);
+  translate: var(--met-tabs-hov-x, 0px) var(--met-tabs-hov-y, 0px);
+  border-radius: var(--met-tabs-tab-radius);
+  background: color-mix(in srgb, var(--met-color-text) 6%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 160ms ease,
+    translate var(--met-tabs-indicator-duration) var(--met-tabs-indicator-easing),
+    inline-size var(--met-tabs-indicator-duration) var(--met-tabs-indicator-easing);
+}
+.met-tabs__tablist[data-hover="on"] .met-tabs__hover {
+  opacity: 1;
+}
+/* Appearing: fade in where the pointer is, without sliding in from the
+   last position. */
+.met-tabs__tablist[data-hover="enter"] .met-tabs__hover {
+  transition: opacity 160ms ease;
+  opacity: 1;
+}
+
+/* ---- variant: contained - the whole strip sits in one outlined capsule
+   and the active tab is an accent-tinted pill inside it: a compact,
+   self-contained control that reads well on any background. ---- */
+.met-tabs__tablist[data-variant="contained"] {
+  --met-tabs-padding-inline-base: var(--met-tabs-track-padding, 4px);
+  --met-tabs-padding-block-base: var(--met-tabs-track-padding, 4px);
+  gap: 2px;
+  border: 1px solid var(--met-tabs-border-color);
+  border-radius: 999px;
+  background: var(--met-tabs-track-bg, var(--met-color-surface-elevated));
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="contained"] {
+  border-radius: calc(var(--met-tabs-tab-radius) + var(--met-tabs-track-padding, 4px));
+}
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist[data-variant="contained"]:is([data-fit="content"]) {
+  inline-size: fit-content;
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="contained"][data-align="center"] {
+  margin-inline: auto;
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="contained"][data-align="end"] {
+  margin-inline-start: auto;
+}
+.met-tabs__tablist[data-variant="contained"] .met-tabs__tab {
+  border-radius: 999px;
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="contained"] .met-tabs__tab {
+  border-radius: var(--met-tabs-tab-radius);
+}
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="contained"] .met-tabs__tab:hover:not(:disabled, [aria-selected="true"]) {
+    color: var(--met-tabs-tab-hover-color);
+  }
+}
+.met-tabs__tablist[data-variant="contained"] .met-tabs__tab[aria-selected="true"] {
+  color: var(--met-tabs-tab-active-color);
+  background: var(--met-tabs-tab-active-bg);
+}
+
+/* ---- variant: rail - a full-length quiet track under the tabs (beside
+   them when vertical) with a bold accent segment for the active tab: the
+   underline idiom, made more legible for long strips. ---- */
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="rail"] {
+  padding-inline: 0;
+  border-block-end: 2px solid var(--met-tabs-border-color);
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="rail"] {
+  border-inline-end: 2px solid var(--met-tabs-border-color);
+}
+.met-tabs__tablist[data-variant="rail"] {
+  gap: 0;
+}
+.met-tabs__tablist[data-variant="rail"] .met-tabs__tab {
+  position: relative;
+  border-radius: var(--met-radius-sm);
+}
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="rail"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
+}
+.met-tabs__tablist[data-variant="rail"] .met-tabs__tab[aria-selected="true"] {
+  color: var(--met-tabs-tab-active-color);
+}
+.met-tabs__tablist[data-variant="rail"] .met-tabs__tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  background: var(--met-tabs-tab-active-color);
+  border-radius: 3px;
+}
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist[data-variant="rail"]
+  .met-tabs__tab[aria-selected="true"]::after {
+  inset-inline: 0;
+  inset-block-end: calc(-1 * var(--met-tabs-padding-block, var(--met-tabs-padding-block-base)) - 2px);
+  block-size: 3px;
+}
+.met-tabs__wrapper[data-orientation="vertical"]
+  .met-tabs__tablist[data-variant="rail"]
+  .met-tabs__tab[aria-selected="true"]::after {
+  inset-block: 0;
+  inset-inline-end: calc(-1 * var(--met-tabs-padding-inline, var(--met-tabs-padding-inline-base)) - 2px);
+  inline-size: 3px;
+}
+
+/* ---- The sliding indicator (useSlidingIndicator.ts). Before it is
+   placed - and in the server-rendered strip before the upgrade - every
+   variant draws its active state on the tab itself (above). Once the
+   list carries `data-indicator`, the variants listed here hand that
+   drawing to the one `.met-tabs__indicator`, which glides from tab to
+   tab. Physical `left`/`translate`: the published offsets are physical
+   (offsetLeft), in any writing direction. ---- */
+:host {
+  --met-tabs-indicator-duration: 380ms;
+  /* A gentle spring: a hint of overshoot, settling quickly. */
+  --met-tabs-indicator-easing: cubic-bezier(0.32, 0.72, 0, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :host {
+    --met-tabs-indicator-easing: linear(
+      0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%,
+      1.017 19.4%, 1.067, 1.077 24.6%, 1.067 27.3%, 1.003 35.3%, 0.986 39.6%,
+      0.993 50%, 1.001 63.2%, 1
+    );
+  }
+}
+.met-tabs__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  inline-size: var(--met-tabs-ind-w, 0px);
+  block-size: var(--met-tabs-ind-h, 0px);
+  translate: var(--met-tabs-ind-x, 0px) var(--met-tabs-ind-y, 0px);
+  pointer-events: none;
+  display: none;
+}
+.met-tabs__tablist[data-indicator="ready"] .met-tabs__indicator {
+  transition:
+    translate var(--met-tabs-indicator-duration) var(--met-tabs-indicator-easing),
+    inline-size var(--met-tabs-indicator-duration) var(--met-tabs-indicator-easing),
+    block-size var(--met-tabs-indicator-duration) var(--met-tabs-indicator-easing);
+}
+.met-tabs__indicator::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* Tabs paint above the indicator. */
+.met-tabs__tablist[data-indicator]:is(
+    [data-variant="soft"], [data-variant="pill"], [data-variant="solid"],
+    [data-variant="segmented"], [data-variant="glass"], [data-variant="underline"],
+    [data-variant="overline"], [data-variant="floating"], [data-variant="ghost"],
+    [data-variant="contained"], [data-variant="rail"]
+  )
+  .met-tabs__tab {
+  position: relative;
+  z-index: 1;
+}
+.met-tabs__tablist[data-indicator]:is(
+    [data-variant="soft"], [data-variant="pill"], [data-variant="solid"],
+    [data-variant="segmented"], [data-variant="glass"], [data-variant="underline"],
+    [data-variant="overline"], [data-variant="floating"], [data-variant="ghost"],
+    [data-variant="contained"], [data-variant="rail"]
+  )
+  .met-tabs__indicator {
+  display: block;
+}
+/* Filled indicators: the active tab's own fill moves onto the indicator. */
+.met-tabs__tablist[data-indicator]:is(
+    [data-variant="soft"], [data-variant="pill"], [data-variant="solid"],
+    [data-variant="segmented"], [data-variant="glass"], [data-variant="floating"],
+    [data-variant="contained"]
+  )
+  .met-tabs__tab[aria-selected="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+.met-tabs__tablist[data-variant="soft"] .met-tabs__indicator,
+.met-tabs__tablist[data-variant="solid"] .met-tabs__indicator,
+.met-tabs__tablist[data-variant="segmented"] .met-tabs__indicator,
+.met-tabs__tablist[data-variant="glass"] .met-tabs__indicator {
+  border-radius: var(--met-tabs-tab-radius);
+}
+.met-tabs__tablist:is([data-variant="pill"], [data-variant="floating"]) .met-tabs__indicator,
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="contained"] .met-tabs__indicator {
+  border-radius: 999px;
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="contained"] .met-tabs__indicator {
+  border-radius: var(--met-tabs-tab-radius);
+}
+.met-tabs__tablist:is([data-variant="soft"], [data-variant="pill"], [data-variant="contained"])
+  .met-tabs__indicator::before {
+  background: var(--met-tabs-tab-active-bg);
+}
+.met-tabs__tablist[data-variant="solid"] .met-tabs__indicator::before {
+  background: var(--met-tabs-solid-bg, color-mix(in srgb, var(--met-color-accent) 82%, black));
+}
+.met-tabs__tablist[data-variant="segmented"] .met-tabs__indicator::before {
+  background: var(--met-color-surface-elevated);
+  box-shadow: var(
+    --met-tabs-tab-active-shadow,
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 1px 3px rgba(16, 24, 40, 0.06)
+  );
+}
+.met-tabs__tablist[data-variant="glass"] .met-tabs__indicator::before {
+  background: color-mix(in srgb, var(--met-color-surface-elevated) 92%, transparent);
+  box-shadow: var(
+    --met-tabs-tab-active-shadow,
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 2px 8px rgba(16, 24, 40, 0.06)
+  );
+}
+.met-tabs__tablist[data-variant="floating"] .met-tabs__indicator::before {
+  background: var(--met-tabs-chip-bg);
+  box-shadow: inset 0 0 0 1px var(--met-tabs-chip-border), var(--met-tabs-chip-shadow);
+}
+/* Line indicators: the tab's own line hides; the indicator draws it. */
+.met-tabs__tablist[data-indicator]:is(
+    [data-variant="underline"], [data-variant="overline"], [data-variant="ghost"],
+    [data-variant="rail"]
+  )
+  .met-tabs__tab::after {
+  visibility: hidden;
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="underline"] .met-tabs__indicator::before {
+  inset: auto 10% -1px;
+  block-size: var(--met-tabs-underline-thickness);
+  border-radius: 999px;
+  background: var(--met-tabs-tab-active-color);
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="underline"] .met-tabs__indicator::before {
+  /* Logical insets: the line sits on the divider's side, the inline end
+     (the right in LTR, the left in RTL), as the tabs' own ::after did. */
+  inset-block: 15%;
+  inset-inline: auto -1px;
+  inline-size: var(--met-tabs-underline-thickness);
+  border-radius: 999px;
+  background: var(--met-tabs-tab-active-color);
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="overline"] .met-tabs__indicator::before {
+  inset: 0 0 auto;
+  block-size: var(--met-tabs-underline-thickness);
+  background: color-mix(in srgb, var(--met-tabs-tab-active-color) 88%, black);
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="overline"] .met-tabs__indicator::before {
+  inset-block: 0;
+  inset-inline: 0 auto;
+  inline-size: var(--met-tabs-underline-thickness);
+  background: color-mix(in srgb, var(--met-tabs-tab-active-color) 88%, black);
+}
+.met-tabs__tablist[data-variant="ghost"] .met-tabs__indicator::before {
+  inset: auto calc(50% - 0.75rem) 0;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--met-tabs-tab-active-color);
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="rail"] .met-tabs__indicator::before {
+  inset: auto 0 calc(-1 * var(--met-tabs-padding-block, var(--met-tabs-padding-block-base)) - 2px);
+  block-size: 3px;
+  border-radius: 3px;
+  background: var(--met-tabs-tab-active-color);
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="rail"] .met-tabs__indicator::before {
+  inset-block: 0;
+  inset-inline: auto calc(-1 * var(--met-tabs-padding-inline, var(--met-tabs-padding-inline-base)) - 2px);
+  inline-size: 3px;
+  border-radius: 3px;
+  background: var(--met-tabs-tab-active-color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .met-tabs__tablist[data-indicator] .met-tabs__indicator,
+  .met-tabs__hover {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .met-tabs__indicator::before {
+    background: Highlight;
+    box-shadow: none;
+  }
+  .met-tabs__hover {
+    display: none;
+  }
+}
+
 /* ============================================================
    Strip-level options: size / align / divider / accent / sticky.
    ============================================================ */
@@ -923,7 +1289,7 @@
 /* divider="false" - drops the tablist/panel divider in either orientation
    (including the narrow-container vertical collapse). `glass` keeps its
    outline - it is the track's own edge, not the divider. */
-.met-tabs__wrapper[data-orientation] .met-tabs__tablist[data-divider="false"]:not([data-variant="glass"]) {
+.met-tabs__wrapper[data-orientation] .met-tabs__tablist[data-divider="false"]:not([data-variant="glass"], [data-variant="contained"]) {
   border-block-end-width: 0;
   border-inline-end-width: 0;
 }
@@ -998,33 +1364,45 @@
 .met-tabs__dock {
   --met-tabs-dock-gutter: 0.75rem;
   --met-tabs-dock-accent: var(--met-tabs-accent, var(--met-color-accent, #2563eb));
+  --met-tabs-dock-height: 2.875rem;
+  --met-tabs-dock-font-size: 0.9375rem;
+  /* Surface: translucent and blurred by default (`sticky-variant`). An
+     author's `--met-tabs-dock-bg` (or the older `--met-tabs-sticky-bg`)
+     still wins. */
+  --met-tabs-dock-surface: color-mix(in srgb, var(--met-color-surface-elevated, #fff) 78%, transparent);
+  --met-tabs-dock-blur: blur(16px) saturate(1.8);
+  --met-tabs-dock-edge: color-mix(in srgb, var(--met-color-text, #1f2328) 9%, transparent);
   position: absolute;
   inset-block-start: 0;
   left: calc(-1 * var(--met-tabs-bleed-left, 0px));
   right: calc(-1 * var(--met-tabs-bleed-right, 0px));
-  /* `--met-tabs-sticky-bg` was the pinned strip's backdrop before the
-     dock replaced it; still honored. */
-  background: var(
-    --met-tabs-dock-bg,
-    var(--met-tabs-sticky-bg, var(--met-color-surface-elevated, #fff))
-  );
+  background: var(--met-tabs-dock-bg, var(--met-tabs-sticky-bg, var(--met-tabs-dock-surface)));
+  -webkit-backdrop-filter: var(--met-tabs-dock-blur);
+  backdrop-filter: var(--met-tabs-dock-blur);
   box-shadow: var(
     --met-tabs-dock-shadow,
-    0 1px 0 color-mix(in srgb, var(--met-color-text, #1f2328) 8%, transparent),
-    0 6px 20px -10px color-mix(in srgb, var(--met-color-text, #1f2328) 28%, transparent)
+    0 1px 0 var(--met-tabs-dock-edge),
+    0 10px 28px -14px color-mix(in srgb, var(--met-color-text, #1f2328) 30%, transparent)
   );
   /* Hidden: tucked up behind the header it slides out from. `visibility`
      waits for the slide to finish, then also takes the dock out of the tab
      order and the accessibility tree. */
-  transform: translateY(-100%);
+  transform: translateY(calc(-100% - 8px));
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition:
-    transform var(--met-tabs-sticky-duration, var(--met-duration-fast, 260ms))
-      var(--met-tabs-sticky-easing, var(--met-easing-standard, cubic-bezier(0.4, 0, 0.2, 1))),
-    opacity 140ms linear,
-    visibility 0s linear var(--met-tabs-sticky-duration, var(--met-duration-fast, 260ms));
+    transform var(--met-tabs-sticky-duration, 340ms)
+      var(--met-tabs-sticky-easing, cubic-bezier(0.32, 0.72, 0, 1)),
+    opacity 180ms linear,
+    visibility 0s linear var(--met-tabs-sticky-duration, 340ms);
+}
+/* Without backdrop-filter a translucent bar would show text through it:
+   fall back to the opaque surface. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .met-tabs__dock {
+    --met-tabs-dock-surface: var(--met-color-surface-elevated, #fff);
+  }
 }
 :host([data-docked]) .met-tabs__dock {
   transform: none;
@@ -1033,7 +1411,52 @@
   pointer-events: auto;
   transition-delay: 0s;
 }
+/* sticky-variant="solid": opaque, no blur. */
+.met-tabs__dock[data-variant="solid"] {
+  --met-tabs-dock-surface: var(--met-color-surface-elevated, #fff);
+  --met-tabs-dock-blur: none;
+}
+/* sticky-variant="minimal": the page shows through; only a hairline. */
+.met-tabs__dock[data-variant="minimal"] {
+  --met-tabs-dock-surface: color-mix(in srgb, var(--met-color-surface-elevated, #fff) 55%, transparent);
+  --met-tabs-dock-blur: blur(10px);
+  --met-tabs-dock-shadow: 0 1px 0 var(--met-tabs-dock-edge);
+}
+/* sticky-variant="compact": a shorter, smaller bar. */
+.met-tabs__dock[data-variant="compact"] {
+  --met-tabs-dock-height: 2.25rem;
+  --met-tabs-dock-font-size: 0.8125rem;
+  --met-tabs-dock-gutter: 0.625rem;
+}
+/* sticky-variant="floating": a detached, rounded capsule centered below
+   the header, never wider than the page column (or the screen, less a
+   margin). */
+.met-tabs__dock[data-variant="floating"] {
+  --met-tabs-dock-height: 2.5rem;
+  --met-tabs-dock-surface: color-mix(in srgb, var(--met-color-surface-elevated, #fff) 82%, transparent);
+  inset-block-start: 0.5rem;
+  left: 50%;
+  right: auto;
+  inline-size: max-content;
+  max-inline-size: min(
+    calc(100% + var(--met-tabs-bleed-left, 0px) + var(--met-tabs-bleed-right, 0px) - 1.5rem),
+    48rem
+  );
+  border-radius: 999px;
+  padding: 4px;
+  box-shadow: var(
+    --met-tabs-dock-shadow,
+    0 0 0 1px var(--met-tabs-dock-edge),
+    0 12px 32px -12px color-mix(in srgb, var(--met-color-text, #1f2328) 35%, transparent)
+  );
+  transform: translate(-50%, calc(-100% - 1rem)) scale(0.96);
+  overflow: hidden;
+}
+:host([data-docked]) .met-tabs__dock[data-variant="floating"] {
+  transform: translate(-50%, 0);
+}
 .met-tabs__dock-list {
+  position: relative;
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
@@ -1045,22 +1468,70 @@
     max(0.25rem, calc(var(--met-tabs-bleed-right, 0px) - var(--met-tabs-dock-gutter)));
   scroll-padding-inline: var(--met-tabs-bleed-left, 0px) var(--met-tabs-bleed-right, 0px);
 }
+.met-tabs__dock[data-variant="floating"] .met-tabs__dock-list {
+  gap: 2px;
+  padding-inline: 0;
+  scroll-padding-inline: 0;
+  border-radius: 999px;
+}
 .met-tabs__dock-list::-webkit-scrollbar {
   display: none;
 }
+/* An overflowing row fades out at whichever edge has more tabs beyond it
+   (a scroll-driven animation on the row's own scroll position). */
+@supports (animation-timeline: scroll(self inline)) {
+  .met-tabs__dock-list {
+    --met-tabs-fade-start: 0px;
+    --met-tabs-fade-end: 0px;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--met-tabs-fade-start),
+      #000 calc(100% - var(--met-tabs-fade-end)),
+      transparent
+    );
+    animation: met-tabs-dock-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+  .met-tabs__dock-list:dir(rtl) {
+    mask-image: linear-gradient(
+      to left,
+      transparent,
+      #000 var(--met-tabs-fade-start),
+      #000 calc(100% - var(--met-tabs-fade-end)),
+      transparent
+    );
+  }
+}
+@keyframes met-tabs-dock-fade {
+  0% {
+    --met-tabs-fade-start: 0px;
+    --met-tabs-fade-end: 2rem;
+  }
+  8%,
+  92% {
+    --met-tabs-fade-start: 2rem;
+    --met-tabs-fade-end: 2rem;
+  }
+  100% {
+    --met-tabs-fade-start: 2rem;
+    --met-tabs-fade-end: 0px;
+  }
+}
 .met-tabs__dock-tab {
   position: relative;
+  z-index: 1;
   flex: none;
   display: inline-flex;
   align-items: center;
-  min-block-size: 2.875rem;
+  min-block-size: var(--met-tabs-dock-height);
   padding: 0 var(--met-tabs-dock-gutter);
   border: 0;
   border-radius: 0;
   background: none;
   color: var(--met-color-text-muted, #5b6470);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--met-tabs-dock-font-size);
   font-weight: var(--met-tabs-tab-font-weight);
   line-height: 1.2;
   letter-spacing: 0.005em;
@@ -1069,8 +1540,11 @@
   -webkit-tap-highlight-color: transparent;
   transition: color var(--met-duration-fast, 200ms) var(--met-easing-standard, ease);
 }
-/* The indicator: a short, rounded accent bar on the bottom edge, as wide
-   as the label. Grows in from the middle on the newly shown section. */
+.met-tabs__dock[data-variant="floating"] .met-tabs__dock-tab {
+  border-radius: 999px;
+}
+/* Each tab's own underline - shown until the sliding indicator is placed
+   (useSlidingIndicator), then drawn by the indicator instead. */
 .met-tabs__dock-tab::after {
   content: "";
   position: absolute;
@@ -1080,7 +1554,36 @@
   border-radius: 3px 3px 0 0;
   background: var(--met-tabs-dock-accent);
   scale: 0 1;
-  transition: scale var(--met-duration-fast, 200ms) var(--met-easing-standard, ease);
+}
+.met-tabs__dock[data-indicator-style="line"] .met-tabs__dock-tab[aria-current]::after {
+  scale: 1 1;
+}
+.met-tabs__dock-list[data-indicator] .met-tabs__dock-tab::after {
+  visibility: hidden;
+}
+.met-tabs__dock .met-tabs__indicator {
+  display: block;
+}
+.met-tabs__dock-list:not([data-indicator]) .met-tabs__indicator {
+  display: none;
+}
+.met-tabs__dock[data-indicator-style="line"] .met-tabs__indicator::before {
+  inset: auto var(--met-tabs-dock-gutter) 0;
+  block-size: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--met-tabs-dock-accent);
+}
+.met-tabs__dock[data-indicator-style="pill"] .met-tabs__indicator::before {
+  inset: 4px 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--met-tabs-dock-accent) 13%, transparent);
+}
+.met-tabs__dock[data-variant="floating"] .met-tabs__indicator::before {
+  inset: 0;
+  background: var(--met-color-surface-elevated, #fff);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--met-color-text, #1f2328) 8%, transparent),
+    0 2px 8px -2px color-mix(in srgb, var(--met-color-text, #1f2328) 25%, transparent);
 }
 @media (hover: hover) {
   .met-tabs__dock-tab:hover:not(:disabled) {
@@ -1090,8 +1593,8 @@
 .met-tabs__dock-tab[aria-current] {
   color: color-mix(in srgb, var(--met-tabs-dock-accent) 80%, black);
 }
-.met-tabs__dock-tab[aria-current]::after {
-  scale: 1 1;
+.met-tabs__dock[data-variant="floating"] .met-tabs__dock-tab[aria-current] {
+  color: var(--met-color-text, #1f2328);
 }
 .met-tabs__dock-tab:disabled {
   opacity: 0.45;
@@ -1101,6 +1604,45 @@
   outline: var(--met-tabs-focus-ring-width) solid var(--met-tabs-dock-accent);
   outline-offset: -6px;
   border-radius: var(--met-radius-md, 6px);
+}
+/* Reading progress through the tab set: a hairline along the dock's
+   bottom edge, filled as the panels scroll past (a view timeline on the
+   wrapper). Not drawn where scroll-driven animations are unsupported. */
+.met-tabs__dock-progress {
+  display: none;
+}
+@supports (animation-timeline: view()) {
+  .met-tabs__wrapper {
+    view-timeline: --met-tabs-read block;
+  }
+  .met-tabs__dock:not([data-variant="floating"], [data-variant="minimal"]) .met-tabs__dock-progress {
+    display: block;
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -1px;
+    block-size: 2px;
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--met-tabs-dock-accent) 55%, transparent),
+      var(--met-tabs-dock-accent)
+    );
+    transform-origin: left;
+    animation: met-tabs-read linear both;
+    animation-timeline: --met-tabs-read;
+    animation-range: contain 0% contain 100%;
+    pointer-events: none;
+  }
+  .met-tabs__dock-progress:dir(rtl) {
+    transform-origin: right;
+  }
+}
+@keyframes met-tabs-read {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 /* A vertical column BESIDE its panels covers nothing, so it simply stays
@@ -1113,15 +1655,26 @@
   max-block-size: min(100%, calc(100vh - var(--met-tabs-sticky-top, 0px) - 2rem));
 }
 :host([data-dockable]) .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__bar {
+  /* The dock takes over pinning: the bar stays in flow, without the
+     sticky inset above (on a relative box it would shift the bar down). */
   position: relative;
+  inset-block-start: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .met-tabs__dock-anchor,
   .met-tabs__dock,
   .met-tabs__dock-tab,
-  .met-tabs__dock-tab::after {
+  .met-tabs__dock-tab::after,
+  .met-tabs__dock .met-tabs__indicator {
     transition: none;
+  }
+  .met-tabs__dock-progress {
+    display: none !important;
+  }
+  .met-tabs__dock-list {
+    animation: none;
+    mask-image: none;
   }
 }
 @media (forced-colors: active) {
@@ -1394,6 +1947,13 @@
   min-inline-size: 100%;
   box-sizing: border-box;
 }
+/* Track variants hug their content-sized tabs (their own rules above):
+   the track must not be stretched to the row's width. */
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__scroller[data-overflow="scroll"]
+  .met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"], [data-variant="contained"])[data-fit="content"] {
+  min-inline-size: 0;
+}
 
 /* ---- edge to edge: a host that nearly spans the viewport (the page's own
    gutter on a phone or a narrow window - useTabsDock.ts sets
@@ -1629,6 +2189,34 @@
     .met-tabs__tab[aria-selected="true"]::after {
     transform: none;
   }
+  /* The shared sliding indicator collapses with them: once it is placed
+     the tabs' own ::after lines are hidden, so its line must turn
+     horizontal too (below for underline/rail, above for overline). */
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="underline"]
+    .met-tabs__indicator::before {
+    inset: auto 10% -1px;
+    inline-size: auto;
+    block-size: var(--met-tabs-underline-thickness);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="overline"]
+    .met-tabs__indicator::before {
+    inset: 0 0 auto;
+    inline-size: auto;
+    block-size: var(--met-tabs-underline-thickness);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="rail"] {
+    border-inline-end: 0;
+    border-block-end: 2px solid var(--met-tabs-border-color);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="rail"]
+    .met-tabs__indicator::before {
+    inset: auto 0 calc(-1 * var(--met-tabs-padding-block, var(--met-tabs-padding-block-base)) - 2px);
+    inline-size: auto;
+    block-size: 3px;
+  }
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="enclosed"] {
     align-items: flex-end;
     padding-block-end: 0;
@@ -1734,7 +2322,9 @@
 .met-tabs__wrapper[data-transition="scale"] ::slotted(met-tab),
 .met-tabs__wrapper[data-transition="blur"] ::slotted(met-tab) {
   animation-duration: var(--met-tabs-transition-duration);
-  animation-timing-function: var(--met-tabs-transition-easing, var(--met-easing-standard));
+  /* Decelerating ease-out (quint): the new panel arrives quickly and
+     settles gently, the feel of modern native tab switches. */
+  animation-timing-function: var(--met-tabs-transition-easing, cubic-bezier(0.22, 1, 0.36, 1));
   animation-fill-mode: both;
 }
 .met-tabs__wrapper[data-transition="fade"] ::slotted(met-tab) {
