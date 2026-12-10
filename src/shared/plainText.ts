@@ -29,7 +29,7 @@ import { decodeHTML } from "entities/decode";
  */
 
 // One tag. Quoted attribute values may contain ">" (`<span title="a>b">`).
-const ATTRS = String.raw`(?:[^>"']|"[^"]*"|'[^']*')*`;
+const ATTRS = `(?:[^>"']|"[^"]*"|'[^']*')*`;
 const RAW_TEXT = /<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
 const COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
 const LINE_BREAK = new RegExp(`<br\\b${ATTRS}>`, "gi");
