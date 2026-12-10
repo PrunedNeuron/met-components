@@ -5,9 +5,11 @@ import {
   ComponentHeader,
   Composition,
   Customization,
+  Example,
   Playground,
   QuickStart,
   Related,
+  SpecTable,
 } from "./docs/page/DocBlocks";
 
 <Meta of={Stories} />
@@ -51,14 +53,35 @@ with one punctuation mark, outside a DOI or URL link.
 (`plain` by default, `italic`, `quoted`) set how the journal and title read in
 generated entries; set them on the bibliography, or override per reference.
 
-`extract="auto"` reads missing metadata (authors, year, title, journal,
-volume, issue, pages, DOI) from an authored body such as
+### Reading metadata from the entry text
+
+`extract` reads missing metadata from an authored body such as
 `Chen, J.-Y., S. Trömel, ..., 2021: Title, Journal, 22(10), 2617-2631, https://doi.org/...`.
-Extracted values feed citations, previews, exports and search-engine data;
-they never replace an authored attribute and never change what the entry
-shows. `strict` behaves the same but reports conflicts and parts it could not
-read as warnings; `off` (the default) does nothing. The site default lives in
-the runtime configuration; a bibliography and a reference can override it.
+
+<SpecTable
+  head={["extract", "Behavior"]}
+  rows={[
+    ["`off` (default)", "Nothing is read from the text."],
+    ["`auto`", "Fields with no attribute are filled from the text when they are read with certainty; anything ambiguous stays empty."],
+    ["`strict`", "As `auto`, and conflicts with authored attributes or text it cannot read are reported in the browser console. A missing optional field is never an error."],
+  ]}
+/>
+
+- **What it reads:** authors (including `et al.`, particles such as *von*,
+  hyphenated initials and institutions), year and a/b suffix, title (commas
+  included), journal, volume(issue), pages or article number, DOI (with
+  punctuation such as `()<>;`), URL and arXiv id. Department style
+  (`Authors, Year: Title, Journal, ...`) and APA-like `Authors (Year). Title.`
+  are recognized.
+- **What it never does:** change what the entry displays, override an attribute
+  you wrote, guess a value, or fetch anything from the network.
+- **Where values go:** citation labels, previews, DOI/export actions and the
+  page's schema.org data. The server extracts on render, so search engines
+  and readers without JavaScript get the same result; the browser re-reads an
+  entry whose text changes.
+- **Where to set it:** the site default in the runtime configuration
+  (`components.bibliography.extract`), then the bibliography, then the
+  reference.
 
 `author-short` is optional: citations derive it from `authors` the usual way
 (one author "Grabowski", two "Grabowski and Morrison", three or more
@@ -71,6 +94,16 @@ the runtime configuration; a bibliography and a reference can override it.
 ## Quick start
 
 <QuickStart name="reference" />
+
+## Examples
+
+### Overriding the bibliography per entry
+
+<Example of="reference/per-reference-style" />
+
+### Extraction with authored corrections
+
+<Example of="reference/extract-strict" />
 
 ## Composition
 

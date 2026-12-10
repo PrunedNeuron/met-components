@@ -9,6 +9,7 @@ import {
   Playground,
   QuickStart,
   Related,
+  SpecTable,
 } from "./docs/page/DocBlocks";
 
 <Meta of={Stories} />
@@ -53,6 +54,38 @@ one author "Grabowski", two "Grabowski and Morrison", three or more
 ### Numeric citations
 
 <Example of="cite/numeric" />
+
+### Two bibliographies on one page
+
+<Example of="cite/scope" />
+
+### A citation in a figure caption
+
+<Example of="cite/in-caption" />
+
+## The preview
+
+Hovering or focusing a citation opens a card for the cited entry. On a touch
+screen the first tap opens it; tap the citation again (or **Go to entry**)
+to jump to the bibliography.
+
+<SpecTable
+  head={["Part", "Shows"]}
+  rows={[
+    ["Label", "The kind of work and the year - \"Journal article · 2026\""],
+    ["Title", "The title, left-aligned whatever the page's alignment; a manual entry without a title shows the whole entry instead"],
+    ["Authors", "Formatted like the bibliography; more than four are shortened to three and \"et al.\""],
+    ["Publication", "Journal, volume(issue), pages - \"Atmospheric Chemistry and Physics 26(4), 3277–3297\""],
+    ["Actions", "Open DOI (new tab; Open for a URL or arXiv link), Copy DOI, Copy citation (the entry as rendered), Go to entry"],
+  ]}
+/>
+
+Each action appears only when the entry has what it needs. On screens up
+to 560px wide without hover the card becomes a bottom sheet: larger text,
+four large buttons, and it closes with a swipe down on its handle, the
+close button, a tap elsewhere or Escape. The card never leaves the
+viewport, follows the citation while the page scrolls, and hides when the
+citation scrolls out of view.
 
 ## Composition
 

@@ -11,24 +11,27 @@
  * repeated name keeps its first position but takes its last value (PHP
  * associative-array semantics, which JS objects share).
  */
-const ATTR_PATTERN = /([a-zA-Z][a-zA-Z0-9-]*)(?:\s*=\s*(["'])([\s\S]*?)\2)?/g;
+// A quoted value may hold an inline `<met cite ref="...">` (a caption
+// citing a reference): its own quotes do not end the value.
+const ATTR_PATTERN =
+  /([a-zA-Z][a-zA-Z0-9-]*)(?:\s*=\s*(?:"((?:[^"<]|<(?:met|wc)\s[^<>]*>|<)*)"|'((?:[^'<]|<(?:met|wc)\s[^<>]*>|<)*)'))?/g;
 
 export function parseAttrs(raw: string): Record<string, string> {
   const result: Record<string, string> = {};
   for (const m of raw.matchAll(ATTR_PATTERN)) {
     const name = m[1]?.toLowerCase();
     if (!name) continue;
-    result[name] = m[3] ?? "true";
+    result[name] = m[2] ?? m[3] ?? "true";
   }
   return result;
 }
 
 /**
  * The quote-aware tag token from every `syntax/*.php` pattern:
- * `(?:[^'">]|"[^"]*"|'[^']*')` - a `>` inside a quoted value never ends
- * the tag.
+ * a `>` inside a quoted value never ends the tag, and neither do the
+ * quotes of an inline `<met cite ...>` written inside one.
  */
-export const TAG_TOKEN = `(?:[^'">]|"[^"]*"|'[^']*')`;
+export const TAG_TOKEN = `(?:[^'">]|"(?:[^"<]|<(?:met|wc)\\s[^<>]*>|<)*"|'(?:[^'<]|<(?:met|wc)\\s[^<>]*>|<)*')`;
 
 export type AttrQuoteProblem = { attribute: string; message: string };
 

@@ -28,9 +28,13 @@ import { isTabIconName } from "../../tabs/tabIconNames";
  */
 
 import { findDelimitedMath } from "../../../shared/mathDelimiters.mjs";
+import {
+  extractReference,
+  resolveExtractMode,
+} from "../../../shared/referenceExtract";
 import { isSafeSrcset, isSafeUrl } from "../../../shared/urlSafety";
 import { compareSortKeys, extractSortKey } from "../../card-grid/sortCards";
-import { boolAttr } from "./attrs";
+import { boolAttr, hsc, parseAttrs } from "./attrs";
 import {
   type ComponentInfo,
   componentInfo,
@@ -128,9 +132,26 @@ function safeAttrs(
     if (security === "navigation-url" && !isSafeUrl(value, false)) continue;
     if (security === "srcset" && !isSafeSrcset(value)) continue;
     if (security === "structured") value = sanitizeStructuredJson(name, value);
+    if (value.includes("<met ") || value.includes("<wc "))
+      value = compileInlineScholarlyTags(value);
     out.push([name, value]);
   }
   return out;
+}
+
+/** `compileInlineScholarlyTags()`: a `<met cite ...>`/`<met xref ...>` inside a
+ * rich attribute value (a caption) becomes the real element with only its
+ * own validated attributes. */
+function compileInlineScholarlyTags(value: string): string {
+  return value.replace(
+    /<(?:met|wc)\s+(cite|xref)((?:\s+[a-zA-Z][a-zA-Z0-9-]*(?:\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))?)*)\s*\/?>/g,
+    (_m, name: string, raw: string) => {
+      const attrs = safeAttrs(name, parseAttrs(raw))
+        .map(([n, v]) => ` ${n}="${hsc(v)}"`)
+        .join("");
+      return `<met-${name}${attrs}></met-${name}>`;
+    },
+  );
 }
 
 /** `diagnostic()` - an HTML comment body that can never terminate the comment. */
@@ -1165,6 +1186,9 @@ class Compiler {
                   string,
                 ][])
               : []),
+            ...(n.name === "reference"
+              ? extractedAttr(n.attrs, owner?.extract, referenceBodyText(inner))
+              : []),
             ...(section?.attrs ?? []),
           ],
           [...children, ...content, ...(useGenerated ? generated : [])],
@@ -1350,6 +1374,89 @@ function nodesText(nodes: readonly HNode[]): string {
     .join("")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** component.php plainTextFromCalls() over a reference's compiled body:
+ * paragraphs are separated by a space, typographic quotes read as the
+ * straight quotes DokuWiki's instructions carry. */
+function referenceBodyText(nodes: readonly HNode[]): string {
+  const walk = (list: readonly HNode[]): string =>
+    list
+      .map((n) =>
+        n.type === "text"
+          ? n.value
+          : n.type === "element"
+            ? n.tag === "p" || n.tag === "br"
+              ? ` ${walk(n.children)} `
+              : walk(n.children)
+            : "",
+      )
+      .join("");
+  return walk(nodes)
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** syntax/flow.php: a reference with extraction on carries the server's
+ * extraction (`data-met-extracted`), fields keyed as the extractor names
+ * them, only where no attribute was authored (bibextract.php supplement()). */
+function extractedAttr(
+  attrs: Record<string, string>,
+  ownerExtract: string | undefined,
+  body: string,
+): [string, string][] {
+  const mode = attrs.extract ?? ownerExtract;
+  const resolved =
+    mode === undefined ? "off" : (resolveExtractMode(mode) ?? "off");
+  if (resolved === "off" || body === "") return [];
+  const result = extractReference(body);
+  const fields: Record<string, string> = {};
+  const issues = [...result.issues];
+  for (const [key, value] of Object.entries(result.fields)) {
+    const attribute = EXTRACTED_ATTRIBUTES[key];
+    if (attribute === undefined || typeof value !== "string") continue;
+    const explicit = (attrs[attribute] ?? "").trim();
+    if (explicit === "") fields[key] = value;
+    else if (extractionConflicts(attribute, explicit, value))
+      issues.push(`conflict:${attribute}`);
+  }
+  return [["data-met-extracted", phpJsonEncode({ fields, issues })]];
+}
+
+/** bibextract.php ATTRIBUTES: extractor field -> reference attribute. */
+const EXTRACTED_ATTRIBUTES: Record<string, string> = {
+  authors: "authors",
+  authorShort: "author-short",
+  year: "year",
+  yearSuffix: "year-suffix",
+  title: "publication-title",
+  containerTitle: "container-title",
+  volume: "volume",
+  issue: "issue",
+  pages: "pages",
+  doi: "doi",
+  url: "url",
+  arxiv: "arxiv",
+};
+
+/** bibextract.php conflicts(): only identity-bearing fields are compared. */
+function extractionConflicts(
+  attribute: string,
+  explicit: string,
+  extracted: string,
+): boolean {
+  if (attribute === "year" || attribute === "volume")
+    return explicit !== extracted;
+  if (attribute === "doi") {
+    const normalize = (doi: string) =>
+      doi
+        .replace(/^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i, "")
+        .toLowerCase();
+    return normalize(explicit) !== normalize(extracted);
+  }
+  return false;
 }
 
 /** component.php semanticText(), over the compiled content nodes. */
