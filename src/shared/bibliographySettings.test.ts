@@ -82,13 +82,22 @@ describe("bibliography settings", () => {
       contentSource: "generated",
       authorStyle: "initials-first",
       authorConjunction: "and",
+      containerStyle: "italic",
+      titleStyle: "plain",
+      doiStyle: "url",
     });
+    expect(
+      resolveReferencePresentation(
+        { ...settings, doiStyle: "label" as const },
+        { doiStyle: "identifier" },
+      ).doiStyle,
+    ).toBe("identifier");
     expect(
       resolveReferencePresentation(settings, {
         contentSource: "manual",
         authorStyle: "full-name",
       }),
-    ).toEqual({
+    ).toMatchObject({
       contentSource: "manual",
       authorStyle: "full-name",
       authorConjunction: "and",

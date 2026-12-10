@@ -92,3 +92,13 @@ export function owningTabOf(
 ): HTMLElement | undefined {
   return containingTabs(target).find(({ tabs }) => tabs === host)?.tab;
 }
+
+/** The document-level element a node sits in, crossing shadow roots. */
+export function documentAnchor(element: Element): Element {
+  let current: Element = element;
+  for (;;) {
+    const root = current.getRootNode();
+    if (!(root instanceof ShadowRoot)) return current;
+    current = root.host;
+  }
+}

@@ -1260,6 +1260,10 @@ export interface MetCiteAttributes {
    */
   "mode"?: "parenthetical" | "narrative" | "bare" | "author" | "year";
   /**
+   * Id of the `<met bibliography>` whose citation style governs this citation. Without it, the bibliography of the first cited reference governs (as before). Numbers are only shown for references of the governing bibliography; a reference from another bibliography is cited author-year, so a number can never point into the wrong list.
+   */
+  "scope"?: string;
+  /**
    * Text before the cited items, inside the brackets - biblatex's pre-note: `prenote="see"` gives (see Frech et al., 2017). (Not `prefix`: that name is taken by the DOM's read-only `Element.prefix` and by RDFa.)
    */
   "prenote"?: string;
@@ -1386,6 +1390,26 @@ export interface MetBibliographyAttributes {
    */
   "heading-level"?: "none" | "2" | "3" | "4" | "5" | "6";
   /**
+   * Emphasis of the journal/container name in generated entries: `italic` (default, the department's convention), `plain` or `bold`. A reference's own `container-style` wins.
+   */
+  "container-style"?: "italic" | "plain" | "bold";
+  /**
+   * Emphasis of the title in generated entries: `plain` (default), `italic` or `quoted` (“Title”). A reference's own `title-style` wins.
+   */
+  "title-style"?: "plain" | "italic" | "quoted";
+  /**
+   * How a DOI is written in generated entries: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org. A reference's own `doi-style` wins.
+   */
+  "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
+  /**
+   * Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off` (default): attributes only. `auto`: confident fields fill gaps the attributes leave - explicit attributes always win, and the displayed entry never changes. `strict`: the same, and conflicts or unreadable entries are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.
+   */
+  "extract"?: "off" | "auto" | "strict";
+  /**
+   * Record formats each entry's actions offer to copy, space-separated: `bibtex` (default), `ris`, `csl` (CSL-JSON), or `none`.
+   */
+  "exports"?: string;
+  /**
    * Enables the read-only scholarly hover/focus preview popover for every met-cite/met-xref in this bibliography's own content scope (ordinary body text and Figure body captions alike). Click navigation, smooth scrolling, and target highlighting are unaffected either way.
    */
   "previews"?: true | "true" | "false";
@@ -1415,6 +1439,22 @@ export interface MetReferenceAttributes {
    * Override the bibliography's word before the last author of the generated entry: `and`, `ampersand` (`&`) or `none` (plain comma list).
    */
   "author-conjunction"?: "and" | "ampersand" | "none";
+  /**
+   * Override the bibliography's emphasis of the journal/container in a generated entry: `italic` (default), `plain` or `bold`.
+   */
+  "container-style"?: "italic" | "plain" | "bold";
+  /**
+   * Override the bibliography's emphasis of the title in a generated entry: `plain` (default), `italic` or `quoted`.
+   */
+  "title-style"?: "plain" | "italic" | "quoted";
+  /**
+   * Override the bibliography's DOI form in a generated entry: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org.
+   */
+  "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
+  /**
+   * Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win) and never change what the entry displays.
+   */
+  "extract"?: "off" | "auto" | "strict";
   /**
    * Short author label used for generated inline citations.
    */
@@ -1460,7 +1500,7 @@ export interface MetReferenceAttributes {
    */
   "url"?: string;
   /**
-   * Best-effort BibTeX entry type, such as article or inproceedings.
+   * Entry type, such as article, inproceedings, dataset or software: the BibTeX/CSL type for exports and the label at the top of the citation preview. Any other value (preprint, poster, ...) is shown as written.
    */
   "type"?: string;
   /**

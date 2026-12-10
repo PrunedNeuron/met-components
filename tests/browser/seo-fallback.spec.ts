@@ -428,9 +428,12 @@ test.describe("bibliography content-source fallback", () => {
         "#chen-2021 .met-reference__content slot[name=met-generated]",
       ),
     ).toHaveCount(1);
-    await expect(
-      page.locator("#chen-2021 > p:not([data-met-reference-generated]) a"),
-    ).toHaveAttribute("href", "https://doi.org/10.1175/JHM-D-20-0299.1");
+    // The authored body is parked while the generated entry shows (so a
+    // selection copies only what is rendered) ...
+    const authoredLink = page.locator(
+      "#chen-2021 > p:not([data-met-reference-generated]) a",
+    );
+    await expect(authoredLink).toHaveCount(0);
     await page
       .locator("met-bibliography")
       .evaluate((el) => el.setAttribute("author-style", "initials-first"));
@@ -440,6 +443,15 @@ test.describe("bibliography content-source fallback", () => {
     await expect(
       page.locator("#chen-manual .met-reference__content slot"),
     ).toHaveCount(1);
+    // ... and restored, the very same nodes, once it is selected again.
+    await page
+      .locator("#chen-2021")
+      .evaluate((el) => el.setAttribute("content-source", "manual"));
+    await expect(authoredLink).toHaveAttribute(
+      "href",
+      "https://doi.org/10.1175/JHM-D-20-0299.1",
+    );
+    await expect(generated).toHaveCount(0);
   });
 
   test("a native generated entry uses the page's ordinary link rule", async ({

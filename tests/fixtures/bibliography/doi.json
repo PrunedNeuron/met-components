@@ -1,0 +1,131 @@
+{
+  "$comment": "Shared DOI fixtures: src/shared/doi.ts and dokuwiki-plugin/metcomponents/inc/doi.php must both produce exactly these. normalize is the stored bare DOI (\"\" when empty), url the link href, display the visible doi.org address; links is displayUrl()/displayLink() for plain URLs.",
+  "dois": [
+    {
+      "input": "10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2",
+      "normalize": "10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2",
+      "url": "https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2",
+      "display": "https://doi.org/10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2"
+    },
+    {
+      "input": "https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2",
+      "normalize": "10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2",
+      "url": "https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2",
+      "display": "https://doi.org/10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2"
+    },
+    {
+      "input": "  http://dx.doi.org/10.1002/(SICI)1097-0258(19980815/30)17:15/16<1661::AID-SIM968>3.0.CO;2-2 ",
+      "normalize": "10.1002/(SICI)1097-0258(19980815/30)17:15/16<1661::AID-SIM968>3.0.CO;2-2",
+      "url": "https://doi.org/10.1002/%28SICI%291097-0258%2819980815/30%2917%3A15/16%3C1661%3A%3AAID-SIM968%3E3.0.CO%3B2-2",
+      "display": "https://doi.org/10.1002/(SICI)1097-0258(19980815/30)17:15/16<1661::AID-SIM968>3.0.CO;2-2"
+    },
+    {
+      "input": "doi.org/10.5194/acp-22-11795-2022",
+      "normalize": "10.5194/acp-22-11795-2022",
+      "url": "https://doi.org/10.5194/acp-22-11795-2022",
+      "display": "https://doi.org/10.5194/acp-22-11795-2022"
+    },
+    {
+      "input": "https://www.doi.org/10.1000/a%2Fb",
+      "normalize": "10.1000/a/b",
+      "url": "https://doi.org/10.1000/a/b",
+      "display": "https://doi.org/10.1000/a/b"
+    },
+    {
+      "input": "DOI: 10.1000/x#frag?q",
+      "normalize": "10.1000/x#frag?q",
+      "url": "https://doi.org/10.1000/x%23frag%3Fq",
+      "display": "https://doi.org/10.1000/x#frag?q"
+    },
+    {
+      "input": "urn:doi:10.1000/%C3%A9t%C3%A9",
+      "normalize": "10.1000/été",
+      "url": "https://doi.org/10.1000/%C3%A9t%C3%A9",
+      "display": "https://doi.org/10.1000/été"
+    },
+    {
+      "input": "10.1000/100%25",
+      "normalize": "10.1000/100%25",
+      "url": "https://doi.org/10.1000/100%25",
+      "display": "https://doi.org/10.1000/100%25"
+    },
+    {
+      "input": "10.1000/bad%E0%A4%Gnd%",
+      "normalize": "10.1000/bad%E0%A4%Gnd%",
+      "url": "https://doi.org/10.1000/bad%E0%A4%25Gnd%25",
+      "display": "https://doi.org/10.1000/bad%E0%A4%Gnd%"
+    },
+    {
+      "input": "10.1000/a%20b%E2%80%AEc%00d",
+      "normalize": "10.1000/a%20b%E2%80%AEc%00d",
+      "url": "https://doi.org/10.1000/a%20b%E2%80%AEc%00d",
+      "display": "https://doi.org/10.1000/a%20b%E2%80%AEc%00d"
+    },
+    {
+      "input": "10.1000/a%20b%E2%80%AEc%00d%C3%A9",
+      "normalize": "10.1000/a%20b%E2%80%AEc%00dé",
+      "url": "https://doi.org/10.1000/a%20b%E2%80%AEc%00d%C3%A9",
+      "display": "https://doi.org/10.1000/a%20b%E2%80%AEc%00dé"
+    },
+    {
+      "input": "10.1000/x%28y%29z",
+      "normalize": "10.1000/x(y)z",
+      "url": "https://doi.org/10.1000/x%28y%29z",
+      "display": "https://doi.org/10.1000/x(y)z"
+    },
+    {
+      "input": "https://doi.org/10.1000/a%252Fb",
+      "normalize": "10.1000/a%252Fb",
+      "url": "https://doi.org/10.1000/a%252Fb",
+      "display": "https://doi.org/10.1000/a%252Fb"
+    },
+    {
+      "input": "10.1000/100%",
+      "normalize": "10.1000/100%",
+      "url": "https://doi.org/10.1000/100%25",
+      "display": "https://doi.org/10.1000/100%"
+    },
+    {
+      "input": "doi:   ",
+      "normalize": ""
+    },
+    {
+      "input": "",
+      "normalize": ""
+    }
+  ],
+  "links": [
+    {
+      "input": "https://example.org/a%20file%C3%A9.pdf",
+      "display": "https://example.org/a%20fileé.pdf"
+    },
+    {
+      "input": "https://example.org/caf%C3%A9?q=%C3%BC",
+      "display": "https://example.org/café?q=ü"
+    },
+    {
+      "input": "https://example.org/a%2Fb%3Fc%23d%26e",
+      "display": "https://example.org/a%2Fb%3Fc%23d%26e"
+    },
+    {
+      "input": "https://example.org/caf%C3%A9%2Fx%2fy",
+      "display": "https://example.org/café%2Fx%2Fy"
+    },
+    {
+      "input": "https://example.org/x%28y%29",
+      "display": "https://example.org/x(y)"
+    },
+    {
+      "input": "https://example.org/%E2%80%AEtxt%00",
+      "display": "https://example.org/%E2%80%AEtxt%00"
+    },
+    {
+      "input": "https://example.org/%ZZ%E0%A4",
+      "display": "https://example.org/%ZZ%E0%A4"
+    },
+    {
+      "input": "https://example.org/plain",
+      "display": "https://example.org/plain"
+    }
+  ]
+}

@@ -56,6 +56,46 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       description:
         "Override the bibliography's word before the last author of the generated entry: `and`, `ampersand` (`&`) or `none` (plain comma list).",
     },
+    containerStyle: {
+      attribute: "container-style",
+      kind: "enum",
+      values: ["italic", "plain", "bold"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's emphasis of the journal/container in a generated entry: `italic` (default), `plain` or `bold`.",
+    },
+    titleStyle: {
+      attribute: "title-style",
+      kind: "enum",
+      values: ["plain", "italic", "quoted"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's emphasis of the title in a generated entry: `plain` (default), `italic` or `quoted`.",
+    },
+    doiStyle: {
+      attribute: "doi-style",
+      kind: "enum",
+      values: ["url", "doi", "label", "identifier", "link", "none"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's DOI form in a generated entry: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org.",
+    },
+    extract: {
+      attribute: "extract",
+      kind: "enum",
+      values: ["off", "auto", "strict"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win) and never change what the entry displays.",
+    },
     authorShort: metadata(
       "author-short",
       "Short author label used for generated inline citations.",
@@ -87,7 +127,7 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
     url: metadata("url", "Canonical publication URL.", "navigation-url"),
     type: metadata(
       "type",
-      "Best-effort BibTeX entry type, such as article or inproceedings.",
+      "Entry type, such as article, inproceedings, dataset or software: the BibTeX/CSL type for exports and the label at the top of the citation preview. Any other value (preprint, poster, ...) is shown as written.",
     ),
     bibtexKey: metadata("bibtex-key", "Explicit BibTeX citation key."),
     publisher: metadata(

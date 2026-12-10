@@ -324,6 +324,32 @@ if (orphanChunks.length) {
   );
 }
 
+// The scholarly components keep their heavy, interaction-only code out of
+// the eager graph: the citation preview (with its positioning library) is
+// loaded on first hover/focus/tap, the reference extractor only when a
+// reference has extraction on (`extract` defaults to off).
+const SCHOLARLY_TAGS = [
+  "met-cite",
+  "met-xref",
+  "met-reference",
+  "met-bibliography",
+];
+const LAZY_ONLY = [
+  /\/ScholarPreview-/,
+  /\/referenceExtract-/,
+  /\/referenceExport-/,
+];
+for (const tag of SCHOLARLY_TAGS) {
+  const eager = assetMap.tags?.[tag] ?? [];
+  if (!eager.length) continue;
+  const leaked = eager.filter((file) => LAZY_ONLY.some((re) => re.test(file)));
+  if (leaked.length) {
+    fail(
+      `<${tag}> loads ${leaked.join(", ")} eagerly; it must stay behind a dynamic import()`,
+    );
+  }
+}
+
 const deferred = assetMap.deferredTags ?? {};
 if (Object.keys(deferred).length) {
   console.log("\nDeferred payloads (loaded when a dynamic-import path runs):");

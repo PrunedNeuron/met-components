@@ -66,7 +66,8 @@
   box-sizing: border-box;
   width: min(var(--met-scholar-preview-width), calc(100vw - (2 * var(--met-scholar-preview-edge))));
   max-width: none;
-  max-height: min(72vh, 460px, var(--met-scholar-preview-available, 100vh));
+  /* Dynamic viewport: excludes a mobile browser's toolbars. */
+  max-height: min(72dvh, 460px, var(--met-scholar-preview-available, 100dvh));
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -150,11 +151,23 @@
 }
 
 .met-scholar-preview__body {
-  padding: 15px 16px 16px;
+  padding: 15px 16px 4px;
+  /* Never inherit a page's justified alignment, word spacing or
+     hyphenation: those open wide gaps in a narrow card. */
+  text-align: start;
+  text-justify: auto;
+  word-spacing: normal;
+  letter-spacing: normal;
+  hyphens: manual;
+  overflow-wrap: break-word;
+}
+
+.met-scholar-preview__body p {
+  margin: 0;
 }
 
 .met-scholar-preview__eyebrow {
-  margin-bottom: 7px;
+  margin-bottom: 6px;
   color: var(--met-scholar-accent);
   font-size: 0.72rem;
   font-weight: 760;
@@ -167,26 +180,112 @@
   font-weight: 690;
   line-height: 1.38;
   letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+
+/* An entry shown whole (a manual reference without a title). */
+.met-scholar-preview__entry {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .met-scholar-preview__meta {
   display: grid;
-  gap: 2px;
-  margin-top: 7px;
+  gap: 3px;
+  margin-top: 8px;
   color: var(--met-scholar-muted);
   font-size: 0.84rem;
-  line-height: 1.48;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
-.met-scholar-preview__doi {
+.met-scholar-preview__publication {
+  font-style: italic;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 
 .met-scholar-preview__hint {
   margin-top: 10px;
+  padding-bottom: 12px;
   color: color-mix(in srgb, var(--met-scholar-muted) 78%, transparent);
   font-size: 0.74rem;
+}
+
+.met-scholar-preview__actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 6px 8px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--met-scholar-border) 60%, transparent);
+  background: var(--met-scholar-surface);
+}
+
+.met-scholar-preview__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--met-radius-sm, 6px);
+  background: transparent;
+  color: var(--met-scholar-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--met-duration-fast, 120ms) ease, background-color var(--met-duration-fast, 120ms) ease, scale 120ms ease;
+}
+
+@media (hover: hover) {
+  .met-scholar-preview__action:hover {
+    color: var(--met-scholar-accent);
+    background: color-mix(in srgb, var(--met-scholar-accent) 8%, transparent);
+  }
+}
+
+.met-scholar-preview__action:active {
+  scale: 0.96;
+}
+
+.met-scholar-preview__action:focus-visible {
+  color: var(--met-scholar-accent);
+  outline: 2px solid color-mix(in srgb, var(--met-scholar-accent) 68%, transparent);
+  outline-offset: 1px;
+}
+
+.met-scholar-preview__icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.met-scholar-preview__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Touch screens: comfortable 44px targets. */
+@media (pointer: coarse) {
+  .met-scholar-preview__action {
+    min-height: 44px;
+    padding-inline: 9px;
+  }
 }
 
 @media (max-width: 560px) {
@@ -196,11 +295,11 @@
 
   .met-scholar-preview[popover] {
     width: calc(100vw - 16px);
-    max-height: min(68vh, 420px, var(--met-scholar-preview-available, 100vh));
+    max-height: min(68dvh, 420px, var(--met-scholar-preview-available, 100dvh));
   }
 
   .met-scholar-preview__body {
-    padding: 13px 14px 14px;
+    padding: 13px 14px 4px;
   }
 }
 
@@ -210,16 +309,164 @@
   }
 }
 
+/* Labels: full on wide layouts, short under the icon in the sheet. */
+.met-scholar-preview__label-short,
+.met-scholar-preview__sheet-bar {
+  display: none;
+}
+
+/* Small screens: the citation card becomes a bottom sheet - anchored to
+   the thumb zone instead of squeezed next to the citation, with a grab
+   handle (swipe down to dismiss), an explicit close button, and a
+   four-up action bar of icon-over-label targets. Same surface, accent
+   and type as the desktop card. Keep the width in sync with SHEET_MEDIA
+   in ScholarPreview.tsx. */
+@media (max-width: 560px) {
+  .met-scholar-preview[popover][data-layout="sheet"] {
+    --met-scholar-sheet-gap: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+    inset: auto auto calc(var(--met-scholar-sheet-bottom, 0px) + 8px + env(safe-area-inset-bottom)) calc(var(--met-scholar-sheet-left, 0px) + var(--met-scholar-sheet-gap));
+    width: calc(var(--met-scholar-sheet-width, 100vw) - 2 * var(--met-scholar-sheet-gap));
+    max-height: min(78dvh, 560px);
+    border-radius: 22px;
+    box-shadow: 0 -2px 10px rgba(16, 24, 40, 0.06), 0 22px 60px rgba(16, 24, 40, 0.28);
+    --met-scholar-closed-x: 0px;
+    --met-scholar-closed-y: 24px;
+    --met-scholar-origin-y: 100%;
+    --met-scholar-preview-enter-duration: 240ms;
+    --met-scholar-preview-exit-duration: 135ms;
+  }
+
+  .met-scholar-preview[data-layout="sheet"][data-open="true"] {
+    transform: translate3d(0, var(--met-scholar-drag, 0px), 0);
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__sheet-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 40px 1fr 40px;
+    align-items: center;
+    height: 30px;
+    background: var(--met-scholar-surface);
+  }
+
+  .met-scholar-preview__grabber {
+    grid-column: 2;
+    justify-self: center;
+    width: 72px;
+    height: 30px;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .met-scholar-preview__grabber::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 10px auto 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--met-color-text) 22%, transparent);
+  }
+
+  .met-scholar-preview__close {
+    grid-column: 3;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--met-color-text) 6%, transparent);
+    color: var(--met-scholar-muted);
+    cursor: pointer;
+  }
+
+  .met-scholar-preview__close:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--met-scholar-accent) 68%, transparent);
+    outline-offset: 1px;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__body {
+    padding: 4px 20px 6px;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__title {
+    font-size: 1.08rem;
+    line-height: 1.34;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__meta {
+    margin-top: 10px;
+    font-size: 0.88rem;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__actions {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 4px;
+    margin-top: 14px;
+    padding: 8px 10px 10px;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__action {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    min-height: 60px;
+    padding: 8px 4px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--met-color-text) 4%, transparent);
+    color: var(--met-color-text);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__action:active {
+    background: color-mix(in srgb, var(--met-scholar-accent) 12%, transparent);
+    color: var(--met-scholar-accent);
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__icon {
+    width: 20px;
+    height: 20px;
+    color: var(--met-scholar-accent);
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__close .met-scholar-preview__icon {
+    width: 16px;
+    height: 16px;
+    color: inherit;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__label {
+    display: none;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__label-short {
+    display: inline;
+  }
+}
+
 /* Forced colors (Windows high contrast) drop box-shadows: without a
    border the card would have no visible edge at all. */
 @media (forced-colors: active) {
   .met-scholar-preview[popover] {
     border: 1px solid CanvasText;
   }
+
+  .met-scholar-preview__action {
+    border: 1px solid ButtonText;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .met-scholar-link,
+  .met-scholar-preview__action,
   .met-scholar-preview[popover],
   .met-scholar-preview[data-open="true"],
   .met-scholar-preview[data-closing="true"] {
@@ -238,4 +485,20 @@
   .met-scholar-preview[popover] {
     display: none !important;
   }
+
+  .met-scholar-preview__action {
+    display: none;
+  }
+}
+
+/* A citation number hidden inside a compressed range ("1–3" hides 2):
+   read by assistive technology, and shown in place while it has keyboard
+   focus, so every cited entry is reachable. */
+.met-cite__range-member:not(:focus-within) {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }

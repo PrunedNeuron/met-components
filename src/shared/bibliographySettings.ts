@@ -14,13 +14,20 @@
  * every slotted reference - no JavaScript or observer involved.
  */
 
+import { type ExtractMode, resolveExtractMode } from "./extractMode";
 import {
   type AuthorConjunction,
   type AuthorStyle,
+  type ContainerStyle,
   type ContentSource,
+  type DoiStyle,
   resolveAuthorConjunction,
   resolveAuthorStyle,
+  resolveContainerStyle,
   resolveContentSource,
+  resolveDoiStyle,
+  resolveTitleStyle,
+  type TitleStyle,
 } from "./referenceMetadata";
 
 const BIBLIOGRAPHY_VARIANTS = ["plain", "soft", "legacy", "cards"] as const;
@@ -49,6 +56,23 @@ export type CitationStyleSetting = (typeof CITATION_STYLES)[number];
 
 type BibliographyDensity = "compact" | "comfortable";
 
+const EXPORT_FORMATS = ["bibtex", "ris", "csl"] as const;
+export type ExportFormatSetting = (typeof EXPORT_FORMATS)[number];
+
+/** `exports="bibtex ris csl"`: the known formats, in the order given;
+ * anything unknown is ignored, and nothing at all means BibTeX. */
+export function resolveExports(
+  value: string | undefined | null,
+): readonly ExportFormatSetting[] {
+  if (value === "none") return [];
+  const formats = (value ?? "")
+    .split(/[\s,]+/)
+    .filter((format): format is ExportFormatSetting =>
+      (EXPORT_FORMATS as readonly string[]).includes(format),
+    );
+  return formats.length ? [...new Set(formats)] : ["bibtex"];
+}
+
 /** The attribute-backed settings, as `dataset` keys on the bibliography host. */
 export const BIBLIOGRAPHY_DATASET = {
   variant: "metBibliographyVariant",
@@ -62,6 +86,11 @@ export const BIBLIOGRAPHY_DATASET = {
   contentSource: "metBibliographyContentSource",
   authorStyle: "metBibliographyAuthorStyle",
   authorConjunction: "metBibliographyAuthorConjunction",
+  containerStyle: "metBibliographyContainerStyle",
+  titleStyle: "metBibliographyTitleStyle",
+  doiStyle: "metBibliographyDoiStyle",
+  extract: "metBibliographyExtract",
+  exports: "metBibliographyExports",
 } as const;
 
 const toAttribute = (key: string) =>
@@ -130,9 +159,15 @@ export type ReferenceSettings = {
   contentSource: ContentSource;
   authorStyle: AuthorStyle;
   authorConjunction: AuthorConjunction;
+  containerStyle: ContainerStyle;
+  titleStyle: TitleStyle;
+  doiStyle: DoiStyle;
+  /** Metadata extraction from the authored body; `off` unless configured. */
+  extract: ExtractMode;
+  /** The record formats the actions offer to copy (`bibtex` by default). */
+  exports: readonly ExportFormatSetting[];
   /** Whether this reference is a direct child of a `<met-bibliography>` - only then is it a real list item. */
   inBibliography: boolean;
-  number?: number;
 };
 
 export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
@@ -145,6 +180,11 @@ export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
   contentSource: "generated",
   authorStyle: "meteo",
   authorConjunction: "and",
+  containerStyle: "italic",
+  titleStyle: "plain",
+  doiStyle: "url",
+  extract: "off",
+  exports: ["bibtex"],
   inBibliography: false,
 };
 
@@ -155,13 +195,24 @@ export function resolveReferencePresentation(
     contentSource?: string | null;
     authorStyle?: string | null;
     authorConjunction?: string | null;
+    containerStyle?: string | null;
+    titleStyle?: string | null;
+    doiStyle?: string | null;
   },
 ): {
   contentSource: ContentSource;
   authorStyle: AuthorStyle;
   authorConjunction: AuthorConjunction;
+  containerStyle: ContainerStyle;
+  titleStyle: TitleStyle;
+  doiStyle: DoiStyle;
 } {
   return {
+    doiStyle: resolveDoiStyle(explicit.doiStyle ?? settings.doiStyle),
+    containerStyle: resolveContainerStyle(
+      explicit.containerStyle ?? settings.containerStyle,
+    ),
+    titleStyle: resolveTitleStyle(explicit.titleStyle ?? settings.titleStyle),
     contentSource: resolveContentSource(
       explicit.contentSource ?? settings.contentSource,
     ),
@@ -174,37 +225,44 @@ export function resolveReferencePresentation(
   };
 }
 
-/** The direct `<met-reference>` children of a bibliography, in order. */
+/**
+ * The bibliography that owns a reference: its nearest `<met-bibliography>`
+ * ancestor. A nested bibliography owns only its own references, so
+ * numbering, sorting and citation style never leak between the two.
+ */
+export function owningBibliography(
+  reference: Element | undefined,
+): HTMLElement | undefined {
+  const owner = reference?.parentElement?.closest("met-bibliography");
+  return owner instanceof HTMLElement ? owner : undefined;
+}
+
+/** A bibliography's own references, in document order. */
 function bibliographyReferences(bibliography: Element): Element[] {
-  return Array.from(bibliography.children).filter(
-    (child) => child.localName === "met-reference",
+  return Array.from(bibliography.querySelectorAll("met-reference")).filter(
+    (reference) => owningBibliography(reference) === bibliography,
   );
 }
 
-/** A reference's 1-based position in its bibliography, if it has one. */
+/** A reference's 1-based position among its bibliography's own references. */
 export function referenceNumber(reference: Element): number | undefined {
-  const parent = reference.parentElement;
-  if (parent?.localName !== "met-bibliography") return undefined;
-  const index = bibliographyReferences(parent).indexOf(reference);
+  const owner = owningBibliography(reference);
+  if (!owner) return undefined;
+  const index = bibliographyReferences(owner).indexOf(reference);
   return index >= 0 ? index + 1 : undefined;
 }
 
-/** The citation style governing citations of a reference. */
-export function referenceCitationStyle(
-  reference: Element | undefined,
+/** The citation style a bibliography sets for citations of its references. */
+export function bibliographyCitationStyle(
+  bibliography: Element | undefined,
 ): CitationStyleSetting {
-  const parent = reference?.parentElement;
-  if (!(parent instanceof HTMLElement)) return "author-year";
-  if (parent.localName !== "met-bibliography") return "author-year";
-  const value = parent.dataset[BIBLIOGRAPHY_DATASET.citationStyle];
+  if (!(bibliography instanceof HTMLElement)) return "author-year";
+  const value = bibliography.dataset[BIBLIOGRAPHY_DATASET.citationStyle];
   return isCitationStyle(value) ? value : "author-year";
 }
 
 export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
-  const parent = host.parentElement;
-  if (parent?.localName !== "met-bibliography") {
-    return STANDALONE_REFERENCE_SETTINGS;
-  }
+  const parent = owningBibliography(host);
   if (!parent) return STANDALONE_REFERENCE_SETTINGS;
   const data = parent.dataset;
   const variant = isVariant(data[BIBLIOGRAPHY_DATASET.variant])
@@ -245,8 +303,14 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
     authorConjunction: resolveAuthorConjunction(
       data[BIBLIOGRAPHY_DATASET.authorConjunction],
     ),
-    inBibliography: true,
-    number: referenceNumber(host) ?? 1,
+    containerStyle: resolveContainerStyle(
+      data[BIBLIOGRAPHY_DATASET.containerStyle],
+    ),
+    titleStyle: resolveTitleStyle(data[BIBLIOGRAPHY_DATASET.titleStyle]),
+    doiStyle: resolveDoiStyle(data[BIBLIOGRAPHY_DATASET.doiStyle]),
+    extract: resolveExtractMode(data[BIBLIOGRAPHY_DATASET.extract]) ?? "off",
+    exports: resolveExports(data[BIBLIOGRAPHY_DATASET.exports]),
+    inBibliography: host.parentElement === parent,
   };
 }
 
@@ -257,5 +321,9 @@ export function sameReferenceSettings(
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<
     keyof ReferenceSettings
   >;
-  return [...keys].every((key) => a[key] === b[key]);
+  return [...keys].every((key) =>
+    key === "exports"
+      ? a.exports.join(" ") === b.exports.join(" ")
+      : a[key] === b[key],
+  );
 }

@@ -40,10 +40,10 @@ test.describe("scholarly citations and previews", () => {
     await expect(citationLink(page, "#cite-missing")).toHaveText(
       "(Missing, 2099)",
     );
-    await expect(preview(page, "#cite-missing")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
+    // No reference, no preview: none is even loaded.
+    await expect(
+      page.locator(`#cite-missing .met-scholar-preview[aria-hidden="false"]`),
+    ).toHaveCount(0);
   });
 
   test("hover and keyboard focus open the preview; Escape closes it", async ({
@@ -57,7 +57,8 @@ test.describe("scholarly citations and previews", () => {
     await expect(card).toContainText(
       "Snow microphysical processes in orographic turbulence",
     );
-    await expect(card.locator("a, button")).toHaveCount(0);
+    // Minimal actions: open DOI, copy DOI, copy citation, go to entry.
+    await expect(card.locator(".met-scholar-preview__action")).toHaveCount(4);
 
     await page.keyboard.press("Escape");
     await expect(card).toHaveAttribute("aria-hidden", "true");
@@ -94,13 +95,18 @@ test.describe("scholarly citations and previews", () => {
       await page.waitForTimeout(230);
       await link.hover();
       await expect(card).toHaveAttribute("aria-hidden", "false");
+      // Measured once the enter transition has settled (the small-screen
+      // sheet slides up from a few pixels below its resting place).
+      await expect
+        .poll(async () => {
+          const settled = await card.boundingBox();
+          return (settled?.y ?? 0) + (settled?.height ?? 0);
+        })
+        .toBeLessThanOrEqual(size.height);
       box = await card.boundingBox();
       expect(box).not.toBeNull();
       expect(box?.x).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(size.width);
-      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
-        size.height,
-      );
     }
   });
 
@@ -303,7 +309,7 @@ test.describe("scholarly navigation, tabs, and actions", () => {
       }),
     ).toHaveAttribute("href", "https://doi.org/10.5194/acp-26-3277-2026");
     const backlink = actions.getByRole("link", {
-      name: "Cited 3 times for Kötsche et al., 2026 - go to the first citation",
+      name: "Cited 3 times for Kötsche et al., 2026 - go to citation 1 of 3",
     });
     await expect(backlink).toHaveText("Cited 3×");
 
@@ -370,10 +376,10 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     await page.mouse.move(2, 2);
     await page.waitForTimeout(220);
     await link.hover();
-    await expect(preview(page, "#cite-dynamic")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
+    // No reference, no preview: none is even loaded.
+    await expect(
+      page.locator(`#cite-dynamic .met-scholar-preview[aria-hidden="false"]`),
+    ).toHaveCount(0);
   });
 
   test("reference actions are hidden in print", async ({ page }) => {
@@ -503,17 +509,35 @@ test.describe("scholarly references without JavaScript", () => {
 test.describe("scholarly references on touch", () => {
   test.use({ hasTouch: true });
 
-  test("a tap navigates immediately instead of introducing a two-tap preview mode", async ({
+  test("a first tap opens the preview, a second tap follows the citation", async ({
     page,
   }) => {
     await page.goto("/scholarly.html");
     const link = citationLink(page, "#cite-kotsche");
+    const card = preview(page, "#cite-kotsche");
+    await link.tap();
+    await expect(card).toHaveAttribute("aria-hidden", "false");
+    await expect(page).not.toHaveURL(/#ref-2026-kotsche-2026$/);
     await link.tap();
     await expect(page).toHaveURL(/#ref-2026-kotsche-2026$/);
     await expect(page.locator("#final-report-2026")).toBeVisible();
-    await expect(preview(page, "#cite-kotsche")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
+    await expect(card).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("on a phone the preview is a bottom sheet inside the visible viewport", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto("/scholarly.html");
+    const card = preview(page, "#cite-kotsche");
+    await citationLink(page, "#cite-kotsche").tap();
+    await expect(card).toHaveAttribute("data-layout", "sheet");
+    await expect(card).toHaveAttribute("aria-hidden", "false");
+    const box = await card.boundingBox();
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(640);
+    await card.getByRole("button", { name: "Close preview" }).tap();
+    await expect(card).toHaveAttribute("aria-hidden", "true");
   });
 });

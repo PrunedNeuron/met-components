@@ -1,16 +1,19 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
 import {
-  type AuthorConjunction,
-  type AuthorStyle,
   normalizeDoi,
-  referenceFallbackParts,
+  type ReferencePresentation,
+  referenceSegments,
   resolveAuthorConjunction,
   resolveAuthorStyle,
+  resolveContainerStyle,
   resolveContentSource,
+  resolveDoiStyle,
   resolveReferenceContent,
+  resolveTitleStyle,
 } from "../../../shared/referenceMetadata";
 import { SLIDER_VARIANTS } from "../../slider/Slider";
 import { isTabIconName } from "../../tabs/tabIconNames";
+
 /**
  * Compiles the docs model to the HTML DokuWiki serves - the browser-side
  * PORT of the met-components plugin's render paths plus the few DokuWiki
@@ -26,10 +29,12 @@ import { isTabIconName } from "../../tabs/tabIconNames";
  * show "DokuWiki-only" instead of approximated HTML.
  */
 
+import { resolveExtractMode } from "../../../shared/extractMode";
 import { findDelimitedMath } from "../../../shared/mathDelimiters.mjs";
+import { supplementExtracted } from "../../../shared/referenceExtract";
 import { isSafeSrcset, isSafeUrl } from "../../../shared/urlSafety";
 import { compareSortKeys, extractSortKey } from "../../card-grid/sortCards";
-import { boolAttr } from "./attrs";
+import { boolAttr, hsc, parseAttrs } from "./attrs";
 import {
   type ComponentInfo,
   componentInfo,
@@ -127,9 +132,26 @@ function safeAttrs(
     if (security === "navigation-url" && !isSafeUrl(value, false)) continue;
     if (security === "srcset" && !isSafeSrcset(value)) continue;
     if (security === "structured") value = sanitizeStructuredJson(name, value);
+    if (value.includes("<met ") || value.includes("<wc "))
+      value = compileInlineScholarlyTags(value);
     out.push([name, value]);
   }
   return out;
+}
+
+/** `compileInlineScholarlyTags()`: a `<met cite ...>`/`<met xref ...>` inside a
+ * rich attribute value (a caption) becomes the real element with only its
+ * own validated attributes. */
+function compileInlineScholarlyTags(value: string): string {
+  return value.replace(
+    /<(?:met|wc)\s+(cite|xref)((?:\s+[a-zA-Z][a-zA-Z0-9-]*(?:\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))?)*)\s*\/?>/g,
+    (_m, name: string, raw: string) => {
+      const attrs = safeAttrs(name, parseAttrs(raw))
+        .map(([n, v]) => ` ${n}="${hsc(v)}"`)
+        .join("");
+      return `<met-${name}${attrs}></met-${name}>`;
+    },
+  );
 }
 
 /** `diagnostic()` - an HTML comment body that can never terminate the comment. */
@@ -1127,7 +1149,19 @@ class Compiler {
       );
       const generated =
         n.name === "reference"
-          ? referenceFallback(n.attrs, authorStyle, authorConjunction)
+          ? referenceFallback(n.attrs, {
+              authorStyle,
+              authorConjunction,
+              containerStyle: resolveContainerStyle(
+                n.attrs["container-style"] ?? owner?.["container-style"],
+              ),
+              titleStyle: resolveTitleStyle(
+                n.attrs["title-style"] ?? owner?.["title-style"],
+              ),
+              doiStyle: resolveDoiStyle(
+                n.attrs["doi-style"] ?? owner?.["doi-style"],
+              ),
+            })
           : [];
       const useGenerated =
         n.name === "reference" &&
@@ -1154,6 +1188,9 @@ class Compiler {
                   string,
                   string,
                 ][])
+              : []),
+            ...(n.name === "reference"
+              ? extractedAttr(n.attrs, owner?.extract, referenceBodyText(inner))
               : []),
             ...(section?.attrs ?? []),
           ],
@@ -1342,6 +1379,46 @@ function nodesText(nodes: readonly HNode[]): string {
     .trim();
 }
 
+/** component.php plainTextFromCalls() over a reference's compiled body:
+ * paragraphs are separated by a space, typographic quotes read as the
+ * straight quotes DokuWiki's instructions carry. */
+function referenceBodyText(nodes: readonly HNode[]): string {
+  const walk = (list: readonly HNode[]): string =>
+    list
+      .map((n) =>
+        n.type === "text"
+          ? n.value
+          : n.type === "element"
+            ? n.tag === "p" || n.tag === "br"
+              ? ` ${walk(n.children)} `
+              : walk(n.children)
+            : "",
+      )
+      .join("");
+  return walk(nodes)
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** syntax/flow.php: a reference with extraction on carries the server's
+ * extraction (`data-met-extracted`), fields keyed as the extractor names
+ * them, only where no attribute was authored (bibextract.php supplement()). */
+function extractedAttr(
+  attrs: Record<string, string>,
+  ownerExtract: string | undefined,
+  body: string,
+): [string, string][] {
+  const mode = attrs.extract ?? ownerExtract;
+  const resolved =
+    mode === undefined ? "off" : (resolveExtractMode(mode) ?? "off");
+  if (resolved === "off" || body === "") return [];
+  return [
+    ["data-met-extracted", phpJsonEncode(supplementExtracted(attrs, body))],
+  ];
+}
+
 /** component.php semanticText(), over the compiled content nodes. */
 function semanticText(
   element: string,
@@ -1398,14 +1475,13 @@ function hasText(nodes: readonly HNode[]): boolean {
  */
 function referenceFallback(
   attrs: Record<string, string>,
-  authorStyle: AuthorStyle,
-  authorConjunction: AuthorConjunction,
+  presentation: ReferencePresentation,
 ): HNode[] {
   const clean = (key: string) =>
     (attrs[key] ?? "").replace(/\s+/gu, " ").trim();
   const optional = (key: string) => clean(key) || undefined;
   const url = optional("url");
-  const parts = referenceFallbackParts(
+  const segments = referenceSegments(
     {
       id: clean("id"),
       authors: optional("authors"),
@@ -1420,50 +1496,23 @@ function referenceFallback(
       doi: normalizeDoi(optional("doi")),
       url: url && isSafeUrl(url, false) ? url : undefined,
     },
-    authorStyle,
-    authorConjunction,
+    presentation,
   );
-  const head = [parts.lead, parts.title].filter(Boolean).join(": ");
-  const href = parts.doiUrl ?? parts.url;
-  const nodes: HNode[][] = [];
-  if (head) nodes.push([txt(head)]);
-  if (parts.container) nodes.push([el("i", [], [txt(parts.container)])]);
-  if (parts.details) nodes.push([txt(parts.details)]);
-  if (href) {
-    nodes.push([
-      el(
-        "a",
-        [
-          ["class", "urlextern"],
-          ["href", href],
-        ],
-        [txt(href)],
-      ),
-    ]);
-  }
-  if (nodes.length === 0) return [];
-  // One text node per run of text, as an HTML parser builds it from the
-  // server's string - separate adjacent nodes would print as separate JSX
-  // children in the React tab and render a different DOM.
-  const children: HNode[] = [];
-  for (const node of nodes.flatMap((part, index) =>
-    index === 0 ? part : [txt(", "), ...part],
-  )) {
-    const last = children[children.length - 1];
-    if (node.type === "text" && last?.type === "text") {
-      children[children.length - 1] = txt(last.value + node.value);
-    } else {
-      children.push(node);
-    }
-  }
-  const finalPart =
-    href ?? parts.details ?? parts.container ?? parts.title ?? parts.lead;
-  if (finalPart && !/[.!?]$/u.test(finalPart)) {
-    const last = children[children.length - 1];
-    if (last?.type === "text")
-      children[children.length - 1] = txt(`${last.value}.`);
-    else children.push(txt("."));
-  }
+  if (segments.length === 0) return [];
+  const children: HNode[] = segments.map((segment) =>
+    segment.kind === "text"
+      ? txt(segment.value)
+      : segment.kind === "emphasis"
+        ? el(segment.tag, [], [txt(segment.value)])
+        : el(
+            "a",
+            [
+              ["class", "urlextern"],
+              ["href", segment.href],
+            ],
+            [txt(segment.value)],
+          ),
+  );
   return [
     el(
       "p",

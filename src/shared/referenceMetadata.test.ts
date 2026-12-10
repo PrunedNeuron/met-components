@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { referenceToBibtex } from "./referenceExport";
 import {
   buildCitationParts,
   citationPartsText,
+  type DoiStyle,
   deriveAuthorShort,
   doiUrl,
   formatAuthors,
@@ -13,8 +15,10 @@ import {
   normalizeDoi,
   readReferenceMetadata,
   referenceAuthoredBodyText,
-  referenceToBibtex,
+  referenceSegments,
+  resolveDoiStyle,
   resolveReferenceContent,
+  showReferenceBranch,
 } from "./referenceMetadata";
 
 const metadata = {
@@ -113,7 +117,7 @@ describe("ReferenceMetadata", () => {
       title: "50% snow & ice: a #1 model_v2 review ~ addendum ^2",
     });
     expect(bibtex).toContain(
-      "title = {50\\% snow \\& ice: a \\#1 model\\_v2 review \\textasciitilde{} addendum \\textasciicircum{}2}",
+      "title = {{50\\% snow \\& ice: a \\#1 model\\_v2 review \\textasciitilde{} addendum \\textasciicircum{}2}}",
     );
   });
 
@@ -126,7 +130,7 @@ describe("ReferenceMetadata", () => {
       title: "C:\\path & {braced} value",
     });
     expect(bibtex).toContain(
-      "title = {C:\\textbackslash{}path \\& \\{braced\\} value}",
+      "title = {{C:\\textbackslash{}path \\& \\{braced\\} value}}",
     );
   });
 
@@ -202,6 +206,22 @@ describe("reference presentation", () => {
     expect(formatAuthors(undefined, "meteo")).toBeUndefined();
   });
 
+  it("prints the DOI in each doi-style, always linking doi.org", () => {
+    const href = "https://doi.org/10.1175/JHM-D-20-0299.1";
+    const base = { id: "x", year: "2021", doi: "10.1175/JHM-D-20-0299.1" };
+    const link = (doiStyle: DoiStyle) =>
+      referenceSegments(base, { doiStyle }).find((s) => s.kind === "link");
+    expect(link("url")).toEqual({ kind: "link", value: href, href });
+    expect(link("doi")?.value).toBe("doi:10.1175/JHM-D-20-0299.1");
+    expect(link("identifier")?.value).toBe("10.1175/JHM-D-20-0299.1");
+    expect(link("link")?.value).toBe("DOI");
+    expect(link("none")).toBeUndefined();
+    expect(
+      formatReferenceFallback(base, "meteo", "and", { doiStyle: "label" }),
+    ).toBe("2021, DOI: 10.1175/JHM-D-20-0299.1.");
+    expect(resolveDoiStyle("bogus")).toBe("url");
+  });
+
   it("renders the requested complete entry and one terminal period", () => {
     expect(
       formatReferenceFallback({
@@ -233,6 +253,9 @@ describe("reference presentation", () => {
     expect(hasGeneratedReference({ id: "x", title: "A title" })).toBe(true);
     expect(hasGeneratedReference({ id: "x" })).toBe(false);
     expect(hasGeneratedReference({ id: "x", issue: "10" })).toBe(false);
+    const doiOnly = { id: "x", doi: "10.1/x" };
+    expect(hasGeneratedReference(doiOnly)).toBe(true);
+    expect(hasGeneratedReference(doiOnly, { doiStyle: "none" })).toBe(false);
     expect(formatReferenceFallback({ id: "x", issue: "10" })).toBe("");
     expect(hasGeneratedReference({ id: "x", volume: "22", issue: "10" })).toBe(
       true,
@@ -354,6 +377,19 @@ describe("numeric citations", () => {
   const ids = (...list: string[]) =>
     list.map((id) => ({ id, authorShort: "X", year: "2020" }));
 
+  it("author-only citations keep authors from another bibliography", () => {
+    expect(
+      formatCitation(
+        [
+          { id: "a", authorShort: "Smith", year: "2020" },
+          { id: "f", authorShort: "Doe", year: "2021" },
+        ],
+        "author",
+        { style: "numeric", numberOf, isForeign: (id) => id === "f" },
+      ),
+    ).toBe("Smith and Doe");
+  });
+
   it("compresses runs of three or more into ranges", () => {
     expect(
       formatCitation(ids("c", "a", "b", "d"), "parenthetical", {
@@ -456,5 +492,18 @@ describe("review fixes", () => {
         .map((p) => p.value)
         .join(""),
     ).toBe("see 1");
+  });
+});
+
+describe("showReferenceBranch", () => {
+  it("a body replaced while the generated entry shows supersedes the parked one", () => {
+    const element = document.createElement("met-reference");
+    element.innerHTML = "<p>Old reference</p>";
+    showReferenceBranch(element, "generated");
+    element.innerHTML = "<p>Updated reference</p>";
+    showReferenceBranch(element, "generated");
+    expect(readReferenceMetadata(element).bodyText).toBe("Updated reference");
+    showReferenceBranch(element, "manual");
+    expect(element.textContent).toBe("Updated reference");
   });
 });

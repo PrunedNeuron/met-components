@@ -8,16 +8,24 @@ import {
   type CitationStyleSetting,
   resolveActions,
   resolveDividers,
+  resolveExports,
   resolveMarker,
 } from "../../shared/bibliographySettings";
 import { resolveSpacing } from "../../shared/cssLength";
+import { type ExtractMode, resolveExtractMode } from "../../shared/extractMode";
 import {
   type AuthorConjunction,
   type AuthorStyle,
+  type ContainerStyle,
   type ContentSource,
+  type DoiStyle,
   resolveAuthorConjunction,
   resolveAuthorStyle,
+  resolveContainerStyle,
   resolveContentSource,
+  resolveDoiStyle,
+  resolveTitleStyle,
+  type TitleStyle,
 } from "../../shared/referenceMetadata";
 
 export type BibliographyProps = SchemaProps & {
@@ -86,6 +94,16 @@ export type BibliographyProps = SchemaProps & {
    * unaffected either way - only the popover itself is toggled.
    */
   previews?: boolean;
+  /** Journal/container emphasis in generated entries. */
+  containerStyle?: ContainerStyle;
+  /** Title emphasis in generated entries. */
+  titleStyle?: TitleStyle;
+  /** How a DOI is written in generated entries (`url` by default). */
+  doiStyle?: DoiStyle;
+  /** Metadata extraction from authored entries (`off` by default). */
+  extract?: ExtractMode;
+  /** Copyable record formats: "bibtex", "ris", "csl" or "none". */
+  exports?: string;
 };
 
 /** Preset scales. Kept in em so every value follows the reference text size. */
@@ -219,6 +237,11 @@ export function Bibliography(
     columns = "1",
     headingLevel = "none",
     previews = true,
+    containerStyle = "italic",
+    titleStyle = "plain",
+    doiStyle = "url",
+    extract = "off",
+    exports = "bibtex",
     container,
   } = props;
   const variant: BibliographyVariant = VARIANTS.has(rawVariant)
@@ -274,6 +297,13 @@ export function Bibliography(
       [BIBLIOGRAPHY_DATASET.contentSource]: contentSource,
       [BIBLIOGRAPHY_DATASET.authorStyle]: authorStyle,
       [BIBLIOGRAPHY_DATASET.authorConjunction]: authorConjunction,
+      [BIBLIOGRAPHY_DATASET.containerStyle]:
+        resolveContainerStyle(containerStyle),
+      [BIBLIOGRAPHY_DATASET.titleStyle]: resolveTitleStyle(titleStyle),
+      [BIBLIOGRAPHY_DATASET.doiStyle]: resolveDoiStyle(doiStyle),
+      [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "off",
+      [BIBLIOGRAPHY_DATASET.exports]:
+        resolveExports(exports).join(" ") || "none",
     };
     for (const [key, value] of Object.entries(next)) {
       if (host.dataset[key] !== value) host.dataset[key] = value;
@@ -291,6 +321,11 @@ export function Bibliography(
     contentSource,
     authorStyle,
     authorConjunction,
+    containerStyle,
+    titleStyle,
+    doiStyle,
+    extract,
+    exports,
   ]);
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;

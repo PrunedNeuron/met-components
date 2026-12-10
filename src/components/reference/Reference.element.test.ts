@@ -55,9 +55,22 @@ describe("<met-bibliography>/<met-reference>", () => {
         reference.shadowRoot?.querySelector("slot:not([data-met-placeholder])"),
       ).not.toBeNull(),
     );
-    expect(reference.querySelector("p")?.textContent).toBe(
-      "Manually authored reference text.",
+    // The generated entry (the default source) is the only content in the
+    // document; the authored body is set aside intact, so a selection
+    // across the page copies exactly what is rendered.
+    expect(
+      reference.querySelector("[data-met-reference-generated]"),
+    ).not.toBeNull();
+    expect(reference.textContent).not.toContain("Manually authored");
+    await act(async () => reference.setAttribute("content-source", "manual"));
+    await waitFor(() =>
+      expect(reference.querySelector("p")?.textContent).toBe(
+        "Manually authored reference text.",
+      ),
     );
+    expect(
+      reference.querySelector("[data-met-reference-generated]"),
+    ).toBeNull();
     // Numbered by default, so the list is an <ol>: assistive technology
     // announces the same numbering sighted readers see.
     expect(
@@ -114,6 +127,29 @@ describe("<met-bibliography>/<met-reference>", () => {
         reference.shadowRoot?.querySelector(".met-reference__action--backlink"),
       ).toHaveTextContent("Cited 1×"),
     );
+  });
+
+  it("moves a shadow-root citation's count when its ref changes", async () => {
+    const { bibliography, reference } = await act(async () => mount());
+    const other = document.createElement("met-reference");
+    other.id = "ref-other";
+    other.setAttribute("publication-title", "Another title");
+    const host = document.createElement("div");
+    const citation = document.createElement("met-cite");
+    await act(async () => {
+      bibliography.append(other);
+      citation.setAttribute("ref", "ref-kotsche-2026");
+      host.attachShadow({ mode: "open" }).append(citation);
+      document.body.append(host);
+    });
+    const backlink = (element: HTMLElement) =>
+      element.shadowRoot?.querySelector(".met-reference__action--backlink");
+    await waitFor(() =>
+      expect(backlink(reference)).toHaveTextContent("Cited 1×"),
+    );
+    await act(async () => citation.setAttribute("ref", "ref-other"));
+    await waitFor(() => expect(backlink(other)).toHaveTextContent("Cited 1×"));
+    expect(backlink(reference)).toBeNull();
   });
 
   it("leaves a modified click on the Cited N× backlink to native anchor behavior", async () => {
@@ -243,7 +279,8 @@ describe("<met-bibliography>/<met-reference>", () => {
     expect(
       content()?.querySelector('slot[name="met-generated"]'),
     ).not.toBeNull();
-    expect(reference.querySelector("em")?.textContent).toBe("reference");
+    // The authored markup is set aside, not lost: it returns intact.
+    expect(reference.querySelector("em")).toBeNull();
 
     await act(async () => {
       reference.setAttribute("author-style", "surname-first");
@@ -278,6 +315,10 @@ describe("<met-bibliography>/<met-reference>", () => {
     });
     await waitFor(() =>
       expect(content()?.querySelector("slot")).not.toBeNull(),
+    );
+    // Back in the document, exactly as authored.
+    await waitFor(() =>
+      expect(reference.querySelector("em")?.textContent).toBe("reference"),
     );
     await act(async () => {
       reference.removeAttribute("content-source");

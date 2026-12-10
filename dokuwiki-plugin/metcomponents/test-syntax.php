@@ -2764,6 +2764,116 @@ if ($urlCasesPath === null) {
     }
 }
 
+echo "\ncitations inside caption attributes\n";
+$html = renderWiki('<met figure-grid caption="Radar data <met cite ref="chen2021" mode="narrative"> and <met xref target="fig-1">."><met figure src="https://example.org/a.png" alt="A"></met>');
+assertHtml('a figure-grid caption keeps its citation as a real, validated element', $html, [
+    'caption="Radar data &lt;met-cite ref=&quot;chen2021&quot; mode=&quot;narrative&quot;&gt;&lt;/met-cite&gt; and &lt;met-xref target=&quot;fig-1&quot;&gt;&lt;/met-xref&gt;."',
+], ['" and <met', 'mode="narrative"'], false);
+$html = renderWiki("<met figure src=\"https://example.org/a.png\" caption='See <met cite ref=\"a b\" onclick=\"x\">.'>");
+assertHtml('a single-quoted caption citation is compiled and stripped of unsafe attributes', $html, [
+    'caption="See &lt;met-cite ref=&quot;a b&quot;&gt;&lt;/met-cite&gt;."',
+], ['onclick'], false);
+$html = renderWiki('<met figure src="https://example.org/a.png" caption="Plain 3 < 4 caption">');
+assertHtml('an ordinary caption with a less-than sign is unchanged', $html, ['caption="Plain 3 &lt; 4 caption"'], [], false);
+
+echo "\nbibliography: extraction, presentation, copy-safe branches\n";
+$chen = 'Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.';
+$html = renderWiki("<met bibliography variant=\"legacy\" extract=\"auto\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
+assertHtml('extract="auto" carries the extracted fields separately from the authored attributes', $html, [
+    'data-met-extracted="{&quot;fields&quot;:{',
+    '&quot;year&quot;:&quot;2021&quot;',
+    '&quot;doi&quot;:&quot;10.1175/JHM-D-20-0299.1&quot;',
+    '&quot;containerTitle&quot;:&quot;Journal of Hydrometeorology&quot;',
+], [' year="2021"', 'data-met-reference-generated'], false);
+$html = renderWiki("<met bibliography variant=\"legacy\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
+assertHtml('extraction is off by default', $html, ['Assessing the benefits'], ['data-met-extracted'], false);
+$html = renderWiki("<met bibliography extract=\"auto\">\n<met reference id=\"chen2021\" year=\"2020\" extract=\"off\">\n$chen\n</met>\n</met>");
+assertHtml('a reference-level extract="off" overrides its bibliography', $html, [' year="2020"'], ['data-met-extracted'], false);
+$html = renderWiki("<met bibliography extract=\"strict\">\n<met reference id=\"chen2021\" year=\"2020\">\n$chen\n</met>\n</met>");
+assertHtml('explicit metadata wins and a conflict is reported', $html, ['&quot;conflict:year&quot;'], ['&quot;year&quot;:&quot;2021&quot;'], false);
+$html = renderWiki('<met bibliography container-style="plain" title-style="quoted"><met reference id="r1" authors="Doe, J." year="2020" publication-title="A title" container-title="A Journal" volume="1" pages="2-3"></met></met>');
+assertHtml('container-style and title-style shape the generated entry', $html, ['Doe, J., 2020: “A title”, A Journal, 1, 2-3.'], ['<i>A Journal</i>'], false);
+$html = renderWiki('<met bibliography doi-style="label"><met reference id="r3" year="2020" doi="10.1/x"></met><met reference id="r4" year="2020" doi="10.1/y" doi-style="link"></met></met>');
+assertHtml('doi-style sets the DOI text and keeps the doi.org link', $html, ['2020, DOI:<a class="urlextern" href="https://doi.org/10.1/x">10.1/x</a>.', '2020,<a class="urlextern" href="https://doi.org/10.1/y">DOI</a>.'], ['>https://doi.org/10.1/x<'], false);
+$html = renderWiki('<met bibliography><met reference id="r5" year="1985" doi="https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2"></met><met reference id="r6" year="2020" url="https://example.org/caf%C3%A9%2Fx"></met></met>');
+assertHtml('an escaped DOI or URL reads unescaped and links encoded', $html, ['href="https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2">https://doi.org/10.1175/1520-0426(1985)002&lt;0357:DRSLIC&gt;2.0.CO;2</a>', 'href="https://example.org/caf%C3%A9%2Fx">https://example.org/café%2Fx</a>'], ['%25'], false);
+$html = renderWiki('<met bibliography><met reference id="r2" authors="{World Meteorological Organization}" year="2017" publication-title="International Cloud Atlas"></met></met>');
+assertHtml('an institutional author is shown without its braces', $html, ['World Meteorological Organization, 2017: International Cloud Atlas.'], ['">{World'], false);
+
+// Shared reference-extraction fixtures: src/shared/referenceExtract.ts is
+// tested against the same file, so the server and client extractors
+// cannot drift apart (tests/fixtures/bibliography/extract.json).
+echo "\nshared reference-extraction fixtures\n";
+require_once __DIR__ . '/inc/bibextract.php';
+$extractDir = getenv('MET_GOLDEN_DIR');
+$extractPath = ($extractDir === false || $extractDir === '') ? null : rtrim($extractDir, '/') . '/../../fixtures/bibliography/extract.json';
+if ($extractPath === null) {
+    echo "  SKIP  shared reference-extraction fixtures (MET_GOLDEN_DIR not set)\n";
+} else {
+    $extractCases = json_decode((string) @file_get_contents($extractPath), true);
+    if (!is_array($extractCases['cases'] ?? null)) {
+        $failures++;
+        echo "  FAIL  cannot read $extractPath\n";
+    } else {
+        $extractFailures = 0;
+        foreach ($extractCases['cases'] as $case) {
+            $result = metcomponents_bibextract::extract($case['input']);
+            $expected = $case['fields'];
+            $actual = $result['fields'];
+            ksort($expected);
+            ksort($actual);
+            if ($expected !== $actual || $result['issues'] !== $case['issues']) {
+                $extractFailures++;
+                echo '  FAIL  extraction: ' . $case['name'] . "\n        got: " . json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            }
+        }
+        $failures += $extractFailures;
+        if ($extractFailures === 0) {
+            echo '  PASS  all ' . count($extractCases['cases']) . " shared reference-extraction fixtures\n";
+        }
+    }
+}
+
+// Shared DOI fixtures (tests/fixtures/bibliography/doi.json), also run by src/shared/doi.test.ts.
+echo "\nshared DOI fixtures\n";
+$doiPath = $extractPath === null ? null : dirname($extractPath) . '/doi.json';
+if ($doiPath === null) {
+    echo "  SKIP  shared DOI fixtures (MET_GOLDEN_DIR not set)\n";
+} else {
+    $doiCases = json_decode((string) @file_get_contents($doiPath), true);
+    if (!is_array($doiCases['dois'] ?? null) || !is_array($doiCases['links'] ?? null)) {
+        $failures++;
+        echo "  FAIL  cannot read $doiPath\n";
+    } else {
+        $doiFailures = 0;
+        foreach ($doiCases['dois'] as $case) {
+            $doi = metcomponents_doi::normalize($case['input']);
+            $got = ['normalize' => $doi];
+            if ($doi !== '') {
+                $got += ['url' => metcomponents_doi::url($doi), 'display' => metcomponents_doi::displayUrl($doi)];
+            }
+            $want = $case;
+            unset($want['input']);
+            ksort($want);
+            ksort($got);
+            if ($got !== $want || metcomponents_doi::normalize($doi) !== $doi) {
+                $doiFailures++;
+                echo '  FAIL  DOI: ' . $case['input'] . "\n        got: " . json_encode($got, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            }
+        }
+        foreach ($doiCases['links'] as $case) {
+            if (metcomponents_doi::displayLink($case['input']) !== $case['display']) {
+                $doiFailures++;
+                echo '  FAIL  link text: ' . $case['input'] . "\n";
+            }
+        }
+        $failures += $doiFailures;
+        if ($doiFailures === 0) {
+            echo '  PASS  all ' . (count($doiCases['dois']) + count($doiCases['links'])) . " shared DOI fixtures\n";
+        }
+    }
+}
+
 // Golden file: the exact P4 markup the browser tests load, kept in sync
 // with the plugin by this very comparison (set MET_UPDATE_GOLDEN=1 to
 // rewrite it after an intentional change).

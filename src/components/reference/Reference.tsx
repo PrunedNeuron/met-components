@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useState,
@@ -7,25 +8,35 @@ import {
 import type { SchemaProps } from "../../contracts/structuredData.shared";
 import {
   BIBLIOGRAPHY_DATASET_ATTRIBUTES,
+  type ExportFormatSetting,
+  owningBibliography,
   type ReferenceSettings,
   readReferenceSettings,
   resolveReferencePresentation,
   STANDALONE_REFERENCE_SETTINGS,
   sameReferenceSettings,
 } from "../../shared/bibliographySettings";
+import { copyText } from "../../shared/copyText";
+import { isPlainPrimaryClick } from "../../shared/domEvents";
+import type { ExtractMode } from "../../shared/extractMode";
+import { documentAnchor } from "../../shared/fragment";
 import {
   type AuthorConjunction,
   type AuthorStyle,
+  type ContainerStyle,
   type ContentSource,
+  type DoiStyle,
   doiUrl,
+  explicitMetadata,
   formatCitation,
   hasGeneratedReference,
   type ReferenceMetadata,
-  readReferenceMetadata,
+  type ReferencePresentation,
   referenceAuthoredBodyText,
-  referenceFallbackParts,
-  referenceToBibtex,
+  referenceSegments,
   resolveReferenceContent,
+  showReferenceBranch,
+  type TitleStyle,
 } from "../../shared/referenceMetadata";
 import {
   installScholarHashEnhancement,
@@ -33,7 +44,9 @@ import {
 } from "../../shared/scholarNavigation";
 import {
   getCitationElements,
-  getScholarRegistryVersion,
+  getElementMetadata,
+  getReferenceNumber,
+  referenceSnapshot,
   subscribeScholarRegistry,
 } from "../../shared/scholarRegistry";
 
@@ -46,6 +59,14 @@ export type ReferenceProps = SchemaProps & {
   authorStyle?: AuthorStyle;
   /** Override the bibliography's word before the last generated author (`and`, `ampersand`, `none`). */
   authorConjunction?: AuthorConjunction;
+  /** Override the bibliography's journal/container emphasis in a generated entry. */
+  containerStyle?: ContainerStyle;
+  /** Override the bibliography's title emphasis in a generated entry. */
+  titleStyle?: TitleStyle;
+  /** Override the bibliography's DOI form in a generated entry. */
+  doiStyle?: DoiStyle;
+  /** Override the bibliography's metadata extraction from this entry's authored text. */
+  extract?: ExtractMode;
   /** Short author label for citations; derived from `authors` (A / A and B / A et al.) when omitted. */
   authorShort?: string;
   year?: string;
@@ -75,6 +96,12 @@ export type ReferenceProps = SchemaProps & {
 
 const warnedDuplicateIds = new Set<string>();
 
+const EXPORT_LABELS: Record<ExportFormatSetting, string> = {
+  bibtex: "BibTeX",
+  ris: "RIS",
+  csl: "CSL-JSON",
+};
+
 function useReferenceHostState(host: HTMLElement | undefined) {
   const [state, setState] = useState(() => ({
     hasBody: Boolean(host && referenceAuthoredBodyText(host)),
@@ -87,7 +114,7 @@ function useReferenceHostState(host: HTMLElement | undefined) {
   // connectedMoveCallback/deferred-disconnect fallback re-renders on every
   // move) never changes `host`'s identity, so an effect keyed only on
   // `[host]` would stay bound to the OLD bibliography parent forever.
-  const parentEl = host?.parentElement ?? null;
+  const parentEl = host ? (owningBibliography(host) ?? null) : null;
   useLayoutEffect(() => {
     if (!host) return;
     // Keeps the previous state when nothing it holds changed, so an
@@ -111,7 +138,6 @@ function useReferenceHostState(host: HTMLElement | undefined) {
     });
     if (parentEl) {
       observer.observe(parentEl, {
-        childList: true,
         attributes: true,
         attributeFilter: [...BIBLIOGRAPHY_DATASET_ATTRIBUTES],
       });
@@ -123,8 +149,16 @@ function useReferenceHostState(host: HTMLElement | undefined) {
 }
 
 /** The text a list-item marker shows for the list-like (legacy) layout. */
-function listMarker(settings: ReferenceSettings): string | undefined {
-  const n = settings.number ?? 1;
+function listMarker(
+  settings: ReferenceSettings,
+  n: number | undefined,
+): string | undefined {
+  if (
+    n === undefined &&
+    (settings.marker === "number" || settings.marker === "bracket")
+  ) {
+    return '"?. "';
+  }
   if (settings.marker === "number") return `"${n}. "`;
   if (settings.marker === "bracket") return `"[${n}] "`;
   if (settings.marker === "dash") return '"\u2013  "';
@@ -132,13 +166,15 @@ function listMarker(settings: ReferenceSettings): string | undefined {
 }
 
 /** The glyph a marker column shows for the grid layouts. */
-function columnMarker(settings: ReferenceSettings): string | undefined {
-  const n = settings.number ?? 1;
+function columnMarker(
+  settings: ReferenceSettings,
+  n: number | undefined = undefined,
+): string | undefined {
   switch (settings.marker) {
     case "number":
-      return String(n);
+      return String(n ?? "?");
     case "bracket":
-      return `[${n}]`;
+      return `[${n ?? "?"}]`;
     case "disc":
       return "\u2022";
     case "circle":
@@ -197,14 +233,11 @@ const generatedEntryKeys = new WeakMap<Element, string>();
 function syncGeneratedEntry(
   host: HTMLElement,
   metadata: ReferenceMetadata,
-  authorStyle: AuthorStyle,
-  authorConjunction: AuthorConjunction,
+  presentation: ReferencePresentation,
 ): void {
-  const parts = referenceFallbackParts(
-    metadata,
-    authorStyle,
-    authorConjunction,
-  );
+  // Built from AUTHORED metadata only: extracted values never replace or
+  // re-word an entry.
+  const segments = referenceSegments(explicitMetadata(metadata), presentation);
   let entry = Array.from(host.children).find((child) =>
     child.hasAttribute("data-met-reference-generated"),
   );
@@ -214,92 +247,115 @@ function syncGeneratedEntry(
     entry.setAttribute("slot", "met-generated");
     host.append(entry);
   }
-  const key = JSON.stringify(parts);
+  const key = JSON.stringify(segments);
   if (generatedEntryKeys.get(entry) === key) return;
 
   const content = document.createDocumentFragment();
-  let hasPart = false;
-  const push = (node: Node | string, separator: string) => {
-    if (hasPart) content.append(separator);
-    content.append(node);
-    hasPart = true;
-  };
-  if (parts.lead) push(parts.lead, "");
-  if (parts.title) push(parts.title, parts.lead ? ": " : "");
-  if (parts.container) {
-    const container = document.createElement("i");
-    container.textContent = parts.container;
-    push(container, ", ");
+  for (const segment of segments) {
+    if (segment.kind === "text") {
+      content.append(segment.value);
+    } else if (segment.kind === "emphasis") {
+      const node = document.createElement(segment.tag);
+      node.textContent = segment.value;
+      content.append(node);
+    } else {
+      const link = document.createElement("a");
+      link.className = "urlextern";
+      link.href = segment.href;
+      link.textContent = segment.value;
+      content.append(link);
+    }
   }
-  if (parts.details) push(parts.details, ", ");
-  const href = parts.doiUrl ?? parts.url;
-  if (href) {
-    const link = document.createElement("a");
-    link.className = "urlextern";
-    link.href = href;
-    link.textContent = href;
-    push(link, ", ");
-  }
-  const finalPart =
-    href ?? parts.details ?? parts.container ?? parts.title ?? parts.lead;
-  if (finalPart && !/[.!?]$/u.test(finalPart)) content.append(".");
   entry.replaceChildren(content);
   generatedEntryKeys.set(entry, key);
 }
 
-async function copyText(value: string): Promise<void> {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
-  }
-  const textarea = document.createElement("textarea");
-  textarea.value = value;
-  textarea.style.position = "fixed";
-  textarea.style.opacity = "0";
-  document.body.append(textarea);
-  textarea.select();
-  const copied = document.execCommand?.("copy") ?? false;
-  textarea.remove();
-  if (!copied) throw new Error("Clipboard copy is unavailable");
+let referenceExportModule:
+  | Promise<typeof import("../../shared/referenceExport")>
+  | undefined;
+/** The export formatters, loaded once and only when an export is wanted. */
+function loadReferenceExport() {
+  referenceExportModule ??= import("../../shared/referenceExport").catch(
+    (error: unknown) => {
+      referenceExportModule = undefined;
+      throw error;
+    },
+  );
+  return referenceExportModule;
 }
 
 export function Reference({
   contentSource,
   authorStyle,
   authorConjunction,
+  containerStyle,
+  titleStyle,
+  doiStyle,
   container,
 }: ReferenceProps & { container?: ShadowRoot }) {
-  useSyncExternalStore(
-    subscribeScholarRegistry,
-    getScholarRegistryVersion,
-    getScholarRegistryVersion,
-  );
   const host =
     container?.host instanceof HTMLElement ? container.host : undefined;
+  // Re-renders only when this reference's own metadata, number or
+  // citations change - not on every change elsewhere on the page.
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeScholarRegistry(listener),
+    [],
+  );
+  const snapshot = useCallback(() => referenceSnapshot(host), [host]);
+  useSyncExternalStore(subscribe, snapshot, snapshot);
   const { hasBody, settings } = useReferenceHostState(host);
   const [status, setStatus] = useState("");
-  const metadata = host ? readReferenceMetadata(host) : { id: "" };
-  const {
-    contentSource: source,
-    authorStyle: style,
-    authorConjunction: conjunction,
-  } = resolveReferencePresentation(settings, {
+  const [backlinkIndex, setBacklinkIndex] = useState(0);
+  const metadata: ReferenceMetadata = host
+    ? getElementMetadata(host)
+    : { id: "" };
+  const number = host ? getReferenceNumber(host) : undefined;
+  const presentation = resolveReferencePresentation(settings, {
     contentSource,
     authorStyle,
     authorConjunction,
+    containerStyle,
+    titleStyle,
+    doiStyle,
   });
   const displayedContent = resolveReferenceContent(
-    source,
+    presentation.contentSource,
     hasBody,
-    hasGeneratedReference(metadata),
+    hasGeneratedReference(metadata, presentation),
   );
   useLayoutEffect(() => {
-    if (host && displayedContent === "generated") {
-      syncGeneratedEntry(host, metadata, style, conjunction);
+    if (!host) return;
+    if (displayedContent === "generated") {
+      syncGeneratedEntry(host, metadata, presentation);
     }
+    showReferenceBranch(host, displayedContent);
   });
+  useEffect(() => {
+    if (!import.meta.env.DEV || !host || !metadata.extractIssues) return;
+    if (
+      settings.extract !== "strict" &&
+      host.getAttribute("extract") !== "strict"
+    )
+      return;
+    const errors = metadata.extractIssues.filter(
+      (issue) => issue !== "authors-incomplete" && issue !== "empty",
+    );
+    if (errors.length > 0) {
+      console.warn(
+        `<met-reference id="${metadata.id}">: extract="strict" could not read every field (${errors.join(", ")}); explicit attributes are used where given and uncertain fields stay unset.`,
+      );
+    }
+  }, [host, metadata.extractIssues, metadata.id, settings.extract]);
   const citations = metadata.id ? getCitationElements(metadata.id) : [];
-  const firstCitation = citations[0];
+  const backlinkTarget =
+    citations[backlinkIndex % Math.max(citations.length, 1)];
+  // A citation inside a caption's shadow root has no document-level id: a
+  // modified click (new tab) or a no-JS reader goes to its figure instead.
+  const backlinkAnchor = backlinkTarget && documentAnchor(backlinkTarget);
+  const backlinkHrefId =
+    backlinkAnchor && backlinkAnchor !== backlinkTarget && backlinkAnchor.id
+      ? backlinkAnchor.id
+      : (backlinkTarget?.id ?? "");
   // "Frech et al., 2017" - gives every repeated action button an
   // accessible name that says which entry it acts on.
   const shortLabel = metadata.id
@@ -355,8 +411,8 @@ export function Reference({
   };
 
   const listLayout = settings.variant === "legacy";
-  const marker = listLayout ? undefined : columnMarker(settings);
-  const listStyleType = listLayout ? listMarker(settings) : undefined;
+  const marker = listLayout ? undefined : columnMarker(settings, number);
+  const listStyleType = listLayout ? listMarker(settings, number) : undefined;
   const about = shortLabel ? ` for ${shortLabel}` : "";
 
   return (
@@ -413,38 +469,50 @@ export function Reference({
                 </button>
               </>
             ) : null}
-            <button
-              className="met-reference__action"
-              type="button"
-              aria-label={`Copy BibTeX${about}`}
-              onClick={() =>
-                void copy(referenceToBibtex(metadata), "BibTeX copied")
-              }
-            >
-              <CopyIcon />
-              Copy BibTeX
-            </button>
-            {settings.backlinks && firstCitation ? (
+            {settings.exports.map((format) => (
+              <button
+                key={format}
+                className="met-reference__action"
+                type="button"
+                aria-label={`Copy ${EXPORT_LABELS[format]}${about}`}
+                // Fetched on intent, so the click copies within its own
+                // user gesture (Safari's clipboard requires it).
+                onPointerEnter={loadReferenceExport}
+                onFocus={loadReferenceExport}
+                onClick={() =>
+                  void loadReferenceExport().then(
+                    ({ exportReference }) =>
+                      copy(
+                        exportReference(metadata, format),
+                        `${EXPORT_LABELS[format]} copied`,
+                      ),
+                    () => setStatus("Copy failed"),
+                  )
+                }
+              >
+                <CopyIcon />
+                Copy {EXPORT_LABELS[format]}
+              </button>
+            ))}
+            {settings.backlinks && backlinkTarget ? (
               <a
                 className="met-reference__action met-reference__action--backlink"
-                href={`#${encodeURIComponent(firstCitation.id)}`}
-                title="Return to the first citation"
-                aria-label={`Cited ${citations.length} ${citations.length === 1 ? "time" : "times"}${about} - go to the first citation`}
+                href={`#${encodeURIComponent(backlinkHrefId)}`}
+                title={
+                  citations.length > 1
+                    ? `Go to citation ${(backlinkIndex % citations.length) + 1} of ${citations.length}`
+                    : "Return to the citation"
+                }
+                aria-label={`Cited ${citations.length} ${citations.length === 1 ? "time" : "times"}${about} - go to citation ${(backlinkIndex % citations.length) + 1} of ${citations.length}`}
                 onClick={(event) => {
                   // Leave a modified click (open in new tab/window, ...)
                   // or a non-primary button to native anchor behavior,
                   // matching ScholarLink's own click handling.
-                  if (
-                    event.button !== 0 ||
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey
-                  ) {
-                    return;
-                  }
+                  if (!isPlainPrimaryClick(event)) return;
                   event.preventDefault();
-                  void navigateToScholarTarget(firstCitation, {
+                  // Each activation visits the next citation in turn.
+                  setBacklinkIndex((index) => index + 1);
+                  void navigateToScholarTarget(backlinkTarget, {
                     updateFragment: true,
                     focus: true,
                   });

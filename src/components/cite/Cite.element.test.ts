@@ -45,6 +45,50 @@ afterEach(async () => {
 });
 
 describe("<met-cite>", () => {
+  it("copies the entry as the bibliography renders it", async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    await act(async () => {
+      const element = document.createElement("met-reference");
+      element.id = "ref-copy";
+      element.setAttribute("authors", "Chen, Jian-Yu");
+      element.setAttribute("year", "2020");
+      element.setAttribute("publication-title", "A study");
+      element.setAttribute("title-style", "quoted");
+      element.setAttribute("type", "preprint");
+      element.setAttribute("content-source", "generated");
+      element.setAttribute("extract", "auto");
+      // Extraction may infer a journal; the rendered entry never shows it.
+      element.textContent = "Chen, J.-Y., 2020: A study, Some Journal, 3, 1-5.";
+      document.body.append(element);
+      mounted.push(element);
+    });
+    const cite = await act(async () => citation({ ref: "ref-copy" }));
+    await waitFor(() =>
+      expect(cite.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    fireEvent.focus(cite.shadowRoot?.querySelector("a") as HTMLElement);
+    const copy = await waitFor(() => {
+      const button = [
+        ...(cite.shadowRoot?.querySelectorAll("button") ?? []),
+      ].find((b) => b.textContent?.includes("Copy citation"));
+      expect(button).toBeDefined();
+      return button as HTMLButtonElement;
+    });
+    // A type outside the known list labels the preview as written.
+    expect(
+      cite.shadowRoot?.querySelector(".met-scholar-preview__eyebrow"),
+    ).toHaveTextContent("Preprint · 2020");
+    await act(async () => copy.click());
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    const text = String(writeText.mock.calls[0]?.[0]);
+    expect(text).toContain("\u201cA study");
+    expect(text).not.toContain("Some Journal");
+  });
+
   it("generates parenthetical and narrative labels from normalized metadata", async () => {
     await act(async () => reference());
     const element = await act(async () =>
@@ -114,6 +158,34 @@ describe("<met-cite>", () => {
         element.shadowRoot?.querySelector(".met-scholar-preview"),
       ).toHaveAttribute("aria-hidden", "true"),
     );
+  });
+
+  it("Escape from inside the preview returns focus without reopening it", async () => {
+    await act(async () => reference());
+    const element = await act(async () =>
+      citation({ ref: "ref-kotsche-2026" }),
+    );
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+    const preview = () =>
+      element.shadowRoot?.querySelector(".met-scholar-preview");
+    fireEvent.focus(link);
+    await waitFor(() =>
+      expect(preview()).toHaveAttribute("aria-hidden", "false"),
+    );
+    const action = preview()?.querySelector(
+      ".met-scholar-preview__action",
+    ) as HTMLElement;
+    fireEvent.blur(link);
+    fireEvent.focus(action);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+      expect(preview()).toHaveAttribute("aria-hidden", "true"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(preview()).toHaveAttribute("aria-hidden", "true");
   });
 
   it("never throws for malformed markup and degrades harmlessly", async () => {
@@ -195,28 +267,34 @@ describe("<met-cite> bibliography-level previews", () => {
     );
     const preview = () =>
       element.shadowRoot?.querySelector(".met-scholar-preview");
-    await waitFor(() => expect(preview()).not.toBeNull());
-    expect(
-      preview()?.querySelector(".met-scholar-preview__title"),
-    ).toHaveTextContent("Authored entry text.");
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    // The preview is loaded on first interaction.
+    fireEvent.focus(element.shadowRoot?.querySelector("a") as HTMLElement);
+    await waitFor(() =>
+      expect(
+        preview()?.querySelector(".met-scholar-preview__entry"),
+      ).toHaveTextContent("Authored entry text."),
+    );
     await act(async () => {
       bibliography.setAttribute("content-source", "generated");
       bibliography.setAttribute("author-style", "initials-first");
     });
     await waitFor(() =>
       expect(
-        preview()?.querySelector(".met-scholar-preview__title"),
+        preview()?.querySelector(".met-scholar-preview__entry"),
       ).toHaveTextContent("J.-Y. Chen and S. Trömel, 2020."),
     );
     expect(
-      preview()?.querySelector(".met-scholar-preview__meta span"),
+      preview()?.querySelector(".met-scholar-preview__entry"),
     ).toHaveTextContent("J.-Y. Chen and S. Trömel");
     await act(async () => {
       bibliography.setAttribute("author-conjunction", "none");
     });
     await waitFor(() =>
       expect(
-        preview()?.querySelector(".met-scholar-preview__title"),
+        preview()?.querySelector(".met-scholar-preview__entry"),
       ).toHaveTextContent("J.-Y. Chen, S. Trömel, 2020."),
     );
   });
@@ -255,8 +333,10 @@ describe("<met-cite> bibliography-level previews", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(
-      element.shadowRoot?.querySelector(".met-scholar-preview"),
-    ).toHaveAttribute("aria-hidden", "true");
+      element.shadowRoot?.querySelector(
+        ".met-scholar-preview:not([aria-hidden='true'])",
+      ),
+    ).toBeNull();
   });
 
   it("click navigation still works when the owning bibliography disables previews", async () => {
@@ -320,8 +400,10 @@ describe("<met-cite> bibliography-level previews", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(
-      element.shadowRoot?.querySelector(".met-scholar-preview"),
-    ).toHaveAttribute("aria-hidden", "true");
+      element.shadowRoot?.querySelector(
+        ".met-scholar-preview:not([aria-hidden='true'])",
+      ),
+    ).toBeNull();
   });
 
   it("closes an already-open preview immediately once the owning bibliography's previews flip to false, without a blur/pointerleave", async () => {
@@ -394,11 +476,15 @@ describe("<met-cite> multi-reference and styles", () => {
       clone.append(node.cloneNode(true));
     }
     for (const popover of clone.querySelectorAll("[popover]")) popover.remove();
+    // Range members are read by assistive technology, not seen.
+    for (const member of clone.querySelectorAll(".met-cite__range-member")) {
+      member.remove();
+    }
     return (clone.textContent ?? "").replace(/\s+/g, " ").trim();
   };
   const links = (el: HTMLElement) =>
-    Array.from(el.shadowRoot?.querySelectorAll("a") ?? []).map((a) =>
-      a.getAttribute("href"),
+    Array.from(el.shadowRoot?.querySelectorAll("a.met-scholar-link") ?? []).map(
+      (a) => a.getAttribute("href"),
     );
 
   it("groups authors and links each year to its own entry", async () => {

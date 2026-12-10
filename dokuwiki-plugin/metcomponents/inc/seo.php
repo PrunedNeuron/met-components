@@ -12,6 +12,8 @@
  * (docs/COMPATIBILITY.md): no `match`, no named arguments, no `str_*`
  * helpers that the plugin has to polyfill.
  */
+require_once __DIR__ . '/doi.php';
+
 final class metcomponents_seo
 {
     public const CONTEXT = 'https://schema.org';
@@ -271,18 +273,15 @@ final class metcomponents_seo
     /** Absolute DOI URL from a DOI, `doi:` form or doi.org URL; null when it is not one. */
     public static function doiUrl($value): ?string
     {
-        $doi = preg_replace('#^(?:https?://(?:dx\.)?doi\.org/|doi:)#i', '', self::clean($value));
-        if (!is_string($doi) || preg_match('#^10\.\d{4,9}/\S+$#', $doi) !== 1) {
-            return null;
-        }
-        return 'https://doi.org/' . implode('/', array_map('rawurlencode', explode('/', $doi)));
+        $doi = self::doi($value);
+        return $doi === null ? null : metcomponents_doi::url($doi);
     }
 
     /** The bare DOI (`10.1000/xyz`), or null. */
     public static function doi($value): ?string
     {
-        $url = self::doiUrl($value);
-        return $url === null ? null : rawurldecode(substr($url, strlen('https://doi.org/')));
+        $doi = metcomponents_doi::normalize(self::clean($value));
+        return preg_match('#^10\.\d{4,9}/\S+$#u', $doi) === 1 ? $doi : null;
     }
 
     /**

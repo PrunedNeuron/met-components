@@ -266,6 +266,60 @@ export const bibliographyContract =
         description:
           "Renders label as a visible heading at this level, or not at all (the default) when the surrounding page already provides its own heading.",
       },
+      containerStyle: {
+        attribute: "container-style",
+        kind: "enum",
+        values: ["italic", "plain", "bold"],
+        default: "italic",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Emphasis of the journal/container name in generated entries: `italic` (default, the department's convention), `plain` or `bold`. A reference's own `container-style` wins.",
+      },
+      titleStyle: {
+        attribute: "title-style",
+        kind: "enum",
+        values: ["plain", "italic", "quoted"],
+        default: "plain",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Emphasis of the title in generated entries: `plain` (default), `italic` or `quoted` (“Title”). A reference's own `title-style` wins.",
+      },
+      doiStyle: {
+        attribute: "doi-style",
+        kind: "enum",
+        values: ["url", "doi", "label", "identifier", "link", "none"],
+        default: "url",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "How a DOI is written in generated entries: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org. A reference's own `doi-style` wins.",
+      },
+      extract: {
+        attribute: "extract",
+        kind: "enum",
+        values: ["off", "auto", "strict"],
+        default: "off",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off` (default): attributes only. `auto`: confident fields fill gaps the attributes leave - explicit attributes always win, and the displayed entry never changes. `strict`: the same, and conflicts or unreadable entries are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.",
+      },
+      exports: {
+        attribute: "exports",
+        kind: "string",
+        default: "bibtex",
+        configurableDefault: true,
+        inheritable: false,
+        security: "plain-text",
+        description:
+          "Record formats each entry's actions offer to copy, space-separated: `bibtex` (default), `ris`, `csl` (CSL-JSON), or `none`.",
+      },
       previews: {
         attribute: "previews",
         kind: "boolean",

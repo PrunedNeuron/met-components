@@ -84,6 +84,58 @@ ${galleryEntries(variant)}
   )
   .join("\n\n");
 
+/** Authored bodies only, no metadata attributes: the department's usual
+ * form, as pages written before metadata attributes existed carry it. */
+const BODY_ONLY = `<met reference id="chen-body">
+Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, //Journal of Hydrometeorology//, 22(10), 2617-2631, [[https://doi.org/10.1175/JHM-D-20-0299.1]].
+</met>
+<met reference id="grabowski-body">
+Grabowski, W. W., and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology. Part II: Double-moment microphysics, //Journal of the Atmospheric Sciences//, 73(9), 3749-3770, [[https://doi.org/10.1175/JAS-D-15-0367.1]].
+</met>`;
+
+/** One entry rendered under each DOI style. */
+const DOI_STYLES = (
+  [
+    ["url", "Full URL (default)"],
+    ["doi", "doi: prefix"],
+    ["label", "DOI: label"],
+    ["identifier", "Bare identifier"],
+    ["link", "Short link"],
+    ["none", "Hidden"],
+  ] as const
+)
+  .map(
+    ([style, title]) => `==== ${title} ====
+
+<met bibliography label="${title}" variant="plain" doi-style="${style}">
+${VONTERZI.replace('id="vonterzi-2022"', `id="vonterzi-2022-doi-${style}"`)}
+</met>`,
+  )
+  .join("\n\n");
+
+/** One entry rendered under each journal/title style. */
+const PRESENTATION = (
+  [
+    ["Default - italic journal, plain title", ""],
+    [
+      "Plain journal, quoted title",
+      ' container-style="plain" title-style="quoted"',
+    ],
+    [
+      "Bold journal, italic title",
+      ' container-style="bold" title-style="italic"',
+    ],
+  ] as const
+)
+  .map(
+    ([title, extra], index) => `==== ${title} ====
+
+<met bibliography label="${title}" variant="plain"${extra}>
+${VONTERZI.replace('id="vonterzi-2022"', `id="vonterzi-2022-style-${index}"`)}
+</met>`,
+  )
+  .join("\n\n");
+
 const MULTI_CITE_TEXT = `The piggybacking technique <met cite ref="grabowski-2014 grabowski-2015 grabowski-morrison-2016"> runs two microphysics schemes in one simulation; <met cite ref="grabowski-2014 grabowski-2015" mode="narrative"> introduced it for shallow and deep convection.`;
 
 const SCHOLARLY_PAGE = `Snow microphysics in orographic turbulence was characterised by <met cite ref="kotsche-2026" mode="narrative">, building on observations of dendritic growth <met cite ref="vonterzi-2022">. The site overview is shown in <met xref target="fig-site">.
@@ -299,6 +351,32 @@ ${GRABOWSKI}
 ${FRECH}
 </met>`,
     },
+    {
+      id: "scope",
+      title: "Two bibliographies on one page",
+      description:
+        "Each bibliography numbers its own entries. A citation follows the bibliography of its first reference, or the one named by `scope`; an entry from another bibliography is cited author-year beside the numbers, so a number is never ambiguous.",
+      markup: `Calibration is monitored continuously <met cite ref="frech-2017-scope" scope="primary-refs">, also with piggybacking runs <met cite ref="grabowski-2014 frech-2017-scope" scope="primary-refs">.
+
+<met bibliography id="primary-refs" label="Primary sources" citation-style="numeric" variant="legacy">
+${FRECH.replace('id="frech-2017"', 'id="frech-2017-scope"')}
+</met>
+
+<met bibliography label="Further reading" variant="legacy">
+${GRABOWSKI.split("</met>")[0]}</met>
+</met>`,
+    },
+    {
+      id: "in-caption",
+      title: "A citation in a figure caption",
+      description:
+        "Captions accept citations and cross-references like body text. The caption's citation links, previews and counts once, however often the caption is shown (the lightbox shows a copy).",
+      markup: `<met figure id="fig-cited" src="${sample("radar-3.svg")}" alt="Doppler spectra" title="Figure 1" caption="Doppler spectra in turbulence, after <met cite ref="kotsche-2026-caption" mode="narrative">." width="360">
+
+<met bibliography label="References">
+${KOTSCHE.replace('id="kotsche-2026"', 'id="kotsche-2026-caption"')}
+</met>`,
+    },
   ],
 };
 
@@ -414,6 +492,40 @@ ${VONTERZI}
         '`content-source="generated"` formats the metadata even when an authored entry exists; the second reference keeps its authored markup with its own `content-source="manual"`.',
       markup: FORMATTING_CONTROLS,
     },
+    {
+      id: "presentation",
+      title: "Journal and title styles",
+      description:
+        "`container-style` (`italic`, `plain`, `bold`) and `title-style` (`plain`, `italic`, `quoted`) set how generated entries print the journal and the title. Set them once on the bibliography; a reference can override either.",
+      markup: PRESENTATION,
+    },
+    {
+      id: "doi-style",
+      title: "DOI styles",
+      description:
+        "`doi-style` sets how generated entries print the DOI. Every style links to https://doi.org/; only the text changes. `url` (default) prints the full URL, `doi` prints `doi:10.xxxx/...`, `label` prints `DOI: 10.xxxx/...` with the identifier linked, `identifier` prints the bare identifier, `link` prints just the word DOI, and `none` leaves it out. A reference can override the bibliography.",
+      markup: DOI_STYLES,
+    },
+    {
+      id: "exports",
+      title: "Export formats",
+      description:
+        "`exports` lists the copy actions each entry offers: `bibtex` (the default), `ris` (EndNote, Zotero, Mendeley) and `csl` (CSL-JSON, for citeproc tools) - or `none`. The formats load only when a reader copies one.",
+      markup: `<met bibliography label="References" variant="soft" actions="always" exports="bibtex ris csl">
+${KOTSCHE}
+</met>`,
+    },
+    {
+      id: "extraction",
+      title: "Metadata read from authored entries",
+      description:
+        'With `extract="auto"`, entries written as text only still give their citations proper labels, previews, DOI actions and search-engine data: authors, year, title, journal, volume, issue, pages and DOI are read from the text. What the entry shows is unchanged, and an attribute you write always wins.',
+      markup: `Specific attenuation improves rain estimates <met cite ref="chen-body">, and <met cite ref="grabowski-body" mode="narrative"> extend piggybacking to double-moment schemes.
+
+<met bibliography label="References" variant="legacy" extract="auto">
+${BODY_ONLY}
+</met>`,
+    },
   ],
   childTemplates: {
     reference: (i) =>
@@ -463,7 +575,31 @@ ${CHEN.replace('id="chen-2021"', 'id="chen-generated" content-source="generated"
 ${VONTERZI}
 </met>`,
   },
-  examples: [],
+  examples: [
+    {
+      id: "per-reference-style",
+      title: "Overriding the bibliography per entry",
+      description:
+        "Presentation is inherited from the bibliography; any reference can override it - here one entry keeps an upright journal and quotes its title.",
+      markup: `<met bibliography label="References" variant="plain">
+${VONTERZI}
+${FRECH.replace('id="frech-2017"', 'id="frech-2017-styled" content-source="generated" container-style="plain" title-style="quoted"')}
+</met>`,
+    },
+    {
+      id: "extract-strict",
+      title: "Extraction with authored corrections",
+      description:
+        'An authored attribute always wins over extracted text: here `author-short` is written explicitly and the rest is read from the entry. With `extract="strict"`, a conflict between the two is reported in the browser console for the page author.',
+      markup: `Cited as <met cite ref="chen-strict">.
+
+<met bibliography label="References" variant="legacy">
+<met reference id="chen-strict" extract="strict" author-short="Chen et al.">
+Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, //Journal of Hydrometeorology//, 22(10), 2617-2631, [[https://doi.org/10.1175/JHM-D-20-0299.1]].
+</met>
+</met>`,
+    },
+  ],
 };
 
 export const xrefDocs: ComponentDocDescriptor = {

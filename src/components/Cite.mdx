@@ -9,6 +9,7 @@ import {
   Playground,
   QuickStart,
   Related,
+  SpecTable,
 } from "./docs/page/DocBlocks";
 
 <Meta of={Stories} />
@@ -54,6 +55,38 @@ one author "Grabowski", two "Grabowski and Morrison", three or more
 
 <Example of="cite/numeric" />
 
+### Two bibliographies on one page
+
+<Example of="cite/scope" />
+
+### A citation in a figure caption
+
+<Example of="cite/in-caption" />
+
+## The preview
+
+Hovering or focusing a citation opens a card for the cited entry. On a touch
+screen the first tap opens it; tap the citation again (or **Go to entry**)
+to jump to the bibliography.
+
+<SpecTable
+  head={["Part", "Shows"]}
+  rows={[
+    ["Label", "The reference's `type` and the year - \"Journal article · 2026\", \"Dataset · 2024\". Known types (article, dataset, software, thesis, report, ...) read as words; any other value is shown as written (`type=\"Poster\"`); none shows \"Reference\""],
+    ["Title", "The title, left-aligned whatever the page's alignment; a manual entry without a title shows the whole entry instead"],
+    ["Authors", "Formatted like the bibliography; more than four are shortened to three and \"et al.\""],
+    ["Publication", "Journal, volume(issue), pages - \"Atmospheric Chemistry and Physics 26(4), 3277–3297\""],
+    ["Actions", "Open DOI (new tab; Open for a URL or arXiv link), Copy DOI, Copy citation (the entry as rendered), Go to entry"],
+  ]}
+/>
+
+Each action appears only when the entry has what it needs. On screens up
+to 560px wide without hover the card becomes a bottom sheet: larger text,
+four large buttons, and it closes with a swipe down on its handle, the
+close button, a tap elsewhere or Escape. The card never leaves the
+viewport, follows the citation while the page scrolls, and hides when the
+citation scrolls out of view.
+
 ## Composition
 
 <Composition name="cite" />
@@ -72,13 +105,27 @@ entry unless `preview="false"` or the owning bibliography has
 counts its citations - a multi-reference citation counts for each entry -
 and offers a backlink.
 
+The preview shows the entry's title, authors and journal, with buttons to
+open the DOI in a new tab, copy the DOI, copy the formatted citation and go to
+the entry. On touch screens the first tap opens the preview and a second tap
+follows the link; below 560px wide it appears as a bottom sheet that a swipe
+down, the close button or a tap elsewhere dismisses.
+
+With references in more than one bibliography, a citation follows the
+bibliography that contains it, or the one named by `scope="<bibliography id>"`;
+numbers from another bibliography are shown author-year. A citation inside a
+figure caption counts once, however often the caption is shown.
+
 In React, write the `ref` attribute as `Ref` - React reserves `ref` for
 itself (the generated React code and types already do this).
 
 ## Accessibility
 
 Citations are ordinary links, so they work with the keyboard and screen
-readers; the preview is supplementary and also opens on focus.
+readers; the preview is supplementary and also opens on focus. Tab moves
+from the citation into the preview's buttons, and Escape closes it and returns
+focus. Every number hidden inside a compressed range (`1–3`) is still a link
+announced to screen readers and shown while focused.
 
 ## Customization
 

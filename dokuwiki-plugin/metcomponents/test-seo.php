@@ -274,6 +274,20 @@ $check('the bibliography is a Collection of its references (by reference, each o
 $page = $g['https://wiki.example/p#webpage'] ?? [];
 $check('the page cites them by reference', count($page['citation'] ?? []) >= 4 && isset($page['citation'][0]['@id']));
 
+echo "\nextracted reference metadata\n";
+$out = $buildFrom("<met bibliography id=\"ex\" extract=\"auto\">\n<met reference id=\"chen\" year=\"2021\">\n"
+    . "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.\n</met>\n"
+    . "<met reference id=\"plain\">\nKalesse, H., and E. Luke, 2019: Spectra, Atmospheric Measurement Techniques, 12(8), 4591–4617.\n</met>\n</met>");
+$g = $graphOf($out);
+$valid('a bibliography with extraction', $out);
+$chen = $g['https://doi.org/10.1175/JHM-D-20-0299.1'] ?? [];
+$check('an extracted reference is described from its text: DOI @id, title, authors, volume chain and pages', ($chen['@type'] ?? '') === 'ScholarlyArticle'
+    && str_starts_with((string) ($chen['name'] ?? ''), 'Assessing the benefits') && ($chen['author'][1]['familyName'] ?? '') === 'Trömel'
+    && ($chen['isPartOf']['isPartOf']['volumeNumber'] ?? '') === '22' && ($chen['pageStart'] ?? '') === '2617', json_encode($chen, JSON_UNESCAPED_UNICODE));
+$out = $buildFrom("<met bibliography id=\"off\">\n<met reference id=\"chen\">\nChen, J.-Y., 2021: A title, A Journal, 22, 1-2, https://doi.org/10.1175/x.\n</met>\n</met>");
+$g = $graphOf($out);
+$check('without extract, an attribute-less reference is not described', !isset($g['https://doi.org/10.1175/x']));
+
 echo "\nsections, tabs, tables and cross-references\n";
 $out = $buildFrom("<met project-section heading=\"Methods\" kind=\"prose\">\nText\n</met>\n\n<met section heading=\"Hidden\" schema=\"none\">\nText\n</met>\n\n<met tabs>\n<met tab id=\"abstract\" label=\"Abstract\">\nx\n</met>\n</met>\n\n<met table id=\"t1\" caption=\"Results\">\n</met>\n\n<met figure id=\"f9\" src=\"/m/z.png\">\n\n<met xref target=\"t1\" format=\"auto\">\n<met xref target=\"f9\">\n<met xref target=\"nowhere\">");
 $g = $graphOf($out);

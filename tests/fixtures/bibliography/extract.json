@@ -1,0 +1,231 @@
+{
+  "$comment": "Shared extraction fixtures: src/shared/referenceExtract.ts and dokuwiki-plugin/metcomponents/inc/bibextract.php must both produce exactly `fields` and `issues` for each `input`. Inputs are real references from the PROM/SPP2115 and RealPEP pages, plus deliberately malformed ones.",
+  "cases": [
+    {
+      "name": "department convention (Chen 2021)",
+      "input": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "fields": {
+        "doi": "10.1175/JHM-D-20-0299.1",
+        "year": "2021",
+        "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+        "volume": "22",
+        "issue": "10",
+        "pages": "2617-2631",
+        "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+        "containerTitle": "Journal of Hydrometeorology"
+      },
+      "issues": []
+    },
+    {
+      "name": "serial 'and', en dash pages, no identifier",
+      "input": "Kalesse, H., T. Vogl, C. Paduraru, and E. Luke, 2019: Development and validation of a supervised machine learning radar Doppler spectra peak-finding algorithm, Atmospheric Measurement Techniques, 12(8), 4591–4617.",
+      "fields": {
+        "year": "2019",
+        "authors": "Kalesse, H.; Vogl, T.; Paduraru, C.; Luke, E.",
+        "volume": "12",
+        "issue": "8",
+        "pages": "4591–4617",
+        "title": "Development and validation of a supervised machine learning radar Doppler spectra peak-finding algorithm",
+        "containerTitle": "Atmospheric Measurement Techniques"
+      },
+      "issues": []
+    },
+    {
+      "name": "inverted co-authors, period-separated container, DOI label",
+      "input": "Grabowski, W. W., Morrison, H., 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology. Part II: Double-moment microphysics. Journal of the Atmospheric Sciences, 73(9), 3749-3770, DOI: 10.1175/JAS-D-15-0367.1",
+      "fields": {
+        "doi": "10.1175/JAS-D-15-0367.1",
+        "year": "2016",
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-3770",
+        "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology. Part II: Double-moment microphysics",
+        "containerTitle": "Journal of the Atmospheric Sciences"
+      },
+      "issues": []
+    },
+    {
+      "name": "DOI with legitimate punctuation, abbreviated journal",
+      "input": "Zrnić, D. S., and A. V. Ryzhkov, 1990: Fixed and moving mixed analysis of radar data, J. Atmos. Oceanic Technol., 7, 197-204, doi:10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2.",
+      "fields": {
+        "doi": "10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2",
+        "year": "1990",
+        "authors": "Zrnić, D. S.; Ryzhkov, A. V.",
+        "volume": "7",
+        "pages": "197-204",
+        "title": "Fixed and moving mixed analysis of radar data",
+        "containerTitle": "J. Atmos. Oceanic Technol."
+      },
+      "issues": []
+    },
+    {
+      "name": "article number, name particle",
+      "input": "von Terzi, L., J. Dias Neto, D. Ori, A. Myagkov, and S. Kneifel, 2022: Ice microphysical processes in the dendritic growth layer, Geophys. Res. Lett., 49, e2021GL096797, https://doi.org/10.1029/2021GL096797",
+      "fields": {
+        "doi": "10.1029/2021GL096797",
+        "year": "2022",
+        "authors": "von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.",
+        "volume": "49",
+        "pages": "e2021GL096797",
+        "title": "Ice microphysical processes in the dendritic growth layer",
+        "containerTitle": "Geophys. Res. Lett."
+      },
+      "issues": []
+    },
+    {
+      "name": "title containing commas and a colon",
+      "input": "Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow, ice, and rain: processes in orographic turbulence, Atmospheric Chemistry and Physics, 26(4), 3277–3297.",
+      "fields": {
+        "year": "2026",
+        "authors": "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
+        "volume": "26",
+        "issue": "4",
+        "pages": "3277–3297",
+        "title": "Snow, ice, and rain: processes in orographic turbulence",
+        "containerTitle": "Atmospheric Chemistry and Physics"
+      },
+      "issues": []
+    },
+    {
+      "name": "APA-like convention",
+      "input": "Smith, J., & Doe, A. (2020). Radar meets lidar: A study. Atmospheric Research, 245, 105–120. https://doi.org/10.1016/j.atmosres.2020.105120",
+      "fields": {
+        "doi": "10.1016/j.atmosres.2020.105120",
+        "year": "2020",
+        "authors": "Smith, J.; Doe, A.",
+        "volume": "245",
+        "pages": "105–120",
+        "title": "Radar meets lidar: A study",
+        "containerTitle": "Atmospheric Research"
+      },
+      "issues": []
+    },
+    {
+      "name": "year suffix and et al. (incomplete author list)",
+      "input": "Frech, M., et al., 2017a: Monitoring the data quality of the new polarimetric weather radar network, Journal of Atmospheric and Oceanic Technology, 34(6), 1201-1218.",
+      "fields": {
+        "year": "2017",
+        "yearSuffix": "a",
+        "authorShort": "Frech et al.",
+        "volume": "34",
+        "issue": "6",
+        "pages": "1201-1218",
+        "title": "Monitoring the data quality of the new polarimetric weather radar network",
+        "containerTitle": "Journal of Atmospheric and Oceanic Technology"
+      },
+      "issues": ["authors-incomplete"]
+    },
+    {
+      "name": "institutional author, report title only",
+      "input": "World Meteorological Organization, 2017: International Cloud Atlas: Manual on the Observation of Clouds and Other Meteors.",
+      "fields": {
+        "year": "2017",
+        "authors": "{World Meteorological Organization}",
+        "title": "International Cloud Atlas: Manual on the Observation of Clouds and Other Meteors"
+      },
+      "issues": []
+    },
+    {
+      "name": "technical report with editors: details stay unset",
+      "input": "Feldman, D., A. Aiken, W. Boos, 2021: Surface Atmosphere Integrated Field Laboratory (SAIL) Science Plan. Ed. by R. Stafford, ARM user facility. DOE/SC-ARM-21-004. https://doi.org/10.2172/1781024.",
+      "fields": {
+        "doi": "10.2172/1781024",
+        "year": "2021",
+        "authors": "Feldman, D.; Aiken, A.; Boos, W."
+      },
+      "issues": ["title-ambiguous"]
+    },
+    {
+      "name": "no year: nothing is guessed",
+      "input": "Seifert, A., and colleagues, submitted: A manuscript in preparation.",
+      "fields": {},
+      "issues": ["year-not-found"]
+    },
+    {
+      "name": "unparseable authors keep the other fields",
+      "input": "Seifert A, Blahak U, 2026: Title of a preprint, Weather and Forecasting, 41, 1-20.",
+      "fields": {
+        "year": "2026",
+        "volume": "41",
+        "pages": "1-20",
+        "title": "Title of a preprint",
+        "containerTitle": "Weather and Forecasting"
+      },
+      "issues": ["authors-ambiguous"]
+    },
+    {
+      "name": "URL but no DOI, scientific notation in title",
+      "input": "Ryzhkov, A., and J. Krause, 2022: Retrievals of Z_DR and K_DP at 10^3 m resolution, Radar Notes, 3, 1-9, https://example.org/notes/3?x=1.",
+      "fields": {
+        "url": "https://example.org/notes/3?x=1",
+        "year": "2022",
+        "authors": "Ryzhkov, A.; Krause, J.",
+        "volume": "3",
+        "pages": "1-9",
+        "title": "Retrievals of Z_DR and K_DP at 10^3 m resolution",
+        "containerTitle": "Radar Notes"
+      },
+      "issues": []
+    },
+    {
+      "name": "bare article number after volume (Elsevier style)",
+      "input": "Smith, J., 2020: Radar retrievals, Atmospheric Research, 245, 105120.",
+      "fields": {
+        "authors": "Smith, J.",
+        "year": "2020",
+        "title": "Radar retrievals",
+        "containerTitle": "Atmospheric Research",
+        "volume": "245",
+        "pages": "105120"
+      },
+      "issues": []
+    },
+    {
+      "name": "many capitalised words stay linear (no catastrophic backtracking)",
+      "input": "Smith, J., 2020: A study of things. A AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB 1, 3(2), 1-5.",
+      "fields": {
+        "year": "2020",
+        "authors": "Smith, J.",
+        "volume": "3",
+        "issue": "2",
+        "pages": "1-5"
+      },
+      "issues": ["title-ambiguous"]
+    },
+    {
+      "name": "over-long body is not read",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "fields": {},
+      "issues": ["too-long"]
+    },
+    {
+      "name": "SICI-style DOI with brackets and a semicolon (Carbone 1985)",
+      "input": "Carbone, R. E., M. J. Carpenter, and C. D. Burghart, 1985: Doppler radar sampling limitations in convective storms. J. Atmos. Oceanic Technol., 2, 357–361, https://doi.org/10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2.",
+      "fields": {
+        "containerTitle": "J. Atmos. Oceanic Technol.",
+        "doi": "10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2",
+        "pages": "357–361",
+        "volume": "2",
+        "year": "1985",
+        "authors": "Carbone, R. E.; Carpenter, M. J.; Burghart, C. D.",
+        "title": "Doppler radar sampling limitations in convective storms"
+      },
+      "issues": []
+    },
+    {
+      "name": "percent-encoded DOI URL is stored decoded",
+      "input": "Carbone, R. E., 1985: Doppler radar sampling limitations. J. Atmos. Oceanic Technol., 2, 357–361, https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2.",
+      "fields": {
+        "containerTitle": "J. Atmos. Oceanic Technol.",
+        "doi": "10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2",
+        "pages": "357–361",
+        "volume": "2",
+        "year": "1985",
+        "authors": "Carbone, R. E.",
+        "title": "Doppler radar sampling limitations"
+      },
+      "issues": []
+    }
+  ]
+}

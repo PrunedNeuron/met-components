@@ -58,7 +58,41 @@ const ALLOWED_TAGS = [
   "polyline",
   "polygon",
   "g",
+  // Scholarly inline elements: a caption may cite a reference or point at
+  // a figure. Their attributes are validated below (SCHOLARLY_ATTRIBUTES).
+  "met-cite",
+  "met-xref",
 ];
+
+/**
+ * The only attributes a `<met-cite>`/`<met-xref>` may carry in sanitized
+ * rich text, each with the value shape it must have. Anything else - and
+ * any of these on another element - is dropped.
+ */
+const ID_LIST = /^[A-Za-z][\w:.-]*(?:[\s,]+[A-Za-z][\w:.-]*)*$/;
+const ID = /^[A-Za-z][\w:.-]*$/;
+const SCHOLARLY_ATTRIBUTES: Record<string, Record<string, RegExp>> = {
+  "met-cite": {
+    ref: ID_LIST,
+    scope: ID,
+    mode: /^(?:parenthetical|narrative|bare|author|year)$/,
+    collapse: /^(?:auto|none)$/,
+    preview: /^(?:true|false)$/,
+    text: /^[^<>]{0,300}$/,
+    prenote: /^[^<>]{0,120}$/,
+    postnote: /^[^<>]{0,120}$/,
+    "data-met-cite-instance": /^mirror$/,
+  },
+  "met-xref": {
+    target: ID,
+    format: /^(?:full|short|number|auto)$/,
+    preview: /^(?:true|false)$/,
+    text: /^[^<>]{0,300}$/,
+  },
+};
+const SCHOLARLY_ATTRIBUTE_NAMES = new Set(
+  Object.values(SCHOLARLY_ATTRIBUTES).flatMap((rules) => Object.keys(rules)),
+);
 
 const ALLOWED_ATTR = [
   "href",
@@ -86,6 +120,7 @@ const ALLOWED_ATTR = [
   "x2",
   "y2",
   "points",
+  ...SCHOLARLY_ATTRIBUTE_NAMES,
 ];
 
 // Force any explicit target="_blank" link to also carry
@@ -98,8 +133,49 @@ DOMPurify.addHook("afterSanitizeAttributes", (node) => {
   }
 });
 
-export function sanitizeRichText(html: string): string {
-  return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });
+DOMPurify.addHook("uponSanitizeAttribute", (node, data) => {
+  const rules = SCHOLARLY_ATTRIBUTES[node.localName];
+  if (rules) {
+    // On a scholarly element: only its own attributes, in their shape.
+    const rule = rules[data.attrName];
+    data.keepAttr = Boolean(rule?.test(data.attrValue.trim()));
+    return;
+  }
+  // `target` belongs to links as well; every other scholarly attribute
+  // means nothing on an ordinary element.
+  if (
+    data.attrName !== "target" &&
+    SCHOLARLY_ATTRIBUTE_NAMES.has(data.attrName)
+  ) {
+    data.keepAttr = false;
+  }
+});
+
+/** Set while sanitizing a mirror (a lightbox's copy of a caption). */
+let markMirrors = false;
+DOMPurify.addHook("afterSanitizeElements", (node) => {
+  if (markMirrors && node instanceof Element && node.localName === "met-cite") {
+    node.setAttribute("data-met-cite-instance", "mirror");
+    // One live preview per citation: the copy shows its label only.
+    node.setAttribute("preview", "false");
+  }
+});
+
+/**
+ * @param options.mirror - the HTML is a second rendering of a caption that
+ *   is already on the page (a lightbox): its citations are marked as
+ *   mirrors, so they are not counted or linked back to as citations.
+ */
+export function sanitizeRichText(
+  html: string,
+  options: { mirror?: boolean } = {},
+): string {
+  markMirrors = Boolean(options.mirror);
+  try {
+    return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });
+  } finally {
+    markMirrors = false;
+  }
 }
 
 /**

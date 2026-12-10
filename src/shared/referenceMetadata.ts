@@ -1,4 +1,9 @@
+import { displayUrl, doiDisplayUrl, doiUrl, normalizeDoi } from "./doi";
+import { type ExtractMode, resolveExtractMode } from "./extractMode";
+import type { ExtractedFields, extractReference } from "./referenceExtract";
 import { isSafeUrl } from "./urlSafety";
+
+export { doiUrl, normalizeDoi };
 
 export type ReferenceMetadata = {
   id: string;
@@ -28,6 +33,10 @@ export type ReferenceMetadata = {
   keywords?: string;
   /** Plain-text form of the authoritative authored light-DOM body. */
   bodyText?: string;
+  /** Fields inferred from the body (`extract`), never authored attributes. */
+  provenance?: Partial<Record<keyof ExtractedFields, "extracted">>;
+  /** Extraction diagnostics: `conflict:<attribute>`, `authors-ambiguous`, ... */
+  extractIssues?: string[];
 };
 
 const CONTENT_SOURCES = ["auto", "manual", "generated"] as const;
@@ -67,7 +76,7 @@ export function referenceAuthoredBodyText(
   element: Element,
 ): string | undefined {
   return collapseWhitespace(
-    Array.from(element.childNodes)
+    authoredBodyNodes(element)
       .filter(
         (node) =>
           node.nodeType !== Node.COMMENT_NODE &&
@@ -79,6 +88,67 @@ export function referenceAuthoredBodyText(
       .map((node) => node.textContent ?? "")
       .join(""),
   );
+}
+
+/**
+ * Authored body nodes a reference has set aside while it shows its
+ * generated entry: detached, so a selection across the page can never copy
+ * them, yet kept intact (attributes, formatting, state) to be put back the
+ * moment the manual body is shown again.
+ */
+const parkedBodies = new WeakMap<Element, Node[]>();
+
+/** The authored body, wherever it currently is. */
+function authoredBodyNodes(element: Element): Node[] {
+  return (
+    parkedBodies.get(element) ??
+    Array.from(element.childNodes).filter(
+      (node) =>
+        !(
+          node instanceof Element &&
+          node.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE)
+        ),
+    )
+  );
+}
+
+/**
+ * Keeps exactly one content branch of a reference in the document: the
+ * generated entry or the authored body. The other is removed (generated)
+ * or parked (authored), so what a reader selects and copies is exactly
+ * what is rendered - in every browser, including those that serialize
+ * unslotted light-DOM nodes into the clipboard.
+ */
+export function showReferenceBranch(
+  element: Element,
+  branch: "manual" | "generated" | "empty",
+): void {
+  const generated = Array.from(element.children).filter((child) =>
+    child.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE),
+  );
+  if (branch === "generated") {
+    const authored = Array.from(element.childNodes).filter(
+      (node) =>
+        node.nodeType !== Node.COMMENT_NODE &&
+        !(
+          node instanceof Element &&
+          node.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE)
+        ),
+    );
+    if (authored.length === 0) return;
+    for (const node of authored) node.remove();
+    // While the generated entry shows, the authored body is parked, so
+    // authored nodes in the document are a replacement body written from
+    // outside (live edit, script): it supersedes the parked one.
+    parkedBodies.set(element, authored);
+    return;
+  }
+  for (const node of generated) node.remove();
+  const parked = parkedBodies.get(element);
+  if (parked) {
+    parkedBodies.delete(element);
+    element.prepend(...parked);
+  }
 }
 
 export type ResolvedReferenceContent = "manual" | "generated" | "empty";
@@ -100,16 +170,8 @@ const collapseWhitespace = (
   return normalized || undefined;
 };
 
-export function normalizeDoi(
-  value: string | null | undefined,
-): string | undefined {
-  const normalized = collapseWhitespace(value)
-    ?.replace(/^doi:\s*/i, "")
-    .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
-  return normalized || undefined;
-}
-
-export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
+/** The authored metadata attributes, read as they are. */
+function readExplicitMetadata(element: HTMLElement): ReferenceMetadata {
   return {
     id: element.id,
     authorShort: collapseWhitespace(element.getAttribute("author-short")),
@@ -140,15 +202,192 @@ export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
   };
 }
 
+/** Server-extracted fields (`data-met-extracted`), as the server saw the body. */
+const SERVER_EXTRACTED_ATTRIBUTE = "data-met-extracted";
+/** The body text each reference had when its server extraction was first used. */
+const serverBodies = new WeakMap<Element, string | undefined>();
+
+/** A reference's extraction mode: its own `extract`, else its bibliography's. */
+function referenceExtractMode(element: Element): ExtractMode {
+  return (
+    resolveExtractMode(element.getAttribute("extract")) ??
+    resolveExtractMode(
+      element.parentElement
+        ?.closest("met-bibliography")
+        ?.getAttribute("data-met-bibliography-extract"),
+    ) ??
+    "off"
+  );
+}
+
+/** The extractor is only fetched once a reference actually has extraction
+ * on and no server result to use: `extract` is `off` by default. */
+let extractor: typeof extractReference | undefined;
+let extractorRequested = false;
+const extractorListeners = new Set<() => void>();
+
+/** Called once the extractor has loaded, so cached metadata is re-read. */
+export function onExtractorReady(listener: () => void): () => void {
+  extractorListeners.add(listener);
+  return () => extractorListeners.delete(listener);
+}
+
+function requestExtractor(): void {
+  if (extractorRequested) return;
+  extractorRequested = true;
+  import("./referenceExtract").then(
+    (module) => {
+      extractor = module.extractReference;
+      for (const listener of extractorListeners) listener();
+    },
+    () => {
+      // Offline or blocked: authored metadata still stands; retry later.
+      extractorRequested = false;
+    },
+  );
+}
+
+function extractedFor(
+  element: HTMLElement,
+  bodyText: string | undefined,
+): { fields: ExtractedFields; issues: string[] } | undefined {
+  if (!bodyText) return undefined;
+  // The server's result stands for as long as the body is the one it read;
+  // an edited body is extracted again here.
+  const server = element.getAttribute(SERVER_EXTRACTED_ATTRIBUTE);
+  if (server) {
+    if (!serverBodies.has(element)) serverBodies.set(element, bodyText);
+    if (serverBodies.get(element) === bodyText) {
+      try {
+        const parsed = JSON.parse(server) as {
+          fields?: ExtractedFields;
+          issues?: string[];
+        };
+        return { fields: parsed.fields ?? {}, issues: parsed.issues ?? [] };
+      } catch {
+        // A malformed attribute is ignored: extract on the client instead.
+      }
+    }
+  }
+  if (extractor) return extractor(bodyText);
+  requestExtractor();
+  return undefined;
+}
+
+const EXTRACTED_KEYS: ReadonlyArray<keyof ExtractedFields> = [
+  "authors",
+  "authorShort",
+  "year",
+  "yearSuffix",
+  "title",
+  "containerTitle",
+  "volume",
+  "issue",
+  "pages",
+  "doi",
+  "url",
+  "arxiv",
+];
+
+/** Explicit metadata always wins; extraction only fills the gaps, and a
+ * disagreement on an identity-bearing field is reported, never resolved
+ * in the extractor's favour. Mirrors bibextract.php supplement(). */
+function supplementMetadata(
+  explicit: ReferenceMetadata,
+  extracted: { fields: ExtractedFields; issues: string[] },
+): ReferenceMetadata {
+  const merged: ReferenceMetadata = { ...explicit };
+  const provenance: NonNullable<ReferenceMetadata["provenance"]> = {};
+  const issues = [...extracted.issues];
+  for (const key of EXTRACTED_KEYS) {
+    const value = extracted.fields[key];
+    if (!value) continue;
+    const current = explicit[key];
+    if (!current) {
+      merged[key] = key === "doi" ? normalizeDoi(value) : value;
+      provenance[key] = "extracted";
+    } else if ((key === "year" || key === "volume") && current !== value) {
+      issues.push(`conflict:${key}`);
+    } else if (
+      key === "doi" &&
+      normalizeDoi(current)?.toLowerCase() !==
+        normalizeDoi(value)?.toLowerCase()
+    ) {
+      issues.push("conflict:doi");
+    }
+  }
+  if (Object.keys(provenance).length > 0) merged.provenance = provenance;
+  if (issues.length > 0) merged.extractIssues = issues;
+  return merged;
+}
+
+export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
+  const explicit = readExplicitMetadata(element);
+  if (referenceExtractMode(element) === "off") return explicit;
+  const extracted = extractedFor(element, explicit.bodyText);
+  return extracted ? supplementMetadata(explicit, extracted) : explicit;
+}
+
+/** Only authored metadata: what a generated entry may be built from. */
+export function explicitMetadata(
+  metadata: ReferenceMetadata,
+): ReferenceMetadata {
+  if (!metadata.provenance) return metadata;
+  const explicit: ReferenceMetadata = { ...metadata };
+  for (const key of Object.keys(metadata.provenance) as Array<
+    keyof ExtractedFields
+  >) {
+    delete explicit[key];
+  }
+  delete explicit.provenance;
+  return explicit;
+}
+
 function yearLabel(metadata: ReferenceMetadata): string | undefined {
   const year = metadata.year;
   if (!year) return undefined;
   return `${year}${metadata.yearSuffix ?? ""}`;
 }
 
-/** The family name of one `"Surname, Initials"` author entry. */
+/** One `authors` entry, structured as CSL names are. */
+export type AuthorName = {
+  family: string;
+  given?: string;
+  /** "von", "van der", "de" - lowercase words leading the family name. */
+  particle?: string;
+  suffix?: string;
+  /** An institution (`{World Meteorological Organization}`) - never split. */
+  literal?: string;
+};
+
+/**
+ * `Family, Given[, Suffix]`, `{Institution}`, or a bare name (kept as a
+ * literal: nothing is guessed about which part is the family name).
+ */
+export function parseAuthorName(entry: string): AuthorName {
+  const value = entry.trim();
+  const braced = /^\{(.+)\}$/su.exec(value);
+  if (braced?.[1]) return { family: braced[1], literal: braced[1] };
+  const [familyPart = "", given, ...suffix] = value
+    .split(",")
+    .map((part) => part.trim());
+  if (!given) return { family: value, literal: value };
+  const particle = /^((?:\p{Ll}+\s+)+)(.+)$/u.exec(familyPart);
+  return {
+    family: particle?.[2] ?? familyPart,
+    given,
+    ...(particle?.[1] ? { particle: particle[1].trim() } : {}),
+    ...(suffix.filter(Boolean).length
+      ? { suffix: suffix.filter(Boolean).join(", ") }
+      : {}),
+  };
+}
+
+/** The family name of one author entry, as a citation shows it. */
 function familyName(author: string): string {
-  return author.split(",")[0]?.trim() ?? author.trim();
+  const name = parseAuthorName(author);
+  if (name.literal) return name.literal;
+  return name.particle ? `${name.particle} ${name.family}` : name.family;
 }
 
 /** Splits the semicolon-separated `authors` attribute into its entries. */
@@ -186,6 +425,8 @@ export function formatAuthors(
   conjunction: AuthorConjunction = "and",
 ): string | undefined {
   const formatted = splitAuthors(authors).map((author, index) => {
+    const literal = /^\{(.+)\}$/su.exec(author)?.[1];
+    if (literal) return literal;
     const [family, given, ...suffixParts] = author
       .split(",")
       .map((part) => part.trim());
@@ -266,6 +507,13 @@ export type CitationPart = (
   /** Part of a superscript number group (`citation-style="superscript"`):
    * rendered raised, while a narrative citation's author stays on the line. */
   superscript?: true;
+  /** A member hidden inside a compressed range ("1–3" hides 2): read by
+   * assistive technology and shown on keyboard focus, so every cited
+   * entry stays reachable. Not part of the visible label. */
+  rangeMember?: true;
+  /** Visual-only punctuation (a range's dash) that assistive technology
+   * skips - it reads the members instead. */
+  presentational?: true;
 };
 
 export type CitationOptions = {
@@ -279,6 +527,12 @@ export type CitationOptions = {
   suffix?: string;
   /** A reference's ordinal in its bibliography (numeric styles). */
   numberOf?: (id: string) => number | undefined;
+  /**
+   * Whether a reference belongs to a bibliography OTHER than the one that
+   * governs this citation. Its number would be ambiguous (each
+   * bibliography numbers from 1), so it is cited author-year instead.
+   */
+  isForeign?: (id: string) => boolean;
 };
 
 const text = (value: string): CitationPart => ({ kind: "text", value });
@@ -454,10 +708,13 @@ function numericItems(
   references: readonly ReferenceMetadata[],
   options: CitationOptions,
 ): CitationPart[] {
-  const numbered = references.map((metadata) => ({
-    id: metadata.id,
-    n: options.numberOf?.(metadata.id),
-  }));
+  const seen = new Set<string>();
+  const numbered = references
+    .filter((metadata) => !seen.has(metadata.id) && seen.add(metadata.id))
+    .map((metadata) => ({
+      id: metadata.id,
+      n: options.numberOf?.(metadata.id),
+    }));
   const known = numbered
     .filter((item): item is { id: string; n: number } => item.n !== undefined)
     .sort((a, b) => a.n - b.n);
@@ -480,9 +737,17 @@ function numericItems(
       const start = known[index];
       const stop = known[end];
       if (start && stop && end - index >= 2) {
+        // "1–3" on screen; "1, 2, 3" - three real links - for assistive
+        // technology and keyboard focus.
+        const members = known.slice(index + 1, end).flatMap((item) => [
+          { ...text(", "), rangeMember: true as const },
+          { ...link(String(item.n), item.id), rangeMember: true as const },
+        ]);
         parts.push([
           link(String(start.n), start.id),
-          text("\u2013"),
+          ...members,
+          { ...text(", "), rangeMember: true as const },
+          { ...text("\u2013"), presentational: true as const },
           link(String(stop.n), stop.id),
         ]);
       } else {
@@ -499,20 +764,48 @@ function numericItems(
 }
 
 function numericParts(
-  references: readonly ReferenceMetadata[],
+  allReferences: readonly ReferenceMetadata[],
   options: CitationOptions,
 ): CitationPart[] {
   const mode = options.mode ?? "parenthetical";
   const superscript = options.style === "superscript";
   const [open, close] = superscript ? ["", ""] : ["[", "]"];
+  const foreign = allReferences.filter((item) => options.isForeign?.(item.id));
+  const references = allReferences.filter(
+    (item) => !options.isForeign?.(item.id),
+  );
+  if (references.length === 0) {
+    return authorYearParts(foreign, { ...options, style: "author-year" });
+  }
+  // References from another bibliography: author-year, after the numbers.
+  const foreignParts = foreign.length
+    ? [
+        text(superscript ? " (" : "; "),
+        ...authorYearParts(foreign, {
+          ...options,
+          mode: "bare",
+          prefix: undefined,
+          suffix: undefined,
+        }),
+        ...(superscript ? [text(")")] : []),
+      ]
+    : [];
   const numbers: CitationPart[] = [
-    text(`${open}${prefixText(options.prefix)}`),
-    ...numericItems(references, options),
-    text(`${suffixText(options.suffix)}${close}`),
-  ].map((part) => (superscript ? { ...part, superscript: true } : part));
+    ...[
+      text(`${open}${prefixText(options.prefix)}`),
+      ...numericItems(references, options),
+    ].map((part) =>
+      superscript ? { ...part, superscript: true as const } : part,
+    ),
+    ...(superscript ? [] : foreignParts),
+    ...[text(`${suffixText(options.suffix)}${close}`)].map((part) =>
+      superscript ? { ...part, superscript: true as const } : part,
+    ),
+    ...(superscript ? foreignParts : []),
+  ];
   if (mode === "author") {
     return proseJoin(
-      groupByAuthor(references, true).map((group) => [
+      groupByAuthor(allReferences, true).map((group) => [
         link(
           group.author ?? group.items[0]?.id ?? "",
           group.items[0]?.id ?? "",
@@ -538,7 +831,12 @@ function normalizeParts(parts: CitationPart[]): CitationPart[] {
       const last = out[out.length - 1];
       // Never merge across a superscript boundary: "Frech et al." stays
       // on the line, the number group is raised.
-      if (last?.kind === "text" && last.superscript === part.superscript) {
+      if (
+        last?.kind === "text" &&
+        last.superscript === part.superscript &&
+        last.rangeMember === part.rangeMember &&
+        last.presentational === part.presentational
+      ) {
         last.value += part.value;
         continue;
       }
@@ -572,13 +870,24 @@ export function buildCitationParts(
     parts.some((part) => part.superscript) &&
     parts.some((part) => !part.superscript);
   if (references.length === 1 && first && !mixed) {
-    return [link(citationPartsText(parts), first.id)];
+    // A lone superscript citation keeps its superscript: "text¹", never
+    // "text1" on the line.
+    const single = link(citationPartsText(parts), first.id);
+    return [
+      parts.every((part) => part.superscript)
+        ? { ...single, superscript: true }
+        : single,
+    ];
   }
   return parts;
 }
 
+/** The visible label (range members are not part of it). */
 export function citationPartsText(parts: readonly CitationPart[]): string {
-  return parts.map((part) => part.value).join("");
+  return parts
+    .filter((part) => !part.rangeMember)
+    .map((part) => part.value)
+    .join("");
 }
 
 /**
@@ -598,16 +907,17 @@ export function formatCitation(
 /** The pieces of a metadata-generated bibliography entry, in the
  * "Authors, Year: Title, Container, Volume(Issue), Pages, DOI" order the
  * hand-written entries on the wiki already follow. */
-export type ReferenceFallbackParts = {
+type ReferenceFallbackParts = {
   lead?: string;
   title?: string;
   container?: string;
   details?: string;
+  doi?: string;
   doiUrl?: string;
   url?: string;
 };
 
-export function referenceFallbackParts(
+function referenceFallbackParts(
   metadata: ReferenceMetadata,
   authorStyle: AuthorStyle = "meteo",
   authorConjunction: AuthorConjunction = "and",
@@ -629,6 +939,7 @@ export function referenceFallbackParts(
     title: metadata.title?.replace(/\.+$/u, ""),
     container: metadata.containerTitle,
     details: details || undefined,
+    doi: metadata.doi,
     doiUrl: metadata.doi ? doiUrl(metadata.doi) : undefined,
     url:
       !metadata.doi && metadata.url && isSafeUrl(metadata.url, false)
@@ -637,163 +948,163 @@ export function referenceFallbackParts(
   };
 }
 
-export function hasGeneratedReference(metadata: ReferenceMetadata): boolean {
-  const {
-    lead,
-    title,
-    container,
-    details,
-    doiUrl: doi,
-    url,
-  } = referenceFallbackParts(metadata);
-  return Boolean(lead || title || container || details || doi || url);
+/** Whether AUTHORED metadata builds a non-empty entry under this
+ * presentation (so `doi-style="none"` on a DOI-only reference keeps its
+ * authored body). Extracted fields never count: extraction must not switch
+ * a manual reference to generated. */
+export function hasGeneratedReference(
+  metadata: ReferenceMetadata,
+  presentation: ReferencePresentation = {},
+): boolean {
+  return referenceSegments(explicitMetadata(metadata), presentation).length > 0;
 }
 
-/** A resolvable https://doi.org URL. Each path segment is percent-encoded,
- * so DOIs containing `#`, `?` or spaces stay one working link. */
-export function doiUrl(doi: string): string {
-  // RFC 3986 encoding, exactly PHP's rawurlencode() (the server writes the
-  // same URL - component.php referenceFallbackHtml()).
-  const encode = (segment: string) =>
-    encodeURIComponent(segment).replace(
-      /[!'()*]/g,
-      (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+/** How the container (journal) and title of a generated entry are set. */
+const CONTAINER_STYLES = ["italic", "plain", "bold"] as const;
+export type ContainerStyle = (typeof CONTAINER_STYLES)[number];
+const TITLE_STYLES = ["plain", "italic", "quoted"] as const;
+export type TitleStyle = (typeof TITLE_STYLES)[number];
+
+export const resolveContainerStyle = (value: unknown): ContainerStyle =>
+  CONTAINER_STYLES.includes(value as ContainerStyle)
+    ? (value as ContainerStyle)
+    : "italic";
+
+export const resolveTitleStyle = (value: unknown): TitleStyle =>
+  TITLE_STYLES.includes(value as TitleStyle) ? (value as TitleStyle) : "plain";
+
+/**
+ * How a DOI is written in a generated entry; every form links to
+ * https://doi.org. `url` (the default) is the form Crossref and DataCite
+ * ask for and AMS, Copernicus and APA 7 print: "https://doi.org/10.x/y".
+ * `doi`: "doi:10.x/y" (Chicago, older styles); `label`: "DOI: 10.x/y"
+ * (Elsevier, Springer); `identifier`: "10.x/y"; `link`: the word "DOI";
+ * `none` leaves it out.
+ */
+const DOI_STYLES = [
+  "url",
+  "doi",
+  "label",
+  "identifier",
+  "link",
+  "none",
+] as const;
+export type DoiStyle = (typeof DOI_STYLES)[number];
+
+export const resolveDoiStyle = (value: unknown): DoiStyle =>
+  DOI_STYLES.includes(value as DoiStyle) ? (value as DoiStyle) : "url";
+
+/** Everything that shapes a generated entry's text, with the defaults
+ * that reproduce the department's convention exactly. */
+export type ReferencePresentation = {
+  authorStyle?: AuthorStyle;
+  authorConjunction?: AuthorConjunction;
+  containerStyle?: ContainerStyle;
+  titleStyle?: TitleStyle;
+  doiStyle?: DoiStyle;
+};
+
+/**
+ * One run of a generated entry: plain text (including separators and the
+ * final period), an emphasised run (`i`/`b`), or a link. The ONE
+ * formatter every surface renders from - the live component (DOM), the
+ * preview (plain text) and the docs compiler (static HTML); the server
+ * (component.php referenceSegments()) mirrors it, held to
+ * tests/fixtures/bibliography/format.json.
+ */
+export type ReferenceSegment =
+  | { kind: "text"; value: string }
+  | { kind: "emphasis"; tag: "i" | "b"; value: string }
+  | { kind: "link"; value: string; href: string };
+
+export function referenceSegments(
+  metadata: ReferenceMetadata,
+  presentation: ReferencePresentation = {},
+): ReferenceSegment[] {
+  const parts = referenceFallbackParts(
+    metadata,
+    presentation.authorStyle ?? "meteo",
+    presentation.authorConjunction ?? "and",
+  );
+  const segments: ReferenceSegment[] = [];
+  const styled = (
+    value: string,
+    style: "plain" | "italic" | "bold" | "quoted",
+  ): ReferenceSegment => {
+    if (style === "italic") return { kind: "emphasis", tag: "i", value };
+    if (style === "bold") return { kind: "emphasis", tag: "b", value };
+    if (style === "quoted")
+      return { kind: "text", value: `\u201C${value}\u201D` };
+    return { kind: "text", value };
+  };
+  const push = (segment: ReferenceSegment, separator: string) => {
+    if (segments.length > 0 && separator) {
+      segments.push({ kind: "text", value: separator });
+    }
+    segments.push(segment);
+  };
+  if (parts.lead) push({ kind: "text", value: parts.lead }, "");
+  if (parts.title) {
+    push(styled(parts.title, presentation.titleStyle ?? "plain"), ": ");
+  }
+  if (parts.container) {
+    push(
+      styled(parts.container, presentation.containerStyle ?? "italic"),
+      ", ",
     );
-  return `https://doi.org/${doi.split("/").map(encode).join("/")}`;
+  }
+  if (parts.details) push({ kind: "text", value: parts.details }, ", ");
+  if (parts.doiUrl && parts.doi) {
+    const doiStyle = presentation.doiStyle ?? "url";
+    const href = parts.doiUrl;
+    if (doiStyle === "label") {
+      push({ kind: "text", value: "DOI: " }, ", ");
+      segments.push({ kind: "link", value: parts.doi, href });
+    } else if (doiStyle !== "none") {
+      const value =
+        doiStyle === "doi"
+          ? `doi:${parts.doi}`
+          : doiStyle === "identifier"
+            ? parts.doi
+            : doiStyle === "link"
+              ? "DOI"
+              : doiDisplayUrl(parts.doi);
+      push({ kind: "link", value, href }, ", ");
+    }
+  } else if (parts.url) {
+    push({ kind: "link", value: displayUrl(parts.url), href: parts.url }, ", ");
+  }
+  const last = segments[segments.length - 1];
+  if (last && !/[.!?]$/u.test(last.value)) {
+    segments.push({ kind: "text", value: "." });
+  }
+  // Adjacent text runs read as one (as an HTML parser builds them).
+  const merged: ReferenceSegment[] = [];
+  for (const segment of segments) {
+    const previous = merged[merged.length - 1];
+    if (segment.kind === "text" && previous?.kind === "text") {
+      previous.value += segment.value;
+    } else {
+      merged.push({ ...segment });
+    }
+  }
+  return merged;
 }
 
 export function formatReferenceFallback(
   metadata: ReferenceMetadata,
   authorStyle: AuthorStyle = "meteo",
   authorConjunction: AuthorConjunction = "and",
+  presentation: Omit<
+    ReferencePresentation,
+    "authorStyle" | "authorConjunction"
+  > = {},
 ): string {
-  const parts = referenceFallbackParts(
-    metadata,
+  return referenceSegments(metadata, {
+    ...presentation,
     authorStyle,
     authorConjunction,
-  );
-  const head = [parts.lead, parts.title].filter(Boolean).join(": ");
-  const value = [
-    head,
-    parts.container,
-    parts.details,
-    parts.doiUrl ?? parts.url,
-  ]
-    .filter(Boolean)
-    .join(", ");
-  return value && !/[.!?]$/u.test(value) ? `${value}.` : value;
-}
-
-/** One substitution per TeX-special character BibTeX field values can
- * plausibly contain - backslash and braces, plus the other characters TeX
- * gives special meaning: & % $ # _ (simple backslash escapes) and ~ ^
- * (which need a TeX command, not a bare backslash, to render literally). */
-const BIBTEX_ESCAPES: Readonly<Record<string, string>> = {
-  "\\": "\\textbackslash{}",
-  "{": "\\{",
-  "}": "\\}",
-  "&": "\\&",
-  "%": "\\%",
-  $: "\\$",
-  "#": "\\#",
-  _: "\\_",
-  "~": "\\textasciitilde{}",
-  "^": "\\textasciicircum{}",
-};
-
-/** Single-pass escape: a global regex + function replacer scans the
- * ORIGINAL string exactly once, substituting each special character as
- * it's found - unlike a chain of `.replaceAll()` calls, none of the
- * escaped output (e.g. the `{}` a backslash's own `\textbackslash{}`
- * substitution introduces) is ever re-scanned/re-escaped by a later step
- * in the chain. */
-function escapeBibtex(value: string): string {
-  return value.replace(
-    /[\\{}&%$#_~^]/g,
-    (character) => BIBTEX_ESCAPES[character] ?? character,
-  );
-}
-
-function defaultBibtexKey(metadata: ReferenceMetadata): string {
-  const author = (metadata.authorShort || metadata.authors || "reference")
-    .split(/[;,\s]+/)[0]
-    ?.normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]/gi, "")
-    .toLowerCase();
-  const year = metadata.year?.replace(/[^0-9a-z]/gi, "") || "nd";
-  return `${author || "reference"}${year}${metadata.yearSuffix ?? ""}`;
-}
-
-/**
- * The BibTeX field a reference's `containerTitle` maps onto for a given
- * entry type - only for the types this best-effort export actually knows
- * how to place correctly. An unrecognized/missing type has no known
- * container field, so `containerTitle` is simply omitted rather than
- * guessed under the wrong key.
- */
-function containerField(entryType: string): string | undefined {
-  if (entryType === "article") return "journal";
-  if (entryType === "inproceedings") return "booktitle";
-  return undefined;
-}
-
-/**
- * Best-effort BibTeX export. Missing metadata is omitted, never invented -
- * including the entry type itself: an unrecognized or absent `type`
- * defaults to `@misc` (a safe, generic BibTeX type), never `@article`,
- * which would misrepresent e.g. a report or dataset as a journal article.
- */
-export function referenceToBibtex(metadata: ReferenceMetadata): string {
-  const entryType =
-    metadata.type?.replace(/[^a-z]/gi, "").toLowerCase() || "misc";
-  const key = metadata.bibtexKey || defaultBibtexKey(metadata);
-  const container = containerField(entryType);
-  const fields: Array<[string, string | undefined]> = [
-    [
-      "author",
-      metadata.authors
-        ?.split(";")
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .join(" and "),
-    ],
-    ["title", metadata.title],
-    ...(container
-      ? ([[container, metadata.containerTitle]] as Array<
-          [string, string | undefined]
-        >)
-      : []),
-    [
-      "year",
-      metadata.year
-        ? `${metadata.year}${metadata.yearSuffix ?? ""}`
-        : undefined,
-    ],
-    ["volume", metadata.volume],
-    ["number", metadata.issue],
-    ["pages", metadata.pages],
-    ["publisher", metadata.publisher],
-    [
-      "editor",
-      metadata.editor
-        ?.split(";")
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .join(" and "),
-    ],
-    ["isbn", metadata.isbn],
-    ["issn", metadata.issn],
-    ["abstract", metadata.abstract],
-    ["language", metadata.language],
-    ["eprint", metadata.arxiv],
-    ["pmid", metadata.pmid],
-    ["keywords", metadata.keywords],
-    ["doi", metadata.doi],
-    ["url", metadata.url],
-  ];
-  const rendered = fields
-    .filter((field): field is [string, string] => Boolean(field[1]))
-    .map(([name, value]) => `  ${name} = {${escapeBibtex(value)}},`);
-  return `@${entryType}{${key}${rendered.length ? `,\n${rendered.join("\n")}\n` : "\n"}}`;
+  })
+    .map((segment) => segment.value)
+    .join("");
 }
