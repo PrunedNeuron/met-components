@@ -309,6 +309,16 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
             }
             if (($data['name'] ?? '') === 'bibliography') {
                 metcomponents_component_manifest::recordBibliographyBoundary($renderer, $data);
+                // The bibliography's reference settings (extraction) apply
+                // to the structured data its references record, too.
+                if ($data['state'] === DOKU_LEXER_ENTER) {
+                    metcomponents_component_manifest::pushBibliographyPresentation(
+                        $renderer,
+                        metcomponents_component_manifest::parseAttrs($data['attrs']),
+                    );
+                } elseif ($data['state'] === DOKU_LEXER_EXIT) {
+                    metcomponents_component_manifest::popBibliographyPresentation($renderer);
+                }
             }
             return true;
         }

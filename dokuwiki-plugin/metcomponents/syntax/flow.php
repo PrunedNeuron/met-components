@@ -381,6 +381,22 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 // A project header's title and people, read from its own
                 // parsed instructions, for the page's structured data
                 // (recorded by the metadata render of this EXIT).
+                // A reference's authored text, attached to its ENTER
+                // instruction: the metadata render (structured data) and
+                // the page render (data-met-extracted) both read it there
+                // when extraction is on.
+                if ($frame['name'] === 'reference' && $frame['valid']) {
+                    $start = (int) ($frame['callStart'] ?? 0);
+                    $enter = $handler->calls[$start] ?? null;
+                    if (($enter[0] ?? null) === 'plugin' && is_array($enter[1][1] ?? null)
+                        && ($enter[1][1]['name'] ?? null) === 'reference'
+                        && ($enter[1][1]['state'] ?? null) === DOKU_LEXER_ENTER) {
+                        $body = metcomponents_component_manifest::plainTextFromCalls(array_slice($handler->calls, $start + 1));
+                        if ($body !== '') {
+                            $handler->calls[$start][1][1]['referenceBody'] = $body;
+                        }
+                    }
+                }
                 if ($frame['name'] === 'project-header' && $frame['valid']) {
                     $exit['projectHeader'] = metcomponents_component_manifest::projectHeaderFromCalls(
                         array_slice($handler->calls, (int) ($frame['callStart'] ?? 0)),
@@ -615,7 +631,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 ? metcomponents_component_manifest::referencePresentation($renderer, $parsedAttrs)
                 : null;
             $generatedFallback = $referencePresentation !== null && $referencePresentation['contentSource'] === 'generated'
-                ? metcomponents_component_manifest::referenceFallbackHtml($parsedAttrs, $referencePresentation['authorStyle'], $referencePresentation['authorConjunction'])
+                ? metcomponents_component_manifest::referenceFallbackHtml($parsedAttrs, $referencePresentation['authorStyle'], $referencePresentation['authorConjunction'], $referencePresentation)
                 : '';
             // The tab its `<met-tabs>` opens first, shown alone before the
             // upgrade - see annotateTabsPreviews().
@@ -625,6 +641,23 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             // assistive technology get them without any script.
             $section = self::sectionSemantics($renderer, $data['name'], $parsedAttrs);
             $generatedDisplay = $generatedFallback !== '' ? ' data-met-reference-display="generated"' : '';
+            // Extracted metadata travels separately from the authored
+            // attributes (provenance): the client uses it until the body
+            // changes, and inferred values never pose as authored ones.
+            if ($referencePresentation !== null && $referencePresentation['extract'] !== 'off'
+                && is_string($data['referenceBody'] ?? null)) {
+                $extracted = metcomponents_bibextract::supplement($parsedAttrs, $data['referenceBody']);
+                $json = json_encode(
+                    ['fields' => (object) array_combine(
+                        array_map(static fn(string $attribute): string => (string) array_search($attribute, metcomponents_bibextract::ATTRIBUTES, true), array_keys($extracted['fields'])),
+                        array_values($extracted['fields']),
+                    ), 'issues' => $extracted['issues']],
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+                );
+                if ($json !== false) {
+                    $generatedDisplay .= ' data-met-extracted="' . htmlspecialchars($json, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+                }
+            }
             $renderer->doc .= '<' . $tag . $safeAttrs . $generatedDisplay . $initial . $section['attrs'] . '>' . $section['html'];
             if ($data['name'] === 'project-header') {
                 $eyebrow = trim($parsedAttrs['eyebrow'] ?? '');
@@ -701,7 +734,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 if (!$hasBody || $presentation['contentSource'] === 'generated') {
                     $renderer->doc .= $fallback !== ''
                         ? $fallback
-                        : metcomponents_component_manifest::referenceFallbackHtml($attrs, $presentation['authorStyle'], $presentation['authorConjunction']);
+                        : metcomponents_component_manifest::referenceFallbackHtml($attrs, $presentation['authorStyle'], $presentation['authorConjunction'], $presentation);
                 }
             }
             if ($data['name'] === 'text' && self::$textBodies !== []) {

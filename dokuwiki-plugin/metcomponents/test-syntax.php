@@ -2764,6 +2764,26 @@ if ($urlCasesPath === null) {
     }
 }
 
+echo "\nbibliography: extraction, presentation, copy-safe branches\n";
+$chen = 'Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.';
+$html = renderWiki("<met bibliography variant=\"legacy\" extract=\"auto\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
+assertHtml('extract="auto" carries the extracted fields separately from the authored attributes', $html, [
+    'data-met-extracted="{&quot;fields&quot;:{',
+    '&quot;year&quot;:&quot;2021&quot;',
+    '&quot;doi&quot;:&quot;10.1175/JHM-D-20-0299.1&quot;',
+    '&quot;containerTitle&quot;:&quot;Journal of Hydrometeorology&quot;',
+], [' year="2021"', 'data-met-reference-generated'], false);
+$html = renderWiki("<met bibliography variant=\"legacy\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
+assertHtml('extraction is off by default', $html, ['Assessing the benefits'], ['data-met-extracted'], false);
+$html = renderWiki("<met bibliography extract=\"auto\">\n<met reference id=\"chen2021\" year=\"2020\" extract=\"off\">\n$chen\n</met>\n</met>");
+assertHtml('a reference-level extract="off" overrides its bibliography', $html, [' year="2020"'], ['data-met-extracted'], false);
+$html = renderWiki("<met bibliography extract=\"strict\">\n<met reference id=\"chen2021\" year=\"2020\">\n$chen\n</met>\n</met>");
+assertHtml('explicit metadata wins and a conflict is reported', $html, ['&quot;conflict:year&quot;'], ['&quot;year&quot;:&quot;2021&quot;'], false);
+$html = renderWiki('<met bibliography container-style="plain" title-style="quoted"><met reference id="r1" authors="Doe, J." year="2020" publication-title="A title" container-title="A Journal" volume="1" pages="2-3"></met></met>');
+assertHtml('container-style and title-style shape the generated entry', $html, ['Doe, J., 2020: “A title”, A Journal, 1, 2-3.'], ['<i>A Journal</i>'], false);
+$html = renderWiki('<met bibliography><met reference id="r2" authors="{World Meteorological Organization}" year="2017" publication-title="International Cloud Atlas"></met></met>');
+assertHtml('an institutional author is shown without its braces', $html, ['World Meteorological Organization, 2017: International Cloud Atlas.'], ['">{World'], false);
+
 // Shared reference-extraction fixtures: src/shared/referenceExtract.ts is
 // tested against the same file, so the server and client extractors
 // cannot drift apart (tests/fixtures/bibliography/extract.json).

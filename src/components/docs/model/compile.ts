@@ -1,13 +1,14 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
 import {
-  type AuthorConjunction,
-  type AuthorStyle,
   normalizeDoi,
-  referenceFallbackParts,
+  type ReferencePresentation,
+  referenceSegments,
   resolveAuthorConjunction,
   resolveAuthorStyle,
+  resolveContainerStyle,
   resolveContentSource,
   resolveReferenceContent,
+  resolveTitleStyle,
 } from "../../../shared/referenceMetadata";
 import { SLIDER_VARIANTS } from "../../slider/Slider";
 import { isTabIconName } from "../../tabs/tabIconNames";
@@ -1127,7 +1128,16 @@ class Compiler {
       );
       const generated =
         n.name === "reference"
-          ? referenceFallback(n.attrs, authorStyle, authorConjunction)
+          ? referenceFallback(n.attrs, {
+              authorStyle,
+              authorConjunction,
+              containerStyle: resolveContainerStyle(
+                n.attrs["container-style"] ?? owner?.["container-style"],
+              ),
+              titleStyle: resolveTitleStyle(
+                n.attrs["title-style"] ?? owner?.["title-style"],
+              ),
+            })
           : [];
       const useGenerated =
         n.name === "reference" &&
@@ -1398,14 +1408,13 @@ function hasText(nodes: readonly HNode[]): boolean {
  */
 function referenceFallback(
   attrs: Record<string, string>,
-  authorStyle: AuthorStyle,
-  authorConjunction: AuthorConjunction,
+  presentation: ReferencePresentation,
 ): HNode[] {
   const clean = (key: string) =>
     (attrs[key] ?? "").replace(/\s+/gu, " ").trim();
   const optional = (key: string) => clean(key) || undefined;
   const url = optional("url");
-  const parts = referenceFallbackParts(
+  const segments = referenceSegments(
     {
       id: clean("id"),
       authors: optional("authors"),
@@ -1420,50 +1429,23 @@ function referenceFallback(
       doi: normalizeDoi(optional("doi")),
       url: url && isSafeUrl(url, false) ? url : undefined,
     },
-    authorStyle,
-    authorConjunction,
+    presentation,
   );
-  const head = [parts.lead, parts.title].filter(Boolean).join(": ");
-  const href = parts.doiUrl ?? parts.url;
-  const nodes: HNode[][] = [];
-  if (head) nodes.push([txt(head)]);
-  if (parts.container) nodes.push([el("i", [], [txt(parts.container)])]);
-  if (parts.details) nodes.push([txt(parts.details)]);
-  if (href) {
-    nodes.push([
-      el(
-        "a",
-        [
-          ["class", "urlextern"],
-          ["href", href],
-        ],
-        [txt(href)],
-      ),
-    ]);
-  }
-  if (nodes.length === 0) return [];
-  // One text node per run of text, as an HTML parser builds it from the
-  // server's string - separate adjacent nodes would print as separate JSX
-  // children in the React tab and render a different DOM.
-  const children: HNode[] = [];
-  for (const node of nodes.flatMap((part, index) =>
-    index === 0 ? part : [txt(", "), ...part],
-  )) {
-    const last = children[children.length - 1];
-    if (node.type === "text" && last?.type === "text") {
-      children[children.length - 1] = txt(last.value + node.value);
-    } else {
-      children.push(node);
-    }
-  }
-  const finalPart =
-    href ?? parts.details ?? parts.container ?? parts.title ?? parts.lead;
-  if (finalPart && !/[.!?]$/u.test(finalPart)) {
-    const last = children[children.length - 1];
-    if (last?.type === "text")
-      children[children.length - 1] = txt(`${last.value}.`);
-    else children.push(txt("."));
-  }
+  if (segments.length === 0) return [];
+  const children: HNode[] = segments.map((segment) =>
+    segment.kind === "text"
+      ? txt(segment.value)
+      : segment.kind === "emphasis"
+        ? el(segment.tag, [], [txt(segment.value)])
+        : el(
+            "a",
+            [
+              ["class", "urlextern"],
+              ["href", segment.href],
+            ],
+            [txt(segment.value)],
+          ),
+  );
   return [
     el(
       "p",
