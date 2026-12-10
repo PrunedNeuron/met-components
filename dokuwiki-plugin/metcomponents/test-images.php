@@ -623,9 +623,11 @@ $render = static function (string $wiki): string {
 $photoUrl = ml('imgtest:photo.jpg', '', true, '&', false);
 $html = $render("<met figure src=\"$photoUrl\" alt=\"A\" width=\"500\">\n\n<met figure src=\"$photoUrl\" alt=\"B\" width=\"500\">");
 expect('a figure\'s fallback is a <picture> with AVIF and WebP sources and a genuine <img src>', preg_match('#<picture slot="met-fallback"><source type="image/avif" srcset="[^"]*f=avif[^"]*"[^>]*><source type="image/webp" srcset="[^"]*f=webp[^"]*"[^>]*><img src="' . preg_quote($photoUrl, '#') . '"#', $html) === 1, $html);
-expect('the first image is the LCP candidate: eager, fetchpriority=high, no sizes=auto', preg_match('#<img src="[^"]*" srcset="[^"]*" sizes="min\(500px, 100vw\)" alt="A" width="1600" height="1000" fetchpriority="high" loading="eager"#', $html) === 1);
-expect('later images are lazy with sizes="auto, <accurate fallback>" on the <source>s too', substr_count($html, 'sizes="auto, min(500px, 100vw)"') === 3 && str_contains($html, 'alt="B" width="1600" height="1000" loading="lazy" decoding="async"'));
-expect('the source images are the real dimensions (no layout shift)', str_contains($html, 'width="1600" height="1000"'));
+expect('the first image is the LCP candidate: eager, fetchpriority=high, no sizes=auto', preg_match('#<img src="[^"]*" srcset="[^"]*" sizes="min\(500px, 100vw\)" alt="A" width="500" height="313" fetchpriority="high" loading="eager"#', $html) === 1);
+expect('later images are lazy with sizes="auto, <accurate fallback>" on the <source>s too', substr_count($html, 'sizes="auto, min(500px, 100vw)"') === 3 && str_contains($html, 'alt="B" width="500" height="313" loading="lazy" decoding="async"'));
+expect('the <img> is sized for display: the authored width at the file\'s own ratio (no layout shift, no 1600px box for a 500px figure)', str_contains($html, 'width="500" height="313"') && !str_contains($html, 'width="1600"'));
+expect('the file\'s intrinsic size is kept separately, on the host', str_contains($html, 'intrinsic-width="1600" intrinsic-height="1000"'));
+expect('a figure without a width keeps the intrinsic size on its <img>', str_contains($render("<met figure src=\"$photoUrl\" alt=\"A\">"), 'alt="A" width="1600" height="1000"'));
 preg_match_all('#fetch\.php\?f=avif&amp;w=(\d+)&amp;tok=([0-9a-f]{6})&amp;media=imgtest:photo\.jpg (\d+)w#', $html, $m);
 expect('every candidate is a token-signed, explicit format URL whose width descriptor is its width', $m[1] !== [] && $m[1] === $m[3] && max($m[1]) <= 1280 && $m[2] === array_map(static fn (string $w): string => media_get_token('imgtest:photo.jpg', (int) $w, 0), $m[1]));
 expect('the authored URL stays the <img src> and the lightbox full size is untouched', !str_contains($html, 'full-src=') && str_contains($html, '<met-figure src="' . htmlspecialchars($photoUrl, ENT_QUOTES) . '"'));

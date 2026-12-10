@@ -14,6 +14,11 @@ import {
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { dispatchHostEvent } from "../../shared/hostEvents";
+import {
+  displayDimensions,
+  intrinsicDimensions,
+  parseLength,
+} from "../../shared/imageDimensions";
 import { looksLikeSvgDefaultObjectSize } from "../../shared/imageIntrinsicSize";
 import { Lightbox } from "../../shared/Lightbox";
 import {
@@ -365,12 +370,17 @@ export function Figure({
     rawSrcset && !isSafeSrcset(rawSrcset, true) ? undefined : rawSrcset;
   const srcset = authoredSrcset ?? serverImage?.srcset;
   const sizesAttr = sizes ?? serverImage?.sizes;
-  // The real size: the author's, else the one the server measured - so the
-  // box is reserved before the image loads (no layout shift).
-  const [imgWidth, imgHeight] =
-    intrinsicWidth !== undefined || intrinsicHeight !== undefined
-      ? [intrinsicWidth, intrinsicHeight]
-      : [serverImage?.width, serverImage?.height];
+  // The file's own size (authoritative: ratio, fit="original"). The
+  // server delivers it on the host as intrinsic-width/-height; the
+  // fallback <img>'s attributes are a DISPLAY size and never stand in for it.
+  const intrinsic = intrinsicDimensions(intrinsicWidth, intrinsicHeight);
+  // The <img>'s HTML width/height: the authored `width` at the file's
+  // ratio (see shared/imageDimensions.ts), so the box is reserved before
+  // the image loads and the element reports the size it is shown at.
+  // Without known intrinsic metadata, the server's display size (same ratio).
+  const displaySize =
+    displayDimensions(intrinsic, parseLength(width)) ??
+    intrinsicDimensions(serverImage?.displayWidth, serverImage?.displayHeight);
   useDiagnostic(
     "error",
     ((rawSrc != null && src !== rawSrc) ||
@@ -714,7 +724,11 @@ export function Figure({
   // loaded and its true dimensions were sitting right there in
   // `handleImgLoad` below.
   const descriptorRatio =
-    resolveDescriptorRatio(ratio, imgWidth, imgHeight) ?? loadedAspectRatio;
+    resolveDescriptorRatio(
+      ratio,
+      intrinsic?.width ?? displaySize?.width,
+      intrinsic?.height ?? displaySize?.height,
+    ) ?? loadedAspectRatio;
   useEffect(() => {
     const descriptor: FigureDescriptor = {
       src,
@@ -810,8 +824,8 @@ export function Figure({
         onImgError={failImg}
         src={src}
         alt={resolvedAlt}
-        intrinsicWidth={imgWidth}
-        intrinsicHeight={imgHeight}
+        width={displaySize?.width}
+        height={displaySize?.height}
         // fit="original" shows the file at its own pixel size; with the
         // server's width-described candidates the browser would derive
         // that size from `sizes` instead, so it is pinned to the original.
@@ -820,7 +834,11 @@ export function Figure({
           !plainSrc &&
           !authoredSrcset &&
           (serverImage?.srcset || serverImage?.sources.length)
-            ? serverImage?.width
+            ? // Without a `width` the server's display size IS the file's.
+              (intrinsic?.width ??
+              (parseLength(width) === undefined
+                ? serverImage?.displayWidth
+                : undefined))
             : undefined
         }
         srcset={plainSrc ? undefined : srcset}

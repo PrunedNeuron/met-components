@@ -134,3 +134,47 @@ test("a figure whose server candidates fail falls back to its plain src instead 
   expect(await shadowImg.getAttribute("srcset")).toBeNull();
   expect(requested).toContain("/img/b-orig.jpg");
 });
+
+test("an authored width sizes the image for display, before and after upgrade, without overflow", async ({
+  page,
+}) => {
+  // What the plugin writes for width="640" over a 1280x720 original
+  // (inc/image/dimensions.php): display size on the <img>, the file's own
+  // size on the host.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await serve(
+    page,
+    `<met-figure src="/img/w-orig.jpg" alt="Shown at 640" width="640" intrinsic-width="1280" intrinsic-height="720">${picture("w", "Shown at 640", "auto, min(640px, 100vw)").replace('width="1280" height="720"', 'width="640" height="360" style="max-inline-size:640px"')}</met-figure>`,
+  );
+  const shadowImg = page.locator("met-figure img.met-figure__img");
+  await expect(shadowImg).toBeVisible();
+  await expect
+    .poll(() => shadowImg.evaluate((img: HTMLImageElement) => img.complete))
+    .toBe(true);
+  const sizes = await page.evaluate(() => {
+    const host = document.querySelector("met-figure") as Element;
+    const shadow = host.shadowRoot?.querySelector(
+      "img.met-figure__img",
+    ) as HTMLImageElement;
+    const fallback = host.querySelector(
+      '[slot="met-fallback"] img',
+    ) as HTMLImageElement;
+    const box = shadow.getBoundingClientRect();
+    return {
+      // An unrendered (unassigned) image reports its attributes as its size.
+      fallback: [fallback.width, fallback.height],
+      attrs: [shadow.getAttribute("width"), shadow.getAttribute("height")],
+      rendered: box.width / box.height,
+      natural: shadow.naturalWidth / shadow.naturalHeight,
+      boxWidth: box.width,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+  expect(sizes.fallback).toEqual([640, 360]);
+  expect(sizes.attrs).toEqual(["640", "360"]);
+  // Non-cropping (the default fit): the rendered box keeps the file's ratio
+  // and fits the 320px viewport instead of the authored 640px.
+  expect(sizes.rendered).toBeCloseTo(sizes.natural, 1);
+  expect(sizes.boxWidth).toBeLessThanOrEqual(320);
+  expect(sizes.overflow).toBeLessThanOrEqual(0);
+});

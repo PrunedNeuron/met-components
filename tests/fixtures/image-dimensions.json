@@ -1,0 +1,88 @@
+{
+  "$comment": "Parity cases for inc/image/dimensions.php and src/shared/imageDimensions.ts. Both test suites read this file; keep it language-neutral.",
+  "parseLength": [
+    { "input": "800", "expected": 800 },
+    { "input": " 800\n", "expected": 800 },
+    { "input": "99999", "expected": 99999 },
+    { "input": "100000", "expected": null },
+    { "input": "0", "expected": null },
+    { "input": "080", "expected": null },
+    { "input": "80%", "expected": null },
+    { "input": "800px", "expected": null },
+    { "input": "1e3", "expected": null },
+    { "input": "-5", "expected": null },
+    { "input": "", "expected": null },
+    { "input": null, "expected": null }
+  ],
+  "intrinsic": [
+    {
+      "name": "authored pair wins",
+      "attrs": { "intrinsic-width": "4454", "intrinsic-height": "3332" },
+      "measured": { "width": 10, "height": 10 },
+      "expected": { "width": 4454, "height": 3332 }
+    },
+    {
+      "name": "measured when nothing is authored",
+      "attrs": {},
+      "measured": { "width": 1600, "height": 1000 },
+      "expected": { "width": 1600, "height": 1000 }
+    },
+    {
+      "name": "half an authored pair falls back to measured",
+      "attrs": { "intrinsic-width": "4454" },
+      "measured": { "width": 1600, "height": 1000 },
+      "expected": { "width": 1600, "height": 1000 }
+    },
+    {
+      "name": "invalid authored pair falls back to measured",
+      "attrs": { "intrinsic-width": "0", "intrinsic-height": "50%" },
+      "measured": { "width": 1600, "height": 1000 },
+      "expected": { "width": 1600, "height": 1000 }
+    },
+    {
+      "name": "half a pair and nothing measured",
+      "attrs": { "intrinsic-height": "3332" },
+      "measured": null,
+      "expected": null
+    },
+    { "name": "nothing known", "attrs": {}, "measured": null, "expected": null }
+  ],
+  "display": [
+    {
+      "name": "reported case: 4454x3332 shown at 800",
+      "intrinsic": { "width": 4454, "height": 3332 },
+      "displayWidth": 800,
+      "expected": { "width": 800, "height": 598 }
+    },
+    {
+      "name": "no display width keeps the intrinsic size",
+      "intrinsic": { "width": 4454, "height": 3332 },
+      "displayWidth": null,
+      "expected": { "width": 4454, "height": 3332 }
+    },
+    {
+      "name": "half rounds up",
+      "intrinsic": { "width": 1600, "height": 1000 },
+      "displayWidth": 500,
+      "expected": { "width": 500, "height": 313 }
+    },
+    {
+      "name": "display wider than the file keeps the ratio",
+      "intrinsic": { "width": 400, "height": 300 },
+      "displayWidth": 1000,
+      "expected": { "width": 1000, "height": 750 }
+    },
+    {
+      "name": "extreme panorama never collapses to 0",
+      "intrinsic": { "width": 10000, "height": 1 },
+      "displayWidth": 100,
+      "expected": { "width": 100, "height": 1 }
+    },
+    {
+      "name": "unknown ratio emits nothing",
+      "intrinsic": null,
+      "displayWidth": 800,
+      "expected": null
+    }
+  ]
+}

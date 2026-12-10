@@ -54,6 +54,7 @@ if (!function_exists('str_contains')) {
  * `plugin_load()` plus a naming convention) would add indirection
  * without buying anything a plain require_once doesn't already give.
  */
+require_once __DIR__ . '/image/dimensions.php';
 require_once __DIR__ . '/image/load.php';
 require_once __DIR__ . '/bibextract.php';
 
@@ -993,23 +994,22 @@ final class metcomponents_component_manifest
         if (self::trimHtmlSpace($src) === '' || !self::isSafeUrl($src, true)) {
             return '';
         }
-        $width = self::trimHtmlSpace($attrs['width'] ?? '');
-        $display = preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? (int) $width : null;
+        $display = metcomponents_image_dimensions::parseLength($attrs['width'] ?? null);
         // The component opts in with `$autoSizes` (its layout's `sizes`);
         // an author's own srcset always wins and then gets no sources.
         $plan = $autoSizes !== null && !isset($attrs['srcset'])
             ? self::imagePlan($src, $display, $attrs)
             : null;
-        $size = [];
-        foreach (['intrinsic-width' => 'width', 'intrinsic-height' => 'height'] as $from => $to) {
-            $value = self::trimHtmlSpace($attrs[$from] ?? '');
-            if (preg_match('/^[1-9][0-9]{0,4}$/', $value) === 1) {
-                $size[$to] = $value;
-            }
-        }
-        if (count($size) < 2 && $plan !== null) {
-            $size = ['width' => (string) $plan['width'], 'height' => (string) $plan['height']];
-        }
+        // The <img>'s HTML size is its DISPLAY size (the authored width at the
+        // file's ratio), not the file's: an unrendered (unslotted) image
+        // reports its attributes as its size, and these are what reserve
+        // the box before the file arrives. The intrinsic size stays on the
+        // host's `intrinsic-*` attributes (withLocalImageSize()).
+        $dimensions = metcomponents_image_dimensions::display(
+            metcomponents_image_dimensions::intrinsic($attrs, $plan),
+            $display,
+        );
+        $size = $dimensions === null ? [] : array_map('strval', $dimensions);
         $priority = strtolower(self::trimHtmlSpace($attrs['fetch-priority'] ?? ''));
         // An explicit `loading="eager"` (a card's) is as eager as a high
         // priority: the component renders it so, and both must pick one file.
@@ -1148,10 +1148,9 @@ final class metcomponents_component_manifest
     {
         switch ($name) {
             case 'figure':
-                $width = self::trimHtmlSpace($attrs['width'] ?? '');
                 // Without a width a figure fills the content column (FLUID_CSS_WIDTH).
                 $fluid = self::imagesAvailable() ? metcomponents_image_policy::FLUID_CSS_WIDTH : 1200;
-                return 'min(' . (preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? $width : $fluid) . 'px, 100vw)';
+                return 'min(' . (metcomponents_image_dimensions::parseLength($attrs['width'] ?? null) ?? $fluid) . 'px, 100vw)';
             case 'slide':
                 // A slide spans the content column.
                 return '(min-width: 75rem) 70rem, 100vw';
@@ -2906,16 +2905,16 @@ final class metcomponents_component_manifest
             return '';
         }
         $img = ['src' => $src, 'alt' => self::plainText($attrs['alt'] ?? '')];
-        $display = self::trimHtmlSpace($attrs['width'] ?? '');
-        $display = preg_match('/^[1-9][0-9]{0,4}$/', $display) === 1 ? (int) $display : null;
+        $display = metcomponents_image_dimensions::parseLength($attrs['width'] ?? null);
         $plan = self::imagePlan($attrs['src'] ?? '', $display, $attrs);
         $loading = self::enumValue('logo', 'loading', $attrs['loading'] ?? null) ?? 'eager';
         $sources = [];
         $sizes = null;
         if ($plan !== null) {
-            $width = $display ?? $plan['width'];
+            $size = metcomponents_image_dimensions::display(metcomponents_image_dimensions::intrinsic([], $plan), $display);
+            $width = $size['width'];
             $img['width'] = (string) $width;
-            $img['height'] = (string) max(1, (int) round($width * $plan['height'] / $plan['width']));
+            $img['height'] = (string) $size['height'];
             $sizes = metcomponents_image_markup::effectiveSizes('min(' . $width . 'px, 100vw)', $loading === 'lazy', true);
             if ($plan['fallbackSrcset'] !== null) {
                 $img['srcset'] = $plan['fallbackSrcset'];

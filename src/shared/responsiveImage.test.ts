@@ -22,8 +22,8 @@ describe("readFallbackImage", () => {
       ],
       srcset: "/x-320.jpg 320w, /x.jpg 1600w",
       sizes: "auto, 100vw",
-      width: 1600,
-      height: 900,
+      displayWidth: 1600,
+      displayHeight: 900,
     });
   });
 

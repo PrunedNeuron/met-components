@@ -757,7 +757,7 @@ echo "\nserver-rendered fallback images (fallbackImage)\n";
 assertHtml(
     'a figure carries its image as an unassigned fallback with the same src, srcset and sizes, its width cap and its intrinsic size',
     renderWiki('<met figure src="a.png" srcset="a-480.png 480w, a-960.png 960w" sizes="(max-width: 600px) 100vw, 600px" alt="Radar" intrinsic-width="960" intrinsic-height="540" width="640">'),
-    ['<img slot="met-fallback" src="a.png" srcset="a-480.png 480w, a-960.png 960w" sizes="(max-width: 600px) 100vw, 600px" alt="Radar" width="960" height="540" fetchpriority="high" loading="eager" decoding="async" style="max-inline-size:640px">'],
+    ['<img slot="met-fallback" src="a.png" srcset="a-480.png 480w, a-960.png 960w" sizes="(max-width: 600px) 100vw, 600px" alt="Radar" width="640" height="360" fetchpriority="high" loading="eager" decoding="async" style="max-inline-size:640px">'],
     [],
     false,
 );
