@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { isPlainPrimaryClick } from "./domEvents";
+import { fragmentIndexAt, lineRects } from "./lineFragment";
 import type { ScholarPreview, ScholarPreviewModel } from "./ScholarPreview";
 
 /** The preview (and its positioning library) is fetched on the first
@@ -52,6 +53,17 @@ export function ScholarLink({
     restoringFocus.current = false;
   };
   const lastPointerType = useRef<string | undefined>(undefined);
+  // The line fragment of a wrapped link the pointer is on: the preview
+  // anchors there instead of where the link's text starts.
+  const [anchorLine, setAnchorLine] = useState(0);
+  const trackAnchor = (event: React.PointerEvent<HTMLAnchorElement>) => {
+    const rects = lineRects(event.currentTarget);
+    const index =
+      rects.length > 1
+        ? fragmentIndexAt(rects, { x: event.clientX, y: event.clientY })
+        : 0;
+    setAnchorLine((current) => (current === index ? current : index));
+  };
   const [open, setOpen] = useState(false);
   const previewId = `met-scholar-${useId().replaceAll(":", "")}`;
   const previewElement = () => {
@@ -217,20 +229,24 @@ export function ScholarLink({
         aria-describedby={open ? previewId : undefined}
         onPointerDown={(event) => {
           lastPointerType.current = event.pointerType;
+          trackAnchor(event);
           ensurePreview();
         }}
         onPointerEnter={(event) => {
+          trackAnchor(event);
           ensurePreview();
           if (event.pointerType === "touch") return;
           triggerPointerInside.current = true;
           openAfterIntent();
         }}
+        onPointerMove={trackAnchor}
         onPointerLeave={() => {
           triggerPointerInside.current = false;
           cancelOpen();
           scheduleClose();
         }}
         onFocus={() => {
+          if (lastPointerType.current === undefined) setAnchorLine(0);
           ensurePreview();
           triggerFocused.current = true;
           if (restoringFocus.current) return;
@@ -269,6 +285,7 @@ export function ScholarLink({
           id={previewId}
           open={open}
           trigger={linkRef.current}
+          anchorLine={anchorLine}
           model={previewModel}
           onPointerEnter={() => {
             previewPointerInside.current = true;

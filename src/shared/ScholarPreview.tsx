@@ -3,7 +3,6 @@ import {
   computePosition,
   flip,
   hide,
-  inline,
   offset,
   shift,
   size,
@@ -11,6 +10,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { copyText } from "./copyText";
 import { isPlainPrimaryClick } from "./domEvents";
+import { fragmentReference } from "./lineFragment";
 import { prefersReducedMotion } from "./prefersReducedMotion";
 import { doiUrl, type ReferenceMetadata } from "./referenceMetadata";
 
@@ -55,6 +55,9 @@ export type ScholarPreviewProps = {
   id: string;
   open: boolean;
   trigger: HTMLElement | null;
+  /** Which line fragment of a wrapped trigger to anchor to: the one the
+   * pointer opened it from. Defaults to the first (keyboard focus). */
+  anchorLine?: number;
   model?: ScholarPreviewModel;
   onPointerEnter: () => void;
   onPointerLeave: () => void;
@@ -360,6 +363,7 @@ export function ScholarPreview({
   id,
   open,
   trigger,
+  anchorLine = 0,
   model,
   onPointerEnter,
   onPointerLeave,
@@ -482,13 +486,10 @@ export function ScholarPreview({
       preview.style.removeProperty("--met-scholar-sheet-left");
       preview.style.removeProperty("--met-scholar-sheet-width");
       preview.style.removeProperty("--met-scholar-sheet-bottom");
-      void computePosition(trigger, preview, {
+      void computePosition(fragmentReference(trigger, anchorLine), preview, {
         strategy: "fixed",
         placement: "bottom",
         middleware: [
-          // A citation wrapped across two lines anchors to the fragment
-          // under the pointer, not the bounding box of both lines.
-          inline(),
           offset(9),
           flip({ padding: 12, fallbackAxisSideDirection: "start" }),
           shift({ padding: 8, crossAxis: true }),
@@ -524,7 +525,7 @@ export function ScholarPreview({
       viewport?.removeEventListener("resize", onViewport);
       viewport?.removeEventListener("scroll", onViewport);
     };
-  }, [open, trigger, model]);
+  }, [open, trigger, model, anchorLine]);
 
   const supportsPopover =
     typeof HTMLElement !== "undefined" &&
