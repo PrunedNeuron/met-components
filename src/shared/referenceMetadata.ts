@@ -1,9 +1,5 @@
-import {
-  type ExtractedFields,
-  type ExtractMode,
-  extractReference,
-  resolveExtractMode,
-} from "./referenceExtract";
+import { type ExtractMode, resolveExtractMode } from "./extractMode";
+import type { ExtractedFields, extractReference } from "./referenceExtract";
 import { isSafeUrl } from "./urlSafety";
 
 export type ReferenceMetadata = {
@@ -228,6 +224,33 @@ function referenceExtractMode(element: Element): ExtractMode {
   );
 }
 
+/** The extractor is only fetched once a reference actually has extraction
+ * on and no server result to use: `extract` is `off` by default. */
+let extractor: typeof extractReference | undefined;
+let extractorRequested = false;
+const extractorListeners = new Set<() => void>();
+
+/** Called once the extractor has loaded, so cached metadata is re-read. */
+export function onExtractorReady(listener: () => void): () => void {
+  extractorListeners.add(listener);
+  return () => extractorListeners.delete(listener);
+}
+
+function requestExtractor(): void {
+  if (extractorRequested) return;
+  extractorRequested = true;
+  import("./referenceExtract").then(
+    (module) => {
+      extractor = module.extractReference;
+      for (const listener of extractorListeners) listener();
+    },
+    () => {
+      // Offline or blocked: authored metadata still stands; retry later.
+      extractorRequested = false;
+    },
+  );
+}
+
 function extractedFor(
   element: HTMLElement,
   bodyText: string | undefined,
@@ -250,7 +273,9 @@ function extractedFor(
       }
     }
   }
-  return extractReference(bodyText);
+  if (extractor) return extractor(bodyText);
+  requestExtractor();
+  return undefined;
 }
 
 const EXTRACTED_KEYS: ReadonlyArray<keyof ExtractedFields> = [

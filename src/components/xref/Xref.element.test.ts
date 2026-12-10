@@ -232,8 +232,10 @@ describe("<met-xref> bibliography-level previews (scope resolution)", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(
-      element.shadowRoot?.querySelector(".met-scholar-preview"),
-    ).toHaveAttribute("aria-hidden", "true");
+      element.shadowRoot?.querySelector(
+        ".met-scholar-preview:not([aria-hidden='true'])",
+      ),
+    ).toBeNull();
   });
 
   it("click navigation still works when the scope's bibliography disables previews", async () => {
@@ -263,8 +265,10 @@ describe("<met-xref> bibliography-level previews (scope resolution)", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(
-      elementOff.shadowRoot?.querySelector(".met-scholar-preview"),
-    ).toHaveAttribute("aria-hidden", "true");
+      elementOff.shadowRoot?.querySelector(
+        ".met-scholar-preview:not([aria-hidden='true'])",
+      ),
+    ).toBeNull();
     fireEvent.blur(linkOff);
 
     const linkOn = elementOn.shadowRoot?.querySelector(

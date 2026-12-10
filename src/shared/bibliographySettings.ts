@@ -14,7 +14,7 @@
  * every slotted reference - no JavaScript or observer involved.
  */
 
-import { type ExtractMode, resolveExtractMode } from "./referenceExtract";
+import { type ExtractMode, resolveExtractMode } from "./extractMode";
 import {
   type AuthorConjunction,
   type AuthorStyle,

@@ -40,10 +40,10 @@ test.describe("scholarly citations and previews", () => {
     await expect(citationLink(page, "#cite-missing")).toHaveText(
       "(Missing, 2099)",
     );
-    await expect(preview(page, "#cite-missing")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
+    // No reference, no preview: none is even loaded.
+    await expect(
+      page.locator(`#cite-missing .met-scholar-preview[aria-hidden="false"]`),
+    ).toHaveCount(0);
   });
 
   test("hover and keyboard focus open the preview; Escape closes it", async ({
@@ -376,10 +376,10 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     await page.mouse.move(2, 2);
     await page.waitForTimeout(220);
     await link.hover();
-    await expect(preview(page, "#cite-dynamic")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
+    // No reference, no preview: none is even loaded.
+    await expect(
+      page.locator(`#cite-dynamic .met-scholar-preview[aria-hidden="false"]`),
+    ).toHaveCount(0);
   });
 
   test("reference actions are hidden in print", async ({ page }) => {

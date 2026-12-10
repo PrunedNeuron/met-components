@@ -12,10 +12,7 @@ import {
   resolveMarker,
 } from "../../shared/bibliographySettings";
 import { resolveSpacing } from "../../shared/cssLength";
-import {
-  type ExtractMode,
-  resolveExtractMode,
-} from "../../shared/referenceExtract";
+import { type ExtractMode, resolveExtractMode } from "../../shared/extractMode";
 import {
   type AuthorConjunction,
   type AuthorStyle,

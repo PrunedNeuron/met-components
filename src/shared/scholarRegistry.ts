@@ -1,6 +1,7 @@
 import { owningBibliography, referenceNumber } from "./bibliographySettings";
 import { FIGURE_STATE_CHANGE_EVENT } from "./figureEvents";
 import {
+  onExtractorReady,
   type ReferenceMetadata,
   readReferenceMetadata,
 } from "./referenceMetadata";
@@ -29,7 +30,7 @@ const listeners = new Set<Listener>();
 const figureListeners = new Set<Listener>();
 const references = new Map<string, HTMLElement>();
 const citations = new Map<string, HTMLElement[]>();
-const metadataCache = new WeakMap<HTMLElement, ReferenceMetadata>();
+let metadataCache = new WeakMap<HTMLElement, ReferenceMetadata>();
 const dirty = new Set<Element>();
 const registeredCitations = new Set<HTMLElement>();
 let numbers = new Map<Element, number | undefined>();
@@ -45,7 +46,7 @@ const isMirror = (element: Element) =>
   element.getAttribute(CITATION_MIRROR_ATTRIBUTE) === "mirror";
 
 /** The document-level element a node sits in, crossing shadow roots. */
-function documentAnchor(element: Element): Element {
+export function documentAnchor(element: Element): Element {
   let current: Element = element;
   for (;;) {
     const root = current.getRootNode();
@@ -271,6 +272,11 @@ function ensureStarted(): void {
     attributeFilter: OBSERVED_ATTRIBUTES,
   });
   document.addEventListener(FIGURE_STATE_CHANGE_EVENT, queueFigureNotify);
+  // Metadata read before the extractor arrived lacks extracted fields.
+  onExtractorReady(() => {
+    metadataCache = new WeakMap();
+    queueSync();
+  });
 }
 
 export function subscribeScholarRegistry(listener: Listener): () => void {

@@ -223,10 +223,16 @@ describe("<met-cite> bibliography-level previews", () => {
     );
     const preview = () =>
       element.shadowRoot?.querySelector(".met-scholar-preview");
-    await waitFor(() => expect(preview()).not.toBeNull());
-    expect(
-      preview()?.querySelector(".met-scholar-preview__entry"),
-    ).toHaveTextContent("Authored entry text.");
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    // The preview is loaded on first interaction.
+    fireEvent.focus(element.shadowRoot?.querySelector("a") as HTMLElement);
+    await waitFor(() =>
+      expect(
+        preview()?.querySelector(".met-scholar-preview__entry"),
+      ).toHaveTextContent("Authored entry text."),
+    );
     await act(async () => {
       bibliography.setAttribute("content-source", "generated");
       bibliography.setAttribute("author-style", "initials-first");
@@ -283,8 +289,10 @@ describe("<met-cite> bibliography-level previews", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(
-      element.shadowRoot?.querySelector(".met-scholar-preview"),
-    ).toHaveAttribute("aria-hidden", "true");
+      element.shadowRoot?.querySelector(
+        ".met-scholar-preview:not([aria-hidden='true'])",
+      ),
+    ).toBeNull();
   });
 
   it("click navigation still works when the owning bibliography disables previews", async () => {
@@ -348,8 +356,10 @@ describe("<met-cite> bibliography-level previews", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(
-      element.shadowRoot?.querySelector(".met-scholar-preview"),
-    ).toHaveAttribute("aria-hidden", "true");
+      element.shadowRoot?.querySelector(
+        ".met-scholar-preview:not([aria-hidden='true'])",
+      ),
+    ).toBeNull();
   });
 
   it("closes an already-open preview immediately once the owning bibliography's previews flip to false, without a blur/pointerleave", async () => {

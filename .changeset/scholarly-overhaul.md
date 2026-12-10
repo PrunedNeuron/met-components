@@ -11,4 +11,5 @@ Bibliography, reference and citation fixes, new presentation options, optional m
 - BibTeX export keeps title capitalization, writes DOIs and URLs unescaped, and keeps the year suffix out of `year`; RIS and CSL-JSON exports are new.
 - Numbering is per bibliography, including nested ones. An unresolved number shows `?` instead of `1`. A lone superscript citation stays superscript. Each number hidden inside a compressed range (`1–3`) can still be reached with the keyboard and screen readers.
 - New `scope` on `<met cite>` names the bibliography whose numbering and style apply.
-- The citation preview has left-aligned text, a cleaner publication line, and buttons to open the DOI, copy the DOI, copy the citation and go to the entry. On touch screens a first tap opens it. Below 560px it becomes a bottom sheet you can swipe down to dismiss.
+- The citation preview has left-aligned text, a cleaner publication line, and buttons to open the DOI, copy the DOI, copy the citation and go to the entry. On touch screens a first tap opens it. On narrow touch screens it becomes a bottom sheet you can swipe down to dismiss.
+- Pages with citations load less script: the preview (about 13 KB gzipped) is fetched on the first hover, focus or tap, and the metadata extractor only when extraction is on.

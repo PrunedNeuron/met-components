@@ -1,5 +1,21 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ScholarPreview, type ScholarPreviewModel } from "./ScholarPreview";
+import { isPlainPrimaryClick } from "./domEvents";
+import type { ScholarPreview, ScholarPreviewModel } from "./ScholarPreview";
+
+/** The preview (and its positioning library) is fetched on the first
+ * hover, focus or tap of any citation - not with every page that has one.
+ * One shared request; a failure is forgotten so the next attempt retries. */
+let previewModule: Promise<typeof ScholarPreview> | undefined;
+function loadPreview(): Promise<typeof ScholarPreview> {
+  previewModule ??= import("./ScholarPreview").then(
+    (module) => module.ScholarPreview,
+    (error: unknown) => {
+      previewModule = undefined;
+      throw error;
+    },
+  );
+  return previewModule;
+}
 
 const CLOSE_DELAY_MS = 180;
 /** Hover intent: a mouse merely passing over a citation on its way
@@ -39,10 +55,21 @@ export function ScholarLink({
   const [open, setOpen] = useState(false);
   const previewId = `met-scholar-${useId().replaceAll(":", "")}`;
   const previewElement = () => {
-    const root = linkRef.current?.getRootNode();
-    return root instanceof DocumentFragment
-      ? root.querySelector<HTMLElement>(`#${previewId}`)
-      : null;
+    const root = linkRef.current?.getRootNode() as
+      | Document
+      | ShadowRoot
+      | undefined;
+    return root?.getElementById?.(previewId) ?? null;
+  };
+  const [Preview, setPreview] = useState<typeof ScholarPreview>();
+  const ensurePreview = () => {
+    if (Preview || !previewEnabled || !previewModel) return;
+    loadPreview().then(
+      (component) => setPreview(() => component),
+      () => {
+        // Offline or blocked: the citation still works as a plain link.
+      },
+    );
   };
 
   const openTimerRef = useRef<number | undefined>(undefined);
@@ -190,8 +217,10 @@ export function ScholarLink({
         aria-describedby={open ? previewId : undefined}
         onPointerDown={(event) => {
           lastPointerType.current = event.pointerType;
+          ensurePreview();
         }}
         onPointerEnter={(event) => {
+          ensurePreview();
           if (event.pointerType === "touch") return;
           triggerPointerInside.current = true;
           openAfterIntent();
@@ -202,6 +231,7 @@ export function ScholarLink({
           scheduleClose();
         }}
         onFocus={() => {
+          ensurePreview();
           triggerFocused.current = true;
           if (restoringFocus.current) return;
           if (lastPointerType.current !== "touch") openNow();
@@ -228,53 +258,47 @@ export function ScholarLink({
           // Leave a modified click (open in new tab/window, save-as, ...)
           // or a non-primary button to native anchor behavior - only an
           // unmodified primary-button click triggers in-page navigation.
-          if (
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          ) {
-            return;
-          }
+          if (!isPlainPrimaryClick(event)) return;
           onNavigate(event);
         }}
       >
         {label}
       </a>
-      <ScholarPreview
-        id={previewId}
-        open={open}
-        trigger={linkRef.current}
-        model={previewModel}
-        onPointerEnter={() => {
-          previewPointerInside.current = true;
-          cancelClose();
-        }}
-        onPointerLeave={() => {
-          previewPointerInside.current = false;
-          scheduleClose();
-        }}
-        onPointerDown={() => {
-          previewPointerDown.current = true;
-          cancelClose();
-        }}
-        onRequestClose={() => {
-          const focusInside = previewFocused.current;
-          previewFocused.current = false;
-          closeNow();
-          if (focusInside) restoreTriggerFocus();
-        }}
-        onFocusChange={(focused) => {
-          previewFocused.current = focused;
-          if (focused) cancelClose();
-          else scheduleClose();
-        }}
-        onNavigate={(event) => {
-          closeNow();
-          onNavigate(event);
-        }}
-      />
+      {Preview && (
+        <Preview
+          id={previewId}
+          open={open}
+          trigger={linkRef.current}
+          model={previewModel}
+          onPointerEnter={() => {
+            previewPointerInside.current = true;
+            cancelClose();
+          }}
+          onPointerLeave={() => {
+            previewPointerInside.current = false;
+            scheduleClose();
+          }}
+          onPointerDown={() => {
+            previewPointerDown.current = true;
+            cancelClose();
+          }}
+          onRequestClose={() => {
+            const focusInside = previewFocused.current;
+            previewFocused.current = false;
+            closeNow();
+            if (focusInside) restoreTriggerFocus();
+          }}
+          onFocusChange={(focused) => {
+            previewFocused.current = focused;
+            if (focused) cancelClose();
+            else scheduleClose();
+          }}
+          onNavigate={(event) => {
+            closeNow();
+            onNavigate(event);
+          }}
+        />
+      )}
     </>
   );
 }
