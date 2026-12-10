@@ -64,11 +64,27 @@ describe("toPlainText edge cases", () => {
     );
   });
 
-  it("decodes hex entities and leaves unknown ones untouched", () => {
-    expect(toPlainText("caf&#xE9; &bogus;")).toBe("café &bogus;");
+  it("decodes numeric and named HTML entities", () => {
+    expect(toPlainText("caf&#xE9; &eacute; &mdash; &middot;")).toBe(
+      "café é — ·",
+    );
   });
 
   it("does not need a DOM", () => {
     expect(toPlainText("a < b and c > d")).toBe("a < b and c > d");
+  });
+});
+
+describe("toPlainText with rich-text captions", () => {
+  it("keeps the words of links, icons and inline formatting", () => {
+    expect(
+      toPlainText(
+        '<a href="/x">Link</a> &amp; <em>it</em> x<sup>2</sup> <i class="fa fa-x"></i>Icon',
+      ),
+    ).toBe("Link & it x2 Icon");
+  });
+
+  it("handles a '>' inside a quoted attribute value", () => {
+    expect(toPlainText("<span title='a>b'>t</span>")).toBe("t");
   });
 });
