@@ -1,5 +1,39 @@
 # met-components
 
+## 3.4.0
+
+### Minor Changes
+
+- 7665a2e: Tabs show their real strip on first paint for every variant, size,
+  alignment and orientation, so they no longer appear after a delay. The
+  active marker is one shared indicator that slides between tabs. Four new
+  variants arrive: `floating`, `ghost`, `contained` and `rail`. The sticky
+  dock is a frosted bar with a reading-progress line, and `sticky-variant`
+  picks `solid`, `minimal`, `floating`, `compact` or `inherit` instead.
+
+  `<met figure-grid>` takes a `gap` (a preset or any CSS length), which every
+  layout honors. A citation that wraps across two lines now opens its
+  preview beside the line under the pointer. Project sections take the same
+  `variant`, `shadow`, `padding` and `align` props as `<met section>`. A
+  nested section now defaults to the next heading level down.
+
+### Patch Changes
+
+- a2cc4c5: Image components now size their `<img>` for display instead of for the
+  file. A figure with `width="800"` over a 4454 × 3332 photo writes
+  `width="800" height="598"` on its server fallback and its upgraded image.
+  Before, both carried the file's 4454 × 3332, and the hidden fallback
+  reported that size to Lighthouse. The file's own size stays on
+  `intrinsic-width` / `intrinsic-height` and still drives the aspect ratio,
+  `fit="original"` and the responsive copies. Pages look the same.
+
+  - One dimension helper, `inc/image/dimensions.php`, mirrored by
+    `src/shared/imageDimensions.ts`, is shared by figures, cards, slides,
+    logos and the docs compiler. A shared fixture tests that both behave the
+    same.
+  - An incomplete intrinsic size no longer writes half a `width`/`height`
+    pair.
+
 ## 3.3.0
 
 ### Minor Changes
