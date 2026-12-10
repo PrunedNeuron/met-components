@@ -19,9 +19,11 @@ export function useCaptionHtml(
   title: string | undefined,
   caption: string | undefined,
   style: CaptionStyle,
+  options: { mirror?: boolean } = {},
 ): string {
+  const mirror = Boolean(options.mirror);
   return useMemo(
-    () => sanitizeRichText(buildCaptionHtml(title, caption, style)),
-    [title, caption, style],
+    () => sanitizeRichText(buildCaptionHtml(title, caption, style), { mirror }),
+    [title, caption, style, mirror],
   );
 }

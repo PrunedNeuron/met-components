@@ -689,6 +689,8 @@ export function Figure({
     lightboxDisabled ? "" : title,
     lightboxDisabled ? "" : (lightboxCaption ?? effectiveCaption),
     captionStyle,
+
+    { mirror: true },
   );
   const attributionHtml = useAttributionHtml(source, credit, license);
 

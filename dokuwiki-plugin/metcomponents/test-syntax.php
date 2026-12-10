@@ -2764,6 +2764,18 @@ if ($urlCasesPath === null) {
     }
 }
 
+echo "\ncitations inside caption attributes\n";
+$html = renderWiki('<met figure-grid caption="Radar data <met cite ref="chen2021" mode="narrative"> and <met xref target="fig-1">."><met figure src="https://example.org/a.png" alt="A"></met>');
+assertHtml('a figure-grid caption keeps its citation as a real, validated element', $html, [
+    'caption="Radar data &lt;met-cite ref=&quot;chen2021&quot; mode=&quot;narrative&quot;&gt;&lt;/met-cite&gt; and &lt;met-xref target=&quot;fig-1&quot;&gt;&lt;/met-xref&gt;."',
+], ['" and <met', 'mode="narrative"'], false);
+$html = renderWiki("<met figure src=\"https://example.org/a.png\" caption='See <met cite ref=\"a b\" onclick=\"x\">.'>");
+assertHtml('a single-quoted caption citation is compiled and stripped of unsafe attributes', $html, [
+    'caption="See &lt;met-cite ref=&quot;a b&quot;&gt;&lt;/met-cite&gt;."',
+], ['onclick'], false);
+$html = renderWiki('<met figure src="https://example.org/a.png" caption="Plain 3 < 4 caption">');
+assertHtml('an ordinary caption with a less-than sign is unchanged', $html, ['caption="Plain 3 &lt; 4 caption"'], [], false);
+
 echo "\nbibliography: extraction, presentation, copy-safe branches\n";
 $chen = 'Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.';
 $html = renderWiki("<met bibliography variant=\"legacy\" extract=\"auto\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");

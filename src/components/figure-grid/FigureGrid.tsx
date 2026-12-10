@@ -1280,6 +1280,8 @@ export function FigureGrid({
     currentLightboxTitle,
     currentLightboxBody,
     currentLightboxCaptionStyle,
+
+    { mirror: true },
   );
 
   if (!hasSlottedChildren && validImages.length === 0) {

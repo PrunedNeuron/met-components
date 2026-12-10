@@ -138,7 +138,7 @@ final class metcomponents_component_manifest
     /** One attribute-list token of a `<met NAME ...>` opening tag: any
      * character but a quote or `>`, or a whole quoted value (which may
      * contain `>`). Shared by every syntax mode's entry pattern. */
-    public const TAG_TOKEN = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+    public const TAG_TOKEN = '(?:[^\'">]|"(?:[^"<]|<(?:met|wc)\s[^<>]*>|<)*"|\'(?:[^\'<]|<(?:met|wc)\s[^<>]*>|<)*\')';
 
     /** Schema version this PHP consumer understands - see
      * scripts/generate-component-manifest.mjs's own SCHEMA_VERSION.
@@ -3827,13 +3827,16 @@ final class metcomponents_component_manifest
     {
         $result = [];
         if (preg_match_all(
-            '/([a-zA-Z][a-zA-Z0-9-]*)(?:\s*=\s*(["\'])(.*?)\2)?/s',
+            // A quoted value may hold an inline `<met cite ref="...">`
+            // (a caption citing a reference): its own quotes do not end
+            // the value. Matches TAG_TOKEN.
+            '/([a-zA-Z][a-zA-Z0-9-]*)(?:\s*=\s*(?:"((?:[^"<]|<(?:met|wc)\s[^<>]*>|<)*)"|\'((?:[^\'<]|<(?:met|wc)\s[^<>]*>|<)*)\'))?/s',
             $attrs,
             $matches,
             PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL,
         )) {
             foreach ($matches as $m) {
-                $result[strtolower($m[1])] = $m[3] ?? 'true';
+                $result[strtolower($m[1])] = $m[2] ?? $m[3] ?? 'true';
             }
         }
         return $result;
@@ -3983,9 +3986,31 @@ final class metcomponents_component_manifest
             if ($security === 'structured') {
                 $value = self::sanitizeStructuredJsonUrls($name, $value);
             }
+            if (str_contains($value, '<met ') || str_contains($value, '<wc ')) {
+                $value = self::compileInlineScholarlyTags($value);
+            }
             $safeAttrs .= ' ' . $name . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
         }
         return $safeAttrs;
+    }
+
+    /**
+     * `<met cite ref="x">` / `<met xref target="y">` written inside a rich
+     * attribute value (a figure or grid `caption`) becomes the real
+     * element, with only its own validated attributes - the client's
+     * caption sanitizer keeps exactly these (richTextCore.ts
+     * SCHOLARLY_ATTRIBUTES). Anything else in the value is untouched.
+     */
+    public static function compileInlineScholarlyTags(string $value): string
+    {
+        return preg_replace_callback(
+            '/<(?:met|wc)\s+(cite|xref)((?:\s+[a-zA-Z][a-zA-Z0-9-]*(?:\s*=\s*(?:"[^"<>]*"|\'[^\'<>]*\'))?)*)\s*\/?>/',
+            static function (array $m): string {
+                $tag = self::outputTag($m[1]);
+                return '<' . $tag . self::buildSafeAttrString($m[1], self::parseAttrs($m[2])) . '></' . $tag . '>';
+            },
+            $value,
+        ) ?? $value;
     }
 
     /**
