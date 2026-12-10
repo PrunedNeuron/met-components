@@ -139,7 +139,7 @@ final class metcomponents_component_manifest
     /** One attribute-list token of a `<met NAME ...>` opening tag: any
      * character but a quote or `>`, or a whole quoted value (which may
      * contain `>`). Shared by every syntax mode's entry pattern. */
-    public const TAG_TOKEN = '(?:[^\'">]|"(?:[^"<]|<(?:met|wc)\s[^<>]*>|<)*"|\'(?:[^\'<]|<(?:met|wc)\s[^<>]*>|<)*\')';
+    public const TAG_TOKEN = '(?:[^\'">]|"(?:[^"<]|<(?:met|wc)\s[^<>]*>|<(?!(?:met|wc)\s[^<>]*>))*"|\'(?:[^\'<]|<(?:met|wc)\s[^<>]*>|<(?!(?:met|wc)\s[^<>]*>))*\')';
 
     /** Schema version this PHP consumer understands - see
      * scripts/generate-component-manifest.mjs's own SCHEMA_VERSION.
@@ -3831,7 +3831,7 @@ final class metcomponents_component_manifest
             // A quoted value may hold an inline `<met cite ref="...">`
             // (a caption citing a reference): its own quotes do not end
             // the value. Matches TAG_TOKEN.
-            '/([a-zA-Z][a-zA-Z0-9-]*)(?:\s*=\s*(?:"((?:[^"<]|<(?:met|wc)\s[^<>]*>|<)*)"|\'((?:[^\'<]|<(?:met|wc)\s[^<>]*>|<)*)\'))?/s',
+            '/([a-zA-Z][a-zA-Z0-9-]*)(?:\s*=\s*(?:"((?:[^"<]|<(?:met|wc)\s[^<>]*>|<(?!(?:met|wc)\s[^<>]*>))*)"|\'((?:[^\'<]|<(?:met|wc)\s[^<>]*>|<(?!(?:met|wc)\s[^<>]*>))*)\'))?/s',
             $attrs,
             $matches,
             PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL,

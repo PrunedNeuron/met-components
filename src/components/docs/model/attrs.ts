@@ -14,7 +14,7 @@
 // A quoted value may hold an inline `<met cite ref="...">` (a caption
 // citing a reference): its own quotes do not end the value.
 const ATTR_PATTERN =
-  /([a-zA-Z][a-zA-Z0-9-]*)(?:\s*=\s*(?:"((?:[^"<]|<(?:met|wc)\s[^<>]*>|<)*)"|'((?:[^'<]|<(?:met|wc)\s[^<>]*>|<)*)'))?/g;
+  /([a-zA-Z][a-zA-Z0-9-]*)(?:\s*=\s*(?:"((?:[^"<]|<(?:met|wc)\s[^<>]*>|<(?!(?:met|wc)\s[^<>]*>))*)"|'((?:[^'<]|<(?:met|wc)\s[^<>]*>|<(?!(?:met|wc)\s[^<>]*>))*)'))?/g;
 
 export function parseAttrs(raw: string): Record<string, string> {
   const result: Record<string, string> = {};
@@ -31,7 +31,7 @@ export function parseAttrs(raw: string): Record<string, string> {
  * a `>` inside a quoted value never ends the tag, and neither do the
  * quotes of an inline `<met cite ...>` written inside one.
  */
-export const TAG_TOKEN = `(?:[^'">]|"(?:[^"<]|<(?:met|wc)\\s[^<>]*>|<)*"|'(?:[^'<]|<(?:met|wc)\\s[^<>]*>|<)*')`;
+export const TAG_TOKEN = `(?:[^'">]|"(?:[^"<]|<(?:met|wc)\\s[^<>]*>|<(?!(?:met|wc)\\s[^<>]*>))*"|'(?:[^'<]|<(?:met|wc)\\s[^<>]*>|<(?!(?:met|wc)\\s[^<>]*>))*')`;
 
 export type AttrQuoteProblem = { attribute: string; message: string };
 
