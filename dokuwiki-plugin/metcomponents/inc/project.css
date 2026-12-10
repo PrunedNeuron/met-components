@@ -1278,6 +1278,69 @@ met-project-header[variant="minimal"] :is(p, li) {
   font-size: 0.92em;
 }
 
+/* ---- variant / shadow / padding / align - the frame vocabulary shared
+   with <met section> (layout.css .met-section) and <met project>, the
+   same tokens and looks. An authored `variant` wins over `surface` and
+   the kind's default surface (doubled attribute: one step more specific
+   than those rules); unset, nothing here applies. ---- */
+:is(met-project-section, met-project-body, met-project-references)[variant][variant] {
+  --met-section-bg-resolved: transparent;
+  --met-section-border-resolved: 0 solid transparent;
+  --met-section-shadow-resolved: none;
+  --met-section-padding-resolved: 0;
+  --met-section-radius-resolved: 0;
+  border: var(--met-section-border-resolved);
+  border-radius: var(--met-section-radius-resolved);
+  background: var(--met-section-bg-resolved);
+  box-shadow: var(--met-section-shadow-resolved);
+  padding: var(--met-section-padding-resolved);
+  color: inherit;
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][variant]:not([variant="plain"]) {
+  --met-section-radius-resolved: var(--met-radius-xl, 16px);
+  --met-section-padding-resolved: var(--met-inset-md, clamp(14px, 4vw, 24px));
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][variant="card"] {
+  --met-section-bg-resolved: var(--met-project-section-surface, var(--met-color-surface-elevated, #fff));
+  --met-section-border-resolved: 1px solid color-mix(in srgb, var(--met-color-text, #22272b) 12%, transparent);
+  --met-section-shadow-resolved: var(--met-container-shadow-subtle);
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][variant="outlined"] {
+  --met-section-border-resolved: 1px solid color-mix(in srgb, var(--met-color-text, #22272b) 28%, transparent);
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][variant="elevated"] {
+  --met-section-bg-resolved: var(--met-project-section-surface, var(--met-color-surface-elevated, #fff));
+  --met-section-shadow-resolved: var(--met-container-shadow-medium);
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][variant="tinted"] {
+  --met-section-bg-resolved: var(
+    --met-project-section-surface,
+    color-mix(in srgb, var(--met-color-accent, #2563eb) 6%, var(--met-color-surface-elevated, #ffffff))
+  );
+  --met-section-border-resolved: 1px solid color-mix(in srgb, var(--met-color-accent, #2563eb) 16%, transparent);
+}
+:is(met-project-section, met-project-body, met-project-references)[variant][shadow="none"] { --met-section-shadow-resolved: none; }
+:is(met-project-section, met-project-body, met-project-references)[variant][shadow="subtle"] { --met-section-shadow-resolved: var(--met-container-shadow-subtle); }
+:is(met-project-section, met-project-body, met-project-references)[variant][shadow="medium"] { --met-section-shadow-resolved: var(--met-container-shadow-medium); }
+:is(met-project-section, met-project-body, met-project-references)[variant][shadow="strong"] { --met-section-shadow-resolved: var(--met-container-shadow-strong); }
+:is(met-project-section, met-project-body, met-project-references)[variant][padding="none"] { --met-section-padding-resolved: 0; }
+:is(met-project-section, met-project-body, met-project-references)[variant][padding="sm"] { --met-section-padding-resolved: var(--met-inset-sm, clamp(10px, 3vw, 16px)); }
+:is(met-project-section, met-project-body, met-project-references)[variant][padding="md"] { --met-section-padding-resolved: var(--met-inset-md, clamp(14px, 4vw, 24px)); }
+:is(met-project-section, met-project-body, met-project-references)[variant][padding="lg"] { --met-section-padding-resolved: var(--met-inset-lg, clamp(18px, 5vw, 36px)); }
+/* A framed section's content sits flush with its padding. */
+:is(met-project-section, met-project-body, met-project-references)[variant]:not([variant="plain"]) > :first-child {
+  margin-block-start: 0;
+}
+:is(met-project-section, met-project-body, met-project-references)[variant]:not([variant="plain"]) > :last-child {
+  margin-block-end: 0;
+}
+:is(met-project-section, met-project-body, met-project-references)[align="center"] {
+  text-align: center;
+}
+:is(met-project-section, met-project-body, met-project-references)[align="center"] > [data-met-section-heading] {
+  text-wrap: balance;
+}
+
 /* ---- references - one look for a plain DokuWiki list AND a
    <met-bibliography> of <met-reference> entries, so migrating a page from
    one to the other changes nothing visually. font-size/line-height/

@@ -6,6 +6,7 @@ import {
   type ComponentContract,
   defineComponentContract,
 } from "./componentContract";
+import { sectionFrameProps } from "./layout.shared";
 import { schemaProps } from "./structuredData.shared";
 
 /**
@@ -168,6 +169,7 @@ export function defineProjectSectionContract<Name extends string>(options: {
         description:
           'Visual surface. Unset, it follows `kind` (`"summary"` gets a card, `"aside"` an accent rule, `"appendix"` a top rule, the rest none). `"subtle"` - a faint tinted panel; `"card"` - a bordered, rounded panel; `"rule"` - a single divider line above.',
       },
+      ...sectionFrameProps({}),
       spacing: {
         attribute: "spacing",
         kind: "enum",

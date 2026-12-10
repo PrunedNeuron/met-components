@@ -24,8 +24,10 @@ what the section is - `prose` (the default), `references`, `summary`,
 references are never justified and wrap long DOIs, prose can be justified
 and hyphenated, summaries and notes sit comfortably on a `surface`.
 
-`heading` adds a real heading (`h3` by default, `heading-level` to change
-it) with an id, so it appears in the page's table of contents and can be
+`heading` adds a real heading with an id. Its level is `h3` by default;
+a section nested inside another headed section (a `<met section>` or a
+project section) takes the next level down, so the outline follows the
+markup. `heading-level` sets it explicitly. The heading has an id, so it appears in the page's table of contents and can be
 linked to; the section then becomes a named region. References are marked
 as a bibliography (`role="doc-bibliography"`) for assistive technology and
 search engines. All of this is rendered on the server - nothing depends on
@@ -34,6 +36,12 @@ JavaScript.
 `collapsible` adds a toggle to the heading. Collapsed content is kept in
 the page with `hidden="until-found"`: find-in-page opens it, a link to an
 anchor inside it opens it, and search engines still index every word.
+
+The frame props are shared with `<met section>`: `variant` (`plain`,
+`card`, `outlined`, `elevated`, `tinted`), `shadow`, `padding` and
+`align` use the same names, tokens and looks. An authored `variant` takes
+over from `surface` and the kind's default frame; without one, `surface`
+and `kind` decide exactly as before.
 
 `<met project-body>` and `<met project-references>` are the same element
 with `kind` preset to `prose` and `references`; existing pages keep

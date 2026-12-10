@@ -1167,6 +1167,22 @@ export interface MetProjectBodyAttributes {
    */
   "surface"?: "none" | "subtle" | "card" | "rule";
   /**
+   * Container appearance, the same names and looks as `<met section>` and `<met project>`: `plain` (no frame), `card` (an elevated surface with a quiet border, rounded corners and a subtle shadow), `outlined` (a stronger border, no shadow), `elevated` (no border, a medium shadow) or `tinted` (a soft accent-tinted surface). Every framed variant gets the `md` inner padding unless `padding` says otherwise. Unset, `surface` and `kind` decide (the previous behavior).
+   */
+  "variant"?: "plain" | "card" | "outlined" | "elevated" | "tinted";
+  /**
+   * Overrides the variant's elevation - the `<met project>` scale (`subtle` = the card default).
+   */
+  "shadow"?: "none" | "subtle" | "medium" | "strong";
+  /**
+   * Overrides the variant's inner padding (`md` for framed variants, `none` for `plain`) - the `<met project>` scale, fluid on phones.
+   */
+  "padding"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Alignment of the heading (and of the content, with `center`).
+   */
+  "align"?: "start" | "center";
+  /**
    * Vertical space before and after the section (`"md"` 1.5em by default). Collapses to nothing at the very start or end of its container.
    */
   "spacing"?: "none" | "sm" | "md" | "lg";
@@ -1240,6 +1256,22 @@ export interface MetProjectReferencesAttributes {
    * Visual surface. Unset, it follows `kind` (`"summary"` gets a card, `"aside"` an accent rule, `"appendix"` a top rule, the rest none). `"subtle"` - a faint tinted panel; `"card"` - a bordered, rounded panel; `"rule"` - a single divider line above.
    */
   "surface"?: "none" | "subtle" | "card" | "rule";
+  /**
+   * Container appearance, the same names and looks as `<met section>` and `<met project>`: `plain` (no frame), `card` (an elevated surface with a quiet border, rounded corners and a subtle shadow), `outlined` (a stronger border, no shadow), `elevated` (no border, a medium shadow) or `tinted` (a soft accent-tinted surface). Every framed variant gets the `md` inner padding unless `padding` says otherwise. Unset, `surface` and `kind` decide (the previous behavior).
+   */
+  "variant"?: "plain" | "card" | "outlined" | "elevated" | "tinted";
+  /**
+   * Overrides the variant's elevation - the `<met project>` scale (`subtle` = the card default).
+   */
+  "shadow"?: "none" | "subtle" | "medium" | "strong";
+  /**
+   * Overrides the variant's inner padding (`md` for framed variants, `none` for `plain`) - the `<met project>` scale, fluid on phones.
+   */
+  "padding"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Alignment of the heading (and of the content, with `center`).
+   */
+  "align"?: "start" | "center";
   /**
    * Vertical space before and after the section (`"md"` 1.5em by default). Collapses to nothing at the very start or end of its container.
    */
@@ -2075,6 +2107,22 @@ export interface MetProjectSectionAttributes {
    * Visual surface. Unset, it follows `kind` (`"summary"` gets a card, `"aside"` an accent rule, `"appendix"` a top rule, the rest none). `"subtle"` - a faint tinted panel; `"card"` - a bordered, rounded panel; `"rule"` - a single divider line above.
    */
   "surface"?: "none" | "subtle" | "card" | "rule";
+  /**
+   * Container appearance, the same names and looks as `<met section>` and `<met project>`: `plain` (no frame), `card` (an elevated surface with a quiet border, rounded corners and a subtle shadow), `outlined` (a stronger border, no shadow), `elevated` (no border, a medium shadow) or `tinted` (a soft accent-tinted surface). Every framed variant gets the `md` inner padding unless `padding` says otherwise. Unset, `surface` and `kind` decide (the previous behavior).
+   */
+  "variant"?: "plain" | "card" | "outlined" | "elevated" | "tinted";
+  /**
+   * Overrides the variant's elevation - the `<met project>` scale (`subtle` = the card default).
+   */
+  "shadow"?: "none" | "subtle" | "medium" | "strong";
+  /**
+   * Overrides the variant's inner padding (`md` for framed variants, `none` for `plain`) - the `<met project>` scale, fluid on phones.
+   */
+  "padding"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Alignment of the heading (and of the content, with `center`).
+   */
+  "align"?: "start" | "center";
   /**
    * Vertical space before and after the section (`"md"` 1.5em by default). Collapses to nothing at the very start or end of its container.
    */

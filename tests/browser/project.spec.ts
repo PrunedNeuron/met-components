@@ -178,3 +178,28 @@ test.describe("<met-project> - units, variants and layouts", () => {
     expect(narrow.contentTop).toBeGreaterThanOrEqual(narrow.titleBottom - 1);
   });
 });
+
+test.describe("<met-project-section> - frame props shared with <met section>", () => {
+  test("variant, padding and the kind default", async ({ page }) => {
+    await page.goto("/project.html");
+    const style = (id: string) =>
+      page.locator(`#${id}`).evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          border: cs.borderTopWidth,
+          shadow: cs.boxShadow,
+          padding: Number.parseFloat(cs.paddingTop),
+        };
+      });
+    const card = await style("section-card");
+    expect(card.border).toBe("1px");
+    expect(card.padding).toBeGreaterThan(16);
+    // An authored variant wins over the kind's default surface...
+    const plain = await style("section-plain-summary");
+    expect(plain.border).toBe("0px");
+    expect(plain.padding).toBe(0);
+    // ...and without one the kind default is unchanged.
+    const legacy = await style("section-legacy-summary");
+    expect(legacy.border).toBe("1px");
+  });
+});

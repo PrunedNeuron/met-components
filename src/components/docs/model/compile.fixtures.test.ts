@@ -72,6 +72,28 @@ describe("homepage server-rendered compiler semantics", () => {
     expect(html).not.toContain("aria-labelledby");
   });
 
+  it("nests an unset heading-level one below the enclosing headed section", () => {
+    const parsed = parseDokuWiki(
+      '<met section heading="Outer">\n<met project-section heading="Inner">\n<met project-section heading="Deep" heading-level="5">\n<met project-section heading="Deeper">\ntext\n</met>\n</met>\n</met>\n</met>\n<met project-section heading="After">\ntext\n</met>',
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const html = printHtml(compile(parsed.doc).nodes);
+    expect(html).toContain(
+      '<h2 data-met-section-heading id="outer">Outer</h2>',
+    );
+    expect(html).toContain(
+      '<h3 data-met-section-heading id="inner">Inner</h3>',
+    );
+    expect(html).toContain('<h5 data-met-section-heading id="deep">Deep</h5>');
+    expect(html).toContain(
+      '<h6 data-met-section-heading id="deeper">Deeper</h6>',
+    );
+    expect(html).toContain(
+      '<h3 data-met-section-heading id="after">After</h3>',
+    );
+  });
+
   it.each([
     [
       "hero",

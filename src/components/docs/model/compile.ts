@@ -632,6 +632,19 @@ class Compiler {
   diagnostics: Diagnostic[] = [];
   unsupported: RawSegment[] = [];
   scopes: Frame[] = [];
+  /** Heading levels of the open sections (null: unnamed) - flow.php $sectionLevels. */
+  sectionLevels: (number | null)[] = [];
+
+  /** The section's heading level: authored, else one below its nearest headed ancestor. */
+  sectionLevel(name: string, attrs: Record<string, string>): string {
+    const authored = attrs["heading-level"] ?? "";
+    if (["2", "3", "4", "5", "6"].includes(authored)) return authored;
+    for (let i = this.sectionLevels.length - 1; i >= 0; i--) {
+      const level = this.sectionLevels[i];
+      if (level != null) return String(Math.min(6, level + 1));
+    }
+    return name === "section" ? "2" : "3";
+  }
   bibliographyPresentation: Record<string, string>[] = [];
   headers: string[] = [];
   lastSecId = 0;
@@ -1103,15 +1116,26 @@ class Compiler {
       // syntax/flow.php nativeOpen()/sectionSemantics(): computed at the
       // opening tag, before the content's own headings claim their ids.
       const sectionId = (text: string) => this.sectionId(text);
+      // syntax/flow.php $sectionLevels: an unset heading-level nests one
+      // below the nearest headed ancestor section.
+      const isSection = valid && SECTION_TAGS.has(n.name);
+      const attrs = isSection
+        ? { ...n.attrs, "heading-level": this.sectionLevel(n.name, n.attrs) }
+        : n.attrs;
       const native =
-        valid && info.element
-          ? nativeFlowOpen(n.name, n.attrs, sectionId)
-          : null;
+        valid && info.element ? nativeFlowOpen(n.name, attrs, sectionId) : null;
       const section =
         valid && !info.element
-          ? sectionSemantics(n.name, n.attrs, sectionId)
+          ? sectionSemantics(n.name, attrs, sectionId)
           : null;
+      if (isSection)
+        this.sectionLevels.push(
+          (attrs.heading ?? "").trim() !== ""
+            ? Number(attrs["heading-level"])
+            : null,
+        );
       const inner = this.blocks(body.blocks);
+      if (isSection) this.sectionLevels.pop();
       this.scopes.pop();
       if (!valid || this.suppressed) return [];
       // syntax/flow.php: `<met tab ... ignored>` renders nothing at all.

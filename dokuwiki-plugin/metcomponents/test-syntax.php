@@ -2817,6 +2817,12 @@ assertHtml('a single-quoted caption citation is compiled and stripped of unsafe 
 $html = renderWiki('<met figure src="https://example.org/a.png" caption="Plain 3 < 4 caption">');
 assertHtml('an ordinary caption with a less-than sign is unchanged', $html, ['caption="Plain 3 &lt; 4 caption"'], [], false);
 
+echo "\nsections: an unset heading-level nests below the enclosing headed section\n";
+$nested = "<met section heading=\"Outer\">\n<met project-section heading=\"Inner\">\n<met project-section heading=\"Deep\" heading-level=\"5\">\n<met project-section heading=\"Deeper\">\ntext\n</met>\n</met>\n</met>\n</met>\n<met project-section heading=\"After\">\ntext\n</met>";
+assertRenders('a nested section takes the level below its headed parent', $nested, '<h3 data-met-section-heading id="inner">Inner</h3>');
+assertRenders('an authored heading-level wins and its children follow it', $nested, '<h6 data-met-section-heading id="deeper">Deeper</h6>');
+assertRenders('a section after the nest falls back to its own default', $nested, '<h3 data-met-section-heading id="after">After</h3>');
+
 echo "\nbibliography: extraction, presentation, copy-safe branches\n";
 $chen = 'Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.';
 $html = renderWiki("<met bibliography variant=\"legacy\" extract=\"auto\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
