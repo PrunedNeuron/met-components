@@ -28,34 +28,41 @@
 export function toPlainText(html: string): string {
   if (!html) return "";
 
-  // A <br> is a line break, i.e. a word boundary - collapsing it away to
-  // nothing (which is what .textContent alone would do, since it has no
-  // concept of layout/line breaks at all) would mash the words on either
-  // side of it together with no separator. Handled before parsing, as a
-  // literal space, rather than trying to recover it after the fact.
-  const withLineBreaks = html.replace(/<br\s*\/?>/gi, " ");
+  // Parse in an isolated document and walk text nodes, rather than writing
+  // untrusted input through `innerHTML`.
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const parts: string[] = [];
 
-  const el = document.createElement("div");
-  // Never appended to `document` - parsed entirely off-screen. The
-  // browser's/jsdom's own HTML parser handles nested tags and entity
-  // decoding (`&amp;`, `&#39;`, ...) as a side effect of building the
-  // element tree; `.textContent` then just concatenates every resulting
-  // text node, in document order, regardless of nesting depth.
-  el.innerHTML = withLineBreaks;
-  // `<script>`/`<style>` content is stored as a text-node child of the
-  // element itself, so `.textContent` would otherwise include raw JS/CSS
-  // source verbatim in the "plain text" - never something a screen
-  // reader should announce as part of the alt text. These never execute
-  // either way (see this file's own header comment), this is purely
-  // about what ends up in the extracted text.
-  for (const scriptOrStyle of el.querySelectorAll("script, style")) {
-    scriptOrStyle.remove();
+  const walk = (node: Node): void => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      parts.push(node.textContent ?? "");
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+    const element = node as Element;
+    const tag = element.localName.toLowerCase();
+
+    // Preserve line-break semantics as word boundaries.
+    if (tag === "br") {
+      parts.push(" ");
+      return;
+    }
+
+    // Exclude non-readable source text from output.
+    if (tag === "script" || tag === "style") {
+      return;
+    }
+
+    for (const child of Array.from(element.childNodes)) {
+      walk(child);
+    }
+  };
+
+  for (const child of Array.from(doc.body.childNodes)) {
+    walk(child);
   }
-  const text = el.textContent ?? "";
 
-  // Collapses the run of whitespace the <br>-to-space substitution above
-  // (or ordinary multi-line/multi-space source HTML) can leave behind,
-  // and trims the ends - alt text should read as one clean sentence, not
-  // carry incidental source formatting.
-  return text.replace(/\s+/g, " ").trim();
+  // Collapse incidental formatting whitespace to clean prose.
+  return parts.join("").replace(/\s+/g, " ").trim();
 }
