@@ -807,6 +807,10 @@
     :scope[data-met-orientation="vertical"] .met-tabs__tablist[data-variant="overline"] .met-tabs__tab:is([aria-selected="true"], [data-active])::after {
       transform: none;
     }
+    :scope[data-met-orientation="vertical"] .met-tabs__tablist[data-variant="rail"] {
+      border-inline-end: 0;
+      border-block-end: 2px solid var(--met-tabs-border-color);
+    }
     :scope[data-met-orientation="vertical"] .met-tabs__tablist[data-variant="enclosed"] {
       align-items: flex-end;
       padding-block-end: 0;

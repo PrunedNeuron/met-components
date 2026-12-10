@@ -2311,7 +2311,7 @@ try {
     $noscriptCss = implode("\n", array_map(static fn(array $n): string => $n['_data'] ?? '', $event->data['noscript']));
     $styleCss = implode("\n", array_map(static fn(array $n): string => $n['_data'] ?? '', $event->data['style']));
     if (str_contains($noscriptCss, ':root met-card > [data-met-fallback-text]')
-        && str_contains($noscriptCss, 'met-tabs[data-met-preview] > *')
+        && str_contains($noscriptCss, 'met-tabs[data-met-preview],met-tabs[data-met-preview] > *')
         && !str_contains($noscriptCss, '/*')
         && !str_contains($styleCss, ':root met-card > [data-met-fallback-text]')) {
         echo "  PASS  the fallback text's no-JS styles are only ever inside <noscript> (comments stripped), never in the plain-style copy of the tabs rules\n";

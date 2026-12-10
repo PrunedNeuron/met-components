@@ -68,6 +68,25 @@ const GAP_PRESETS = {
 } as const;
 const DEFAULT_GAP_REM = 0.65;
 
+/**
+ * The rendered column gap in pixels. A computed `column-gap` keeps
+ * percentages (and percentage `calc()`s) unresolved, so those are resolved
+ * by sizing a throwaway child to the same value: a percentage width on a
+ * child resolves against the same content box the gap does. The probe is
+ * added and removed in one synchronous layout read - never painted.
+ */
+function resolveGapPx(container: HTMLElement): number {
+  const gap = getComputedStyle(container).columnGap;
+  if (gap.endsWith("px")) return Number.parseFloat(gap);
+  const probe = document.createElement("li");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText = `flex:none;inline-size:${gap};block-size:0;margin:0;padding:0;border:0;visibility:hidden;list-style:none;`;
+  container.appendChild(probe);
+  const px = probe.getBoundingClientRect().width;
+  probe.remove();
+  return gap === "normal" ? 0 : px;
+}
+
 function rootFontPx(): number {
   if (typeof document === "undefined") return 16;
   return (
@@ -1155,7 +1174,7 @@ export function FigureGrid({
   // biome-ignore lint/correctness/useExhaustiveDependencies: gapCss and gridWidth are re-measure triggers.
   useLayoutEffect(() => {
     if (!itemsEl || (!isJustified && !isRow)) return;
-    const measured = Number.parseFloat(getComputedStyle(itemsEl).columnGap);
+    const measured = resolveGapPx(itemsEl);
     if (Number.isFinite(measured)) {
       setGapPx((current) => (current === measured ? current : measured));
     }

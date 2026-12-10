@@ -621,3 +621,32 @@ test("the More menu stays within the viewport near its bottom edge", async ({
   expect(box.top).toBeGreaterThanOrEqual(0);
   expect(box.bottom).toBeLessThanOrEqual(box.viewport);
 });
+
+test.describe("vertical tabs collapsed to a horizontal strip", () => {
+  for (const variant of ["underline", "overline", "rail"]) {
+    test(`variant="${variant}" turns its sliding indicator horizontal`, async ({
+      page,
+    }) => {
+      await page.goto("/tabs.html");
+      await page.evaluate((v) => {
+        const wrap = document.createElement("div");
+        wrap.style.inlineSize = "360px";
+        wrap.innerHTML = `<met-tabs id="collapsed" orientation="vertical" variant="${v}"><met-tab id="c-alpha" label="Alpha"><p>A</p></met-tab><met-tab id="c-beta" label="Beta"><p>B</p></met-tab></met-tabs>`;
+        document.body.prepend(wrap);
+      }, variant);
+      const tabs = page.locator("met-tabs#collapsed");
+      const list = tabs.locator(".met-tabs__bar .met-tabs__tablist");
+      await expect(list).toHaveAttribute("data-indicator", "ready");
+      const box = await list
+        .locator("> .met-tabs__indicator")
+        .evaluate((el) => {
+          const cs = getComputedStyle(el, "::before");
+          return {
+            w: Number.parseFloat(cs.width),
+            h: Number.parseFloat(cs.height),
+          };
+        });
+      expect(box.w).toBeGreaterThan(box.h * 4);
+    });
+  }
+});

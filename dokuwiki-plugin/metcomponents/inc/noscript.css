@@ -1,1 +1,1 @@
-met-tabs[data-met-preview] > *,met-tabs[data-met-preview] > met-tab > [data-met-tab-fallback-heading]{animation:none !important}
+met-tabs[data-met-preview],met-tabs[data-met-preview] > *,met-tabs[data-met-preview] > met-tab > [data-met-tab-fallback-heading]{animation:none !important}

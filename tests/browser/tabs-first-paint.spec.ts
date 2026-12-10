@@ -308,6 +308,22 @@ test.describe("without JavaScript", () => {
     }
     await expect(page.locator("[data-met-tabs-preview]")).toBeHidden();
   });
+
+  test("a vertical tab set stacks at once instead of sitting side by side", async ({
+    page,
+  }) => {
+    await open(page, GOLDEN["example:tabs:vertical"] ?? "");
+    const host = page.locator("met-tabs").first();
+    // The pending vertical layout (a row-wrapping flex box) is an
+    // animation: without JavaScript it must not run at all.
+    expect(await host.evaluate((el) => getComputedStyle(el).display)).not.toBe(
+      "flex",
+    );
+    const panels = await page
+      .locator("met-tabs > met-tab")
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
+    expect(new Set(panels.map(Math.round)).size).toBe(1);
+  });
 });
 
 test("reduced motion does not change the pre-upgrade layout", async ({

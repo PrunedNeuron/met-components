@@ -1319,14 +1319,17 @@ met-project-header[variant="minimal"] :is(p, li) {
   );
   --met-section-border-resolved: 1px solid color-mix(in srgb, var(--met-color-accent, #2563eb) 16%, transparent);
 }
-:is(met-project-section, met-project-body, met-project-references)[variant][shadow="none"] { --met-section-shadow-resolved: none; }
-:is(met-project-section, met-project-body, met-project-references)[variant][shadow="subtle"] { --met-section-shadow-resolved: var(--met-container-shadow-subtle); }
-:is(met-project-section, met-project-body, met-project-references)[variant][shadow="medium"] { --met-section-shadow-resolved: var(--met-container-shadow-medium); }
-:is(met-project-section, met-project-body, met-project-references)[variant][shadow="strong"] { --met-section-shadow-resolved: var(--met-container-shadow-strong); }
-:is(met-project-section, met-project-body, met-project-references)[variant][padding="none"] { --met-section-padding-resolved: 0; }
-:is(met-project-section, met-project-body, met-project-references)[variant][padding="sm"] { --met-section-padding-resolved: var(--met-inset-sm, clamp(10px, 3vw, 16px)); }
-:is(met-project-section, met-project-body, met-project-references)[variant][padding="md"] { --met-section-padding-resolved: var(--met-inset-md, clamp(14px, 4vw, 24px)); }
-:is(met-project-section, met-project-body, met-project-references)[variant][padding="lg"] { --met-section-padding-resolved: var(--met-inset-lg, clamp(18px, 5vw, 36px)); }
+/* Explicit overrides, with or without a `variant`: over the variant's
+   frame, or over the kind/surface default when there is none (doubled
+   attribute: as specific as the variant rules above, and later). */
+:is(met-project-section, met-project-body, met-project-references)[shadow][shadow="none"] { box-shadow: none; }
+:is(met-project-section, met-project-body, met-project-references)[shadow][shadow="subtle"] { box-shadow: var(--met-container-shadow-subtle); }
+:is(met-project-section, met-project-body, met-project-references)[shadow][shadow="medium"] { box-shadow: var(--met-container-shadow-medium); }
+:is(met-project-section, met-project-body, met-project-references)[shadow][shadow="strong"] { box-shadow: var(--met-container-shadow-strong); }
+:is(met-project-section, met-project-body, met-project-references)[padding][padding="none"] { padding: 0; }
+:is(met-project-section, met-project-body, met-project-references)[padding][padding="sm"] { padding: var(--met-inset-sm, clamp(10px, 3vw, 16px)); }
+:is(met-project-section, met-project-body, met-project-references)[padding][padding="md"] { padding: var(--met-inset-md, clamp(14px, 4vw, 24px)); }
+:is(met-project-section, met-project-body, met-project-references)[padding][padding="lg"] { padding: var(--met-inset-lg, clamp(18px, 5vw, 36px)); }
 /* A framed section's content sits flush with its padding. */
 :is(met-project-section, met-project-body, met-project-references)[variant]:not([variant="plain"]) > :first-child {
   margin-block-start: 0;

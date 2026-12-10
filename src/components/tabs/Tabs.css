@@ -2180,6 +2180,34 @@
     .met-tabs__tab[aria-selected="true"]::after {
     transform: none;
   }
+  /* The shared sliding indicator collapses with them: once it is placed
+     the tabs' own ::after lines are hidden, so its line must turn
+     horizontal too (below for underline/rail, above for overline). */
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="underline"]
+    .met-tabs__indicator::before {
+    inset: auto 10% -1px;
+    inline-size: auto;
+    block-size: var(--met-tabs-underline-thickness);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="overline"]
+    .met-tabs__indicator::before {
+    inset: 0 0 auto;
+    inline-size: auto;
+    block-size: var(--met-tabs-underline-thickness);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="rail"] {
+    border-inline-end: 0;
+    border-block-end: 2px solid var(--met-tabs-border-color);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="rail"]
+    .met-tabs__indicator::before {
+    inset: auto 0 calc(-1 * var(--met-tabs-padding-block, var(--met-tabs-padding-block-base)) - 2px);
+    inline-size: auto;
+    block-size: 3px;
+  }
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="enclosed"] {
     align-items: flex-end;
     padding-block-end: 0;

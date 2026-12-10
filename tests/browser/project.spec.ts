@@ -201,5 +201,11 @@ test.describe("<met-project-section> - frame props shared with <met section>", (
     // ...and without one the kind default is unchanged.
     const legacy = await style("section-legacy-summary");
     expect(legacy.border).toBe("1px");
+    // padding and shadow apply without a variant, over the kind default.
+    const overrides = await style("section-summary-overrides");
+    expect(overrides.border).toBe("1px");
+    expect(overrides.padding).toBe(0);
+    expect(overrides.shadow).toBe("none");
+    expect((await style("section-plain-padded")).padding).toBeGreaterThan(16);
   });
 });
