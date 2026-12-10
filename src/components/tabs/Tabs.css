@@ -1113,7 +1113,10 @@
   max-block-size: min(100%, calc(100vh - var(--met-tabs-sticky-top, 0px) - 2rem));
 }
 :host([data-dockable]) .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__bar {
+  /* The dock takes over pinning: the bar stays in flow, without the
+     sticky inset above (on a relative box it would shift the bar down). */
   position: relative;
+  inset-block-start: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

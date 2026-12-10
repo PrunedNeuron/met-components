@@ -101,9 +101,9 @@ for (const width of [1280, 393]) {
     ).toBeHidden();
     const strip = await box(page, "[data-met-tabs-preview]");
     const labels = await page.evaluate(() =>
-      [...document.querySelectorAll("[data-met-tabs-preview] > *")].map(
-        (s) => s.getBoundingClientRect().toJSON() as Box,
-      ),
+      [
+        ...document.querySelectorAll("[data-met-tabs-preview] .met-tabs__tab"),
+      ].map((s) => s.getBoundingClientRect().toJSON() as Box),
     );
     const panelText = await box(page, "met-tab#abstract met-text");
 
@@ -113,14 +113,14 @@ for (const width of [1280, 393]) {
     // Vertically identical. Horizontally the tabs themselves must not move
     // (checked below); the enhanced tablist box itself may reach further,
     // to the screen's edges, on a phone (Tabs.css "edge to edge").
-    const tablist = await box(page, "[role=tablist]", true);
+    const tablist = await box(page, ".met-tabs__bar [role=tablist]", true);
     expect(Math.abs(tablist.y - strip.y)).toBeLessThanOrEqual(0.5);
     expect(Math.abs(tablist.height - strip.height)).toBeLessThanOrEqual(0.5);
     const buttons = await page.evaluate(() =>
       [
         ...(document
           .querySelector("met-tabs")
-          ?.shadowRoot?.querySelectorAll("[role=tab]") ?? []),
+          ?.shadowRoot?.querySelectorAll(".met-tabs__bar [role=tab]") ?? []),
       ].map((b) => b.getBoundingClientRect().toJSON() as Box),
     );
     expect(buttons).toHaveLength(labels.length);
@@ -166,14 +166,12 @@ test("a deep link shows its own panel before the upgrade and keeps it after", as
   });
   await expect(page.locator("met-tab#y2025")).toBeVisible();
   expect(await visiblePanels(page)).toEqual(["y2025"]);
-  const active = page.locator("[data-met-tabs-preview] > :nth-child(2)");
-  const activeBg = await active.evaluate(
-    (el) => getComputedStyle(el).backgroundColor,
-  );
-  const otherBg = await page
-    .locator("[data-met-tabs-preview] > [data-active]")
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(activeBg).not.toBe(otherBg);
+  // The server-marked tab no longer matches the open panel: it is muted
+  // rather than shown as the selected one until the upgrade.
+  const stale = await page
+    .locator("[data-met-tabs-preview] [data-active]")
+    .evaluate((el) => getComputedStyle(el).opacity);
+  expect(Number(stale)).toBeLessThan(1);
 
   release();
   await expect(page.locator("met-tabs[data-enhanced]")).toHaveCount(1);
@@ -191,11 +189,6 @@ test("the strip's labels switch panels before the upgrade, by mouse and keyboard
   const strip = page.getByRole("navigation", { name: "CORSIPP report years" });
   await strip.getByRole("link", { name: "2025" }).click();
   expect(await visiblePanels(page)).toEqual(["y2025"]);
-  const background = (n: number) =>
-    page
-      .locator(`[data-met-tabs-preview] > :nth-child(${n})`)
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await background(2)).not.toBe(await background(1));
 
   // Keyboard: the labels are ordinary links in the tab order; following
   // one moves the reader's place to its panel, like any fragment link.
@@ -215,13 +208,70 @@ test("the strip's labels switch panels before the upgrade, by mouse and keyboard
   expect(await visiblePanels(page)).toEqual(["abstract"]);
 });
 
-test("a tab set with another look keeps the stacked fallback instead of a strip that would change", async ({
-  page,
-}) => {
-  await open(page, GOLDEN["example:tabs:underline"] ?? "");
-  await expect(page.locator("[data-met-tabs-preview]")).toHaveCount(0);
-  expect((await visiblePanels(page)).length).toBeGreaterThan(1);
-});
+// Every variant, orientation and layout gets a strip before the upgrade,
+// drawn by the enhanced strip's own rules (tabs-preview.css, generated from
+// Tabs.css): the upgrade must not move a single tab, on a desktop or a phone.
+for (const fixture of [
+  "example:tabs:corsipp",
+  "example:tabs:underline",
+  "example:tabs:segmented",
+  "example:tabs:glass",
+  "example:tabs:enclosed",
+  "example:tabs:overline",
+  "example:tabs:solid-accent",
+  "example:tabs:overflow-wrap",
+  "example:tabs:badges",
+  "example:tabs:icons",
+  "example:tabs:vertical",
+]) {
+  for (const width of [1280, 393]) {
+    test(`${fixture} upgrades without moving its tabs (${width}px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      // Content above, as on a real page: a sticky strip at the very top
+      // of the viewport is offset by its own sticky inset once enhanced.
+      const release = await open(
+        page,
+        `<p style="block-size:240px">Intro</p>${GOLDEN[fixture] ?? ""}`,
+      );
+      await expect(
+        page.locator("[data-met-tabs-preview]").first(),
+      ).toBeVisible();
+      const before = await page.evaluate(() =>
+        [
+          ...(document
+            .querySelector("met-tabs")
+            ?.querySelectorAll(
+              ":scope > [data-met-tabs-preview] .met-tabs__tab",
+            ) ?? []),
+        ].map((el) => el.getBoundingClientRect().toJSON() as Box),
+      );
+      const panelsBefore = await visiblePanels(page);
+      release();
+      await expect(
+        page.locator("met-tabs[data-enhanced]").first(),
+      ).toBeVisible();
+      const after = await page.evaluate(() =>
+        [
+          ...(document
+            .querySelector("met-tabs")
+            ?.shadowRoot?.querySelectorAll(".met-tabs__bar [role=tab]") ?? []),
+        ].map((el) => el.getBoundingClientRect().toJSON() as Box),
+      );
+      expect(after).toHaveLength(before.length);
+      for (const [i, b] of after.entries()) {
+        for (const key of ["y", "height"] as const) {
+          expect(
+            Math.abs(b[key] - (before[i] as Box)[key]),
+            `tab ${i} ${key}`,
+          ).toBeLessThanOrEqual(1);
+        }
+      }
+      expect(await visiblePanels(page)).toEqual(panelsBefore);
+    });
+  }
+}
 
 test("a Tabs chunk that never loads gives the stacked fallback back by itself", async ({
   page,
@@ -274,7 +324,10 @@ test("reduced motion does not change the pre-upgrade layout", async ({
 test("a tab set the component would reject keeps the plain stacked fallback", async ({
   page,
 }) => {
-  await open(page, GOLDEN["example:tabs:vertical"] ?? "");
+  await open(
+    page,
+    '<met-tabs><met-tab id="only" label="Only"><h3 data-met-tab-fallback-heading><a href="#only">Only</a></h3><p>x</p></met-tab></met-tabs>',
+  );
   await expect(page.locator("[data-met-tabs-preview]")).toHaveCount(0);
-  expect((await visiblePanels(page)).length).toBeGreaterThan(1);
+  expect(await visiblePanels(page)).toEqual(["only"]);
 });

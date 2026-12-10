@@ -1,4 +1,5 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
+import { tabsContract } from "../../../contracts/tabs.contract";
 import {
   normalizeDoi,
   type ReferencePresentation,
@@ -1305,8 +1306,12 @@ class Compiler {
         return [
           el(
             tag,
-            [...safeAttrs(n.name, n.attrs), ["data-met-preview", null]],
-            [preview, ...inner],
+            [
+              ...safeAttrs(n.name, n.attrs),
+              ["data-met-preview", null],
+              ["data-met-orientation", preview.orientation],
+            ],
+            [preview.strip, ...inner],
           ),
         ];
       }
@@ -1944,20 +1949,20 @@ function plainText(html: string): string {
 
 /**
  * `<met-tabs>`'s pre-upgrade tab strip, and the `data-met-initial` mark on
- * the tab it opens first - inc/component.php annotateTabsPreviews(), which
- * has the full rationale. `null` (plain stacked fallback) when the
- * component would reject the tab set or the strip is vertical.
+ * the tab it opens first - inc/component.php annotateTabsPreviews() and
+ * tabsPreviewHtml(), which have the full rationale. `null` (plain stacked
+ * fallback) when the component would reject the tab set.
  */
 function tabsPreview(
   tabsAttrs: Record<string, string>,
   children: HNode[],
-): HElement | null {
+): { strip: HElement; orientation: string } | null {
   const attr = (node: HElement, name: string) =>
     node.attrs.find(([key]) => key === name)?.[1] ?? undefined;
   const tabs = children.filter(
     (c): c is HElement => c.type === "element" && c.tag === "met-tab",
   );
-  if (tabs.length < 2 || !tabsPreviewMatches(tabsAttrs)) return null;
+  if (tabs.length < 2) return null;
   const ids = new Set<string>();
   const enabled: HElement[] = [];
   for (const tab of tabs) {
@@ -1973,30 +1978,67 @@ function tabsPreview(
   if (!initial) return null;
   initial.attrs.push(["data-met-initial", null]);
   const label = tabsAttrs.label ?? "";
-  return el(
+  const layout = tabsPreviewLayout(tabsAttrs);
+  const divider = tabsAttrs.divider;
+  const noDivider =
+    divider !== undefined && !boolAttr(divider.trim().toLowerCase());
+  const items = tabs.map((tab) => {
+    const state: [string, null][] = [
+      ...(tab === initial ? [["data-active", null] as [string, null]] : []),
+      ...(enabled.includes(tab)
+        ? []
+        : [["data-disabled", null] as [string, null]]),
+    ];
+    const content = previewLabel(tab, attr(tab, "label") ?? "");
+    return enabled.includes(tab)
+      ? el(
+          "a",
+          [
+            ["class", "met-tabs__tab"],
+            ["href", `#${attr(tab, "id") ?? ""}`],
+            ...state,
+          ],
+          content,
+        )
+      : el("span", [["class", "met-tabs__tab"], ...state], content);
+  });
+  const strip = el(
     "nav",
     [
       ["data-met-tabs-preview", null],
+      ["class", "met-tabs__bar"],
       ...(label.trim() === ""
         ? []
         : [["aria-label", label] as [string, string]]),
     ],
-    tabs.map((tab) => {
-      const active =
-        tab === initial ? [["data-active", null] as [string, null]] : [];
-      return enabled.includes(tab)
-        ? el(
-            "a",
-            [["href", `#${attr(tab, "id") ?? ""}`], ...active],
-            previewLabel(tab, attr(tab, "label") ?? ""),
-          )
-        : el(
-            "span",
-            [...active, ["data-disabled", null]],
-            previewLabel(tab, attr(tab, "label") ?? ""),
-          );
-    }),
+    [
+      el(
+        "div",
+        [
+          ["class", "met-tabs__scroller"],
+          ["data-overflow", layout.overflow === "wrap" ? "wrap" : "scroll"],
+        ],
+        [
+          el(
+            "div",
+            [
+              ["class", "met-tabs__tablist"],
+              ["data-variant", layout.variant],
+              ["data-fit", layout.fit],
+              ["data-density", layout.density],
+              ["data-align", layout.align],
+              ["data-size", layout.size],
+              ...(noDivider
+                ? [["data-divider", "false"] as [string, string]]
+                : []),
+            ],
+            items,
+          ),
+        ],
+      ),
+    ],
   );
+  return { strip, orientation: layout.orientation };
 }
 
 /** component.php isIgnoredTab(). */
@@ -2005,43 +2047,33 @@ function isIgnoredTab(attrs: Record<string, string>): boolean {
   return value !== undefined && boolAttr(value.trim().toLowerCase());
 }
 
-/** component.php TABS_PREVIEW_DEFAULTS: the layout the pre-upgrade strip reproduces. */
-const TABS_PREVIEW_DEFAULTS: Record<string, [string, string[]]> = {
-  orientation: ["horizontal", ["horizontal", "vertical"]],
-  variant: [
-    "soft",
-    [
-      "soft",
-      "underline",
-      "minimal",
-      "pill",
-      "bordered",
-      "legacy",
-      "segmented",
-      "enclosed",
-      "solid",
-      "overline",
-      "glass",
-    ],
-  ],
-  density: ["auto", ["auto", "compact", "comfortable"]],
-  fit: ["content", ["content", "fill"]],
-  overflow: ["scroll", ["scroll", "wrap"]],
-  align: ["start", ["start", "center", "end"]],
-  size: ["md", ["sm", "md", "lg"]],
-};
+const TABS_LAYOUT_PROPS = [
+  "orientation",
+  "variant",
+  "density",
+  "fit",
+  "overflow",
+  "align",
+  "size",
+] as const;
 
-/** component.php tabsPreviewMatches(). */
-function tabsPreviewMatches(tabsAttrs: Record<string, string>): boolean {
-  const divider = tabsAttrs.divider;
-  if (divider !== undefined && !boolAttr(divider.trim().toLowerCase()))
-    return false;
-  return Object.entries(TABS_PREVIEW_DEFAULTS).every(
-    ([name, [allowed, values]]) => {
-      const value = (tabsAttrs[name] ?? "").trim().toLowerCase();
-      return value === "" || value === allowed || !values.includes(value);
-    },
-  );
+/** component.php tabsPreviewLayout(): each layout attribute as authored when valid, else its default. */
+function tabsPreviewLayout(
+  tabsAttrs: Record<string, string>,
+): Record<(typeof TABS_LAYOUT_PROPS)[number], string> {
+  const props = tabsContract.props as Record<
+    string,
+    { values?: readonly string[]; default?: unknown }
+  >;
+  const layout = {} as Record<(typeof TABS_LAYOUT_PROPS)[number], string>;
+  for (const name of TABS_LAYOUT_PROPS) {
+    const value = (tabsAttrs[name] ?? "").trim().toLowerCase();
+    const prop = props[name];
+    layout[name] = prop?.values?.includes(value)
+      ? value
+      : String(prop?.default ?? "");
+  }
+  return layout;
 }
 
 /** component.php tabsPreviewHtml(): a tab's label, then its badge (if any). */
@@ -2056,6 +2088,7 @@ function previewLabel(tab: HElement, label: string): HNode[] {
           el(
             "span",
             [
+              ["class", "met-tabs__tab-icon"],
               ["data-met-tabs-icon", null],
               ["aria-hidden", "true"],
             ],
@@ -2063,10 +2096,23 @@ function previewLabel(tab: HElement, label: string): HNode[] {
           ),
         ]
       : []),
-    ...previewLabelText(label, value("short-label")),
+    el(
+      "span",
+      [["class", "met-tabs__tab-label"]],
+      previewLabelText(label, value("short-label")),
+    ),
     ...(badge === ""
       ? []
-      : [el("span", [["data-met-tabs-badge", null]], [txt(` ${badge}`)])]),
+      : [
+          el(
+            "span",
+            [
+              ["class", "met-tabs__tab-badge"],
+              ["data-met-tabs-badge", null],
+            ],
+            [txt(` ${badge}`)],
+          ),
+        ]),
   ];
 }
 
@@ -2074,8 +2120,22 @@ function previewLabel(tab: HElement, label: string): HNode[] {
 function previewLabelText(label: string, shortLabel: string): HNode[] {
   return shortLabel
     ? [
-        el("span", [["data-met-tabs-full", null]], [txt(label)]),
-        el("span", [["data-met-tabs-short", null]], [txt(shortLabel)]),
+        el(
+          "span",
+          [
+            ["class", "met-tabs__tab-label-full"],
+            ["data-met-tabs-full", null],
+          ],
+          [txt(label)],
+        ),
+        el(
+          "span",
+          [
+            ["class", "met-tabs__tab-label-short"],
+            ["data-met-tabs-short", null],
+          ],
+          [txt(shortLabel)],
+        ),
       ]
     : [txt(label)];
 }

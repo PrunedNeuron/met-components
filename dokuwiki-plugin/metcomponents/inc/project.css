@@ -514,10 +514,26 @@ met-project:not([layout="box"], [layout="stack"]) > met-tabs:is([variant="segmen
 met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs:is([variant="segmented"], [variant="glass"]):not([divider="false"])::part(scroller) {
   border-block-end: 1px solid var(--met-project-divider-color);
 }
-/* The same inset for the pre-upgrade strip (fallback.css). */
-met-project:not([layout="box"], [layout="stack"]) > met-tabs > [data-met-tabs-preview],
-met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs > [data-met-tabs-preview] {
-  --met-tabs-preview-inline: var(--met-project-tabs-inline);
+/* The same rules for the pre-upgrade strip (tabs.css), which carries the
+   enhanced strip's classes. The repeated class only lifts specificity over
+   tabs-preview.css's variant rules, as `::part()` outranks the shadow
+   stylesheet above. */
+:is(met-project:not([layout="box"], [layout="stack"]) > met-tabs, met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs)
+  > [data-met-tabs-preview] .met-tabs__tablist.met-tabs__tablist.met-tabs__tablist {
+  padding-inline: var(--met-project-tabs-inline);
+}
+:is(met-project:not([layout="box"], [layout="stack"]) > met-tabs, met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs)
+  > [data-met-tabs-preview] .met-tabs__tablist.met-tabs__tablist.met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"]) {
+  padding-inline: var(--met-tabs-track-padding, 4px);
+  margin-block: clamp(8px, 1.4cqi, 12px);
+}
+:is(met-project:not([layout="box"], [layout="stack"]) > met-tabs, met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs)
+  > [data-met-tabs-preview] .met-tabs__tablist.met-tabs__tablist.met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"]):not([data-align="center"], [data-align="end"]) {
+  margin-inline-start: var(--met-project-tabs-inline);
+}
+:is(met-project:not([layout="box"], [layout="stack"]) > met-tabs, met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs)
+  > [data-met-tabs-preview] .met-tabs__scroller.met-tabs__scroller:has(> .met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"]):not([data-divider="false"])) {
+  border-block-end: 1px solid var(--met-project-divider-color);
 }
 
 /* ---- panel/pane: project-scoped padding on a <met-tab> child of the

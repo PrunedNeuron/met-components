@@ -749,7 +749,7 @@ echo "\nsyntax/flow.php genuine nested DokuWiki flow content (<met-tabs>/<met-ta
 assertRenders(
     'a Tabs container opens a scope and nested tabs render inside it, in order',
     "<met tabs label=\"CORSIPP project reports\">\n<met tab id=\"abstract\" label=\"Abstract\">\ntext one\n</met>\n<met tab id=\"2025\" label=\"2025\">\ntext two\n</met>\n</met>",
-    '<met-tabs label="CORSIPP project reports" data-met-preview><nav data-met-tabs-preview aria-label="CORSIPP project reports"><a href="#abstract" data-active>Abstract</a><a href="#2025">2025</a></nav><met-tab id="abstract" label="Abstract" data-met-initial>',
+    '<met-tabs label="CORSIPP project reports" data-met-preview data-met-orientation="horizontal"><nav data-met-tabs-preview class="met-tabs__bar" aria-label="CORSIPP project reports"><div class="met-tabs__scroller" data-overflow="scroll"><div class="met-tabs__tablist" data-variant="soft" data-fit="content" data-density="auto" data-align="start" data-size="md"><a class="met-tabs__tab" href="#abstract" data-active><span class="met-tabs__tab-label">Abstract</span></a><a class="met-tabs__tab" href="#2025"><span class="met-tabs__tab-label">2025</span></a></div></div></nav><met-tab id="abstract" label="Abstract" data-met-initial>',
 );
 
 echo "\nserver-rendered fallback images (fallbackImage)\n";
@@ -931,21 +931,21 @@ $tabsWiki = static function (string $tabsAttrs, array $tabs): string {
 assertHtml(
     'the authored active tab is the initial one and is marked in the strip',
     $tabsWiki(' active="b"', [' id="a" label="A"', ' id="b" label="B &amp; C"']),
-    ['<nav data-met-tabs-preview><a href="#a">A</a><a href="#b" data-active>B &amp;amp; C</a></nav>', '<met-tab id="b" label="B &amp;amp; C" data-met-initial>'],
+    ['<nav data-met-tabs-preview class="met-tabs__bar"><div class="met-tabs__scroller" data-overflow="scroll"><div class="met-tabs__tablist" data-variant="soft" data-fit="content" data-density="auto" data-align="start" data-size="md"><a class="met-tabs__tab" href="#a"><span class="met-tabs__tab-label">A</span></a><a class="met-tabs__tab" href="#b" data-active><span class="met-tabs__tab-label">B &amp;amp; C</span></a></div></div></nav>', '<met-tab id="b" label="B &amp;amp; C" data-met-initial>'],
     ['<met-tab id="a" label="A" data-met-initial>'],
     false,
 );
 assertHtml(
     'a short-label goes beside its label for a narrow strip; a label with a colon but no short-label stays whole',
     $tabsWiki('', [' id="a" label="P1: QPE" short-label=" P1 "', ' id="b" label="Note: draft"']),
-    ['<a href="#a" data-active><span data-met-tabs-full>P1: QPE</span><span data-met-tabs-short>P1</span></a><a href="#b">Note: draft</a>', '<h3 data-met-tab-fallback-heading><a href="#a">P1: QPE</a></h3>'],
+    ['<a class="met-tabs__tab" href="#a" data-active><span class="met-tabs__tab-label"><span class="met-tabs__tab-label-full" data-met-tabs-full>P1: QPE</span><span class="met-tabs__tab-label-short" data-met-tabs-short>P1</span></span></a><a class="met-tabs__tab" href="#b"><span class="met-tabs__tab-label">Note: draft</span></a>', '<h3 data-met-tab-fallback-heading><a href="#a">P1: QPE</a></h3>'],
     ['data-met-tabs-short>Note', 'data-met-tabs-tail'],
     false,
 );
 assertHtml(
     'a disabled or unknown active falls back to the first enabled tab; disabled tabs are marked',
     $tabsWiki(' active="a"', [' id="a" label="A" disabled', ' id="b" label="B"', ' id="c" label="C" disabled="false"']),
-    ['<span data-disabled>A</span><a href="#b" data-active>B</a><a href="#c">C</a>', '<met-tab id="b" label="B" data-met-initial>'],
+    ['<span class="met-tabs__tab" data-disabled><span class="met-tabs__tab-label">A</span></span><a class="met-tabs__tab" href="#b" data-active><span class="met-tabs__tab-label">B</span></a><a class="met-tabs__tab" href="#c"><span class="met-tabs__tab-label">C</span></a>', '<met-tab id="b" label="B" data-met-initial>'],
     [],
     false,
 );
@@ -955,30 +955,41 @@ foreach ([
     'a missing id' => ['', [' id="a" label="A"', ' label="B"']],
     'a blank label' => ['', [' id="a" label="A"', ' id="b" label="  "']],
     'every tab disabled' => ['', [' id="a" label="A" disabled', ' id="b" label="B" disabled']],
-    'a vertical strip' => [' orientation="vertical"', [' id="a" label="A"', ' id="b" label="B"']],
-    'the underline variant' => [' variant="underline"', [' id="a" label="A"', ' id="b" label="B"']],
-    'the legacy variant' => [' variant="Legacy"', [' id="a" label="A"', ' id="b" label="B"']],
-    'compact density' => [' density="compact"', [' id="a" label="A"', ' id="b" label="B"']],
-    'tabs that fill the row' => [' fit="fill"', [' id="a" label="A"', ' id="b" label="B"']],
-    'a wrapping strip' => [' overflow="wrap"', [' id="a" label="A"', ' id="b" label="B"']],
-    'the segmented variant' => [' variant="segmented"', [' id="a" label="A"', ' id="b" label="B"']],
-    'the glass variant' => [' variant="glass"', [' id="a" label="A"', ' id="b" label="B"']],
-    'a centered strip' => [' align="center"', [' id="a" label="A"', ' id="b" label="B"']],
-    'large tabs' => [' size="lg"', [' id="a" label="A"', ' id="b" label="B"']],
-    'no divider line' => [' divider="false"', [' id="a" label="A"', ' id="b" label="B"']],
 ] as $case => [$tabsAttrs, $tabs]) {
     assertHtml(
-        "no pre-upgrade strip (stacked fallback) for $case, which the component would also reject or lay out differently",
+        "no pre-upgrade strip (stacked fallback) for $case, which the component would also reject",
         $tabsWiki($tabsAttrs, $tabs),
         ['<h3 data-met-tab-fallback-heading><a href="#a">A</a></h3>'],
         ['data-met-tabs-preview', 'data-met-preview', 'data-met-initial'],
         false,
     );
 }
+foreach ([
+    'a vertical strip' => [' orientation="vertical"', 'data-met-preview data-met-orientation="vertical"'],
+    'the underline variant' => [' variant="underline"', 'data-variant="underline"'],
+    'the legacy variant (any case)' => [' variant="Legacy"', 'data-variant="legacy"'],
+    'compact density' => [' density="compact"', 'data-density="compact"'],
+    'tabs that fill the row' => [' fit="fill"', 'data-fit="fill"'],
+    'a wrapping strip' => [' overflow="wrap"', 'data-overflow="wrap"'],
+    'the overflow menu (a scrolling strip before upgrade)' => [' overflow="menu"', 'data-overflow="scroll"'],
+    'the segmented variant' => [' variant="segmented"', 'data-variant="segmented"'],
+    'the glass variant' => [' variant="glass"', 'data-variant="glass"'],
+    'a centered strip' => [' align="center"', 'data-align="center"'],
+    'large tabs' => [' size="lg"', 'data-size="lg"'],
+    'no divider line' => [' divider="false"', 'data-divider="false"'],
+] as $case => [$tabsAttrs, $expected]) {
+    assertHtml(
+        "the pre-upgrade strip reproduces $case with the enhanced strip's own data attributes",
+        $tabsWiki($tabsAttrs, [' id="a" label="A"', ' id="b" label="B"']),
+        [$expected, 'data-met-tabs-preview', '<met-tab id="a" label="A" data-met-initial>'],
+        [],
+        false,
+    );
+}
 assertHtml(
     'the default look spelled out, or a value the component would ignore, keeps the strip',
     $tabsWiki(' variant="soft" density="auto" fit="content" overflow="scroll" orientation="horizontal" align="start" size="md" divider', [' id="a" label="A"', ' id="b" label="B"']) . $tabsWiki(' variant="sparkly"', [' id="c" label="C"', ' id="d" label="D"']),
-    ['<a href="#a" data-active>A</a><a href="#b">B</a></nav>', '<a href="#c" data-active>C</a><a href="#d">D</a></nav>'],
+    ['<a class="met-tabs__tab" href="#a" data-active><span class="met-tabs__tab-label">A</span></a><a class="met-tabs__tab" href="#b"><span class="met-tabs__tab-label">B</span></a></div></div></nav>', '<div class="met-tabs__scroller" data-overflow="scroll"><div class="met-tabs__tablist" data-variant="soft" data-fit="content" data-density="auto" data-align="start" data-size="md"><a class="met-tabs__tab" href="#c" data-active><span class="met-tabs__tab-label">C</span></a><a class="met-tabs__tab" href="#d"><span class="met-tabs__tab-label">D</span></a></div></div></nav>'],
     [],
     false,
 );
@@ -987,14 +998,14 @@ assertHtml(
     $tabsWiki('', [' id="a" label="A" badge="3"', ' id="b" label="B" badge="&lt;New&gt;"', ' id="c" label="C" badge="  "']),
     // (the badge's leading space is real output; this suite's own HTML
     // normalizer drops whitespace after a tag before comparing)
-    ['<a href="#a" data-active>A<span data-met-tabs-badge>3</span></a><a href="#b">B<span data-met-tabs-badge>&amp;lt;New&amp;gt;</span></a><a href="#c">C</a></nav>'],
+    ['<a class="met-tabs__tab" href="#a" data-active><span class="met-tabs__tab-label">A</span><span class="met-tabs__tab-badge" data-met-tabs-badge>3</span></a><a class="met-tabs__tab" href="#b"><span class="met-tabs__tab-label">B</span><span class="met-tabs__tab-badge" data-met-tabs-badge>&amp;lt;New&amp;gt;</span></a><a class="met-tabs__tab" href="#c"><span class="met-tabs__tab-label">C</span></a></div></div></nav>'],
     [],
     false,
 );
 assertHtml(
     'an ignored tab renders nothing at all (no tag, heading, content or nested component) and is not in the strip; a disabled one still is',
     renderWiki("<met tabs>\n<met tab id=\"a\" label=\"A\">\nalpha\n</met>\n<met tab id=\"draft\" label=\"Draft\" ignored>\n===== Draft heading =====\nSECRET-DRAFT-TEXT\n\n<met text justify>\nnested\n</met>\n</met>\n<met tab id=\"old\" label=\"Old\" disabled>\nretired\n</met>\n</met>"),
-    ['<a href="#a" data-active>A</a><span data-disabled>Old</span></nav>', '<met-tab id="old" label="Old" disabled="true">'],
+    ['<a class="met-tabs__tab" href="#a" data-active><span class="met-tabs__tab-label">A</span></a><span class="met-tabs__tab" data-disabled><span class="met-tabs__tab-label">Old</span></span></div></div></nav>', '<met-tab id="old" label="Old" disabled="true">'],
     // A heading inside the ignored tab still leaves DokuWiki's invisible
     // `<!-- EDIT{...} -->` section-edit comment - the same documented
     // residual gap as the invalid-wrapper suppression further below -
@@ -1020,8 +1031,8 @@ assertHtml(
     'nested tab sets each get their own strip from their own direct tabs',
     renderWiki("<met tabs>\n<met tab id=\"o1\" label=\"Outer 1\">\n<met tabs>\n<met tab id=\"i1\" label=\"Inner 1\">\nx\n</met>\n<met tab id=\"i2\" label=\"Inner 2\">\ny\n</met>\n</met>\n</met>\n<met tab id=\"o2\" label=\"Outer 2\">\nz\n</met>\n</met>"),
     [
-        '<a href="#o1" data-active>Outer 1</a><a href="#o2">Outer 2</a></nav>',
-        '<a href="#i1" data-active>Inner 1</a><a href="#i2">Inner 2</a></nav>',
+        '<a class="met-tabs__tab" href="#o1" data-active><span class="met-tabs__tab-label">Outer 1</span></a><a class="met-tabs__tab" href="#o2"><span class="met-tabs__tab-label">Outer 2</span></a></div></div></nav>',
+        '<a class="met-tabs__tab" href="#i1" data-active><span class="met-tabs__tab-label">Inner 1</span></a><a class="met-tabs__tab" href="#i2"><span class="met-tabs__tab-label">Inner 2</span></a></div></div></nav>',
         '<met-tab id="o1" label="Outer 1" data-met-initial>',
         '<met-tab id="i1" label="Inner 1" data-met-initial>',
     ],
@@ -2339,11 +2350,11 @@ try {
     $head = $injectAll();
     $inline = implode("\n", array_column($head['style'], '_data'));
     $styleLinks = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') !== 'modulepreload');
-    if (count($head['style']) === 10 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-hero') && strpos($inline, 'met-hero') < strpos($inline, 'met-card-section') && $styleLinks === []) {
-        echo "  PASS  without a built bundle, the ten source stylesheets (tokens first) are inlined in cascade order\n";
+    if (count($head['style']) === 11 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-hero') && strpos($inline, 'met-hero') < strpos($inline, 'met-card-section') && $styleLinks === []) {
+        echo "  PASS  without a built bundle, the eleven source stylesheets (tokens first) are inlined in cascade order\n";
     } else {
         $failures++;
-        echo "  FAIL  without a built bundle, the ten source stylesheets (tokens first) are inlined in cascade order\n";
+        echo "  FAIL  without a built bundle, the eleven source stylesheets (tokens first) are inlined in cascade order\n";
     }
     @mkdir(dirname($cssBundle), 0777, true);
     file_put_contents($cssBundle, 'met-tabs{display:block}');

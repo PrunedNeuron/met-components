@@ -212,6 +212,8 @@ export const figureGridDefaults: FigureGridDefaults = {
   columns: 6,
   // FigureGrid.css .met-figure-grid__item's own var(--met-grid-min-item-width, 200px) fallback.
   minItemWidth: 200,
+  // FigureGrid.tsx GAP_PRESETS.md: shared/figure-base.css --met-figure-gap.
+  gap: "md",
   layout: "grid",
   // FigureGrid.tsx's own DEFAULT_JUSTIFIED_ROW_HEIGHT ("justified"
   // layout's solved-for target height). "row" layout has no equivalent
