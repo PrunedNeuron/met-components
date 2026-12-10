@@ -271,10 +271,19 @@
   stroke-linejoin: round;
 }
 
+/* Visually hidden, but read by screen readers. Pinned to the card's
+   top-left corner: left at its static position (after the actions, at
+   the card's very bottom), its 1px box hung 1px past the edge and gave
+   the scrollable card a needless scrollbar. */
 .met-scholar-preview__sr {
   position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   width: 1px;
   height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
