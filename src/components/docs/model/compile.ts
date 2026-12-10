@@ -30,6 +30,11 @@ import { isTabIconName } from "../../tabs/tabIconNames";
  */
 
 import { resolveExtractMode } from "../../../shared/extractMode";
+import {
+  displayDimensions,
+  intrinsicDimensions,
+  parseLength,
+} from "../../../shared/imageDimensions";
 import { findDelimitedMath } from "../../../shared/mathDelimiters.mjs";
 import { supplementExtracted } from "../../../shared/referenceExtract";
 import { isSafeSrcset, isSafeUrl } from "../../../shared/urlSafety";
@@ -1750,7 +1755,6 @@ function finishSliders(nodes: HNode[]): void {
 
 const HTML_SPACE_EDGES = /^[\t\n\f\r ]+|[\t\n\f\r ]+$/g;
 const trimHtmlSpace = (value: string) => value.replace(HTML_SPACE_EDGES, "");
-const POSITIVE_INT = /^[1-9][0-9]{0,4}$/;
 
 /**
  * inc/component.php fallbackImage(): the plain `<img slot="met-fallback">`
@@ -1778,13 +1782,14 @@ function fallbackImage(
       ? ""
       : (attrs.alt ?? plainText(attrs.caption ?? attrs.title ?? "")),
   ]);
-  for (const [from, to] of [
-    ["intrinsic-width", "width"],
-    ["intrinsic-height", "height"],
-  ] as const) {
-    const value = trimHtmlSpace(attrs[from] ?? "");
-    if (POSITIVE_INT.test(value)) img.push([to, value]);
-  }
+  // Display size, not file size: see inc/image/dimensions.php.
+  const display = parseLength(attrs.width);
+  const size = displayDimensions(
+    intrinsicDimensions(attrs["intrinsic-width"], attrs["intrinsic-height"]),
+    display,
+  );
+  if (size)
+    img.push(["width", String(size.width)], ["height", String(size.height)]);
   const priority = trimHtmlSpace(attrs["fetch-priority"] ?? "").toLowerCase();
   if (["high", "low", "auto"].includes(priority))
     img.push(["fetchpriority", priority]);
@@ -1793,9 +1798,8 @@ function fallbackImage(
     trimHtmlSpace(attrs.loading ?? "").toLowerCase() === "eager";
   img.push(["loading", eager ? "eager" : "lazy"]);
   img.push(["decoding", "async"]);
-  const width = trimHtmlSpace(attrs.width ?? "");
-  if (POSITIVE_INT.test(width))
-    img.push(["style", `max-inline-size:${width}px`]);
+  if (display !== undefined)
+    img.push(["style", `max-inline-size:${display}px`]);
   return [el("img", img)];
 }
 
@@ -2418,8 +2422,8 @@ function logoNodes(attrs: Record<string, string>): HNode[] {
     ["src", src],
     ["alt", plainText(attrs.alt ?? "")],
   ];
-  const width = trimHtmlSpace(attrs.width ?? "");
-  if (POSITIVE_INT.test(width)) img.push(["width", width]);
+  const width = parseLength(attrs.width);
+  if (width !== undefined) img.push(["width", String(width)]);
   img.push(
     ["loading", enumValue("logo", "loading", attrs.loading) ?? "eager"],
     ["decoding", "async"],

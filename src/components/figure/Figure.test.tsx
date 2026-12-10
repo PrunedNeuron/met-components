@@ -1652,9 +1652,49 @@ describe("Figure", () => {
         "500px",
       );
       expect(figure.style.getPropertyValue("--met-figure-ratio")).toBe("16/9");
+      // The <img>'s HTML size is its display size: the authored width at
+      // the file's own ratio (1600x900 shown at 500 -> 500x281).
       const img = screen.getByRole("img");
-      expect(img).toHaveAttribute("width", "1600");
-      expect(img).toHaveAttribute("height", "900");
+      expect(img).toHaveAttribute("width", "500");
+      expect(img).toHaveAttribute("height", "281");
+    });
+
+    it("sizes the <img> for display: 4454x3332 shown at width 800 is 800x598", () => {
+      render(
+        <Figure
+          src="img.png"
+          alt="x"
+          width={800}
+          intrinsicWidth={4454}
+          intrinsicHeight={3332}
+        />,
+      );
+      const img = screen.getByRole("img");
+      expect(img).toHaveAttribute("width", "800");
+      expect(img).toHaveAttribute("height", "598");
+    });
+
+    it("keeps the intrinsic size without a width, and the intrinsic ratio for the descriptor", () => {
+      render(
+        <Figure
+          src="img.png"
+          alt="x"
+          intrinsicWidth={4454}
+          intrinsicHeight={3332}
+        />,
+      );
+      const img = screen.getByRole("img");
+      expect(img).toHaveAttribute("width", "4454");
+      expect(img).toHaveAttribute("height", "3332");
+    });
+
+    it("writes no dimensions when the intrinsic size is incomplete (never half a pair)", () => {
+      render(
+        <Figure src="img.png" alt="x" width={800} intrinsicWidth={4454} />,
+      );
+      const img = screen.getByRole("img");
+      expect(img).not.toHaveAttribute("width");
+      expect(img).not.toHaveAttribute("height");
     });
   });
 
@@ -2102,6 +2142,34 @@ describe("Figure with a server-rendered responsive fallback", () => {
       (responsive.querySelector("picture > img") as HTMLImageElement).style
         .width,
     ).toBe("");
+  });
+
+  it("hydrates to the server's display size and never reads it back as the file's size", () => {
+    // What the plugin writes for width="800" over a 4454x3332 original:
+    // display dimensions on the fallback, intrinsic ones on the host.
+    const shadow = renderWithFallback(
+      `<picture slot="met-fallback"><source type="image/avif" srcset="a.avif 800w, b.avif 1600w" sizes="auto, min(800px, 100vw)"><img src="img.png" sizes="auto, min(800px, 100vw)" width="800" height="598"></picture>`,
+      {
+        width: 800,
+        intrinsicWidth: 4454,
+        intrinsicHeight: 3332,
+        fit: "original",
+      },
+    );
+    const img = shadow.querySelector("picture > img") as HTMLImageElement;
+    expect(img.getAttribute("width")).toBe("800");
+    expect(img.getAttribute("height")).toBe("598");
+    expect(img.getAttribute("sizes")).toBe("auto, min(800px, 100vw)");
+    // fit="original" is pinned to the FILE's width, not the display one.
+    expect(img.style.width).toBe("4454px");
+  });
+
+  it("is eager (no sizes=auto) when prioritised, lazy otherwise", () => {
+    const html = `<picture slot="met-fallback"><source type="image/avif" srcset="a.avif 800w" sizes="auto, min(800px, 100vw)"><img src="img.png" width="800" height="598"></picture>`;
+    const eager = renderWithFallback(html, { fetchPriority: "high" });
+    expect(eager.querySelector("source")?.getAttribute("sizes")).toBe(
+      "min(800px, 100vw)",
+    );
   });
 
   it("is a plain <img> when the fallback has no sources of its own", () => {

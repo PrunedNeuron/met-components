@@ -19,6 +19,10 @@ find dokuwiki-plugin/metcomponents -type f -name '*.php' -print0 |
   xargs -0 -r -n1 -P "$(nproc)" php -l -d display_errors=stderr -d log_errors=0 > /dev/null
 endgroup
 
+group "Image dimensions (PHP/TypeScript parity fixture)"
+php tests/php/image-dimensions.php tests/fixtures/image-dimensions.json
+endgroup
+
 group "Install the plugin into DokuWiki"
 tar -xzf "$DOKUWIKI_ARCHIVE" --strip-components=1 -C "$DOKUWIKI_DIR"
 plugin="$DOKUWIKI_DIR/lib/plugins/metcomponents"

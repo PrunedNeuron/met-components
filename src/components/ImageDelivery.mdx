@@ -1,5 +1,5 @@
 import { Meta } from "@storybook/addon-docs/blocks";
-import { Callout, Example } from "./docs/page/DocBlocks";
+import { Callout, Example, SpecTable } from "./docs/page/DocBlocks";
 
 <Meta
   title="Guides/Images and performance"
@@ -118,6 +118,47 @@ gave the image.
 - **Logo:** `min(Wpx, 100vw)`, `W` being its `width` or the file's own.
 
 An authored `sizes` replaces the component's value.
+
+## Image dimensions
+
+Four sizes meet in every image component. Keeping them apart is what keeps
+boxes stable, ratios correct and audits such as Lighthouse accurate.
+
+<SpecTable
+  head={["Size", "Where it comes from", "What it is for"]}
+  rows={[
+    ["Intrinsic", "The file's own pixels: `intrinsic-width` / `intrinsic-height`, filled in by the server for local media", "The aspect ratio, `fit=\"original\"`, the widest copy worth making. Never replaced by a rounded display size."],
+    ["Display", "The authored `width`, at the intrinsic ratio", "The `<img>`'s HTML `width` / `height`: the space reserved before the file arrives"],
+    ["Derivative", "The AVIF/WebP/resized copies", "Only the `w` descriptors of `srcset`; never written as dimensions"],
+    ["Layout", "CSS: the `width` cap, the container, `ratio`", "How large the box really is on the page"],
+  ]}
+/>
+
+**Precedence.** With a whole-number `width` and a known intrinsic size, the
+`<img>` gets `width` × `round(width × intrinsic height ÷ intrinsic width)`.
+A 4454 × 3332 photo with `width="800"` is written as `width="800"
+height="598"`, while the host keeps `intrinsic-width="4454"
+intrinsic-height="3332"`. Without `width` the `<img>` carries the intrinsic
+size. Without a complete intrinsic size (an external image with no
+`intrinsic-*`), no dimensions are written at all, never half a pair.
+`width` values that are not whole pixel numbers (`80%`, `12rem`) still cap
+the figure in CSS but do not size the `<img>`.
+
+**Why it matters.** The image a component shows before it upgrades (and
+without JavaScript) is the server's fallback `<img>`. After the upgrade
+that fallback stays in the page, unrendered, and an unrendered image
+reports its attributes as its size. If it carried the file's size, a 800 px
+figure would claim a 4454 px box.
+
+**High-DPI screens.** Display dimensions do not limit resolution. `sizes`
+follows the display width, and the browser multiplies it by the screen's
+pixel ratio when it picks a copy, up to the file's own width.
+
+**Cropping.** By default (`fit="responsive"`) an image is never cropped:
+its height follows its width at the file's own ratio, and the box fits the
+column on narrow screens. Cropping happens only when you ask for it:
+`fit="cover"`, or a `ratio` that differs from the file's. Neither depends
+on the HTML dimensions.
 
 ## Loading order and the first image
 

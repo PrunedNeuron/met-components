@@ -600,8 +600,8 @@ export function Card({
               src={image}
               srcSet={plainSrc ? undefined : serverImage?.srcset}
               sizes={plainSrc ? undefined : imageSizes}
-              width={serverImage?.width}
-              height={serverImage?.height}
+              width={serverImage?.displayWidth}
+              height={serverImage?.displayHeight}
               alt={resolvedAlt}
               loading={loading}
               fetchPriority={fetchPriority}

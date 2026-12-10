@@ -22,8 +22,14 @@ export type ResponsiveImageData = {
   srcset?: string;
   /** One `sizes` for the `<img>` and every source (the server writes the same value on each). */
   sizes?: string;
-  width?: number;
-  height?: number;
+  /**
+   * The fallback `<img>`'s HTML `width`/`height`: its DISPLAY size (the
+   * authored width at the file's ratio, inc/image/dimensions.php), not the
+   * file's. Good for the ratio; the intrinsic size is on the host's
+   * `intrinsic-width`/`-height`.
+   */
+  displayWidth?: number;
+  displayHeight?: number;
 };
 
 const positiveInt = (value: string | null): number | undefined => {
@@ -63,8 +69,8 @@ export const readFallbackImage = (
     sources,
     srcset: srcset && isSafeSrcset(srcset) ? srcset : undefined,
     sizes,
-    width: positiveInt(img.getAttribute("width")),
-    height: positiveInt(img.getAttribute("height")),
+    displayWidth: positiveInt(img.getAttribute("width")),
+    displayHeight: positiveInt(img.getAttribute("height")),
   };
 };
 

@@ -48,10 +48,12 @@ export type FigureCoreProps = {
   onImgError: () => void;
   src: string;
   alt: string;
-  intrinsicWidth?: number;
-  /** A CSS width for the image in px (fit="original" with server candidates). */
+  /** HTML `width`: the display size (shared/imageDimensions.ts), not the file's. */
+  width?: number;
+  /** HTML `height`, proportional to `width` at the file's own ratio. */
+  height?: number;
+  /** A CSS width for the image in px (fit="original" with server candidates): the file's intrinsic width. */
   pixelWidth?: number;
-  intrinsicHeight?: number;
   srcset?: string;
   sizes?: string;
   /** Modern-format `<source>`s read from the server-rendered fallback. */
@@ -83,9 +85,9 @@ export function FigureCore({
   onImgError,
   src,
   alt,
-  intrinsicWidth,
+  width,
   pixelWidth,
-  intrinsicHeight,
+  height,
   srcset,
   sizes,
   sources,
@@ -117,8 +119,8 @@ export function FigureCore({
             className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}
             part="image"
             src={src}
-            width={intrinsicWidth}
-            height={intrinsicHeight}
+            width={width}
+            height={height}
             srcSet={srcset}
             sizes={resolvedSizes}
             style={pixelWidth ? { width: `${pixelWidth}px` } : undefined}

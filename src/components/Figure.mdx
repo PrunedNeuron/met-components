@@ -175,8 +175,9 @@ cancelled to suppress it. See the event table above.
 On a DokuWiki page every local raster image a figure shows is optimized
 with no change to the page. The server writes a `<picture>` with AVIF and
 WebP copies at a few widths (never wider than the file) and the uploaded
-image as the crawlable `<img src>` fallback, with its real `width` and
-`height` and a `sizes` that follows the figure's `width` (or the content
+image as the crawlable `<img src>` fallback, sized for display (the
+figure's `width` at the file's own ratio, or the file's size without one)
+and with a `sizes` that follows the figure's `width` (or the content
 column, 1200 px, without one). When the figure upgrades it renders the
 same sources and the same box, so the browser keeps the file it already
 chose and nothing shifts.
@@ -204,8 +205,10 @@ caching are explained in
 - The lightbox is a modal dialog: focus moves into it, is trapped while it
   is open and returns to the trigger on close; zoom and pan work from the
   keyboard.
-- `intrinsic-width` / `intrinsic-height` let the browser reserve the image's
-  space before it loads, avoiding layout shift.
+- `intrinsic-width` / `intrinsic-height` (the file's own pixels) let the
+  browser reserve the image's space before it loads, avoiding layout shift.
+  With a `width` the reserved box is that width at the file's ratio; see
+  Image dimensions in [Images and performance](?path=/docs/guides-images-and-performance--docs).
 - Animations (`load-animation`, hover effects, lightbox transitions) respect
   `prefers-reduced-motion`.
 

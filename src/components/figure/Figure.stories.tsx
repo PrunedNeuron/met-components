@@ -62,3 +62,31 @@ export const LightboxKeyboard: Story = exampleStory("figure", "lightbox-zoom", {
     );
   },
 });
+
+/**
+ * An authored `width` is the size the image is shown at: the rendered box
+ * is capped at it, never wider than its container, and keeps the file's
+ * own aspect ratio (see "Image dimensions" in Images and performance).
+ */
+export const DisplayWidth: Story = exampleStory("figure", "card-hover", {
+  name: "Authored display width",
+  play: async ({ canvasElement }) => {
+    const img = await waitFor(
+      () => {
+        const el = canvasElement
+          .querySelector("met-figure")
+          ?.shadowRoot?.querySelector<HTMLImageElement>("img.met-figure__img");
+        if (!el?.complete || el.naturalWidth === 0)
+          throw new Error("image not loaded yet");
+        return el;
+      },
+      { timeout: 10000 },
+    );
+    const box = img.getBoundingClientRect();
+    await expect(box.width).toBeLessThanOrEqual(480);
+    await expect(box.width / box.height).toBeCloseTo(
+      img.naturalWidth / img.naturalHeight,
+      1,
+    );
+  },
+});
