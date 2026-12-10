@@ -248,6 +248,7 @@ export const tabsDefaults: TabsDefaults = {
   align: "start",
   size: "md",
   sticky: "auto",
+  stickyVariant: "frosted",
   scrollOnChange: "auto",
   divider: true,
   // No literal default - an absent accent means "use the site's own

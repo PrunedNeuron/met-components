@@ -912,10 +912,10 @@ final class metcomponents_component_manifest
     /** Their valid values (tabs.contract.ts) - anything else falls back to the default. */
     private const TABS_LAYOUT_VALUES = [
         'orientation' => ['horizontal', 'vertical'],
-        'variant' => ['soft', 'underline', 'minimal', 'pill', 'bordered', 'legacy', 'segmented', 'enclosed', 'solid', 'overline', 'glass'],
+        'variant' => ['soft', 'underline', 'minimal', 'pill', 'bordered', 'legacy', 'segmented', 'enclosed', 'solid', 'overline', 'glass', 'floating', 'ghost', 'contained', 'rail'],
         'density' => ['auto', 'compact', 'comfortable'],
         'fit' => ['content', 'fill'],
-        'overflow' => ['scroll', 'wrap'],
+        'overflow' => ['scroll', 'wrap', 'menu'],
         'align' => ['start', 'center', 'end'],
         'size' => ['sm', 'md', 'lg'],
     ];

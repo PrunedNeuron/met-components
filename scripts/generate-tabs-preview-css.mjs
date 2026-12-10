@@ -118,7 +118,7 @@ function parse(source) {
 }
 
 const DROP =
-  /::slotted|__dock|__edge|__more|__menu|data-menu|data-docked|data-dockable|data-sticky|data-transition|data-direction|data-edge-to-edge|::-webkit-scrollbar|__panel/;
+  /::slotted|__dock|__edge|__indicator|__hover|data-indicator|data-hover|__more|__menu|data-menu|data-docked|data-dockable|data-sticky|data-transition|data-direction|data-edge-to-edge|::-webkit-scrollbar|__panel/;
 
 /** @param {string} prelude */
 function splitSelectors(prelude) {
@@ -201,7 +201,7 @@ function emit(nodes, indent) {
     const decls = stripDeclarations(node.body, hostOnly);
     if (!decls.length) continue;
     out.push(
-      `${indent}${selectors.join(",\n" + indent)} {`,
+      `${indent}${selectors.join(`,\n${indent}`)} {`,
       ...decls.map((d) => `${indent}  ${d}`),
       `${indent}}`,
     );

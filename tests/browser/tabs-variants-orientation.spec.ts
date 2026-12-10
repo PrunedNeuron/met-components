@@ -298,10 +298,17 @@ test.describe("met-tabs (modern variants and strip options)", () => {
     });
     expect(track.bg).not.toBe("rgba(0, 0, 0, 0)");
     expect(track.divider).toBe("0px");
-    const active = await tabs
-      .getByRole("tab", { name: "Alpha" })
-      .evaluate((el) => getComputedStyle(el).boxShadow);
-    expect(active).not.toBe("none");
+    // The raised chip is the shared sliding indicator behind the active tab.
+    const indicator = tabs.locator(".met-tabs__tablist > .met-tabs__indicator");
+    await expect(tabs.locator('[role="tablist"]')).toHaveAttribute(
+      "data-indicator",
+      "ready",
+    );
+    expect(
+      await indicator.evaluate(
+        (el) => getComputedStyle(el, "::before").boxShadow,
+      ),
+    ).not.toBe("none");
   });
 
   test('variant="solid" fills the active tab and keeps the inactive one transparent', async ({

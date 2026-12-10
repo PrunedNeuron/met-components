@@ -1,6 +1,7 @@
 import type React from "react";
-import { forwardRef, useEffect, useRef } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { TabLabelText, tabAccessibleName } from "./TabLabelText";
+import { useSlidingIndicator } from "./useSlidingIndicator";
 import type { TabDescriptor } from "./useTabsChildren";
 
 /**
@@ -38,11 +39,20 @@ export const TabsDock = forwardRef<
     tabs: TabDescriptor[];
     activeId: string | undefined;
     label: string;
+    /** `sticky-variant`: the bar's surface. */
+    variant: string;
+    /** The active tab's mark: an underline or a pill, sliding between tabs. */
+    indicator: "line" | "pill";
     style?: React.CSSProperties;
     onSelect: (id: string) => void;
   }
->(function TabsDock({ tabs, activeId, label, style, onSelect }, ref) {
+>(function TabsDock(
+  { tabs, activeId, label, variant, indicator, style, onSelect },
+  ref,
+) {
   const listRef = useRef<HTMLDivElement | null>(null);
+  const [listEl, setListEl] = useState<HTMLDivElement | null>(null);
+  useSlidingIndicator(listEl, "[aria-current]", activeId);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-centers when the active tab changes
   useEffect(() => {
@@ -78,13 +88,26 @@ export const TabsDock = forwardRef<
   };
 
   return (
-    <div ref={ref} className="met-tabs__dock" part="dock" style={style}>
+    <div
+      ref={ref}
+      className="met-tabs__dock"
+      part="dock"
+      data-variant={variant}
+      data-indicator-style={indicator}
+      style={style}
+    >
       <nav
         aria-label={label}
         className="met-tabs__dock-nav"
         onKeyDown={handleKeyDown}
       >
-        <div ref={listRef} className="met-tabs__dock-list">
+        <div
+          ref={(node) => {
+            listRef.current = node;
+            setListEl(node);
+          }}
+          className="met-tabs__dock-list"
+        >
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -104,8 +127,12 @@ export const TabsDock = forwardRef<
               />
             </button>
           ))}
+          <span className="met-tabs__indicator" aria-hidden="true" />
         </div>
       </nav>
+      {/* Reading progress through the tab set (a scroll-driven animation;
+          Tabs.css), where the browser supports it. */}
+      <span className="met-tabs__dock-progress" aria-hidden="true" />
     </div>
   );
 });
