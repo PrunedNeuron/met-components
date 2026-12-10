@@ -96,7 +96,7 @@ function normalizeInitials(value: string): string {
 type ParsedAuthors = { names: string[]; etAl: boolean } | undefined;
 
 /** `Family, Given; ...` records, or undefined when the run is ambiguous. */
-export function parseAuthorRun(run: string): ParsedAuthors {
+function parseAuthorRun(run: string): ParsedAuthors {
   let text = clean(run).replace(/[,;]\s*$/u, "");
   let etAl = false;
   const etAlMatch = /,?\s*(?:et\s+al\.?|and\s+others)$/iu.exec(text);

@@ -149,12 +149,12 @@ const TYPE_LABELS: Record<string, string> = {
 
 /** Collapses authored whitespace (line breaks, indentation, non-breaking
  * runs) that would otherwise open wide gaps in the preview. */
-export function tidyPreviewText(value: string | undefined): string {
+function tidyPreviewText(value: string | undefined): string {
   return (value ?? "").replace(/[\s\u00a0]+/gu, " ").trim();
 }
 
 /** "Journal 22(10), 2617–2631" - the department convention, typographic dash. */
-export function publicationLine(metadata: ReferenceMetadata): string {
+function publicationLine(metadata: ReferenceMetadata): string {
   const volume = metadata.volume
     ? `${metadata.volume}${metadata.issue ? `(${metadata.issue})` : ""}`
     : "";

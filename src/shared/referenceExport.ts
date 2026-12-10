@@ -105,7 +105,7 @@ function containerField(type: string): string | undefined {
 }
 
 /** Surname-based key: "chen2021", "vonterzi2022a", "worldmeteorological2017". */
-export function bibtexKey(metadata: ReferenceMetadata): string {
+function bibtexKey(metadata: ReferenceMetadata): string {
   if (metadata.bibtexKey) {
     const authored = metadata.bibtexKey.replace(/[^A-Za-z0-9_:.+-]/g, "");
     if (authored) return authored;
@@ -170,7 +170,7 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
 
 /* ---------- RIS ---------- */
 
-export function referenceToRis(metadata: ReferenceMetadata): string {
+function referenceToRis(metadata: ReferenceMetadata): string {
   const type = entryType(metadata);
   const lines: string[] = [`TY  - ${TYPES[type]?.ris ?? "GEN"}`];
   const add = (tag: string, value: string | undefined) => {
@@ -228,9 +228,7 @@ function cslNames(value: string | undefined): CslName[] | undefined {
 }
 
 /** One CSL-JSON item (https://citeproc-js.readthedocs.io/en/latest/csl-json/markup.html). */
-export function referenceToCsl(
-  metadata: ReferenceMetadata,
-): Record<string, unknown> {
+function referenceToCsl(metadata: ReferenceMetadata): Record<string, unknown> {
   const type = entryType(metadata);
   const item: Record<string, unknown> = {
     id: metadata.id,
@@ -268,7 +266,7 @@ export function referenceToCsl(
   return item;
 }
 
-export const EXPORT_FORMATS = ["bibtex", "ris", "csl"] as const;
+const EXPORT_FORMATS = ["bibtex", "ris", "csl"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
 export function exportReference(

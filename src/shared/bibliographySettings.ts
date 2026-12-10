@@ -230,7 +230,7 @@ export function owningBibliography(
 }
 
 /** A bibliography's own references, in document order. */
-export function bibliographyReferences(bibliography: Element): Element[] {
+function bibliographyReferences(bibliography: Element): Element[] {
   return Array.from(bibliography.querySelectorAll("met-reference")).filter(
     (reference) => owningBibliography(reference) === bibliography,
   );
@@ -251,13 +251,6 @@ export function bibliographyCitationStyle(
   if (!(bibliography instanceof HTMLElement)) return "author-year";
   const value = bibliography.dataset[BIBLIOGRAPHY_DATASET.citationStyle];
   return isCitationStyle(value) ? value : "author-year";
-}
-
-/** The citation style governing citations of a reference. */
-export function referenceCitationStyle(
-  reference: Element | undefined,
-): CitationStyleSetting {
-  return bibliographyCitationStyle(owningBibliography(reference));
 }
 
 export function readReferenceSettings(host: HTMLElement): ReferenceSettings {

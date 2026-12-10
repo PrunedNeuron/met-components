@@ -100,7 +100,7 @@ export function referenceAuthoredBodyText(
 const parkedBodies = new WeakMap<Element, Node[]>();
 
 /** The authored body, wherever it currently is. */
-export function authoredBodyNodes(element: Element): Node[] {
+function authoredBodyNodes(element: Element): Node[] {
   return (
     parkedBodies.get(element) ??
     Array.from(element.childNodes).filter(
@@ -216,7 +216,7 @@ const SERVER_EXTRACTED_ATTRIBUTE = "data-met-extracted";
 const serverBodies = new WeakMap<Element, string | undefined>();
 
 /** A reference's extraction mode: its own `extract`, else its bibliography's. */
-export function referenceExtractMode(element: Element): ExtractMode {
+function referenceExtractMode(element: Element): ExtractMode {
   return (
     resolveExtractMode(element.getAttribute("extract")) ??
     resolveExtractMode(
@@ -271,7 +271,7 @@ const EXTRACTED_KEYS: ReadonlyArray<keyof ExtractedFields> = [
 /** Explicit metadata always wins; extraction only fills the gaps, and a
  * disagreement on an identity-bearing field is reported, never resolved
  * in the extractor's favour. Mirrors bibextract.php supplement(). */
-export function supplementMetadata(
+function supplementMetadata(
   explicit: ReferenceMetadata,
   extracted: { fields: ExtractedFields; issues: string[] },
 ): ReferenceMetadata {
@@ -886,7 +886,7 @@ export function formatCitation(
 /** The pieces of a metadata-generated bibliography entry, in the
  * "Authors, Year: Title, Container, Volume(Issue), Pages, DOI" order the
  * hand-written entries on the wiki already follow. */
-export type ReferenceFallbackParts = {
+type ReferenceFallbackParts = {
   lead?: string;
   title?: string;
   container?: string;
@@ -895,7 +895,7 @@ export type ReferenceFallbackParts = {
   url?: string;
 };
 
-export function referenceFallbackParts(
+function referenceFallbackParts(
   metadata: ReferenceMetadata,
   authorStyle: AuthorStyle = "meteo",
   authorConjunction: AuthorConjunction = "and",
