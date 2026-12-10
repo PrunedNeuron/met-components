@@ -1852,21 +1852,26 @@ const BASIC_ENTITIES: Record<string, string> = {
 
 /** inc/component.php plainText(): a rich caption's visible text, for alt text. */
 function plainText(html: string): string {
-  const text = html
-    .replace(/<br[\t\n\f\r ]*\/?>/gi, " ")
-    .replace(/<[^>]*>/g, "")
-    .replace(
-      /&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));/g,
-      (match, dec?: string, hex?: string, name?: string) => {
-        if (name) return BASIC_ENTITIES[name] ?? match;
-        const code = dec
-          ? Number.parseInt(dec, 10)
-          : Number.parseInt(hex ?? "", 16);
-        const valid =
-          code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
-        return valid ? String.fromCodePoint(code) : match;
-      },
-    );
+  let text = html.replace(/<br[\t\n\f\r ]*\/?>/gi, " ");
+
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, "");
+  } while (text !== previous);
+
+  text = text.replace(
+    /&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));/g,
+    (match, dec?: string, hex?: string, name?: string) => {
+      if (name) return BASIC_ENTITIES[name] ?? match;
+      const code = dec
+        ? Number.parseInt(dec, 10)
+        : Number.parseInt(hex ?? "", 16);
+      const valid =
+        code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+      return valid ? String.fromCodePoint(code) : match;
+    },
+  );
   return trimHtmlSpace(text.replace(/[\t\n\f\r ]+/g, " "));
 }
 
