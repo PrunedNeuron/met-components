@@ -84,7 +84,14 @@ describe("bibliography settings", () => {
       authorConjunction: "and",
       containerStyle: "italic",
       titleStyle: "plain",
+      doiStyle: "url",
     });
+    expect(
+      resolveReferencePresentation(
+        { ...settings, doiStyle: "label" as const },
+        { doiStyle: "identifier" },
+      ).doiStyle,
+    ).toBe("identifier");
     expect(
       resolveReferencePresentation(settings, {
         contentSource: "manual",

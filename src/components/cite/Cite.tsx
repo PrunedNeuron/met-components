@@ -273,6 +273,7 @@ function CitationLink({
             authorConjunction: element.getAttribute("author-conjunction"),
             containerStyle: element.getAttribute("container-style"),
             titleStyle: element.getAttribute("title-style"),
+            doiStyle: element.getAttribute("doi-style"),
           })
         : {
             contentSource: "generated" as const,
@@ -280,6 +281,7 @@ function CitationLink({
             authorConjunction: "and" as const,
             containerStyle: "italic" as const,
             titleStyle: "plain" as const,
+            doiStyle: "url" as const,
           };
     const selected = resolveReferenceContent(
       presentation.contentSource,
@@ -299,6 +301,7 @@ function CitationLink({
             {
               containerStyle: presentation.containerStyle,
               titleStyle: presentation.titleStyle,
+              doiStyle: presentation.doiStyle,
             },
           );
     // A long author list is shortened to three names for the card; the

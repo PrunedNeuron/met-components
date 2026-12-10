@@ -918,6 +918,7 @@ type ReferenceFallbackParts = {
   title?: string;
   container?: string;
   details?: string;
+  doi?: string;
   doiUrl?: string;
   url?: string;
 };
@@ -944,6 +945,7 @@ function referenceFallbackParts(
     title: metadata.title?.replace(/\.+$/u, ""),
     container: metadata.containerTitle,
     details: details || undefined,
+    doi: metadata.doi,
     doiUrl: metadata.doi ? doiUrl(metadata.doi) : undefined,
     url:
       !metadata.doi && metadata.url && isSafeUrl(metadata.url, false)
@@ -993,6 +995,27 @@ export const resolveContainerStyle = (value: unknown): ContainerStyle =>
 export const resolveTitleStyle = (value: unknown): TitleStyle =>
   TITLE_STYLES.includes(value as TitleStyle) ? (value as TitleStyle) : "plain";
 
+/**
+ * How a DOI is written in a generated entry; every form links to
+ * https://doi.org. `url` (the default) is the form Crossref and DataCite
+ * ask for and AMS, Copernicus and APA 7 print: "https://doi.org/10.x/y".
+ * `doi`: "doi:10.x/y" (Chicago, older styles); `label`: "DOI: 10.x/y"
+ * (Elsevier, Springer); `identifier`: "10.x/y"; `link`: the word "DOI";
+ * `none` leaves it out.
+ */
+const DOI_STYLES = [
+  "url",
+  "doi",
+  "label",
+  "identifier",
+  "link",
+  "none",
+] as const;
+export type DoiStyle = (typeof DOI_STYLES)[number];
+
+export const resolveDoiStyle = (value: unknown): DoiStyle =>
+  DOI_STYLES.includes(value as DoiStyle) ? (value as DoiStyle) : "url";
+
 /** Everything that shapes a generated entry's text, with the defaults
  * that reproduce the department's convention exactly. */
 export type ReferencePresentation = {
@@ -1000,6 +1023,7 @@ export type ReferencePresentation = {
   authorConjunction?: AuthorConjunction;
   containerStyle?: ContainerStyle;
   titleStyle?: TitleStyle;
+  doiStyle?: DoiStyle;
 };
 
 /**
@@ -1052,8 +1076,26 @@ export function referenceSegments(
     );
   }
   if (parts.details) push({ kind: "text", value: parts.details }, ", ");
-  const href = parts.doiUrl ?? parts.url;
-  if (href) push({ kind: "link", value: href, href }, ", ");
+  if (parts.doiUrl && parts.doi) {
+    const doiStyle = presentation.doiStyle ?? "url";
+    const href = parts.doiUrl;
+    if (doiStyle === "label") {
+      push({ kind: "text", value: "DOI: " }, ", ");
+      segments.push({ kind: "link", value: parts.doi, href });
+    } else if (doiStyle !== "none") {
+      const value =
+        doiStyle === "doi"
+          ? `doi:${parts.doi}`
+          : doiStyle === "identifier"
+            ? parts.doi
+            : doiStyle === "link"
+              ? "DOI"
+              : href;
+      push({ kind: "link", value, href }, ", ");
+    }
+  } else if (parts.url) {
+    push({ kind: "link", value: parts.url, href: parts.url }, ", ");
+  }
   const last = segments[segments.length - 1];
   if (last && !/[.!?]$/u.test(last.value)) {
     segments.push({ kind: "text", value: "." });

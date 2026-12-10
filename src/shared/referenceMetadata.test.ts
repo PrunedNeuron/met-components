@@ -3,6 +3,7 @@ import { referenceToBibtex } from "./referenceExport";
 import {
   buildCitationParts,
   citationPartsText,
+  type DoiStyle,
   deriveAuthorShort,
   doiUrl,
   formatAuthors,
@@ -14,6 +15,8 @@ import {
   normalizeDoi,
   readReferenceMetadata,
   referenceAuthoredBodyText,
+  referenceSegments,
+  resolveDoiStyle,
   resolveReferenceContent,
   showReferenceBranch,
 } from "./referenceMetadata";
@@ -201,6 +204,22 @@ describe("reference presentation", () => {
     );
     expect(formatAuthors("Grabowski, W. W.", "meteo")).toBe("Grabowski, W. W.");
     expect(formatAuthors(undefined, "meteo")).toBeUndefined();
+  });
+
+  it("prints the DOI in each doi-style, always linking doi.org", () => {
+    const href = "https://doi.org/10.1175/JHM-D-20-0299.1";
+    const base = { id: "x", year: "2021", doi: "10.1175/JHM-D-20-0299.1" };
+    const link = (doiStyle: DoiStyle) =>
+      referenceSegments(base, { doiStyle }).find((s) => s.kind === "link");
+    expect(link("url")).toEqual({ kind: "link", value: href, href });
+    expect(link("doi")?.value).toBe("doi:10.1175/JHM-D-20-0299.1");
+    expect(link("identifier")?.value).toBe("10.1175/JHM-D-20-0299.1");
+    expect(link("link")?.value).toBe("DOI");
+    expect(link("none")).toBeUndefined();
+    expect(
+      formatReferenceFallback(base, "meteo", "and", { doiStyle: "label" }),
+    ).toBe("2021, DOI: 10.1175/JHM-D-20-0299.1.");
+    expect(resolveDoiStyle("bogus")).toBe("url");
   });
 
   it("renders the requested complete entry and one terminal period", () => {

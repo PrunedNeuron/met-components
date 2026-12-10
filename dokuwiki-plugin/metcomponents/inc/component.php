@@ -90,7 +90,7 @@ final class metcomponents_component_manifest
         }
     }
 
-    /** @return array{contentSource: string, authorStyle: string, authorConjunction: string, containerStyle: string, titleStyle: string, extract: string} */
+    /** @return array{contentSource: string, authorStyle: string, authorConjunction: string, containerStyle: string, titleStyle: string, doiStyle: string, extract: string} */
     public static function referencePresentation(Doku_Renderer $renderer, array $attrs): array
     {
         $stack = self::$bibliographyPresentation[spl_object_id($renderer)] ?? [];
@@ -109,6 +109,7 @@ final class metcomponents_component_manifest
             'authorConjunction' => $pick('author-conjunction', ['and', 'ampersand', 'none'], 'and'),
             'containerStyle' => $pick('container-style', ['italic', 'plain', 'bold'], 'italic'),
             'titleStyle' => $pick('title-style', ['plain', 'italic', 'quoted'], 'plain'),
+            'doiStyle' => $pick('doi-style', ['url', 'doi', 'label', 'identifier', 'link', 'none'], 'url'),
             // The site default (conf/metcomponents.json) applies when
             // neither the reference nor its bibliography sets one.
             'extract' => $pick('extract', metcomponents_bibextract::MODES, self::siteBibliographyDefault('extract', 'off')),
@@ -2034,10 +2035,10 @@ final class metcomponents_component_manifest
     /**
      * The runs of a generated entry - the mirror of referenceMetadata.ts
      * referenceSegments(), held to tests/fixtures/bibliography/format.json:
-     * ['text', value] | ['i'|'b', value] | ['a', href].
+     * ['text', value] | ['i'|'b', value] | ['a', text, href].
      *
      * @param array<string, string> $attrs
-     * @return list<array{0: string, 1: string}>
+     * @return list<array{0: string, 1: string, 2?: string}>
      */
     public static function referenceSegments(array $attrs, array $presentation = []): array
     {
@@ -2085,8 +2086,22 @@ final class metcomponents_component_manifest
         if ($details !== '') {
             $push(['text', $details], ', ');
         }
-        if ($href !== '') {
-            $push(['a', $href], ', ');
+        if ($doi !== '') {
+            $doiStyle = $presentation['doiStyle'] ?? 'url';
+            if ($doiStyle === 'label') {
+                $push(['text', 'DOI: '], ', ');
+                $segments[] = ['a', $doi, $href];
+            } elseif ($doiStyle !== 'none') {
+                $text = match ($doiStyle) {
+                    'doi' => 'doi:' . $doi,
+                    'identifier' => $doi,
+                    'link' => 'DOI',
+                    default => $href,
+                };
+                $push(['a', $text, $href], ', ');
+            }
+        } elseif ($href !== '') {
+            $push(['a', $href, $href], ', ');
         }
         if ($segments !== [] && preg_match('/[.!?]$/u', $segments[count($segments) - 1][1]) !== 1) {
             $segments[] = ['text', '.'];
@@ -2118,10 +2133,11 @@ final class metcomponents_component_manifest
             return '';
         }
         $html = '';
-        foreach ($segments as [$kind, $value]) {
+        foreach ($segments as $segment) {
+            [$kind, $value] = $segment;
             $html .= match ($kind) {
                 'text' => $escape($value),
-                'a' => '<a class="urlextern" href="' . $escape($value) . '">' . $escape($value) . '</a>',
+                'a' => '<a class="urlextern" href="' . $escape($segment[2] ?? $value) . '">' . $escape($value) . '</a>',
                 default => '<' . $kind . '>' . $escape($value) . '</' . $kind . '>',
             };
         }

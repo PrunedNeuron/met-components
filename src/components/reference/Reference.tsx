@@ -25,6 +25,7 @@ import {
   type AuthorStyle,
   type ContainerStyle,
   type ContentSource,
+  type DoiStyle,
   doiUrl,
   explicitMetadata,
   formatCitation,
@@ -62,6 +63,8 @@ export type ReferenceProps = SchemaProps & {
   containerStyle?: ContainerStyle;
   /** Override the bibliography's title emphasis in a generated entry. */
   titleStyle?: TitleStyle;
+  /** Override the bibliography's DOI form in a generated entry. */
+  doiStyle?: DoiStyle;
   /** Override the bibliography's metadata extraction from this entry's authored text. */
   extract?: ExtractMode;
   /** Short author label for citations; derived from `authors` (A / A and B / A et al.) when omitted. */
@@ -287,6 +290,7 @@ export function Reference({
   authorConjunction,
   containerStyle,
   titleStyle,
+  doiStyle,
   container,
 }: ReferenceProps & { container?: ShadowRoot }) {
   const host =
@@ -312,6 +316,7 @@ export function Reference({
     authorConjunction,
     containerStyle,
     titleStyle,
+    doiStyle,
   });
   const displayedContent = resolveReferenceContent(
     presentation.contentSource,

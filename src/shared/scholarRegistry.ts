@@ -237,6 +237,7 @@ const OBSERVED_ATTRIBUTES = [
   "author-conjunction",
   "container-style",
   "title-style",
+  "doi-style",
   "extract",
   "data-met-extracted",
   "src",
@@ -248,6 +249,7 @@ const OBSERVED_ATTRIBUTES = [
   "data-met-bibliography-author-conjunction",
   "data-met-bibliography-container-style",
   "data-met-bibliography-title-style",
+  "data-met-bibliography-doi-style",
   "data-met-bibliography-extract",
 ];
 
@@ -396,7 +398,7 @@ export function citationSnapshot(ids: readonly string[]): string {
 /** The settings of a bibliography that citations of its entries show. */
 function bibliographyKey(bibliography: HTMLElement): string {
   const data = bibliography.dataset;
-  return `${data.metBibliographyCitationStyle ?? ""}/${data.metBibliographyPreviews ?? ""}/${data.metBibliographyContentSource ?? ""}/${data.metBibliographyAuthorStyle ?? ""}/${data.metBibliographyAuthorConjunction ?? ""}/${data.metBibliographyContainerStyle ?? ""}/${data.metBibliographyTitleStyle ?? ""}`;
+  return `${data.metBibliographyCitationStyle ?? ""}/${data.metBibliographyPreviews ?? ""}/${data.metBibliographyContentSource ?? ""}/${data.metBibliographyAuthorStyle ?? ""}/${data.metBibliographyAuthorConjunction ?? ""}/${data.metBibliographyContainerStyle ?? ""}/${data.metBibliographyTitleStyle ?? ""}/${data.metBibliographyDoiStyle ?? ""}`;
 }
 
 const elementKeys = new WeakMap<Element, number>();

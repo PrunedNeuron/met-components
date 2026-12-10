@@ -20,10 +20,12 @@ import {
   type AuthorStyle,
   type ContainerStyle,
   type ContentSource,
+  type DoiStyle,
   resolveAuthorConjunction,
   resolveAuthorStyle,
   resolveContainerStyle,
   resolveContentSource,
+  resolveDoiStyle,
   resolveTitleStyle,
   type TitleStyle,
 } from "./referenceMetadata";
@@ -86,6 +88,7 @@ export const BIBLIOGRAPHY_DATASET = {
   authorConjunction: "metBibliographyAuthorConjunction",
   containerStyle: "metBibliographyContainerStyle",
   titleStyle: "metBibliographyTitleStyle",
+  doiStyle: "metBibliographyDoiStyle",
   extract: "metBibliographyExtract",
   exports: "metBibliographyExports",
 } as const;
@@ -158,6 +161,7 @@ export type ReferenceSettings = {
   authorConjunction: AuthorConjunction;
   containerStyle: ContainerStyle;
   titleStyle: TitleStyle;
+  doiStyle: DoiStyle;
   /** Metadata extraction from the authored body; `off` unless configured. */
   extract: ExtractMode;
   /** The record formats the actions offer to copy (`bibtex` by default). */
@@ -178,6 +182,7 @@ export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
   authorConjunction: "and",
   containerStyle: "italic",
   titleStyle: "plain",
+  doiStyle: "url",
   extract: "off",
   exports: ["bibtex"],
   inBibliography: false,
@@ -192,6 +197,7 @@ export function resolveReferencePresentation(
     authorConjunction?: string | null;
     containerStyle?: string | null;
     titleStyle?: string | null;
+    doiStyle?: string | null;
   },
 ): {
   contentSource: ContentSource;
@@ -199,8 +205,10 @@ export function resolveReferencePresentation(
   authorConjunction: AuthorConjunction;
   containerStyle: ContainerStyle;
   titleStyle: TitleStyle;
+  doiStyle: DoiStyle;
 } {
   return {
+    doiStyle: resolveDoiStyle(explicit.doiStyle ?? settings.doiStyle),
     containerStyle: resolveContainerStyle(
       explicit.containerStyle ?? settings.containerStyle,
     ),
@@ -299,6 +307,7 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
       data[BIBLIOGRAPHY_DATASET.containerStyle],
     ),
     titleStyle: resolveTitleStyle(data[BIBLIOGRAPHY_DATASET.titleStyle]),
+    doiStyle: resolveDoiStyle(data[BIBLIOGRAPHY_DATASET.doiStyle]),
     extract: resolveExtractMode(data[BIBLIOGRAPHY_DATASET.extract]) ?? "off",
     exports: resolveExports(data[BIBLIOGRAPHY_DATASET.exports]),
     inBibliography: host.parentElement === parent,

@@ -93,6 +93,26 @@ Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of 
 Grabowski, W. W., and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology. Part II: Double-moment microphysics, //Journal of the Atmospheric Sciences//, 73(9), 3749-3770, [[https://doi.org/10.1175/JAS-D-15-0367.1]].
 </met>`;
 
+/** One entry rendered under each DOI style. */
+const DOI_STYLES = (
+  [
+    ["url", "Full URL (default)"],
+    ["doi", "doi: prefix"],
+    ["label", "DOI: label"],
+    ["identifier", "Bare identifier"],
+    ["link", "Short link"],
+    ["none", "Hidden"],
+  ] as const
+)
+  .map(
+    ([style, title]) => `==== ${title} ====
+
+<met bibliography label="${title}" variant="plain" doi-style="${style}">
+${VONTERZI.replace('id="vonterzi-2022"', `id="vonterzi-2022-doi-${style}"`)}
+</met>`,
+  )
+  .join("\n\n");
+
 /** One entry rendered under each journal/title style. */
 const PRESENTATION = (
   [
@@ -478,6 +498,13 @@ ${VONTERZI}
       description:
         "`container-style` (`italic`, `plain`, `bold`) and `title-style` (`plain`, `italic`, `quoted`) set how generated entries print the journal and the title. Set them once on the bibliography; a reference can override either.",
       markup: PRESENTATION,
+    },
+    {
+      id: "doi-style",
+      title: "DOI styles",
+      description:
+        "`doi-style` sets how generated entries print the DOI. Every style links to https://doi.org/; only the text changes. `url` (default) prints the full URL, `doi` prints `doi:10.xxxx/...`, `label` prints `DOI: 10.xxxx/...` with the identifier linked, `identifier` prints the bare identifier, `link` prints just the word DOI, and `none` leaves it out. A reference can override the bibliography.",
+      markup: DOI_STYLES,
     },
     {
       id: "exports",

@@ -277,6 +277,7 @@ export const bibliographyDefaults: BibliographyDefaults = {
   previews: true,
   containerStyle: "italic",
   titleStyle: "plain",
+  doiStyle: "url",
   extract: "off",
   exports: "bibtex",
 };

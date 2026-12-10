@@ -2793,6 +2793,8 @@ $html = renderWiki("<met bibliography extract=\"strict\">\n<met reference id=\"c
 assertHtml('explicit metadata wins and a conflict is reported', $html, ['&quot;conflict:year&quot;'], ['&quot;year&quot;:&quot;2021&quot;'], false);
 $html = renderWiki('<met bibliography container-style="plain" title-style="quoted"><met reference id="r1" authors="Doe, J." year="2020" publication-title="A title" container-title="A Journal" volume="1" pages="2-3"></met></met>');
 assertHtml('container-style and title-style shape the generated entry', $html, ['Doe, J., 2020: “A title”, A Journal, 1, 2-3.'], ['<i>A Journal</i>'], false);
+$html = renderWiki('<met bibliography doi-style="label"><met reference id="r3" year="2020" doi="10.1/x"></met><met reference id="r4" year="2020" doi="10.1/y" doi-style="link"></met></met>');
+assertHtml('doi-style sets the DOI text and keeps the doi.org link', $html, ['2020, DOI: <a class="urlextern" href="https://doi.org/10.1/x">10.1/x</a>.', '<a class="urlextern" href="https://doi.org/10.1/y">DOI</a>.'], ['>https://doi.org/10.1/x<'], false);
 $html = renderWiki('<met bibliography><met reference id="r2" authors="{World Meteorological Organization}" year="2017" publication-title="International Cloud Atlas"></met></met>');
 assertHtml('an institutional author is shown without its braces', $html, ['World Meteorological Organization, 2017: International Cloud Atlas.'], ['">{World'], false);
 

@@ -7,6 +7,7 @@ import {
   resolveAuthorStyle,
   resolveContainerStyle,
   resolveContentSource,
+  resolveDoiStyle,
   resolveReferenceContent,
   resolveTitleStyle,
 } from "../../../shared/referenceMetadata";
@@ -1156,6 +1157,9 @@ class Compiler {
               ),
               titleStyle: resolveTitleStyle(
                 n.attrs["title-style"] ?? owner?.["title-style"],
+              ),
+              doiStyle: resolveDoiStyle(
+                n.attrs["doi-style"] ?? owner?.["doi-style"],
               ),
             })
           : [];

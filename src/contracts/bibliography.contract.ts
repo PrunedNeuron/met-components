@@ -288,6 +288,17 @@ export const bibliographyContract =
         description:
           "Emphasis of the title in generated entries: `plain` (default), `italic` or `quoted` (“Title”). A reference's own `title-style` wins.",
       },
+      doiStyle: {
+        attribute: "doi-style",
+        kind: "enum",
+        values: ["url", "doi", "label", "identifier", "link", "none"],
+        default: "url",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "How a DOI is written in generated entries: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org. A reference's own `doi-style` wins.",
+      },
       extract: {
         attribute: "extract",
         kind: "enum",

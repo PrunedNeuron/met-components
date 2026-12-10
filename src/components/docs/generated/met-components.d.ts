@@ -1398,6 +1398,10 @@ export interface MetBibliographyAttributes {
    */
   "title-style"?: "plain" | "italic" | "quoted";
   /**
+   * How a DOI is written in generated entries: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org. A reference's own `doi-style` wins.
+   */
+  "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
+  /**
    * Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off` (default): attributes only. `auto`: confident fields fill gaps the attributes leave - explicit attributes always win, and the displayed entry never changes. `strict`: the same, and conflicts or unreadable entries are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.
    */
   "extract"?: "off" | "auto" | "strict";
@@ -1443,6 +1447,10 @@ export interface MetReferenceAttributes {
    * Override the bibliography's emphasis of the title in a generated entry: `plain` (default), `italic` or `quoted`.
    */
   "title-style"?: "plain" | "italic" | "quoted";
+  /**
+   * Override the bibliography's DOI form in a generated entry: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org.
+   */
+  "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
   /**
    * Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win) and never change what the entry displays.
    */

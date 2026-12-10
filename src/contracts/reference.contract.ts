@@ -76,6 +76,16 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       description:
         "Override the bibliography's emphasis of the title in a generated entry: `plain` (default), `italic` or `quoted`.",
     },
+    doiStyle: {
+      attribute: "doi-style",
+      kind: "enum",
+      values: ["url", "doi", "label", "identifier", "link", "none"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's DOI form in a generated entry: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org.",
+    },
     extract: {
       attribute: "extract",
       kind: "enum",
