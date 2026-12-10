@@ -1,3 +1,4 @@
+import { referenceToBibtex } from "./referenceExport";
 import { describe, expect, it } from "vitest";
 import {
   buildCitationParts,
@@ -13,7 +14,6 @@ import {
   normalizeDoi,
   readReferenceMetadata,
   referenceAuthoredBodyText,
-  referenceToBibtex,
   resolveReferenceContent,
 } from "./referenceMetadata";
 
@@ -113,7 +113,7 @@ describe("ReferenceMetadata", () => {
       title: "50% snow & ice: a #1 model_v2 review ~ addendum ^2",
     });
     expect(bibtex).toContain(
-      "title = {50\\% snow \\& ice: a \\#1 model\\_v2 review \\textasciitilde{} addendum \\textasciicircum{}2}",
+      "title = {{50\\% snow \\& ice: a \\#1 model\\_v2 review \\textasciitilde{} addendum \\textasciicircum{}2}}",
     );
   });
 
@@ -126,7 +126,7 @@ describe("ReferenceMetadata", () => {
       title: "C:\\path & {braced} value",
     });
     expect(bibtex).toContain(
-      "title = {C:\\textbackslash{}path \\& \\{braced\\} value}",
+      "title = {{C:\\textbackslash{}path \\& \\{braced\\} value}}",
     );
   });
 

@@ -2764,6 +2764,40 @@ if ($urlCasesPath === null) {
     }
 }
 
+// Shared reference-extraction fixtures: src/shared/referenceExtract.ts is
+// tested against the same file, so the server and client extractors
+// cannot drift apart (tests/fixtures/bibliography/extract.json).
+echo "\nshared reference-extraction fixtures\n";
+require_once __DIR__ . '/inc/bibextract.php';
+$extractDir = getenv('MET_GOLDEN_DIR');
+$extractPath = ($extractDir === false || $extractDir === '') ? null : rtrim($extractDir, '/') . '/../../fixtures/bibliography/extract.json';
+if ($extractPath === null) {
+    echo "  SKIP  shared reference-extraction fixtures (MET_GOLDEN_DIR not set)\n";
+} else {
+    $extractCases = json_decode((string) @file_get_contents($extractPath), true);
+    if (!is_array($extractCases['cases'] ?? null)) {
+        $failures++;
+        echo "  FAIL  cannot read $extractPath\n";
+    } else {
+        $extractFailures = 0;
+        foreach ($extractCases['cases'] as $case) {
+            $result = metcomponents_bibextract::extract($case['input']);
+            $expected = $case['fields'];
+            $actual = $result['fields'];
+            ksort($expected);
+            ksort($actual);
+            if ($expected !== $actual || $result['issues'] !== $case['issues']) {
+                $extractFailures++;
+                echo '  FAIL  extraction: ' . $case['name'] . "\n        got: " . json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            }
+        }
+        $failures += $extractFailures;
+        if ($extractFailures === 0) {
+            echo '  PASS  all ' . count($extractCases['cases']) . " shared reference-extraction fixtures\n";
+        }
+    }
+}
+
 // Golden file: the exact P4 markup the browser tests load, kept in sync
 // with the plugin by this very comparison (set MET_UPDATE_GOLDEN=1 to
 // rewrite it after an intentional change).

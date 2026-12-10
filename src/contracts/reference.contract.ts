@@ -56,6 +56,36 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       description:
         "Override the bibliography's word before the last author of the generated entry: `and`, `ampersand` (`&`) or `none` (plain comma list).",
     },
+    containerStyle: {
+      attribute: "container-style",
+      kind: "enum",
+      values: ["italic", "plain", "bold"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's emphasis of the journal/container in a generated entry: `italic` (default), `plain` or `bold`.",
+    },
+    titleStyle: {
+      attribute: "title-style",
+      kind: "enum",
+      values: ["plain", "italic", "quoted"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's emphasis of the title in a generated entry: `plain` (default), `italic` or `quoted`.",
+    },
+    extract: {
+      attribute: "extract",
+      kind: "enum",
+      values: ["off", "auto", "strict"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win) and never change what the entry displays.",
+    },
     authorShort: metadata(
       "author-short",
       "Short author label used for generated inline citations.",

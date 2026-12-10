@@ -275,6 +275,10 @@ export const bibliographyDefaults: BibliographyDefaults = {
   columns: "1",
   headingLevel: "none",
   previews: true,
+  containerStyle: "italic",
+  titleStyle: "plain",
+  extract: "off",
+  exports: "bibtex",
 };
 
 export const xrefDefaults: XrefDefaults = {

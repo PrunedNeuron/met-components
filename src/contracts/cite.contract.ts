@@ -26,6 +26,15 @@ export const citeContract = defineComponentContract<CiteProps>()({
       description:
         'Generated citation grammar: `parenthetical` (Frech et al., 2017); `narrative` Frech et al. (2017); `bare` Frech et al., 2017 (inside your own parentheses); `author` Frech et al.; `year` (2017), when the sentence already names the author. With a numeric bibliography (`citation-style="numeric"`) the item is its number: [1], or "Frech et al. [1]" when narrative.',
     },
+    scope: {
+      attribute: "scope",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Id of the `<met bibliography>` whose citation style governs this citation. Without it, the bibliography of the first cited reference governs (as before). Numbers are only shown for references of the governing bibliography; a reference from another bibliography is cited author-year, so a number can never point into the wrong list.",
+    },
     prenote: {
       attribute: "prenote",
       kind: "string",

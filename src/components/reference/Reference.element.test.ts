@@ -55,9 +55,20 @@ describe("<met-bibliography>/<met-reference>", () => {
         reference.shadowRoot?.querySelector("slot:not([data-met-placeholder])"),
       ).not.toBeNull(),
     );
-    expect(reference.querySelector("p")?.textContent).toBe(
-      "Manually authored reference text.",
+    // The generated entry (the default source) is the only content in the
+    // document; the authored body is set aside intact, so a selection
+    // across the page copies exactly what is rendered.
+    expect(
+      reference.querySelector("[data-met-reference-generated]"),
+    ).not.toBeNull();
+    expect(reference.textContent).not.toContain("Manually authored");
+    await act(async () => reference.setAttribute("content-source", "manual"));
+    await waitFor(() =>
+      expect(reference.querySelector("p")?.textContent).toBe(
+        "Manually authored reference text.",
+      ),
     );
+    expect(reference.querySelector("[data-met-reference-generated]")).toBeNull();
     // Numbered by default, so the list is an <ol>: assistive technology
     // announces the same numbering sighted readers see.
     expect(
@@ -243,7 +254,8 @@ describe("<met-bibliography>/<met-reference>", () => {
     expect(
       content()?.querySelector('slot[name="met-generated"]'),
     ).not.toBeNull();
-    expect(reference.querySelector("em")?.textContent).toBe("reference");
+    // The authored markup is set aside, not lost: it returns intact.
+    expect(reference.querySelector("em")).toBeNull();
 
     await act(async () => {
       reference.setAttribute("author-style", "surname-first");
@@ -278,6 +290,10 @@ describe("<met-bibliography>/<met-reference>", () => {
     });
     await waitFor(() =>
       expect(content()?.querySelector("slot")).not.toBeNull(),
+    );
+    // Back in the document, exactly as authored.
+    await waitFor(() =>
+      expect(reference.querySelector("em")?.textContent).toBe("reference"),
     );
     await act(async () => {
       reference.removeAttribute("content-source");

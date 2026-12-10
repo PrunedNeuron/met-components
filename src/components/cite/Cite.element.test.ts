@@ -394,6 +394,10 @@ describe("<met-cite> multi-reference and styles", () => {
       clone.append(node.cloneNode(true));
     }
     for (const popover of clone.querySelectorAll("[popover]")) popover.remove();
+    // Range members are read by assistive technology, not seen.
+    for (const member of clone.querySelectorAll(".met-cite__range-member")) {
+      member.remove();
+    }
     return (clone.textContent ?? "").replace(/\s+/g, " ").trim();
   };
   const links = (el: HTMLElement) =>

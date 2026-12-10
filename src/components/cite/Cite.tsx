@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import {
+  bibliographyCitationStyle,
+  owningBibliography,
   readReferenceSettings,
-  referenceCitationStyle,
-  referenceNumber,
   resolveReferencePresentation,
 } from "../../shared/bibliographySettings";
 import {
@@ -23,11 +23,14 @@ import { isCitationPreviewEnabled } from "../../shared/scholarBibliographyScope"
 import { useScholarHostLabel } from "../../shared/scholarHostLabel";
 import { navigateToScholarTarget } from "../../shared/scholarNavigation";
 import {
+  CITATION_MIRROR_ATTRIBUTE,
+  citationSnapshot,
   ensureCitationId,
   getReferenceElement,
   getReferenceMetadata,
-  getScholarRegistryVersion,
+  getReferenceNumber,
   parseCitationRefs,
+  registerCitation,
   subscribeScholarRegistry,
 } from "../../shared/scholarRegistry";
 
@@ -38,6 +41,8 @@ export type CiteProps = {
   mode?: CitationMode;
   /** Exact visible label. Wins over generated formatting. */
   text?: string;
+  /** Id of the bibliography whose citation style governs this citation. */
+  scope?: string;
   /** Text before the cited items, e.g. "see" or "e.g.,". */
   prenote?: string;
   /** Locator or note after them, e.g. "p. 12" or "Fig. 3". */
@@ -58,6 +63,7 @@ export function Cite({
   ref: rawRef,
   mode = "parenthetical",
   text,
+  scope,
   prenote,
   postnote,
   collapse = "auto",
@@ -66,14 +72,21 @@ export function Cite({
   highlight = true,
   container,
 }: CiteProps & { container?: ShadowRoot }) {
-  const version = useSyncExternalStore(
-    subscribeScholarRegistry,
-    getScholarRegistryVersion,
-    getScholarRegistryVersion,
-  );
   const host = container?.host;
   const ids = useMemo(() => parseCitationRefs(rawRef), [rawRef]);
   const firstId = ids[0];
+  // Re-renders only when something this citation shows changed: its
+  // references' metadata, numbers or bibliography settings.
+  const snapshot = useCallback(
+    () => `${citationSnapshot(ids)}|${scope ?? ""}`,
+    [ids, scope],
+  );
+  const version = useSyncExternalStore(
+    subscribeScholarRegistry,
+    snapshot,
+    snapshot,
+  );
+  const mirror = host?.getAttribute(CITATION_MIRROR_ATTRIBUTE) === "mirror";
   // Missing references stay readable as their id (and count as
   // unresolved); `metadata` objects are shared per registry version, so
   // this list only changes when the registry does.
@@ -92,11 +105,16 @@ export function Cite({
   const missing = resolved
     .filter((item) => !item.metadata)
     .map((item) => item.id);
-  // The document-level style is the bibliography's: a citation follows the
-  // bibliography its (first) reference belongs to.
-  const style = referenceCitationStyle(
-    firstId ? getReferenceElement(firstId) : undefined,
-  );
+  // The governing bibliography: the one named by `scope`, else the one
+  // the first cited reference belongs to. Its style applies; references
+  // of any other bibliography are cited author-year (isForeign), since
+  // every bibliography numbers from 1.
+  const scoped = scope ? document.getElementById(scope) : null;
+  const governing =
+    scoped?.localName === "met-bibliography"
+      ? scoped
+      : owningBibliography(firstId ? getReferenceElement(firstId) : undefined);
+  const style = bibliographyCitationStyle(governing ?? undefined);
   const parts: CitationPart[] = buildCitationParts(references, {
     mode,
     style,
@@ -105,7 +123,11 @@ export function Cite({
     suffix: postnote?.trim() || undefined,
     numberOf: (id) => {
       const element = getReferenceElement(id);
-      return element ? referenceNumber(element) : undefined;
+      return element ? getReferenceNumber(element) : undefined;
+    },
+    isForeign: (id) => {
+      const element = getReferenceElement(id);
+      return Boolean(element && owningBibliography(element) !== governing);
     },
   });
   const label = text ?? (parts.length ? citationPartsText(parts) : firstId);
@@ -116,9 +138,17 @@ export function Cite({
   );
 
   useEffect(() => {
-    if (!(host instanceof HTMLElement) || !firstId) return;
+    if (!(host instanceof HTMLElement) || !firstId || mirror) return;
     ensureCitationId(host, firstId);
-  }, [host, firstId]);
+  }, [host, firstId, mirror]);
+
+  // A citation inside a shadow root (a figure caption) is invisible to a
+  // document query: it registers itself, so backlinks and counts see it.
+  useEffect(() => {
+    if (!(host instanceof HTMLElement) || mirror) return;
+    if (!(host.getRootNode() instanceof ShadowRoot)) return;
+    return registerCitation(host);
+  }, [host, mirror, rawRef]);
 
   // A styling hook only - an unresolved citation stays readable as is.
   const unresolved = missing.length > 0;
@@ -177,9 +207,27 @@ export function Cite({
   let key = 0;
   const renderPart = (part: CitationPart) => {
     key += 1;
-    return part.kind === "link"
-      ? renderLink(part.target, part.value, key)
-      : part.value;
+    const node =
+      part.kind === "link"
+        ? renderLink(part.target, part.value, key)
+        : part.value;
+    // "1–3": the hidden member links are read and focusable; the dash is
+    // only seen.
+    if (part.rangeMember) {
+      return (
+        <span key={`m-${key}`} className="met-cite__range-member">
+          {node}
+        </span>
+      );
+    }
+    if (part.presentational) {
+      return (
+        <span key={`p-${key}`} aria-hidden="true">
+          {node}
+        </span>
+      );
+    }
+    return node;
   };
   return runs.map((run) =>
     run.superscript ? (

@@ -239,3 +239,15 @@
     display: none !important;
   }
 }
+
+/* A citation number hidden inside a compressed range ("1–3" hides 2):
+   read by assistive technology, and shown in place while it has keyboard
+   focus, so every cited entry is reachable. */
+.met-cite__range-member:not(:focus-within) {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
