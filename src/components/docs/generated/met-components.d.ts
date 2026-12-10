@@ -334,6 +334,10 @@ export interface MetFigureGridAttributes {
    */
   "min-item-width"?: number | `${number}`;
   /**
+   * Space between images, in every layout (grid, row, justified, masonry, strip). Presets `none`, `xs` (0.25rem), `sm` (0.4rem), `md` (0.65rem, the default), `lg` (1rem), `xl` (1.5rem), `2xl` (2.25rem); or an exact value - a bare number is pixels (`"12"`), or any CSS length (`"1rem"`, `"2%"`, `"clamp(4px, 1cqi, 16px)"`). Invalid values are ignored.
+   */
+  "gap"?: "none" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | `${number}` | number | string;
+  /**
    * "grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image's width, and every item's total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed. "masonry": balanced columns (up to `columns`, each at least `min-item-width`) where every image keeps its own height - no cropping, no ragged row gaps. "strip": one horizontal, swipeable row that snaps to each image - compact on a phone, keyboard-scrollable.
    */
   "layout"?: "grid" | "row" | "justified" | "masonry" | "strip";

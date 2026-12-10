@@ -115,7 +115,13 @@ every nested figure; an attribute on an individual figure always wins.
   `met-figure-grid-open` / `-navigate` / `-close`. On a phone the
   previous/next buttons move below the image, so they never cover it.
 - **Columns.** `columns` is a preferred maximum; panels reflow to fewer
-  columns when narrower than `min-item-width`.
+  columns when narrower than `min-item-width`. With `columns="auto"`
+  (grid or masonry) every column is `min-item-width` wide and as many fit
+  as the grid's width allows.
+- **Spacing.** `gap` sets the space between panels in every layout:
+  `none`, `xs`, `sm`, `md` (default), `lg`, `xl`, `2xl`, or an exact length
+  (`gap="12"` is pixels, `gap="1.25rem"`, `gap="2%"`). The justified and row
+  layouts pack their rows with the same gap the browser renders.
 - **Loading.** In the default grid layout every image loads lazily; only
   the row and justified layouts load an image of unknown size early, since
   they need its aspect ratio to lay out the row.

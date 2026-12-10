@@ -1,7 +1,15 @@
 import type { CSSProperties } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { SchemaIdProps } from "../../contracts/structuredData.shared";
 import { captionClassName } from "../../shared/captionClassName";
+import { resolveSpacing } from "../../shared/cssLength";
 import { parseAspectRatio } from "../../shared/cssValue";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
@@ -45,23 +53,27 @@ import {
 } from "./figureDefaults.schema";
 import { parseFigureSpecs } from "./figureSpec.schema";
 
-// justified layout's own row-packing math needs a real pixel gap - the
-// rest of this component's spacing comes from --met-figure-gap (a CSS
-// custom property, in rem, author-configurable indirectly via root
-// font-size), which JS can't read without an extra getComputedStyle
-// round-trip. This is a deliberate, documented approximation of that
-// token's own default (0.65rem ≈ 10.4px) rather than a precise reflection
-// of it - applied consistently as this mode's own actual rendered gap
-// (an inline style, not the CSS custom property) so the math and the
-// real rendered result always agree with each other, even if not
-// exactly with grid/row mode's own gap.
-const JUSTIFIED_GAP_PX = 10;
-// `layout="row"`'s own balanced-row algorithm (useRowBalanceLayout.ts)
-// needs this exact same real-pixel gap approximation for its own row-width
-// math, for the same reason justified layout does - reusing the identical
-// constant, rather than a second independently-maintained one, is what
-// keeps the two literally identical the way they're documented to be.
-const ROW_GAP_PX = JUSTIFIED_GAP_PX;
+// Spacing between items, shared by every layout. The justified and row
+// layouts pack rows in JavaScript and need it in pixels: `useGapPx` reads
+// the rendered gap back from the items list, so the math and the CSS always
+// agree, whatever unit or preset the author chose.
+const GAP_PRESETS = {
+  none: "0px",
+  xs: "0.25rem",
+  sm: "0.4rem",
+  md: "0.65rem",
+  lg: "1rem",
+  xl: "1.5rem",
+  "2xl": "2.25rem",
+} as const;
+const DEFAULT_GAP_REM = 0.65;
+
+function rootFontPx(): number {
+  if (typeof document === "undefined") return 16;
+  return (
+    Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  );
+}
 // `targetRowHeight`'s own built-in default - `layout="justified"`'s own
 // solved-for target row height. `layout="row"` has no equivalent fixed/
 // target height anymore - see useRowBalanceLayout.ts: every item's own
@@ -256,6 +268,13 @@ export type FigureGridProps = FrameProps &
      * @default 200
      */
     minItemWidth?: number;
+    /**
+     * Space between images (and between rows/columns), in every layout.
+     * Presets `none`, `xs`, `sm`, `md` (default, 0.65rem), `lg`, `xl`,
+     * `2xl`; or an exact value: a bare number is pixels (`"12"`), or any
+     * CSS length (`"1rem"`, `"2%"`, `"clamp(4px, 1cqi, 16px)"`).
+     */
+    gap?: string | number;
     /**
      * `"grid"` (default): fixed column count. `"row"`: a single balanced
      * row of complete figures - each image keeps its own real aspect ratio
@@ -701,6 +720,7 @@ export function FigureGrid({
   width,
   columns,
   minItemWidth,
+  gap,
   layout = "grid",
   responsive = "scroll",
   scrollBelow = "sm",
@@ -1020,6 +1040,8 @@ export function FigureGrid({
     },
     [],
   );
+  const gapCss = resolveSpacing(gap, GAP_PRESETS);
+  const [gapPx, setGapPx] = useState(() => DEFAULT_GAP_REM * rootFontPx());
   const itemRatios = hasSlottedChildren
     ? figureChildren.map((c) => c.descriptor?.ratio ?? Number.NaN)
     : validImages.map((img, i) => {
@@ -1032,7 +1054,7 @@ export function FigureGrid({
     useJustifiedLayout(
       itemRatios,
       targetRowHeight ?? DEFAULT_JUSTIFIED_ROW_HEIGHT,
-      JUSTIFIED_GAP_PX,
+      gapPx,
     );
   // Flat, original-item-order list of computed boxes (justifiedRows
   // groups them by row for CSS purposes only - see justifiedLayout.ts's
@@ -1051,7 +1073,7 @@ export function FigureGrid({
     itemRef: rowItemRef,
     boxes: rowBoxes,
     isStacked: isRowStacked,
-  } = useRowBalanceLayout(itemRatios, ROW_GAP_PX);
+  } = useRowBalanceLayout(itemRatios, gapPx);
 
   // The interceptable half of design.md §31's request/cancel pattern
   // (see shared/figureEvents.ts, Figure.tsx's own `handleOpen`): every
@@ -1090,12 +1112,8 @@ export function FigureGrid({
     };
   }, [container, isLightbox, figureChildren, open]);
 
-  // `columns` is `kind: "string"` on the contract (not "number") so an
-  // attribute-authored `columns="auto"` survives coercion unparsed - see
-  // figure-grid.contract.ts's own comment. Normalized here rather than at
-  // the coercion layer: `Number(...)` handles both a numeric-string
-  // attribute value ("6") and a real number passed directly via
-  // JS/React (columns={6}) identically.
+  // `columns` arrives as a number, a numeric string (an attribute) or
+  // the literal "auto" (contract kind `numberOrAuto`).
   const isColumnsAuto = columns === "auto";
   const numericColumns = isColumnsAuto ? undefined : Number(columns);
 
@@ -1108,12 +1126,7 @@ export function FigureGrid({
   const gridWidth = useElementWidth(
     (container as ShadowRoot | undefined)?.host ?? null,
   );
-  const remPx =
-    typeof document !== "undefined"
-      ? Number.parseFloat(
-          getComputedStyle(document.documentElement).fontSize,
-        ) || 16
-      : 16;
+  const remPx = rootFontPx();
   const itemCount = hasSlottedChildren
     ? figureChildren.length
     : validImages.length;
@@ -1136,6 +1149,17 @@ export function FigureGrid({
     },
     [isJustified, isRow, justifiedContainerRef, rowContainerRef],
   );
+  // Read the gap the browser actually renders (presets are rem, authors
+  // may use %, em or clamp()) so the JS row packing matches it exactly.
+  // Re-read when the gap or the grid's width (a % or cqi gap) changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: gapCss and gridWidth are re-measure triggers.
+  useLayoutEffect(() => {
+    if (!itemsEl || (!isJustified && !isRow)) return;
+    const measured = Number.parseFloat(getComputedStyle(itemsEl).columnGap);
+    if (Number.isFinite(measured)) {
+      setGapPx((current) => (current === measured ? current : measured));
+    }
+  }, [itemsEl, isJustified, isRow, gapCss, gridWidth]);
   const [activeSlide, setActiveSlide] = useState(0);
   const scrollFrame = useRef(0);
   const onItemsScroll = useCallback(() => {
@@ -1214,17 +1238,7 @@ export function FigureGrid({
   if (isPositive(minItemWidth)) {
     setGridVar("--met-grid-min-item-width", `${minItemWidth}px`);
   }
-  // FigureGrid.css's layout="justified" gap rule reads this instead of a
-  // hardcoded CSS literal, so JUSTIFIED_GAP_PX (the exact pixel value the
-  // row-packing math above already used) and the actual rendered gap can
-  // never silently disagree with each other.
-  setGridVar("--met-justified-gap", `${JUSTIFIED_GAP_PX}px`);
-  // Same reasoning as --met-justified-gap above, for layout="row"'s own
-  // balanced-row math (useRowBalanceLayout.ts) - currently the identical
-  // value (ROW_GAP_PX === JUSTIFIED_GAP_PX), kept as its own CSS variable
-  // anyway so the two layouts' own gap rules stay independently
-  // adjustable without this JS having to know which one is active.
-  setGridVar("--met-row-gap", `${ROW_GAP_PX}px`);
+  if (gapCss !== null) setGridVar("--met-figure-gap", gapCss);
 
   const captionHtml = useCaptionHtml(title, caption, captionStyle);
   const captionMightNeedMath = mightContainMath(

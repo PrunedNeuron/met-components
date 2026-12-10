@@ -119,6 +119,19 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
       description:
         'The floor "grid" layout\'s column width never shrinks below (px) before wrapping to fewer columns instead - also the fixed column width when columns="auto".',
     },
+    gap: {
+      attribute: "gap",
+      kind: "string",
+      presets: ["none", "xs", "sm", "md", "lg", "xl", "2xl"],
+      jsxType:
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a TypeScript template literal TYPE, emitted as declaration text.
+        '"none" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | `${number}` | number | string',
+      configurableDefault: true,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'Space between images, in every layout (grid, row, justified, masonry, strip). Presets `none`, `xs` (0.25rem), `sm` (0.4rem), `md` (0.65rem, the default), `lg` (1rem), `xl` (1.5rem), `2xl` (2.25rem); or an exact value - a bare number is pixels (`"12"`), or any CSS length (`"1rem"`, `"2%"`, `"clamp(4px, 1cqi, 16px)"`). Invalid values are ignored.',
+    },
     layout: {
       attribute: "layout",
       kind: "enum",

@@ -3,6 +3,9 @@
    for why (the lightbox renders as a sibling, not a descendant). */
 :host {
   display: block;
+  /* Item sizing follows the grid's own width, not the viewport's: a grid
+     in a narrow column adapts like one on a phone. */
+  container: met-figure-grid / inline-size;
   --met-grid-columns: 6;
 }
 :host([hidden]) {
@@ -68,7 +71,7 @@
    to the minimum item width on its own row, and was then held at its tiny
    desktop column share by max-width - a 200px thumbnail centered in empty
    space. Below 480px items may grow to fill their row instead. */
-@media (max-width: 479.98px) {
+@container met-figure-grid (max-width: 479.98px) {
   .met-figure-grid__item {
     max-width: 100%;
   }
@@ -158,7 +161,7 @@
    must not inherit. */
 .met-figure-grid--layout-row .met-figure-grid__items {
   flex-wrap: nowrap;
-  gap: var(--met-row-gap, var(--met-figure-gap));
+  gap: var(--met-figure-gap);
   /* flex-start, not the default stretch: a flex container's default
      cross-axis behavior stretches every item's own box to match the
      row's tallest item - which would make every <li> silently REPORT
@@ -212,17 +215,10 @@
    flex:0 0 auto - rather than the default flex:1 1 ... - stops the
    browser from also trying to grow/shrink each item away from its exact
    computed size to fill leftover row space).
-   `gap` is set here from --met-justified-gap, an inline custom property
-   FigureGrid.tsx sets to the exact pixel value its own row-packing math
-   used (see that file's own JUSTIFIED_GAP_PX comment) - a fallback of
-   10px only for the (never-expected) case that inline property is
-   somehow absent, kept in sync with JUSTIFIED_GAP_PX's own default by
-   convention, not by any automatic mechanism (a private single-location
-   implementation constant, not a public config value - see design.md's
-   config-foundation invariant on which duplication actually needs a
-   generator). */
+   The gap is the shared --met-figure-gap; FigureGrid.tsx reads its
+   rendered pixel value back for the packing math. */
 .met-figure-grid--layout-justified .met-figure-grid__items {
-  gap: var(--met-justified-gap, 10px);
+  gap: var(--met-figure-gap);
 }
 .met-figure-grid--layout-justified .met-figure-grid__item {
   flex: 0 0 auto;
@@ -239,6 +235,11 @@
   display: block;
   columns: var(--met-grid-columns) var(--met-grid-min-item-width, 200px);
   column-gap: var(--met-figure-gap);
+}
+/* columns="auto": as many min-item-width columns as fit, no maximum. */
+.met-figure-grid--layout-masonry.met-figure-grid--columns-auto
+  .met-figure-grid__items {
+  columns: auto var(--met-grid-min-item-width, 200px);
 }
 .met-figure-grid--layout-masonry .met-figure-grid__item {
   display: block;

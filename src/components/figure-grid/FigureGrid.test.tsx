@@ -256,6 +256,26 @@ describe("FigureGrid", () => {
     );
   });
 
+  it("sets --met-figure-gap from a gap preset or an exact length", () => {
+    const gapOf = (gap: string | number) => {
+      const { container, unmount } = render(
+        <FigureGrid images={images} gap={gap} />,
+      );
+      const value = (
+        container.firstChild as HTMLElement
+      ).style.getPropertyValue("--met-figure-gap");
+      unmount();
+      return value;
+    };
+    expect(gapOf("lg")).toBe("1rem");
+    expect(gapOf("none")).toBe("0px");
+    expect(gapOf("12")).toBe("12px");
+    expect(gapOf(8)).toBe("8px");
+    expect(gapOf("1.5em")).toBe("1.5em");
+    // Rejected values leave the stylesheet default in place.
+    expect(gapOf("url(x)")).toBe("");
+  });
+
   it("opens the gallery lightbox on a thumbnail click, showing the right image", () => {
     render(<FigureGrid images={images} clickAction="lightbox" />);
 
