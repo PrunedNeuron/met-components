@@ -63,7 +63,7 @@ per-component allowlist.
 | `custom-elements/defineMetElement.ts` (project-owned adapter) | Wraps each React component as a native Custom Element | Full control over attribute-coercion/boolean-attribute correctness and constructable-stylesheet adoption, driven by each component's TypeScript contract — see §6 |
 | DOMPurify | Sanitizes rich caption HTML | Defense-in-depth, not a hostile-author threat model (see Trust model above) |
 | MathJax v4 (`@mathjax/src`) | Renders LaTeX math in captions and `<met-math>` | See §4 |
-| `lucide-react` | All icons project-wide | One consistent icon set |
+| `lucide` / `lucide-react` | All icons project-wide, through the shared registry (`src/shared/icons/`: one set of path data, rendered as plain SVG without React or as lucide-react components) | One consistent icon set; React-free elements get icons without React; Biome's `noRestrictedImports` keeps components on the registry |
 | `motion` | Entrance animations (`useEntranceAnimation`) | Small, tree-shakeable spring-physics animation, used only where scroll-triggered reveal is opted into |
 | Vitest + Testing Library | Component-logic unit tests | Fast, jsdom-based — good for logic, not real layout/Shadow-DOM/pointer-event behavior |
 | `@playwright/test` | Real-browser verification | jsdom can't see real CSS layout, `position: fixed`/`<dialog>` behavior, or genuine pointer/wheel/touch events — several real bugs in this project's history were only ever caught this way. A committed suite (`tests/browser/`, run in CI), not ad hoc scripts |

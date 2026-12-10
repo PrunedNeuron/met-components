@@ -1,5 +1,5 @@
-import { RotateCw } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { RotateCw } from "../../shared/icons/react";
 
 /**
  * Remounts its children (via a changing `key`) on demand - the only way

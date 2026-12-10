@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { ChevronDown } from "../../shared/icons";
+import { ChevronDown } from "../../shared/icons/react";
 import type { TabIconName } from "./tabIconNames";
 import { TAB_ICONS } from "./tabIcons";
 

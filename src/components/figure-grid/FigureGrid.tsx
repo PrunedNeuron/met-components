@@ -8,7 +8,7 @@ import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { dispatchHostEvent } from "../../shared/hostEvents";
-import { Search } from "../../shared/icons";
+import { Search } from "../../shared/icons/react";
 import type { JustifiedBox } from "../../shared/justifiedLayout";
 import { Lightbox } from "../../shared/Lightbox";
 import {

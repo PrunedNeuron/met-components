@@ -8,7 +8,7 @@ import {
 } from "react";
 import { isRtl } from "../../shared/direction";
 import { fragmentFor, nextLayout } from "../../shared/fragment";
-import { ChevronLeft, ChevronRight } from "../../shared/icons";
+import { ChevronLeft, ChevronRight } from "../../shared/icons/react";
 import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
 import { scrollIntoViewBelowChrome } from "../../shared/scrollOffset";
 import { TabLabelText, tabAccessibleName } from "./TabLabelText";
