@@ -2794,7 +2794,9 @@ assertHtml('explicit metadata wins and a conflict is reported', $html, ['&quot;c
 $html = renderWiki('<met bibliography container-style="plain" title-style="quoted"><met reference id="r1" authors="Doe, J." year="2020" publication-title="A title" container-title="A Journal" volume="1" pages="2-3"></met></met>');
 assertHtml('container-style and title-style shape the generated entry', $html, ['Doe, J., 2020: “A title”, A Journal, 1, 2-3.'], ['<i>A Journal</i>'], false);
 $html = renderWiki('<met bibliography doi-style="label"><met reference id="r3" year="2020" doi="10.1/x"></met><met reference id="r4" year="2020" doi="10.1/y" doi-style="link"></met></met>');
-assertHtml('doi-style sets the DOI text and keeps the doi.org link', $html, ['2020, DOI: <a class="urlextern" href="https://doi.org/10.1/x">10.1/x</a>.', '<a class="urlextern" href="https://doi.org/10.1/y">DOI</a>.'], ['>https://doi.org/10.1/x<'], false);
+assertHtml('doi-style sets the DOI text and keeps the doi.org link', $html, ['2020, DOI:<a class="urlextern" href="https://doi.org/10.1/x">10.1/x</a>.', '2020,<a class="urlextern" href="https://doi.org/10.1/y">DOI</a>.'], ['>https://doi.org/10.1/x<'], false);
+$html = renderWiki('<met bibliography><met reference id="r5" year="1985" doi="https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2"></met><met reference id="r6" year="2020" url="https://example.org/caf%C3%A9%2Fx"></met></met>');
+assertHtml('an escaped DOI or URL reads unescaped and links encoded', $html, ['href="https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2">https://doi.org/10.1175/1520-0426(1985)002&lt;0357:DRSLIC&gt;2.0.CO;2</a>', 'href="https://example.org/caf%C3%A9%2Fx">https://example.org/café%2Fx</a>'], ['%25'], false);
 $html = renderWiki('<met bibliography><met reference id="r2" authors="{World Meteorological Organization}" year="2017" publication-title="International Cloud Atlas"></met></met>');
 assertHtml('an institutional author is shown without its braces', $html, ['World Meteorological Organization, 2017: International Cloud Atlas.'], ['">{World'], false);
 
@@ -2828,6 +2830,46 @@ if ($extractPath === null) {
         $failures += $extractFailures;
         if ($extractFailures === 0) {
             echo '  PASS  all ' . count($extractCases['cases']) . " shared reference-extraction fixtures\n";
+        }
+    }
+}
+
+// Shared DOI fixtures (tests/fixtures/bibliography/doi.json), also run by src/shared/doi.test.ts.
+echo "\nshared DOI fixtures\n";
+$doiPath = $extractPath === null ? null : dirname($extractPath) . '/doi.json';
+if ($doiPath === null) {
+    echo "  SKIP  shared DOI fixtures (MET_GOLDEN_DIR not set)\n";
+} else {
+    $doiCases = json_decode((string) @file_get_contents($doiPath), true);
+    if (!is_array($doiCases['dois'] ?? null) || !is_array($doiCases['links'] ?? null)) {
+        $failures++;
+        echo "  FAIL  cannot read $doiPath\n";
+    } else {
+        $doiFailures = 0;
+        foreach ($doiCases['dois'] as $case) {
+            $doi = metcomponents_doi::normalize($case['input']);
+            $got = ['normalize' => $doi];
+            if ($doi !== '') {
+                $got += ['url' => metcomponents_doi::url($doi), 'display' => metcomponents_doi::displayUrl($doi)];
+            }
+            $want = $case;
+            unset($want['input']);
+            ksort($want);
+            ksort($got);
+            if ($got !== $want || metcomponents_doi::normalize($doi) !== $doi) {
+                $doiFailures++;
+                echo '  FAIL  DOI: ' . $case['input'] . "\n        got: " . json_encode($got, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            }
+        }
+        foreach ($doiCases['links'] as $case) {
+            if (metcomponents_doi::displayLink($case['input']) !== $case['display']) {
+                $doiFailures++;
+                echo '  FAIL  link text: ' . $case['input'] . "\n";
+            }
+        }
+        $failures += $doiFailures;
+        if ($doiFailures === 0) {
+            echo '  PASS  all ' . (count($doiCases['dois']) + count($doiCases['links'])) . " shared DOI fixtures\n";
         }
     }
 }

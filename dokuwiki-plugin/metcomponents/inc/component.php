@@ -2055,9 +2055,9 @@ final class metcomponents_component_manifest
         }
         $pages = preg_replace('/\.+$/u', '', $clean('pages')) ?? '';
         $details = implode(', ', array_filter([$volume, $pages], 'strlen'));
-        $doi = preg_replace('#^(?:doi:\s*|https?://(?:dx\.)?doi\.org/)#i', '', $clean('doi')) ?? '';
+        $doi = metcomponents_doi::normalize($clean('doi'));
         $href = $doi !== ''
-            ? 'https://doi.org/' . implode('/', array_map('rawurlencode', explode('/', $doi)))
+            ? metcomponents_doi::url($doi)
             : ($clean('url') !== '' && self::isSafeUrl($clean('url'), false) ? $clean('url') : '');
         $styled = static function (string $value, string $style): array {
             return match ($style) {
@@ -2096,12 +2096,12 @@ final class metcomponents_component_manifest
                     'doi' => 'doi:' . $doi,
                     'identifier' => $doi,
                     'link' => 'DOI',
-                    default => $href,
+                    default => metcomponents_doi::displayUrl($doi),
                 };
                 $push(['a', $text, $href], ', ');
             }
         } elseif ($href !== '') {
-            $push(['a', $href, $href], ', ');
+            $push(['a', metcomponents_doi::displayLink($href), $href], ', ');
         }
         if ($segments !== [] && preg_match('/[.!?]$/u', $segments[count($segments) - 1][1]) !== 1) {
             $segments[] = ['text', '.'];

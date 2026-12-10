@@ -1,6 +1,9 @@
+import { displayUrl, doiDisplayUrl, doiUrl, normalizeDoi } from "./doi";
 import { type ExtractMode, resolveExtractMode } from "./extractMode";
 import type { ExtractedFields, extractReference } from "./referenceExtract";
 import { isSafeUrl } from "./urlSafety";
+
+export { doiUrl, normalizeDoi };
 
 export type ReferenceMetadata = {
   id: string;
@@ -166,15 +169,6 @@ const collapseWhitespace = (
   const normalized = value?.replace(/\s+/g, " ").trim();
   return normalized || undefined;
 };
-
-export function normalizeDoi(
-  value: string | null | undefined,
-): string | undefined {
-  const normalized = collapseWhitespace(value)
-    ?.replace(/^doi:\s*/i, "")
-    .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
-  return normalized || undefined;
-}
 
 /** The authored metadata attributes, read as they are. */
 function readExplicitMetadata(element: HTMLElement): ReferenceMetadata {
@@ -968,19 +962,6 @@ export function hasGeneratedReference(metadata: ReferenceMetadata): boolean {
   return Boolean(lead || title || container || details || doi || url);
 }
 
-/** A resolvable https://doi.org URL. Each path segment is percent-encoded,
- * so DOIs containing `#`, `?` or spaces stay one working link. */
-export function doiUrl(doi: string): string {
-  // RFC 3986 encoding, exactly PHP's rawurlencode() (the server writes the
-  // same URL - component.php referenceFallbackHtml()).
-  const encode = (segment: string) =>
-    encodeURIComponent(segment).replace(
-      /[!'()*]/g,
-      (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
-    );
-  return `https://doi.org/${doi.split("/").map(encode).join("/")}`;
-}
-
 /** How the container (journal) and title of a generated entry are set. */
 const CONTAINER_STYLES = ["italic", "plain", "bold"] as const;
 export type ContainerStyle = (typeof CONTAINER_STYLES)[number];
@@ -1090,11 +1071,11 @@ export function referenceSegments(
             ? parts.doi
             : doiStyle === "link"
               ? "DOI"
-              : href;
+              : doiDisplayUrl(parts.doi);
       push({ kind: "link", value, href }, ", ");
     }
   } else if (parts.url) {
-    push({ kind: "link", value: parts.url, href: parts.url }, ", ");
+    push({ kind: "link", value: displayUrl(parts.url), href: parts.url }, ", ");
   }
   const last = segments[segments.length - 1];
   if (last && !/[.!?]$/u.test(last.value)) {

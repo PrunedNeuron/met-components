@@ -18,6 +18,8 @@
  * held to tests/fixtures/bibliography/extract.json.
  */
 
+import { normalizeDoi } from "./doi";
+
 export type ExtractedFields = {
   authors?: string;
   authorShort?: string;
@@ -162,7 +164,7 @@ export function extractReference(input: string): ExtractionResult {
   // 1. Identifiers.
   const doi = DOI_PATTERN.exec(text);
   if (doi) {
-    fields.doi = trimIdentifier(doi[1] ?? "");
+    fields.doi = normalizeDoi(trimIdentifier(doi[1] ?? ""));
     const end = doi.index + doi[0].length;
     text = `${text.slice(0, doi.index)}${text.slice(end)}`;
   } else {
@@ -349,10 +351,7 @@ function conflicts(attribute: string, explicit: string, extracted: string) {
   if (attribute === "year" || attribute === "volume")
     return explicit !== extracted;
   if (attribute === "doi") {
-    const normalize = (doi: string) =>
-      doi
-        .replace(/^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i, "")
-        .toLowerCase();
+    const normalize = (doi: string) => normalizeDoi(doi)?.toLowerCase();
     return normalize(explicit) !== normalize(extracted);
   }
   return false;

@@ -11,6 +11,8 @@ if (!defined('DOKU_INC')) {
     die();
 }
 
+require_once __DIR__ . '/doi.php';
+
 final class metcomponents_bibextract
 {
     private const DOI = '~(?:https?://(?:dx\.)?doi\.org/|\bdoi:\s*)?\b(10\.\d{4,9}/[^\s"]+)~iu';
@@ -175,7 +177,7 @@ final class metcomponents_bibextract
             return substr($text, 0, $offset) . substr($text, $offset + $length);
         };
         if (preg_match(self::DOI, $text, $m, PREG_OFFSET_CAPTURE) === 1) {
-            $fields['doi'] = self::trimIdentifier($m[1][0]);
+            $fields['doi'] = metcomponents_doi::normalize(self::trimIdentifier($m[1][0]));
             $text = $cut($text, $m[0][1], strlen($m[0][0]));
         } elseif (preg_match(self::URL, $text, $m, PREG_OFFSET_CAPTURE) === 1) {
             $fields['url'] = self::trimIdentifier($m[0][0]);
@@ -330,7 +332,7 @@ final class metcomponents_bibextract
             return $explicit !== $extracted;
         }
         if ($attribute === 'doi') {
-            $normalize = static fn(string $doi): string => strtolower(preg_replace('#^(?:doi:\s*|https?://(?:dx\.)?doi\.org/)#i', '', $doi) ?? $doi);
+            $normalize = static fn(string $doi): string => strtolower(metcomponents_doi::normalize($doi));
             return $normalize($explicit) !== $normalize($extracted);
         }
         return false;
