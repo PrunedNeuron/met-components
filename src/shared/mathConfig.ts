@@ -4,14 +4,12 @@ export type MathFont = "mathjax-newcm" | "mathjax-stix2" | "mathjax-fira";
 
 /**
  * The build-time math.font choice from build.config.yaml, baked into
- * generated-config.json at build time. `null` means render with KaTeX;
- * any other value is a MathJax v4 font, rendered via mathjax/engine.ts.
- * Read once at module scope since this can't change without a rebuild.
+ * generated-config.json at build time: the MathJax v4 font rendered via
+ * mathjax/engine.ts. Read once at module scope since this can't change
+ * without a rebuild.
  */
-export const MATH_FONT: MathFont | null =
-  (generatedConfig as { mathFont?: MathFont }).mathFont ?? null;
-
-export const USING_MATHJAX = MATH_FONT !== null;
+export const MATH_FONT: MathFont =
+  (generatedConfig as { mathFont?: MathFont }).mathFont ?? "mathjax-newcm";
 
 /**
  * Site-wide TeX macros from build.config.yaml's math.macros (validated at
@@ -37,7 +35,7 @@ export const MATH_PACKAGES: Readonly<Record<string, boolean>> =
 
 export type MathNumbering = "none" | "ams" | "all";
 
-/** build.config.yaml math.numbering (always "none" for KaTeX builds). */
+/** build.config.yaml math.numbering. */
 export const MATH_NUMBERING: MathNumbering =
   (generatedConfig as { mathNumbering?: MathNumbering }).mathNumbering ??
   "none";

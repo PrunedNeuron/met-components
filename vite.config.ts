@@ -25,12 +25,11 @@ const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
 /**
  * Self-hosts the MathJax font build.config.yaml's math.font selects
  * (shared/mathjax/fonts.ts), instead of MathJax's own jsdelivr CDN
- * default - same reasoning as this file's assetsInlineLimit comment for
- * KaTeX's fonts. Font packages ship woff2 glyph data as real files
- * (chtml/woff2/, chtml/dynamic/), so unlike KaTeX's CSS this needs actual
- * files at a fetchable URL in both `vite build` (closeBundle: copy into
- * dist/) and `vite dev` (configureServer: serve the same files at the
- * same relative path). A no-op when math.font is null (KaTeX mode).
+ * default, so the deploy needs no external runtime dependency and works
+ * under any base path. Font packages ship woff2 glyph data as real files
+ * (chtml/woff2/, chtml/dynamic/), which need a fetchable URL in both
+ * `vite build` (closeBundle: copy into dist/) and `vite dev`
+ * (configureServer: serve the same files at the same relative path).
  */
 function mathjaxFontAssets(): Plugin {
   function resolveSelectedFont(): { mathFont: string; pkgDir: string } | null {
@@ -244,14 +243,10 @@ export default defineConfig(({ mode }) => ({
     // Queries, both already assumed outright (no polyfill), so a more
     // conservative build target would only add pointless transpilation.
     target: "es2022",
-    // Vite's generic "chunk over 500kB" warning fires on KaTeX's own
-    // minified file (~1.46MB) every build - large on purpose, since it's
-    // lazily loaded only when a page uses math. The real check is
-    // scripts/check-bundle-size.mjs (run in CI), which asserts KaTeX
-    // stays isolated and every other chunk stays within its own budget -
-    // this just raises the generic warning threshold to stop repeating
-    // something already verified.
-    chunkSizeWarningLimit: 1600,
+    // MathJax's engine chunk is large on purpose and lazily loaded only
+    // when a page uses math; scripts/check-bundle-size.mjs enforces the
+    // real per-chunk budgets, so the generic warning is raised past it.
+    chunkSizeWarningLimit: 1000,
     rolldownOptions: {
       input: {
         // The only entry action.php references directly, by its fixed
@@ -286,6 +281,18 @@ export default defineConfig(({ mode }) => ({
         // packages and mhchem's parser stay separate, loaded on demand.
         codeSplitting: {
           groups: [
+            // The entry's own static dependencies (Vite's preload helper,
+            // shared/domEvents) stay in a separate chunk: if the bundler
+            // hoisted them into met-components.js, every chunk would
+            // import "../met-components.js" - a URL without the ?v= query
+            // action.php's <script> uses, so the browser would evaluate
+            // the loader a second time.
+            {
+              name: "loader-runtime",
+              test: (id: string) =>
+                id.includes("vite/preload-helper") ||
+                id.endsWith("/src/shared/domEvents.ts"),
+            },
             {
               name: "engine",
               test: (id: string) =>
@@ -324,16 +331,5 @@ export default defineConfig(({ mode }) => ({
     // points here, so `pnpm run build` alone is enough for local testing.
     outDir: "dokuwiki-plugin/metcomponents/dist",
     emptyOutDir: true,
-    // KaTeX's CSS references its own fonts via url(...). The multi-chunk
-    // build emits those as separate assets at a root-relative path,
-    // which is wrong here: this bundle deploys under
-    // /lib/plugins/metcomponents/dist/, not the domain root, and this
-    // CSS is parsed from a plain string via CSSStyleSheet.replaceSync()
-    // and adopted onto shadow roots - a context with no base URL to
-    // resolve a relative path against at all. Raising the inline
-    // threshold above the largest KaTeX font file (~64KB) bakes them as
-    // base64 data URLs into the CSS string instead, which works
-    // regardless of where that string is parsed or adopted.
-    assetsInlineLimit: 100_000,
   },
 }));

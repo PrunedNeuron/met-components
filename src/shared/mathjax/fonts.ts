@@ -4,7 +4,7 @@ import type { MathFont } from "../mathConfig";
  * Each font package ships woff2 glyph data under chtml/woff2/ (a static
  * base set) and chtml/dynamic/ (fetched only if a specific Unicode range
  * appears). Self-hosted rather than MathJax's own jsdelivr CDN default,
- * for the same reason as KaTeX's fonts (see vite.config.ts): the deploy
+ * because the deploy
  * base path is unknown at build time, so a URL relative to this chunk's
  * own `import.meta.url` is what resolves correctly regardless of where
  * the bundle ends up. `vite.config.ts`'s mathjaxFontAssets plugin copies

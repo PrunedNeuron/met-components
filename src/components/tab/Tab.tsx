@@ -27,7 +27,7 @@ export type TabProps = {
 //
 // `<met-tab>` is the opposite: its light-DOM children (the server-
 // rendered fallback heading, the actual authored panel content -
-// paragraphs, nested figures, MathJax/KaTeX state) ARE the entire point
+// paragraphs, nested figures, MathJax state) ARE the entire point
 // (TABS.md §5 - "never React-render scientific content"). If `<met-tab>`
 // attached a shadow root with nothing projecting into it, those children
 // would stop being part of the RENDERED tree the instant it upgrades -

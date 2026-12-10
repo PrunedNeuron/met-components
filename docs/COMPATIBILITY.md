@@ -79,11 +79,8 @@ file doesn't get re-verified against caniuse on every edit).
 | `Element.prototype.moveBefore` | Optional, feature-detected — `<met-card-grid>`'s sort engine and `defineMetElement.ts`'s `connectedMoveCallback` use it where available for a genuinely state-preserving physical reorder; a deferred-`disconnectedCallback` fallback (see `ARCHITECTURE.md` §14) keeps sorting equally correct, just via a different mechanism, where it's absent. |
 
 Math rendering (`shared/mathjax/`) has its own, separate constraint:
-MathJax v4 (the default) and KaTeX (the build-time alternative) each
-have their own browser support statements — see `ARCHITECTURE.md` §4
-rather than duplicating them here, since that's build-time-selected, not
-something every deployment of this plugin necessarily uses at all (a
-page with no `<met-math>` never loads either engine).
+MathJax v4 has its own browser support statement — see `ARCHITECTURE.md`
+§4 (a page with no math never loads the engine).
 
 ## What "supported" means here
 

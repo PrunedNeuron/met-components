@@ -67,19 +67,16 @@ easing:
 math:
   # Multiplies the surrounding text's font-size - NOT an absolute unit
   # (rem/px) - so math stays correctly proportional to whatever font-size
-  # the caption/context it's sitting in actually uses. 1.21 matches
-  # KaTeX's own built-in default; see the Math story's TSDoc/Storybook docs
-  # and docs/ARCHITECTURE.md §4 for the reasoning and the measured
-  # alternatives before changing this.
+  # the caption/context it's sitting in actually uses (applied to rendered
+  # MathJax output on top of its own ex-height matching); see the Math
+  # story's docs and docs/ARCHITECTURE.md §4 before changing this.
   size: 1.21em
-  # Math rendering engine + font selection. MathJax v4 is the
-  # default as of this migration - it renders through its "direct/modular"
+  # Math font. Math renders with MathJax v4 through its "direct/modular"
   # API (src/shared/mathjax/engine.ts), self-hosting the chosen font's
   # woff2 files (see vite.config.ts's copyMathJaxFonts plugin) rather than
-  # pulling them from MathJax's own jsdelivr CDN default, for the same
-  # "arbitrary deploy base path, no external runtime dependency" reason
-  # KaTeX's fonts are base64-embedded rather than referenced by URL (see
-  # vite.config.ts's assetsInlineLimit comment). matchFontHeight is
+  # pulling them from MathJax's own jsdelivr CDN default (arbitrary deploy
+  # base path, no external runtime dependency). Only the chosen font is
+  # shipped, and its glyph ranges load on demand. matchFontHeight is
   # enabled unconditionally in engine.ts (CHTML's own default, in fact) -
   # it auto-scales math to match the surrounding text's ex-height, giving
   # pixel-perfect baseline alignment with Inter without manual size
@@ -91,10 +88,7 @@ math:
   # - "mathjax-stix2" (STIX Two Math, journal-style serif)
   # - "mathjax-fira" (Fira Math, sans-leaning, lighter weight)
   #
-  # Set to null to fall back to the previous KaTeX renderer instead - both
-  # engines' code stays in the codebase; this key is a real, live switch,
-  # not a one-way migration flag. Useful if MathJax's slightly different
-  # error-rendering or a font choice ever needs reverting quickly.
+  # (The former `null` = KaTeX option was removed in 4.0.)
   font: mathjax-newcm
   # Site-wide TeX macros, available in every <met math> and caption:
   #   macros:

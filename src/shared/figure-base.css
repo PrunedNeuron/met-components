@@ -661,17 +661,8 @@
   }
 }
 
-/* Overrides KaTeX's own hardcoded `.katex { font-size: 1.21em; }` with
-   the overridable --met-math-size token (same default - no visual change
-   unless overridden). !important is deliberate: KaTeX's stylesheet ends
-   up at a different position in the cascade depending on which component
-   renders it, so a plain override would win in some contexts and lose in
-   others. */
-.katex {
-  font-size: var(--met-math-size) !important;
-}
-
-/* Display math inside a caption (RichCaption's KaTeX/MathJax output) is
+/* Display math inside a caption (MathJax output; .katex-display covers a
+   third-party KaTeX plugin's markup) is
    as wide as the formula: in a narrow figure it used to overflow the
    caption and get clipped. It scrolls horizontally instead, like
    <met-math display> (Math.css). Shared by Figure, FigureGrid and the

@@ -26,7 +26,7 @@ afterEach(() => {
 describe("Math", () => {
   it("renders the engine's resolved HTML once its promise settles", async () => {
     mockRenderMathToHtml.mockResolvedValue({
-      html: '<span class="katex">x squared</span>',
+      html: '<mjx-container class="test-math">x squared</mjx-container>',
       css: null,
       mathml: null,
     });
@@ -40,7 +40,7 @@ describe("Math", () => {
     );
 
     await waitFor(() => {
-      expect(container.querySelector(".katex")).toBeInTheDocument();
+      expect(container.querySelector(".test-math")).toBeInTheDocument();
     });
   });
 

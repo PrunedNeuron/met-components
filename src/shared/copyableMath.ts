@@ -1,7 +1,6 @@
 // Ordered LaTeX-delimiter scan matching the same four delimiter pairs
-// both KaTeX's auto-render and MathJax's own findMath are configured
-// with (RichCaption.tsx's postProcessWithKatex/postProcessWithMathJax,
-// and mathjax/engine.ts's own `inlineMath` option) - $$...$$ and \[...\]
+// MathJax's own findMath is configured with (richTextCore.ts's
+// postProcessWithMathJax and mathjax/engine.ts's `inlineMath` option) - $$...$$ and \[...\]
 // for display math, $...$ and \(...\) for inline. $$ is listed before a
 // bare $ so a display expression is never mis-split into two adjacent
 // inline ones.

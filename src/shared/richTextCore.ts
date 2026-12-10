@@ -8,10 +8,8 @@ import {
   ensureCopyMathAsTexListener,
   tagRenderedMathWithSources,
 } from "./copyableMath";
-import { loadKatexCss } from "./katexStyles";
-import { MATH_FONT } from "./mathConfig";
 import { mightContainMath } from "./mathDetect";
-import { adoptIntoShadowRoot, getSheet, updateSheet } from "./stylesheets";
+import { adoptIntoShadowRoot, updateSheet } from "./stylesheets";
 
 // Registered once at module load - one document-level listener covers
 // every caption/math instance regardless of which shadow root it's in.
@@ -278,19 +276,10 @@ function isCurrent(el: HTMLElement, generation: number): boolean {
 }
 
 /**
- * One shared import per engine. A rejected load is forgotten so the next
+ * One shared engine import. A rejected load is forgotten so the next
  * caption retries it instead of reusing the failure.
  */
-let katexRenderer: Promise<typeof import("katex/contrib/auto-render")> | null =
-  null;
 let mathJaxEngine: Promise<typeof import("./mathjax/engine")> | null = null;
-function loadKatexRenderer() {
-  katexRenderer ??= import("katex/contrib/auto-render").catch((err) => {
-    katexRenderer = null;
-    throw err;
-  });
-  return katexRenderer;
-}
 function loadMathJaxEngine() {
   mathJaxEngine ??= import("./mathjax/engine").catch((err) => {
     mathJaxEngine = null;
@@ -299,47 +288,13 @@ function loadMathJaxEngine() {
   return mathJaxEngine;
 }
 
-function postProcessWithKatex(
-  el: HTMLElement,
-  html: string,
-  generation: number,
-): void {
-  // Loaded dynamically, together - a static import would ship KaTeX's
-  // ~1.4MB CSS (embedded font data) even when a caption never needs it.
-  Promise.all([loadKatexRenderer(), loadKatexCss()])
-    .then(([{ default: renderMathInElement }, css]) => {
-      if (!isCurrent(el, generation)) return;
-      // Adopted before rendering: unstyled KaTeX markup renders as
-      // overlapping, garbled sub/superscripts with no usable fallback, so
-      // the stylesheet must be in place before the math HTML paints.
-      adoptIntoShadowRoot(el, getSheet("katex", css));
-      renderMathInElement(el, {
-        delimiters: [
-          { left: "$$", right: "$$", display: true },
-          { left: "\\[", right: "\\]", display: true },
-          { left: "$", right: "$", display: false },
-          { left: "\\(", right: "\\)", display: false },
-        ],
-        throwOnError: false,
-        errorCallback: (message) => console.warn(`KaTeX: ${message}`),
-      });
-      // Lets a copied caption paste back as real LaTeX - see copyableMath.ts.
-      tagRenderedMathWithSources(el, html, ".katex");
-    })
-    .catch((err) => {
-      console.warn(
-        `KaTeX: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    });
-}
-
 function postProcessWithMathJax(
   el: HTMLElement,
   html: string,
   generation: number,
 ): void {
   // Dynamic import so MathJax's core and the configured font (see
-  // mathjax/fonts.ts) never ship in a build configured for KaTeX.
+  // mathjax/fonts.ts) load only once a caption actually contains math.
   loadMathJaxEngine()
     .then(({ renderMathInScope }) =>
       isCurrent(el, generation)
@@ -377,8 +332,7 @@ export function postProcess(el: HTMLElement, html: string): void {
 
 /**
  * Math-only half of `postProcess` for content that was NOT replaced:
- * typesets `$..$`/`$$..$$`/`\(..\)`/`\[..\]` inside `el` in place with
- * whichever engine this build is configured for. Only a call that will
+ * typesets `$..$`/`$$..$$`/`\(..\)`/`\[..\]` inside `el` in place. Only a call that will
  * typeset starts a new generation: a re-scan finding no raw math left (the
  * usual pass right after typesetting) must not make the in-flight call skip
  * tagging what it just rendered.
@@ -389,11 +343,7 @@ export function typesetMath(el: HTMLElement, html: string): void {
 }
 
 function startTypeset(el: HTMLElement, html: string, generation: number): void {
-  if (MATH_FONT) {
-    postProcessWithMathJax(el, html, generation);
-  } else {
-    postProcessWithKatex(el, html, generation);
-  }
+  postProcessWithMathJax(el, html, generation);
 }
 
 /**

@@ -266,14 +266,12 @@ math:
   font: mathjax-newcm   # default — New Computer Modern, pairs well with Inter
   # font: mathjax-stix2 # journal-style serif
   # font: mathjax-fira   # sans-leaning, lighter weight
-  # font: null           # falls back to KaTeX instead
 ```
 
 MathJax v4 (the default) auto-scales math to match the surrounding text's
 ex-height (`matchFontHeight`), so it stays proportioned to its context with
 no manual tuning; fonts are self-hosted, not pulled from a CDN.
-`--met-math-size` (default `1.21em`) only takes effect in KaTeX mode
-(`math.font: null`) — MathJax's sizing is automatic.
+(`--met-math-size` is deprecated and has no effect.)
 
 ## Responsive design
 

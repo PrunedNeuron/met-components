@@ -435,8 +435,8 @@ wiki author forgot to remove:
 ### A literal dollar sign next to math
 
 `caption`/`title` scan for `$...$` (and `\(...\)`, `\[...\]`) anywhere in
-the text to decide what to typeset as math — both the KaTeX and MathJax
-engines this project can be configured for use exactly that delimiter.
+the text to decide what to typeset as math — the MathJax engine uses
+exactly those delimiters.
 A single, unmatched `$` (e.g. a lone price mention with no closing `$`) is
 simply left as literal text once no matching pair is found. **Two**
 separate dollar amounts in the same caption, however, form what looks like
@@ -479,7 +479,7 @@ deliberate link:
 ### Portable degree symbols: `^\circ` over `\degree`
 
 A LaTeX package macro like `\degree` (from the `gensymb` package) has no
-meaning to either KaTeX or this project's MathJax build, which only
+meaning to a MathJax build that only
 registers the `base`, `ams`, `newcommand`, and `noundefined` packages —
 it renders as a visible error or a boxed unknown-command indicator instead
 of a degree sign. The portable, package-free spelling is `^\circ`, which
@@ -488,7 +488,7 @@ both engines already support natively:
 <Example of="recipes/portable-degree-symbols-circ-over-degree" />
 <Example of="recipes/portable-degree-symbols-circ-over-degree-2" />
 
-- **portable** (`12^\circ\mathrm{C}`): Renders correctly under both KaTeX and this project's MathJax configuration — no extra package needed.
+- **portable** (`12^\circ\mathrm{C}`): Renders correctly under every MathJax configuration — no extra package needed.
 - **not portable** (`12\degree\mathrm{C}`): Requires the gensymb package, which this project doesn't load — shows an unknown-command indicator instead of a degree sign. (This project's own real-content case studies rewrite \degree to ^\circ for exactly this reason — see Case Studies.)
 
 ### Mixing inline and display math in one caption
