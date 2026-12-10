@@ -354,6 +354,19 @@ describe("numeric citations", () => {
   const ids = (...list: string[]) =>
     list.map((id) => ({ id, authorShort: "X", year: "2020" }));
 
+  it("author-only citations keep authors from another bibliography", () => {
+    expect(
+      formatCitation(
+        [
+          { id: "a", authorShort: "Smith", year: "2020" },
+          { id: "f", authorShort: "Doe", year: "2021" },
+        ],
+        "author",
+        { style: "numeric", numberOf, isForeign: (id) => id === "f" },
+      ),
+    ).toBe("Smith and Doe");
+  });
+
   it("compresses runs of three or more into ranges", () => {
     expect(
       formatCitation(ids("c", "a", "b", "d"), "parenthetical", {

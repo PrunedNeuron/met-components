@@ -784,7 +784,7 @@ function numericParts(
   ];
   if (mode === "author") {
     return proseJoin(
-      groupByAuthor(references, true).map((group) => [
+      groupByAuthor(allReferences, true).map((group) => [
         link(
           group.author ?? group.items[0]?.id ?? "",
           group.items[0]?.id ?? "",

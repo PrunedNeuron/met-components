@@ -115,7 +115,8 @@ final class metcomponents_component_manifest
         ];
     }
 
-    /** A `components.bibliography.defaults` value from the site's runtime config. */
+    /** A `components.bibliography` default from the site's runtime config
+     * (properties sit directly under the component, as the schema has it). */
     private static ?array $siteBibliographyDefaults = null;
 
     public static function siteBibliographyDefault(string $prop, string $fallback): string
@@ -125,7 +126,7 @@ final class metcomponents_component_manifest
             $path = DOKU_INC . 'conf/metcomponents.json';
             if (is_readable($path)) {
                 $config = json_decode((string) file_get_contents($path), true);
-                $defaults = $config['components']['bibliography']['defaults'] ?? null;
+                $defaults = $config['components']['bibliography'] ?? null;
                 if (is_array($defaults)) {
                     self::$siteBibliographyDefaults = $defaults;
                 }

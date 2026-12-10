@@ -229,6 +229,16 @@ final class metcomponents_bibextract
                 break;
             }
         }
+        // A trailing bare number after another volume-like part is the page
+        // or article number ("…, Atmospheric Research, 245, 105120").
+        if (
+            $volumeIndex === count($parts) - 1
+            && $volumeIndex >= 2
+            && preg_match('/^\d+$/u', $parts[$volumeIndex]) === 1
+            && preg_match(self::VOLUME_ISSUE, $parts[$volumeIndex - 1]) === 1
+        ) {
+            $volumeIndex--;
+        }
         if ($volumeIndex >= 1) {
             $tail = array_slice($parts, $volumeIndex + 1);
             $pagePart = $tail[0] ?? null;

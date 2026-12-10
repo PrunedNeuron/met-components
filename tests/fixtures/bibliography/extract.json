@@ -167,6 +167,19 @@
         "containerTitle": "Radar Notes"
       },
       "issues": []
+    },
+    {
+      "name": "bare article number after volume (Elsevier style)",
+      "input": "Smith, J., 2020: Radar retrievals, Atmospheric Research, 245, 105120.",
+      "fields": {
+        "authors": "Smith, J.",
+        "year": "2020",
+        "title": "Radar retrievals",
+        "containerTitle": "Atmospheric Research",
+        "volume": "245",
+        "pages": "105120"
+      },
+      "issues": []
     }
   ]
 }

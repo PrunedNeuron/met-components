@@ -116,6 +116,34 @@ describe("<met-cite>", () => {
     );
   });
 
+  it("Escape from inside the preview returns focus without reopening it", async () => {
+    await act(async () => reference());
+    const element = await act(async () =>
+      citation({ ref: "ref-kotsche-2026" }),
+    );
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+    const preview = () =>
+      element.shadowRoot?.querySelector(".met-scholar-preview");
+    fireEvent.focus(link);
+    await waitFor(() =>
+      expect(preview()).toHaveAttribute("aria-hidden", "false"),
+    );
+    const action = preview()?.querySelector(
+      ".met-scholar-preview__action",
+    ) as HTMLElement;
+    fireEvent.blur(link);
+    fireEvent.focus(action);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+      expect(preview()).toHaveAttribute("aria-hidden", "true"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(preview()).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("never throws for malformed markup and degrades harmlessly", async () => {
     const noRef = await act(async () => citation({}));
     await waitFor(() => expect(noRef.shadowRoot?.textContent).toBe(""));

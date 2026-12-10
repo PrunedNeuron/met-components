@@ -28,6 +28,13 @@ export function ScholarLink({
   const previewPointerInside = useRef(false);
   const previewPointerDown = useRef(false);
   const previewFocused = useRef(false);
+  /** Focus handed back to the trigger on dismissal must not reopen it. */
+  const restoringFocus = useRef(false);
+  const restoreTriggerFocus = () => {
+    restoringFocus.current = true;
+    linkRef.current?.focus({ preventScroll: true });
+    restoringFocus.current = false;
+  };
   const lastPointerType = useRef<string | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const previewId = `met-scholar-${useId().replaceAll(":", "")}`;
@@ -135,7 +142,7 @@ export function ScholarLink({
       const focusInside = previewFocused.current;
       closeNow();
       // Escape from inside the card hands focus back to its citation.
-      if (focusInside) linkRef.current?.focus({ preventScroll: true });
+      if (focusInside) restoreTriggerFocus();
     };
     // A tap or click anywhere else dismisses the card (the only way to
     // close a tap-opened preview on a touch screen).
@@ -196,6 +203,7 @@ export function ScholarLink({
         }}
         onFocus={() => {
           triggerFocused.current = true;
+          if (restoringFocus.current) return;
           if (lastPointerType.current !== "touch") openNow();
         }}
         onBlur={() => {
@@ -255,7 +263,7 @@ export function ScholarLink({
           const focusInside = previewFocused.current;
           previewFocused.current = false;
           closeNow();
-          if (focusInside) linkRef.current?.focus({ preventScroll: true });
+          if (focusInside) restoreTriggerFocus();
         }}
         onFocusChange={(focused) => {
           previewFocused.current = focused;

@@ -218,6 +218,15 @@ function scan(root: ParentNode): void {
 
 scan(document);
 
+// Elements rendered inside a component's shadow root (a citation in a
+// figure caption) are invisible to the document scan and observer above:
+// the rendering component asks for them by name instead.
+document.addEventListener("met-components:request-elements", (event) => {
+  const tags = (event as CustomEvent<unknown>).detail;
+  if (!Array.isArray(tags)) return;
+  for (const tag of tags) if (typeof tag === "string") upgrade(tag);
+});
+
 // Catches tags added after initial page load - DokuWiki's live edit
 // preview re-renders page content dynamically, which a one-time scan
 // would miss. Cheap to keep running: each mutation is a small Set lookup

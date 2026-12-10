@@ -238,6 +238,16 @@ export function extractReference(input: string): ExtractionResult {
       break;
     }
   }
+  // "…, Atmospheric Research, 245, 105120": a trailing bare number after
+  // another volume-like part is the page or article number, not the volume.
+  if (
+    volumeIndex === parts.length - 1 &&
+    volumeIndex >= 2 &&
+    /^\d+$/u.test(parts[volumeIndex] as string) &&
+    VOLUME_ISSUE.test(parts[volumeIndex - 1] as string)
+  ) {
+    volumeIndex -= 1;
+  }
   if (volumeIndex >= 1) {
     const tail = parts.slice(volumeIndex + 1);
     const pagePart = tail[0];
