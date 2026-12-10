@@ -11,8 +11,11 @@ import {
   resolveExports,
   resolveMarker,
 } from "../../shared/bibliographySettings";
-import { type ExtractMode, resolveExtractMode } from "../../shared/referenceExtract";
 import { resolveSpacing } from "../../shared/cssLength";
+import {
+  type ExtractMode,
+  resolveExtractMode,
+} from "../../shared/referenceExtract";
 import {
   type AuthorConjunction,
   type AuthorStyle,
@@ -292,10 +295,12 @@ export function Bibliography(
       [BIBLIOGRAPHY_DATASET.contentSource]: contentSource,
       [BIBLIOGRAPHY_DATASET.authorStyle]: authorStyle,
       [BIBLIOGRAPHY_DATASET.authorConjunction]: authorConjunction,
-      [BIBLIOGRAPHY_DATASET.containerStyle]: resolveContainerStyle(containerStyle),
+      [BIBLIOGRAPHY_DATASET.containerStyle]:
+        resolveContainerStyle(containerStyle),
       [BIBLIOGRAPHY_DATASET.titleStyle]: resolveTitleStyle(titleStyle),
       [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "off",
-      [BIBLIOGRAPHY_DATASET.exports]: resolveExports(exports).join(" ") || "none",
+      [BIBLIOGRAPHY_DATASET.exports]:
+        resolveExports(exports).join(" ") || "none",
     };
     for (const [key, value] of Object.entries(next)) {
       if (host.dataset[key] !== value) host.dataset[key] = value;

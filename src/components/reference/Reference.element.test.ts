@@ -68,7 +68,9 @@ describe("<met-bibliography>/<met-reference>", () => {
         "Manually authored reference text.",
       ),
     );
-    expect(reference.querySelector("[data-met-reference-generated]")).toBeNull();
+    expect(
+      reference.querySelector("[data-met-reference-generated]"),
+    ).toBeNull();
     // Numbered by default, so the list is an <ol>: assistive technology
     // announces the same numbering sighted readers see.
     expect(

@@ -147,7 +147,10 @@ function listMarker(
   settings: ReferenceSettings,
   n: number | undefined,
 ): string | undefined {
-  if (n === undefined && (settings.marker === "number" || settings.marker === "bracket")) {
+  if (
+    n === undefined &&
+    (settings.marker === "number" || settings.marker === "bracket")
+  ) {
     return '"?. "';
   }
   if (settings.marker === "number") return `"${n}. "`;
@@ -323,7 +326,11 @@ export function Reference({
   });
   useEffect(() => {
     if (!import.meta.env.DEV || !host || !metadata.extractIssues) return;
-    if (settings.extract !== "strict" && host.getAttribute("extract") !== "strict") return;
+    if (
+      settings.extract !== "strict" &&
+      host.getAttribute("extract") !== "strict"
+    )
+      return;
     const errors = metadata.extractIssues.filter(
       (issue) => issue !== "authors-incomplete" && issue !== "empty",
     );
