@@ -52,6 +52,11 @@ describe("<met-xref>", () => {
       const preview = element.shadowRoot?.querySelector(".met-scholar-preview");
       expect(preview).toHaveAttribute("aria-hidden", "false");
       expect(preview).toHaveTextContent("Conceptual diagram of turbulence.");
+      // "Figure 2" is the eyebrow only, never repeated as a heading.
+      expect(
+        preview?.querySelector(".met-scholar-preview__eyebrow"),
+      ).toHaveTextContent("Figure 2");
+      expect(preview?.querySelector(".met-scholar-preview__title")).toBeNull();
       expect(preview?.querySelector("img")).toHaveAttribute(
         "src",
         "https://example.com/turbulence.png",

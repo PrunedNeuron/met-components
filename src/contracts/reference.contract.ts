@@ -117,7 +117,7 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
     url: metadata("url", "Canonical publication URL.", "navigation-url"),
     type: metadata(
       "type",
-      "Best-effort BibTeX entry type, such as article or inproceedings.",
+      "Entry type, such as article, inproceedings, dataset or software: the BibTeX/CSL type for exports and the label at the top of the citation preview. Any other value (preprint, poster, ...) is shown as written.",
     ),
     bibtexKey: metadata("bibtex-key", "Explicit BibTeX citation key."),
     publisher: metadata(

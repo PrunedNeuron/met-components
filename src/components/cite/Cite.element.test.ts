@@ -58,6 +58,7 @@ describe("<met-cite>", () => {
       element.setAttribute("year", "2020");
       element.setAttribute("publication-title", "A study");
       element.setAttribute("title-style", "quoted");
+      element.setAttribute("type", "preprint");
       element.setAttribute("content-source", "generated");
       element.setAttribute("extract", "auto");
       // Extraction may infer a journal; the rendered entry never shows it.
@@ -77,6 +78,10 @@ describe("<met-cite>", () => {
       expect(button).toBeDefined();
       return button as HTMLButtonElement;
     });
+    // A type outside the known list labels the preview as written.
+    expect(
+      cite.shadowRoot?.querySelector(".met-scholar-preview__eyebrow"),
+    ).toHaveTextContent("Preprint · 2020");
     await act(async () => copy.click());
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     const text = String(writeText.mock.calls[0]?.[0]);

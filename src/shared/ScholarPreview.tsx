@@ -148,9 +148,49 @@ const TYPE_LABELS: Record<string, string> = {
   dataset: "Dataset",
   software: "Software",
   misc: "Reference",
+  preprint: "Preprint",
+  unpublished: "Preprint",
+  manual: "Manual",
+  booklet: "Booklet",
+  proceedings: "Proceedings",
+  patent: "Patent",
+  standard: "Standard",
+  presentation: "Presentation",
+  speech: "Presentation",
+  poster: "Poster",
+  map: "Map",
+  "post-weblog": "Blog post",
   online: "Web page",
   webpage: "Web page",
 };
+
+/** A figure "title" that is only its numbering ("Figure 2", "Fig. 3b",
+ * "Abb. 4", "Table II"): shown once, as the eyebrow, never repeated as a
+ * heading. */
+const NUMBERING_LABEL =
+  /^(?:fig(?:ure)?|abb(?:ildung)?|tab(?:le|elle)?|plate|map|chart)\.?\s*(?:\d+|[ivxlc]+)[a-z]?[.:]?$/iu;
+
+function figureHeading(model: { label: string; title?: string }): {
+  eyebrow: string;
+  heading?: string;
+} {
+  const title = tidyPreviewText(model.title);
+  if (!title || NUMBERING_LABEL.test(title)) {
+    return { eyebrow: title || tidyPreviewText(model.label) || "Figure" };
+  }
+  return { eyebrow: "Figure", heading: title };
+}
+
+/** A reference's `type` for the eyebrow: the known BibTeX/CSL types read
+ * as words; any other value is shown as written ("Preprint", "Poster"). */
+function typeLabel(type: string | undefined): string {
+  const value = tidyPreviewText(type);
+  if (!value) return "Reference";
+  const known = TYPE_LABELS[value.toLowerCase()];
+  if (known) return known;
+  const words = value.replace(/[-_]+/gu, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 /** Collapses authored whitespace (line breaks, indentation, non-breaking
  * runs) that would otherwise open wide gaps in the preview. */
@@ -500,14 +540,18 @@ export function ScholarPreview({
   const eyebrow =
     model?.kind === "citation"
       ? [
-          TYPE_LABELS[(model.metadata.type ?? "").toLowerCase()] ?? "Reference",
+          typeLabel(model.metadata.type),
           model.metadata.year
             ? `${model.metadata.year}${model.metadata.yearSuffix ?? ""}`
             : undefined,
         ]
           .filter(Boolean)
           .join(" · ")
-      : model?.label;
+      : model
+        ? figureHeading(model).eyebrow
+        : undefined;
+  const figureTitle =
+    model?.kind === "figure" ? figureHeading(model).heading : undefined;
 
   return (
     <div
@@ -591,10 +635,11 @@ export function ScholarPreview({
             </>
           ) : (
             <>
-              <p className="met-scholar-preview__title">
-                {tidyPreviewText(model.title || model.caption || model.label)}
-              </p>
-              {model.caption && model.caption !== model.title ? (
+              {figureTitle ? (
+                <p className="met-scholar-preview__title">{figureTitle}</p>
+              ) : null}
+              {model.caption &&
+              tidyPreviewText(model.caption) !== figureTitle ? (
                 <div className="met-scholar-preview__meta">
                   <p>{tidyPreviewText(model.caption)}</p>
                 </div>
