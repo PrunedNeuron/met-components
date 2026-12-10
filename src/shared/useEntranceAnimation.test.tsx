@@ -10,12 +10,14 @@ import {
 } from "./useEntranceAnimation";
 
 const motion = vi.hoisted(() => ({ throws: false }));
-vi.mock("motion/mini", () => ({
-  animate: () => {
-    if (motion.throws) throw new Error("no WAAPI");
-    return { finished: Promise.resolve(), cancel: () => {} };
-  },
-}));
+// jsdom has no Web Animations API: a minimal Element.animate stand-in.
+Element.prototype.animate = function animate() {
+  if (motion.throws) throw new Error("no WAAPI");
+  return {
+    finished: Promise.resolve(),
+    cancel: () => {},
+  } as unknown as Animation;
+};
 
 // The pool is a module-level singleton (by design - see
 // intersectionObserverPool.ts) that otherwise persists across every test

@@ -40,7 +40,7 @@ const LOADER_BUDGET_KB = 15;
 const COMPONENT_CHUNK_BUDGET_KB = 100;
 const SHARED_CHUNK_BUDGET_KB = 300;
 
-// Math-engine chunk detection is shared with prune-unused-math-engine.mjs
+// Math-engine chunk detection is shared with prune-unused-math-fonts.mjs
 // (scripts/math-chunks.mjs), so the two can never classify differently.
 
 /** @param {number} bytes */
@@ -83,9 +83,8 @@ for (const file of chunkFiles) {
   console.log(`  ${file}: ${kb(size)} KB`);
 
   const isMathEngineChunk = hasMathEnginePayload(content);
-  // Filename-based fallback for the budget exemption specifically: the
-  // bare KaTeX JS library chunk (katex.min-*.js) carries no payload
-  // marker but is just as legitimately large-on-purpose.
+  // Filename-based fallback for the budget exemption: MathJax engine and
+  // font modules are large on purpose.
   const isMathNamed = looksMathRelated(file);
 
   const isComponentChunk = /^(met|wiki)-/.test(file);
@@ -103,9 +102,8 @@ for (const file of chunkFiles) {
   }
 
   // The real invariant isn't "no chunk may contain math-engine code" -
-  // both engines' OWN chunks obviously do, and that's fine: they're only
-  // ever fetched lazily, once build.config.yaml's math.font selects that
-  // engine AND a real page actually renders math (see
+  // the engine's OWN chunks obviously do, and that's fine: they're only
+  // ever fetched lazily, once a real page actually renders math (see
   // shared/mathRenderer.ts, shared/RichCaption.tsx, shared/mathjax/
   // engine.ts).
   //
@@ -119,8 +117,8 @@ for (const file of chunkFiles) {
   // evidence that the final bundle graph should be inspected - not proof
   // that a static import necessarily caused the problem.
   //
-  // Note that this deliberately does NOT use a bare "KaTeX"/"MathJax"
-  // substring as either marker. Both engines are mentioned by name in
+  // Note that this deliberately does NOT use a bare "MathJax" substring
+  // as the marker. The engine is mentioned by name in
   // harmless application comments/log messages. Likewise, `mjx-container`
   // is intentionally referenced by application code when locating rendered
   // MathJax output and is therefore explicitly excluded from the MathJax

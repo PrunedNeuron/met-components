@@ -2405,6 +2405,36 @@ try {
         }
         p_set_metadata($ID, ['plugin_include' => null]);
         p_set_metadata('metcomponents_css_included', ['plugin_metcomponents' => null]);
+        // Small sheets are inlined; large ones stay imported; the order of
+        // the map is kept across both.
+        $chunkDir = DOKU_PLUGIN . 'metcomponents/dist/chunks/';
+        @mkdir($chunkDir, 0777, true);
+        $smallSheet = $chunkDir . 'met-css-tokens-ee.css';
+        $largeSheet = $chunkDir . 'met-css-table-ff.css';
+        file_put_contents($smallSheet, ':root{--met-test:1}');
+        file_put_contents($largeSheet, str_repeat('.met-test{color:red}', 1000));
+        file_put_contents($cssMap, json_encode(['sheets' => [
+            ['file' => 'tokens.css', 'href' => 'chunks/met-css-tokens-ee.css', 'tags' => null],
+            ['file' => 'table.css', 'href' => 'chunks/met-css-table-ff.css', 'tags' => ['met-table']],
+            ['file' => 'fallback.css', 'href' => 'chunks/met-css-fallback-bb.css', 'tags' => null],
+        ]]));
+        try {
+            $head = $injectAll();
+            $styles = array_column($head['style'], '_data');
+            $preloads = array_column(array_filter($head['link'], static fn(array $l): bool => ($l['rel'] ?? '') === 'preload'), 'href');
+            if (count($styles) === 2
+                && $styles[0] === ':root{--met-test:1}'
+                && preg_match('#^@import url\("[^"]*met-css-table-ff\.css"\);@import url\("[^"]*met-css-fallback-bb\.css"\);$#', $styles[1]) === 1
+                && count($preloads) === 2) {
+                echo "  PASS  small stylesheets are inlined, large ones imported, in cascade order\n";
+            } else {
+                $failures++;
+                echo "  FAIL  small stylesheets are inlined, large ones imported, in cascade order: " . json_encode($styles) . "\n";
+            }
+        } finally {
+            @unlink($smallSheet);
+            @unlink($largeSheet);
+        }
         $ACT = 'edit';
         $head = $injectAll();
         if (str_contains(implode('', array_column($head['style'], '_data')), 'met-components.css')) {

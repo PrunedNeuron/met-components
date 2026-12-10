@@ -36,13 +36,13 @@ describe("suite inputs", () => {
     expect(suitesReading("docs/RELEASING.md")).toEqual(["lint"]);
     expect(suitesReading("README.md")).toEqual(["lint"]);
     expect(suitesReading(".changeset/some-change.md")).toEqual(["lint"]);
-    expect(suitesReading("cspell.json")).toEqual(["lint"]);
+    expect(suitesReading("_typos.toml")).toEqual(["lint"]);
   });
 
-  it("plugin PHP reaches the PHP suite only", () => {
+  it("plugin PHP reaches the PHP suite and the spell check only", () => {
     expect(
       suitesReading("dokuwiki-plugin/metcomponents/syntax/leaf.php"),
-    ).toEqual(["php"]);
+    ).toEqual(["lint", "php"]);
     expect(suitesReading("docker/compose.yaml")).toEqual(["php"]);
   });
 

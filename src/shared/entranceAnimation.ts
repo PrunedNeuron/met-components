@@ -1,7 +1,6 @@
 // The framework-free half of the entrance animation: presets and
 // `runEntranceAnimation`, usable by light-DOM components (`<met-table>`)
 // without loading React. The React hook lives in useEntranceAnimation.ts.
-import { animate } from "motion/mini";
 import { observeOnce } from "./intersectionObserverPool";
 import { prefersReducedMotion } from "./prefersReducedMotion";
 
@@ -149,9 +148,7 @@ export function runEntranceAnimation(
     // Both the WAAPI animation itself AND the inline style it leaves
     // behind assert authority over opacity/transform that outranks
     // ordinary CSS - including Card.css's own `:hover` lift/zoom rules
-    // - for as long as either lingers (confirmed via motion-dom's own
-    // type defs: the returned controls are backed by a native
-    // Animation, not a plain style write). Once the reveal finishes,
+    // - for as long as either lingers. Once the reveal finishes,
     // release BOTH: cancel the animation (drops the WAAPI-level
     // override) and remove the inline properties set above (drops the
     // inline-style-level override) - so CSS (including a later
@@ -163,22 +160,25 @@ export function runEntranceAnimation(
       el.style.removeProperty("transform");
     };
     try {
-      const controls = animate(
-        el,
+      // Native Web Animations API - the same keyframes, timing and
+      // easing motion/mini's `animate` handed to WAAPI before, without
+      // the dependency. `fill: "both"` holds the first frame through the
+      // stagger delay, exactly as before.
+      const controls = el.animate(
+        [
+          { opacity: 0, transform: preset.initial.transform ?? "none" },
+          { opacity: 1, transform: "none" },
+        ],
         {
-          opacity: [0, 1],
-          transform: [preset.initial.transform ?? "none", "none"],
-        },
-        {
-          // Material Design's "standard" easing as a bezier tuple -
-          // smooth, monotonic deceleration, no overshoot - matching
-          // the curve used for hover transitions elsewhere in this
-          // project.
-          duration: 0.5,
-          ease: [0.4, 0, 0.2, 1],
-          // The freshest delay as of the moment this element actually
-          // revealed, not a value captured once at mount.
-          delay: getDelay(),
+          // Material Design's "standard" easing - smooth, monotonic
+          // deceleration, no overshoot - matching the curve used for
+          // hover transitions elsewhere in this project.
+          duration: 500,
+          easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+          // The freshest delay (seconds) as of the moment this element
+          // actually revealed, not a value captured once at mount.
+          delay: getDelay() * 1000,
+          fill: "both",
         },
       );
       controls.finished

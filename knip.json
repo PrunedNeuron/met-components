@@ -8,7 +8,7 @@
     "scripts/build-post-build.mjs",
     "scripts/generate-*.mjs",
     "scripts/prerender-math.mjs",
-    "scripts/prune-unused-math-engine.mjs",
+    "scripts/prune-unused-math-fonts.mjs",
     "scripts/build-plugin-css.mjs",
     "scripts/check-*.mjs",
     "scripts/run-checks.mjs",

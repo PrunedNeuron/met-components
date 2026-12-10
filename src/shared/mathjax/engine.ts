@@ -61,11 +61,6 @@ const mmlVisitor = new SerializedMmlVisitor();
 function ensureEngine(): Promise<Engine> {
   if (enginePromise) return enginePromise;
   enginePromise = (async () => {
-    if (!MATH_FONT) {
-      throw new Error(
-        "mathjax/engine.ts loaded with build.config.yaml's math.font set to null - this module should never be reached in that configuration (see mathConfig.ts's USING_MATHJAX).",
-      );
-    }
     const font = await loadMathFont(MATH_FONT);
 
     const adaptor = browserAdaptor();
@@ -405,7 +400,7 @@ export async function renderMathInScope(
 /**
  * MathJax renders a TeX mistake as an `<merror>` node instead of throwing,
  * and an unknown control sequence as marked red text; pulls a message
- * out so callers can report it like the KaTeX path's thrown errors. Null
+ * out so callers can report it as an error. Null
  * when the expression is valid.
  */
 export function mathmlError(mathml: string): string | null {

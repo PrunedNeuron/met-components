@@ -43,14 +43,6 @@
       }
     },
     {
-      "includes": ["**/*.test.ts", "**/*.test.tsx"],
-      "linter": {
-        "rules": {
-          "correctness": {}
-        }
-      }
-    },
-    {
       "includes": ["**/*.css"],
       "formatter": {
         "enabled": false
@@ -79,6 +71,24 @@
       "includes": [".storybook/public/samples/**"],
       "linter": {
         "enabled": false
+      }
+    },
+    {
+      "includes": ["src/**", "!src/shared/icons/**", "!**/*.mdx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "lucide": "Use the shared icon registry: src/shared/icons/svg.ts (no React) or src/shared/icons/react.ts.",
+                  "lucide-react": "Use the shared icon registry: src/shared/icons/react.ts (or ./svg.ts without React)."
+                }
+              }
+            }
+          }
+        }
       }
     }
   ]

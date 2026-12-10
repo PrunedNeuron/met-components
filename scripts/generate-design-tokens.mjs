@@ -149,7 +149,7 @@ const NUMERIC_JSON_CONFIG_KEYS = [
 ];
 
 /** The only values math.font may take - see src/shared/mathjax/engine.ts's
- * FONTS map, which has one entry per non-null option here. Validated here
+ * FONTS map, which has one entry per option here. Validated here
  * (not just left to fail confusingly deep inside engine.ts at runtime) so a
  * typo in the YAML is a loud build-time error, matching this script's own
  * stated policy for every other key. */
@@ -267,13 +267,20 @@ ${cssLines.join("\n")}
     },
   };
 
-  if (
-    jsonConfig.mathFont !== undefined &&
-    !VALID_MATH_FONTS.includes(jsonConfig.mathFont)
-  ) {
+  // math.font defaults to New Computer Modern. KaTeX (the old `null`
+  // setting) was removed: MathJax covers everything it rendered.
+  if (getPath(config, "math") && getPath(config, "math").font === null) {
+    console.error(
+      "\ngenerate-design-tokens: build.config.yaml's math.font is null, which used to select KaTeX. " +
+        `KaTeX support was removed; set it to one of:\n${VALID_MATH_FONTS.map((f) => `  - ${f}`).join("\n")}\n`,
+    );
+    process.exit(1);
+  }
+  jsonConfig.mathFont ??= "mathjax-newcm";
+  if (!VALID_MATH_FONTS.includes(jsonConfig.mathFont)) {
     console.error(
       `\ngenerate-design-tokens: build.config.yaml's math.font is ${JSON.stringify(jsonConfig.mathFont)}, ` +
-        `which is not a recognized value.\n\nSet it to null (KaTeX) or one of:\n` +
+        `which is not a recognized value.\n\nSet it to one of:\n` +
         VALID_MATH_FONTS.map((f) => `  - ${f}`).join("\n") +
         "\n",
     );
@@ -331,11 +338,9 @@ ${cssLines.join("\n")}
   }
 
   // math.packages: which optional TeX packages pages may use (each still
-  // loads only on a page whose math uses it), and math.numbering. MathJax
-  // only - KaTeX has neither \\label/\\eqref nor physics.
+  // loads only on a page whose math uses it), and math.numbering.
   {
     const mathErrors = [];
-    const usingKatex = jsonConfig.mathFont === undefined;
     const packages = jsonConfig.mathPackages ?? {};
     if (
       packages === null ||
@@ -354,11 +359,6 @@ ${cssLines.join("\n")}
         }
       }
       const resolved = { ...DEFAULT_PACKAGES, ...packages };
-      if (usingKatex && packages.physics === true) {
-        mathErrors.push(
-          "  - math.packages.physics needs MathJax (math.font is null = KaTeX)",
-        );
-      }
       if (resolved.physics === true) {
         const physicsNames = new Set(OPTIONAL_PACKAGES.physics.macros);
         for (const name of Object.keys(jsonConfig.mathMacros ?? {})) {
@@ -369,9 +369,7 @@ ${cssLines.join("\n")}
           }
         }
       }
-      jsonConfig.mathPackages = usingKatex
-        ? { ...resolved, physics: false }
-        : resolved;
+      jsonConfig.mathPackages = resolved;
     }
     const numbering = jsonConfig.mathNumbering;
     if (
@@ -381,12 +379,8 @@ ${cssLines.join("\n")}
       mathErrors.push(
         `  - math.numbering is ${JSON.stringify(numbering)} (one of none, ams, all)`,
       );
-    } else if (usingKatex && numbering !== undefined && numbering !== "none") {
-      mathErrors.push(
-        "  - math.numbering needs MathJax (KaTeX has no \\label/\\eqref); set it to none",
-      );
     }
-    jsonConfig.mathNumbering = usingKatex ? "none" : (numbering ?? "ams");
+    jsonConfig.mathNumbering = numbering ?? "ams";
     if (mathErrors.length > 0) {
       console.error(
         `\ngenerate-design-tokens: invalid build.config.yaml math settings:\n${mathErrors.join("\n")}\n`,

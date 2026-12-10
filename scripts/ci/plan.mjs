@@ -43,9 +43,9 @@ const PROSE = [
   "docker/apache-dokuwiki.conf",
   "scripts/deploy-university.sh",
   "scripts/benchmark-images.py",
-  "scripts/pre-commit.sh",
-  ".markdownlint-cli2.jsonc",
-  "cspell.json",
+  "lefthook.yml",
+  ".rumdl.toml",
+  "_typos.toml",
   "biome.json",
   "index.html",
 ];
@@ -85,11 +85,12 @@ const BROWSER_ONLY = [
  * @type {Record<string, Suite>}
  */
 export const SUITES = {
-  // Biome, markdownlint, cspell, generated-file freshness, docs examples, Knip.
+  // Biome, rumdl, typos (which also reads the plugin PHP), generated-file
+  // freshness, docs examples, Knip.
   lint: {
     job: "verify",
     draft: true,
-    exclude: ["LICENSE", "CHANGELOG.md", ".vscode/**", ...PHP_SOURCES],
+    exclude: ["LICENSE", "CHANGELOG.md", ".vscode/**", "docker/**"],
   },
   // actionlint + zizmor over the workflows and local actions.
   workflows: {

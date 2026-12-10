@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { storySortOrder } from "./navigation";
 
 describe("Storybook navigation", () => {
-  it("preview.tsx's literal storySort matches the order derived from the descriptors", () => {
-    // Storybook reads storySort statically, so preview.tsx holds a literal
+  it("main.ts's literal storySorts matches the order derived from the descriptors", () => {
+    // Storybook reads storySort statically, so main.ts holds a literal
     // copy; this keeps it from drifting when a component is added.
-    const preview = readFileSync(".storybook/preview.tsx", "utf8");
-    const literal = preview.match(
-      /storySort: \{\s*order: (\[[\s\S]*?\]),\s*\},\s*\},/,
+    const main = readFileSync(".storybook/main.ts", "utf8");
+    const literal = main.match(
+      /storySorts: \[\s*\{\s*order: (\[[\s\S]*?\]),?\s*\},?\s*\]/,
     );
     expect(literal).not.toBeNull();
     // biome-ignore lint/security/noGlobalEval: parsing a literal array from our own config file.

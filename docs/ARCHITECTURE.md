@@ -62,8 +62,8 @@ per-component allowlist.
 | Vite 8 (Rolldown-based) + Lightning CSS | Build tool, bundling, CSS transform | Fast Rust-based tooling; genuine multi-entry code-splitting (see §2) |
 | `custom-elements/defineMetElement.ts` (project-owned adapter) | Wraps each React component as a native Custom Element | Full control over attribute-coercion/boolean-attribute correctness and constructable-stylesheet adoption, driven by each component's TypeScript contract — see §6 |
 | DOMPurify | Sanitizes rich caption HTML | Defense-in-depth, not a hostile-author threat model (see Trust model above) |
-| MathJax v4 (`@mathjax/src`) + KaTeX | Renders LaTeX math in captions and `<met-math>` | See §4 |
-| `lucide-react` | All icons project-wide | One consistent icon set |
+| MathJax v4 (`@mathjax/src`) | Renders LaTeX math in captions and `<met-math>` | See §4 |
+| `lucide` / `lucide-react` | All icons project-wide, through the shared registry (`src/shared/icons/`: one set of path data, rendered as plain SVG without React or as lucide-react components) | One consistent icon set; React-free elements get icons without React; Biome's `noRestrictedImports` keeps components on the registry |
 | `motion` | Entrance animations (`useEntranceAnimation`) | Small, tree-shakeable spring-physics animation, used only where scroll-triggered reveal is opted into |
 | Vitest + Testing Library | Component-logic unit tests | Fast, jsdom-based — good for logic, not real layout/Shadow-DOM/pointer-event behavior |
 | `@playwright/test` | Real-browser verification | jsdom can't see real CSS layout, `position: fixed`/`<dialog>` behavior, or genuine pointer/wheel/touch events — several real bugs in this project's history were only ever caught this way. A committed suite (`tests/browser/`, run in CI), not ad hoc scripts |
@@ -96,7 +96,7 @@ src/bootstrap.ts → scans the page for which met-*/wiki-* tags actually exist
         │           DokuWiki's own live edit preview)
         ▼
 Dynamically imports ONLY the matching chunk(s) - e.g. a page with just a
-        │   figure never fetches Math's code or KaTeX/MathJax's font
+        │   figure never fetches Math's code or MathJax's font
         │   payloads at all
         ▼
 Each *.element.ts registers its component via defineMetElement (the
@@ -131,7 +131,7 @@ one new one-line file here, nothing else needs to change.
 the rich-text/sanitization pipeline (`RichText.tsx`, `RichCaption.tsx`,
 `useCaptionHtml.ts`,
 `copyableMath.ts`, `useAttributionHtml.ts`), math rendering
-(`mathRenderer.ts`, `mathConfig.ts`, `mathjax/`, `katexStyles.ts`), the
+(`mathRenderer.ts`, `mathConfig.ts`, `mathjax/`), the
 constructable-stylesheets machinery (`stylesheets.ts`), typed
 custom-element events (`hostEvents.ts`, `customElements.d.ts`), shared
 CSS tokens (`figure-base.css`), and small utilities (`frameProps.ts`,
@@ -191,7 +191,7 @@ content-hashed chunks → `dokuwiki-plugin/metcomponents/dist/`. A
 bundle-size budget script (`scripts/check-bundle-size.mjs`, wired into CI)
 fails the build if the loader or any component chunk regresses toward
 eager-bundling everything, and checks that both math engines' payloads stay
-isolated to their own chunks. `scripts/prune-unused-math-engine.mjs` (the
+isolated to their own chunks. `scripts/prune-unused-math-fonts.mjs` (the
 last step of `pnpm run build`) then deletes whichever math engine's chunks
 `build.config.yaml`'s `math.font` did NOT select — both engines' source
 stays in the repo either way, but the losing branch's `import()` is
@@ -221,7 +221,7 @@ reference to keep in sync.
 
 - `<met-figure>` — a single image with caption, optional lightbox (zoom/pan), many styling props.
 - `<met-figure-grid>` — a grid/row of images sharing a gallery lightbox (prev/next navigation, counter).
-- `<met-math>` — standalone LaTeX rendering, via MathJax v4 by default (KaTeX as a build-time fallback — see §4).
+- `<met-math>` — standalone LaTeX rendering, via MathJax v4 (see §4).
 - `<met-slider>` / `<met-slide>` — a dependency-free slideshow that enhances
   server-rendered light-DOM slide content in place. Its production page cost
   is isolated behind the Slider entry point; no external slider engine is
@@ -312,9 +312,8 @@ independently overridable. `::part()` is exposed on `media`/`image`/`caption`
 `lightbox`, `lightbox-frame`, `lightbox-image`, `lightbox-caption`,
 `lightbox-close` (including the chained `::part(lightbox)::backdrop` form).
 
-`--met-math-size` (default `1.21em`, matching KaTeX's own default) controls
-math size in KaTeX mode only — it has no effect under MathJax, whose sizing
-is automatic via `matchFontHeight`.
+`--met-math-size` is deprecated and has no effect: MathJax's sizing is
+automatic via `matchFontHeight`. It will be removed in the next major.
 
 **Build-time design-token configuration**: `build.config.yaml` is the
 single source of truth (colors, border radii, animation durations/easing,
@@ -337,22 +336,23 @@ reference bodies in `inc/fallback.css` by specificity, never `!important`.
 
 ---
 
-## 4. Math rendering: MathJax v4 by default, KaTeX as a build-time alternative
+## 4. Math rendering: MathJax v4
 
-Both engines' code stays in the codebase, dispatched by a build-time config value:
+Math renders with MathJax v4 only (KaTeX support was removed in 4.0 —
+MathJax covers every feature it offered, plus numbering, `\eqref`, physics
+and build-time MathML pre-rendering).
 
-- `build.config.yaml`'s `math.font` defaults to `"mathjax-newcm"`. Set it to
-  `null` to fully restore KaTeX-only behavior — a live switch, not a
-  one-way migration.
+- `build.config.yaml`'s `math.font` selects the font: `"mathjax-newcm"`
+  (default), `"mathjax-stix2"` or `"mathjax-fira"`.
 - `src/shared/mathConfig.ts` reads that value from `generated-config.json`
   once, at module scope (`MATH_FONT`).
-- `src/shared/mathRenderer.ts` dispatches `<met-math>`'s single-expression
-  rendering to whichever engine is configured; `src/shared/RichText.tsx`
-  has its own dispatch for scanning mixed prose+math caption text (a
-  different underlying primitive per engine).
-- Both branches are reached only via dynamic `import()`, so only the one
-  configured engine's code (and, for MathJax, only the one configured
-  font's assets) ships in a real build — verified via `pnpm run check:bundle-size`.
+- `src/shared/mathRenderer.ts` renders `<met-math>`'s single expression;
+  `src/shared/richTextCore.ts` typesets mixed prose+math caption text.
+- The engine is reached only via dynamic `import()`, so a page without math
+  never downloads it; only the configured font's metrics and woff2 files
+  ship (`scripts/prune-unused-math-fonts.mjs`), glyph ranges load on demand,
+  and mhchem's fonts load only for `\ce`/`\pu` — verified via
+  `pnpm run check:bundle-size`.
 
 **If touching math rendering, read `src/shared/mathjax/engine.ts` first** —
 it documents why the direct/modular MathJax API is used instead of the
@@ -367,18 +367,12 @@ any caption's `renderPromise()` path has).
 `vite.config.ts`'s `mathjaxFontAssets` plugin copies the configured font's
 woff2 files into `dist/mathjax-fonts/<font>/` at build time (and serves the
 same files during `pnpm dev`), for the same "deploy path unknown at build
-time" reason KaTeX's fonts are base64-embedded.
+time" reason.
 
-**Error handling is intentionally asymmetric**: KaTeX mode keeps
-`<met-math>`'s original custom "LaTeX error: ..." red-bordered UI. MathJax
-mode uses the engine's own default error handling, rendering its own inline
-highlighted error indicator naming the specific problem.
+**Errors**: MathJax renders its own inline highlighted error indicator naming
+the specific problem; `<met-math>` also fires `met-math-error`.
 
-A prior KaTeX-only bug worth remembering if math ever renders unstyled:
-KaTeX's generated HTML must not be inserted into the DOM before its
-stylesheet attaches to the shadow root — unstyled KaTeX has no usable
-fallback and subscripts/superscripts can visually overlap. The stylesheet
-attaches first; keep that order. Note that neither engine loads a units/degree-symbol
+Note that no loads a units/degree-symbol
 package (e.g. `gensymb`'s `\degree`) — write `^\circ` instead; see the
 Storybook "Case Studies" page for a real example of this substitution.
 
@@ -700,9 +694,8 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
   `syntax.php`'s security design (a generic safety net, not a strict
   allowlist) and `RichText.tsx`'s permissive sanitization.
 - **Math rendering engine**: MathJax v4 + New Computer Modern +
-  `matchFontHeight` is the live default, with KaTeX kept as a
-  fully-supported, one-line (`build.config.yaml`'s `math.font: null`)
-  alternative rather than removed outright.
+  `matchFontHeight` is the live default. KaTeX was first kept as a
+  one-line fallback, then removed in 4.0 once MathJax covered every case.
 - **Institutional npm scope, promoting internal lightbox pieces to public
   components, a dedicated Storybook-alternative playground, chasing
   "latest" dependency versions**: all considered and explicitly declined.
@@ -933,7 +926,7 @@ see §5's invariants):
   `bands` = `modern` + `striped`, resolved in JS to `data-met-variant`).
   Cells, headers and captions share `RichText.tsx` (`enhanceRichDom()` for
   the trusted server-rendered DOM, `RichText` for sanitized strings): links,
-  auto-URLs, math through the single MathJax engine (KaTeX fallback) and
+  auto-URLs, math through the single MathJax engine and
   copy-as-LaTeX.
 
 - **`syntax/flow.php`** (`syntax_plugin_metcomponents_flow`) - the
@@ -1109,7 +1102,7 @@ see §5's invariants):
 `scripts/generate-component-manifest.mjs`, run as part of `pnpm run
 build` after `vite build` - its output lives under the gitignored
 `dist/`, which `vite build`'s `emptyOutDir` would otherwise wipe if
-generated beforehand, same reason `prune-unused-math-engine.mjs` also
+generated beforehand, same reason `prune-unused-math-fonts.mjs` also
 runs post-build) is the single source every syntax class reads: each
 component's tag/aliases, authoring content/paragraph model, FigureGrid's
 `images` legacy-leaf discriminator, and per-attribute

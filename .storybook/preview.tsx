@@ -93,54 +93,6 @@ const preview: Preview = {
         },
       },
     },
-    options: {
-      // Must be a literal (Storybook reads it statically). It is derived
-      // from the documentation descriptors and kept in sync by
-      // src/components/docs/page/navigation.test.ts.
-      storySort: {
-        order: [
-          "Guides",
-          [
-            "Introduction",
-            "Getting started",
-            "Cards and math: what changed",
-            "Foundations",
-            "Recipes",
-            "Images and performance",
-            "Case Studies",
-          ],
-          "Components",
-          [
-            "Media",
-            ["Figure", "Figure grid", "Slider", "Slide"],
-            "Layout & content",
-            [
-              "Tabs",
-              "Tab",
-              "Text",
-              "Project",
-              "Project header",
-              "Project section",
-              "Project body",
-              "Project references",
-              "Card grid",
-              "Card",
-              "Card section",
-              "Homepage hero",
-              "Logo grid",
-              "Logo",
-              "Page section",
-              "Page SEO metadata",
-              "Table",
-            ],
-            "Scientific",
-            ["Math", "Cite", "Bibliography", "Reference entry", "Xref"],
-          ],
-          "Tools",
-          "Reference",
-        ],
-      },
-    },
   },
   initialGlobals: {
     backgrounds: { value: "light" },

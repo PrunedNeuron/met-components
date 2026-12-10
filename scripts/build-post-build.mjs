@@ -8,7 +8,7 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 export const POST_BUILD_SCRIPTS = [
   ["scripts/generate-component-manifest.mjs"],
   ["scripts/generate-editor-metadata.mjs"],
-  ["scripts/prune-unused-math-engine.mjs"],
+  ["scripts/prune-unused-math-fonts.mjs"],
   ["scripts/prerender-math.mjs", "--config"],
   ["scripts/build-plugin-css.mjs"],
   ["scripts/generate-asset-map.mjs"],

@@ -8,7 +8,7 @@ import {
   Mouse,
   ZoomIn,
   ZoomOut,
-} from "./icons";
+} from "./icons/react";
 import { RichCaption } from "./RichCaption";
 import { useExpandableCaption } from "./useExpandableCaption";
 import { useImageDownload } from "./useImageDownload";

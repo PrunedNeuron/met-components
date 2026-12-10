@@ -2,7 +2,7 @@
 /**
  * Writes dist/asset-map.json, which action.php reads to serve the bundle
  * efficiently - run after every other post-build step (it describes the
- * final files, after scripts/prune-unused-math-engine.mjs):
+ * final files, after scripts/prune-unused-math-fonts.mjs):
  *
  * - `versions`: a content hash of the two fixed-name files the page links
  *   (`met-components.js`, `met-components.css`), used as their `?v=`

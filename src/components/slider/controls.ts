@@ -1,22 +1,12 @@
+import { createIcon } from "../../shared/icons/svg";
 import type { SliderConfig } from "./config";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-/**
- * The slider's glyphs - lucide's ArrowLeft / ArrowRight / Pause / Play
- * (lucide-react 1.x path data), drawn as outlines with round caps - so the
- * classic slider is consistent across all slider variants.
- */
+/** The slider's glyphs, from the shared icon registry. */
 const ICONS = {
-  prev: ["m12 19-7-7 7-7", "M19 12H5"],
-  next: ["M5 12h14", "m12 5 7 7-7 7"],
-  pause: [
-    "M15 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",
-    "M6 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",
-  ],
-  play: [
-    "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
-  ],
+  prev: "arrow-left",
+  next: "arrow-right",
+  pause: "pause",
+  play: "play",
 } as const;
 
 /**
@@ -27,21 +17,7 @@ const ICONS = {
 const TEMPLATE_BUTTON_CLASS = /^btn(?:-[a-z]+)?$/;
 
 function icon(name: keyof typeof ICONS): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  for (const d of ICONS[name]) {
-    const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", d);
-    svg.append(path);
-  }
-  return svg;
+  return createIcon(ICONS[name]);
 }
 
 function button(

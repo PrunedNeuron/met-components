@@ -74,11 +74,11 @@ const builtInLightboxCaptionConfig: RuntimeLightboxCaptionConfig = {
 const builtInBuildConfig: BuildConfig = {
   math: {
     // shared/generated-config.json's `mathFont` (from build.config.yaml's
-    // `math.font`) - `as MathFont | null` because the JSON file's type is
+    // `math.font`) - `as MathFont` because the JSON file's type is
     // widened to plain `string` by `resolveJsonModule`; the actual value
     // is validated against this same union at build time by
     // generate-design-tokens.mjs's own VALID_MATH_FONTS check.
-    font: (generatedConfig.mathFont ?? null) as MathFont | null,
+    font: (generatedConfig.mathFont ?? "mathjax-newcm") as MathFont,
     // shared/generated-config.json's `mathSize` (from build.config.yaml's
     // `math.size`, the same value generated-tokens.css's --met-math-size
     // already carries) - previously a hand-mirrored string literal here,

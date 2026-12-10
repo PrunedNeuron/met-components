@@ -122,7 +122,7 @@ export type ComponentDefaultsConfig = {
   "card-section": CardSectionDefaults;
 };
 
-/** The `math.font` build-time switch - see `build.config.yaml`'s own `math.font` comment and `src/shared/mathjax/engine.ts`'s `FONTS` map. `null` means "use KaTeX instead of MathJax". */
+/** The `math.font` build-time switch - see `build.config.yaml`'s own `math.font` comment and `src/shared/mathjax/engine.ts`'s `FONTS` map. */
 export type MathFont = "mathjax-newcm" | "mathjax-stix2" | "mathjax-fira";
 
 /**
@@ -135,7 +135,7 @@ export type MathFont = "mathjax-newcm" | "mathjax-stix2" | "mathjax-fira";
  */
 export type BuildConfig = {
   math: {
-    font: MathFont | null;
+    font: MathFont;
     /** Multiplies the surrounding text's font-size - see `build.config.yaml`'s own `math.size` comment. */
     size: string;
   };

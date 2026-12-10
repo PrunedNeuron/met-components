@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 import { captionClassName } from "../../shared/captionClassName";
-import { Search } from "../../shared/icons";
+import { Search } from "../../shared/icons/react";
 import { ResponsiveImage } from "../../shared/ResponsiveImage";
 import { RichCaption } from "../../shared/RichCaption";
 import {

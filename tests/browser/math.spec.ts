@@ -35,15 +35,10 @@ test.describe("met-math rendering", () => {
   test("invalid LaTeX always renders a visible error indicator, never a crash or blank space", async ({
     page,
   }) => {
-    // Deliberately engine-agnostic: KaTeX mode (build.config.yaml's
-    // math.font: null) rejects and shows Math.tsx's own "LaTeX error: ..."
-    // UI, firing met-math-error (covered by src/shared/hostEvents.test.ts
-    // and src/components/math/Math.test.tsx's jsdom coverage). MathJax
-    // mode (the default) does NOT reject for ordinary invalid syntax - it
-    // renders its own inline highlighted error node as a *successful*
-    // render instead (see Math.tsx's own "asymmetric error handling"
-    // comment) - so met-math-error is deliberately not asserted here,
-    // only the one thing true under both: something visible renders.
+    // MathJax does NOT reject ordinary invalid syntax - it renders its own
+    // inline highlighted error node as a *successful* render (met-math-error
+    // is covered by src/components/math/Math.test.tsx), so this asserts
+    // only that something visible renders.
     // Attached before navigation, so it catches an error thrown at any
     // point during the page's initial render, not just after this point.
     let sawPageError = false;

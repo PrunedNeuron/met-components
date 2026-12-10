@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { dispatchHostEvent } from "../../shared/hostEvents";
-import { MATH_NUMBERING, USING_MATHJAX } from "../../shared/mathConfig";
+import { MATH_NUMBERING } from "../../shared/mathConfig";
 import type { NumberingContext } from "../../shared/mathjax/engine";
 import { usesNumbering } from "../../shared/mathjax/mathSyntax.mjs";
 import { renderMathToHtml } from "../../shared/mathRenderer";
@@ -86,13 +86,11 @@ const direction = (host: HTMLElement | null): string =>
   host ? getComputedStyle(host).direction : "ltr";
 
 // Named Math (not MathTex) to match the public <met-math> tag rather than
-// exposing the rendering engine as an implementation detail - see
-// mathConfig.ts for the KaTeX/MathJax build-time switch. Safe in practice:
+// exposing the rendering engine as an implementation detail. Safe in practice:
 // this file never uses the global Math object, and consumers always
 // import this as a named `{ Math }` import.
 /**
- * Standalone LaTeX rendering (MathJax v4 by default, KaTeX as a build-time
- * fallback) - the React component behind `<met-math>`. See `mathContract`
+ * Standalone LaTeX rendering (MathJax v4) - the React component behind `<met-math>`. See `mathContract`
  * (`src/contracts/math.contract.ts`) for the machine-readable version of
  * this same public API.
  */
@@ -115,14 +113,12 @@ export function Math({
   const host = container?.host instanceof HTMLElement ? container.host : null;
   const source = texWithEquationOptions(tex, display, tag, numbered);
 
-  // Page-wide numbering (MathJax only): an expression that declares or
+  // Page-wide numbering: an expression that declares or
   // references labels, or numbers itself, waits for its place in the page
   // (its first equation number and the labels it refers to) from the
   // lazily loaded registry, and renders again whenever that changes.
   const numberingActive =
-    USING_MATHJAX &&
-    host !== null &&
-    usesNumbering(source, display, MATH_NUMBERING);
+    host !== null && usesNumbering(source, display, MATH_NUMBERING);
   const [numbering, setNumbering] = useState<NumberingContext>();
   useEffect(() => {
     if (!numberingActive || !host) return;
@@ -139,10 +135,8 @@ export function Math({
   }, [numberingActive, host, source, display]);
   const numberingReady = !numberingActive || numbering !== undefined;
 
-  // Both engines render asynchronously - MathJax's font loading is
-  // inherently async, and KaTeX's synchronous renderToString is reached
-  // only via dynamic import() so its module never ships in a
-  // MathJax-configured build.
+  // Rendering is asynchronous: the engine is a dynamic import() and
+  // MathJax's font loading is inherently async.
   // `start`/`end` follow the host's writing direction.
   const indent =
     display && (align === "start" || align === "end")
@@ -165,15 +159,14 @@ export function Math({
     )
       .then(({ html, css, mathml, error }) => {
         if (cancelled) return;
-        // css is only present for the MathJax path (adaptive stylesheet,
-        // can't be adopted once statically like KaTeX's fixed CSS) - see
-        // mathRenderer.ts's MathRenderResult.
+        // MathJax's stylesheet is adaptive - see mathRenderer.ts's
+        // MathRenderResult.
         if (css !== null && ref.current) {
           adoptIntoShadowRoot(ref.current, updateSheet("mathjax", css));
         }
         setState({ status: "ready", html, mathml, error: error ?? null });
         // MathJax draws a syntax mistake as an inline error node rather than
-        // throwing; report it the same way the thrown (KaTeX) errors are.
+        // throwing; report it the same way thrown errors are.
         if (error)
           dispatchHostEvent(container, "met-math-error", { message: error });
       })
@@ -241,12 +234,11 @@ export function Math({
       data-error={ready && state.error ? "" : undefined}
     >
       {/* The visual glyphs carry no semantics - hidden from assistive
-          technology in favour of the MathML alternative below. KaTeX
-          mode has no separate alternative (its output embeds one). */}
+          technology in favour of the MathML alternative below. */}
       <span
         className="met-math__visual"
         aria-hidden={assistiveMathml ? "true" : undefined}
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: the engine's own generated markup, not user HTML - neither katex.renderToString nor MathJax's CHTML output ever emit <script> or event-handler attributes.
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: the engine's own generated markup, not user HTML - MathJax's CHTML output never emits <script> or event-handler attributes.
         dangerouslySetInnerHTML={{ __html: ready ? state.html : "" }}
       />
       {assistiveMathml ? (

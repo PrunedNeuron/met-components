@@ -8,15 +8,9 @@ import {
 
 describe("math chunk classification", () => {
   it("classifies by payload markers and by engine file names", () => {
-    expect(classifyMathChunk("katex-a1.js", "")).toBe("katex");
-    expect(classifyMathChunk("x-a1.js", "@font-face{KaTeX_Main-Regular}")).toBe(
-      "katex",
-    );
     expect(classifyMathChunk("chtml-a1.js", "")).toBe("mathjax");
     expect(classifyMathChunk("x-a1.js", '"mjx-mtext"')).toBe("mathjax");
-    expect(classifyMathChunk("x-a1.js", "KaTeX_Main-Regular mjx-c")).toBe(
-      "ambiguous",
-    );
+    expect(classifyMathChunk("x-a1.js", "plain code")).toBe("unrelated");
   });
 
   it("does not treat our own mjx-container lookups as MathJax payload", () => {
@@ -29,7 +23,7 @@ describe("math chunk classification", () => {
   it("collects static imports only, never dynamic import() targets", () => {
     const code =
       'import{a as b}from"./react-dom-1.js";import"./side-2.js";export{c}from "./re-3.js";' +
-      'const k=()=>import("./katex-4.js");import{d}from"./chunks/loader-5.js";';
+      'const k=()=>import("./engine-4.js");import{d}from"./chunks/loader-5.js";';
     expect([...staticChunkImports(code)].sort()).toEqual([
       "loader-5.js",
       "re-3.js",
