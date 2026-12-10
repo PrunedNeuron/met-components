@@ -321,7 +321,16 @@ test.describe("met-tabs (modern variants and strip options)", () => {
       tabs
         .getByRole("tab", { name })
         .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(await bg("Alpha")).not.toBe("rgba(0, 0, 0, 0)");
+    // The fill is the shared sliding indicator behind the active tab
+    // (the tab's own background is cleared once it is placed): wait for
+    // it, so the result does not depend on how fast the strip upgrades.
+    const list = tabs.locator(".met-tabs__bar .met-tabs__tablist");
+    await expect(list).toHaveAttribute("data-indicator", "ready");
+    expect(
+      await list
+        .locator("> .met-tabs__indicator")
+        .evaluate((el) => getComputedStyle(el, "::before").backgroundColor),
+    ).not.toBe("rgba(0, 0, 0, 0)");
     expect(await bg("Beta")).toBe("rgba(0, 0, 0, 0)");
     await expect(tabs.getByRole("tab", { name: "Alpha" })).toHaveCSS(
       "color",
