@@ -55,14 +55,17 @@ generated entries; set them on the bibliography, or override per reference.
 
 `doi-style` sets how the DOI reads. Every form links to `https://doi.org/`:
 
-| Value | Shows |
-| --- | --- |
-| `url` (default) | `https://doi.org/10.1175/JTECH-D-16-0076.1` |
-| `doi` | `doi:10.1175/JTECH-D-16-0076.1` |
-| `label` | `DOI: 10.1175/JTECH-D-16-0076.1`, with the identifier linked |
-| `identifier` | `10.1175/JTECH-D-16-0076.1` |
-| `link` | `DOI` |
-| `none` | nothing; the DOI stays in the exports |
+<SpecTable
+  head={["Value", "Shows"]}
+  rows={[
+    ["`url` (default)", "`https://doi.org/10.1175/JTECH-D-16-0076.1`"],
+    ["`doi`", "`doi:10.1175/JTECH-D-16-0076.1`"],
+    ["`label`", "`DOI: 10.1175/JTECH-D-16-0076.1`, with the identifier linked"],
+    ["`identifier`", "`10.1175/JTECH-D-16-0076.1`"],
+    ["`link`", "`DOI`"],
+    ["`none`", "nothing; the DOI stays in the exports"],
+  ]}
+/>
 
 ### Reading metadata from the entry text
 
