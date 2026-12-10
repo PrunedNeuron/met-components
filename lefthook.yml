@@ -19,7 +19,7 @@ pre-commit:
     spelling:
       run: node scripts/spellcheck.mjs --force-exclude {staged_files}
     typecheck:
-      glob: "*.{ts,tsx,mts}"
+      glob: "*.{ts,tsx,mts,mjs}"
       run: pnpm run typecheck
     generated:
       # Design tokens, editor metadata and docs samples derive from these.
