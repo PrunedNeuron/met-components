@@ -28,27 +28,80 @@ import { decodeHTML } from "entities/decode";
  * `textContent` gave before.
  */
 
-// One tag. Quoted attribute values may contain ">" (`<span title="a>b">`).
-const ATTRS = `(?:[^>"']|"[^"]*"|'[^']*')*`;
-const RAW_TEXT = /<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
-const COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
-const LINE_BREAK = new RegExp(`<br\\b${ATTRS}>`, "gi");
-const TAG = new RegExp(`</?[a-zA-Z]${ATTRS}>`, "g");
+/** Index just past the `>` closing a tag opened at `start`, honouring quotes. */
+function tagEnd(html: string, start: number): number {
+  let quote = "";
+  for (let i = start; i < html.length; i++) {
+    const ch = html[i];
+    if (quote) {
+      if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i + 1;
+    }
+  }
+  return html.length;
+}
+
+const isLetter = (ch: string | undefined): boolean =>
+  ch !== undefined && /[a-zA-Z]/.test(ch);
+
+/** Lower-cased name of the tag opening at `start` (just past `<` or `</`). */
+function tagName(html: string, start: number): string {
+  let end = start;
+  while (end < html.length && /[a-zA-Z0-9-]/.test(html[end] ?? "")) end++;
+  return html.slice(start, end).toLowerCase();
+}
+
+/**
+ * One left-to-right pass, the way the HTML tokenizer reads markup: text is
+ * copied, tags and comments are skipped, `<br>` leaves a space, and a
+ * `<script>`/`<style>` body (JS/CSS source, never prose) is skipped whole.
+ * A `<` that does not start a tag stays as text, as it does in HTML.
+ */
+function stripMarkup(html: string): string {
+  let out = "";
+  let i = 0;
+  while (i < html.length) {
+    const ch = html[i] as string;
+    if (ch !== "<") {
+      out += ch;
+      i++;
+      continue;
+    }
+    if (html.startsWith("<!--", i)) {
+      const close = html.indexOf("-->", i + 4);
+      i = close === -1 ? html.length : close + 3;
+      continue;
+    }
+    const closing = html[i + 1] === "/";
+    const nameStart = i + (closing ? 2 : 1);
+    if (closing && html[nameStart] === ">") {
+      i = nameStart + 1; // `</>` is dropped, as the HTML parser does
+      continue;
+    }
+    if (!isLetter(html[nameStart])) {
+      out += ch;
+      i++;
+      continue;
+    }
+    const name = tagName(html, nameStart);
+    i = tagEnd(html, nameStart);
+    if (name === "br") {
+      out += " ";
+    } else if (!closing && (name === "script" || name === "style")) {
+      const close = html.toLowerCase().indexOf(`</${name}`, i);
+      i = close === -1 ? html.length : tagEnd(html, close);
+    }
+  }
+  return out;
+}
 
 export function toPlainText(html: string): string {
   if (!html) return "";
-
-  const text = html
-    // Raw-text elements: their body is JS/CSS source, never prose.
-    .replace(RAW_TEXT, "")
-    .replace(COMMENT, "")
-    // A line break is a word boundary - keep one.
-    .replace(LINE_BREAK, " ")
-    // Every other tag contributes no text of its own; its content stays.
-    .replace(TAG, "");
-
   // Entities are decoded last, after all markup is gone, so an encoded
   // `&lt;b&gt;` reads as the literal text "<b>" - the same as the
   // browser's own textContent would give.
-  return decodeHTML(text).replace(/\s+/g, " ").trim();
+  return decodeHTML(stripMarkup(html)).replace(/\s+/g, " ").trim();
 }

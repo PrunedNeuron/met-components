@@ -88,3 +88,17 @@ describe("toPlainText with rich-text captions", () => {
     expect(toPlainText("<span title='a>b'>t</span>")).toBe("t");
   });
 });
+
+describe("toPlainText tokenizer edge cases", () => {
+  it("keeps a '<' that does not start a tag", () => {
+    expect(toPlainText("<3 you, a < b")).toBe("<3 you, a < b");
+  });
+
+  it("drops an empty end tag and an unterminated comment", () => {
+    expect(toPlainText("a</>b<!-- open")).toBe("ab");
+  });
+
+  it("does not let fragments join into a tag", () => {
+    expect(toPlainText("<<b>script>x")).toBe("<script>x");
+  });
+});
