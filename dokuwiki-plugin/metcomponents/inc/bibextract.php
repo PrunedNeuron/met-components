@@ -18,6 +18,7 @@ final class metcomponents_bibextract
     private const ARXIV = '~\barXiv:\s*(\d{4}\.\d{4,5}(?:v\d+)?)~iu';
     private const INITIALS = '/^(?:\p{Lu}\p{Ll}?\.(?:\s*-\s*|\s+)?)+$/u';
     private const NATURAL_NAME = "/^((?:\\p{Lu}\\p{Ll}?\\.(?:\\s*-\\s*|\\s*))+)\\s*((?:(?:\\p{Ll}+|d'|D')\\s+)*[\\p{Lu}\\p{Lt}][\\p{L}\\p{M}'’-]*(?:\\s+[\\p{Lu}][\\p{L}\\p{M}'’-]*)*)$/u";
+    private const MAX_REFERENCE_LENGTH = 2000;
     private const FAMILY = "/^(?:(?:\\p{Ll}+|d'|D')\\s+)*[\\p{Lu}\\p{Lt}][\\p{L}\\p{M}'’-]*(?:\\s+[\\p{Lu}][\\p{L}\\p{M}'’-]*)?$/u";
     private const ANCHORS = [
         ['/,\s*((?:1[6-9]|20)\d{2})([a-z])?\s*[:.]\s+/u', false],
@@ -26,7 +27,7 @@ final class metcomponents_bibextract
     private const PAGES = '/^(?:pp?\.\s*)?(\p{L}{0,2}\d+\p{L}{0,2}(?:\s*[-–—]\s*\p{L}{0,2}\d+\p{L}{0,2})?)$/u';
     private const ARTICLE_NUMBER = '/^(?:Art\.\s*(?:No\.\s*)?)?([A-Za-z]{0,3}\d{3,}[A-Za-z0-9]*)$/u';
     private const VOLUME_ISSUE = '/^(?:Vol\.\s*)?(\d+[A-Za-z]?)\s*(?:\(([^()]+)\))?$/u';
-    private const CONTAINER_NAME = "/^\\p{Lu}[\\p{L}'’-]*\\.?(?:\\s+(?:of|the|and|for|in|on|de|der|des|du|für|und|&|\\p{Lu}[\\p{L}'’-]*\\.?|\\p{Lu}+))*$/u";
+    private const CONTAINER_NAME = "/^\\p{Lu}[\\p{L}'’-]*\\.?(?:\\s+(?:of|the|and|for|in|on|de|der|des|du|für|und|&|\\p{Lu}[\\p{L}'’-]*\\.?))*$/u";
 
     /** Extraction modes, as the `extract` prop takes them. */
     public const MODES = ['off', 'auto', 'strict'];
@@ -165,6 +166,10 @@ final class metcomponents_bibextract
         $text = self::clean($input);
         if ($text === '') {
             return ['fields' => $fields, 'issues' => ['empty']];
+        }
+        // Longest body text read (code points); mirrors referenceExtract.ts.
+        if (mb_strlen($text, 'UTF-8') > self::MAX_REFERENCE_LENGTH) {
+            return ['fields' => $fields, 'issues' => ['too-long']];
         }
         $cut = static function (string $text, int $offset, int $length): string {
             return substr($text, 0, $offset) . substr($text, $offset + $length);

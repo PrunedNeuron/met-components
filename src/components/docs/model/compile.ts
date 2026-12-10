@@ -12,6 +12,7 @@ import {
 } from "../../../shared/referenceMetadata";
 import { SLIDER_VARIANTS } from "../../slider/Slider";
 import { isTabIconName } from "../../tabs/tabIconNames";
+
 /**
  * Compiles the docs model to the HTML DokuWiki serves - the browser-side
  * PORT of the met-components plugin's render paths plus the few DokuWiki
@@ -27,11 +28,9 @@ import { isTabIconName } from "../../tabs/tabIconNames";
  * show "DokuWiki-only" instead of approximated HTML.
  */
 
+import { resolveExtractMode } from "../../../shared/extractMode";
 import { findDelimitedMath } from "../../../shared/mathDelimiters.mjs";
-import {
-  extractReference,
-  resolveExtractMode,
-} from "../../../shared/referenceExtract";
+import { supplementExtracted } from "../../../shared/referenceExtract";
 import { isSafeSrcset, isSafeUrl } from "../../../shared/urlSafety";
 import { compareSortKeys, extractSortKey } from "../../card-grid/sortCards";
 import { boolAttr, hsc, parseAttrs } from "./attrs";
@@ -1411,52 +1410,9 @@ function extractedAttr(
   const resolved =
     mode === undefined ? "off" : (resolveExtractMode(mode) ?? "off");
   if (resolved === "off" || body === "") return [];
-  const result = extractReference(body);
-  const fields: Record<string, string> = {};
-  const issues = [...result.issues];
-  for (const [key, value] of Object.entries(result.fields)) {
-    const attribute = EXTRACTED_ATTRIBUTES[key];
-    if (attribute === undefined || typeof value !== "string") continue;
-    const explicit = (attrs[attribute] ?? "").trim();
-    if (explicit === "") fields[key] = value;
-    else if (extractionConflicts(attribute, explicit, value))
-      issues.push(`conflict:${attribute}`);
-  }
-  return [["data-met-extracted", phpJsonEncode({ fields, issues })]];
-}
-
-/** bibextract.php ATTRIBUTES: extractor field -> reference attribute. */
-const EXTRACTED_ATTRIBUTES: Record<string, string> = {
-  authors: "authors",
-  authorShort: "author-short",
-  year: "year",
-  yearSuffix: "year-suffix",
-  title: "publication-title",
-  containerTitle: "container-title",
-  volume: "volume",
-  issue: "issue",
-  pages: "pages",
-  doi: "doi",
-  url: "url",
-  arxiv: "arxiv",
-};
-
-/** bibextract.php conflicts(): only identity-bearing fields are compared. */
-function extractionConflicts(
-  attribute: string,
-  explicit: string,
-  extracted: string,
-): boolean {
-  if (attribute === "year" || attribute === "volume")
-    return explicit !== extracted;
-  if (attribute === "doi") {
-    const normalize = (doi: string) =>
-      doi
-        .replace(/^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i, "")
-        .toLowerCase();
-    return normalize(explicit) !== normalize(extracted);
-  }
-  return false;
+  return [
+    ["data-met-extracted", phpJsonEncode(supplementExtracted(attrs, body))],
+  ];
 }
 
 /** component.php semanticText(), over the compiled content nodes. */

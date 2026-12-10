@@ -39,14 +39,6 @@ export type ExtractionResult = {
   issues: string[];
 };
 
-const EXTRACT_MODES = ["off", "auto", "strict"] as const;
-export type ExtractMode = (typeof EXTRACT_MODES)[number];
-
-export const resolveExtractMode = (value: unknown): ExtractMode | undefined =>
-  EXTRACT_MODES.includes(value as ExtractMode)
-    ? (value as ExtractMode)
-    : undefined;
-
 const DOI_PATTERN =
   /(?:https?:\/\/(?:dx\.)?doi\.org\/|\bdoi:\s*)?\b(10\.\d{4,9}\/[^\s"]+)/iu;
 const URL_PATTERN = /\bhttps?:\/\/[^\s"<>]+/iu;
@@ -154,11 +146,18 @@ const ARTICLE_NUMBER =
   /^(?:Art\.\s*(?:No\.\s*)?)?([A-Za-z]{0,3}\d{3,}[A-Za-z0-9]*)$/u;
 const VOLUME_ISSUE = /^(?:Vol\.\s*)?(\d+[A-Za-z]?)\s*(?:\(([^()]+)\))?$/u;
 
+/** Longest body text read (code points). Mirrored in bibextract.php. */
+const MAX_REFERENCE_LENGTH = 2000;
+
 export function extractReference(input: string): ExtractionResult {
   const issues: string[] = [];
   const fields: ExtractedFields = {};
   let text = clean(input);
   if (!text) return { fields, issues: ["empty"] };
+  // A reference is a sentence or two; anything longer is not one, and is
+  // not worth a dozen regex passes.
+  if ([...text].length > MAX_REFERENCE_LENGTH)
+    return { fields, issues: ["too-long"] };
 
   // 1. Identifiers.
   const doi = DOI_PATTERN.exec(text);
@@ -283,7 +282,7 @@ export function extractReference(input: string): ExtractionResult {
  * usual lowercase function words - "Journal of the Atmospheric Sciences",
  * "J. Atmos. Sci.", "Q. J. R. Meteorol. Soc.". */
 const CONTAINER_NAME =
-  /^\p{Lu}[\p{L}'’-]*\.?(?:\s+(?:of|the|and|for|in|on|de|der|des|du|für|und|&|\p{Lu}[\p{L}'’-]*\.?|\p{Lu}+))*$/u;
+  /^\p{Lu}[\p{L}'’-]*\.?(?:\s+(?:of|the|and|for|in|on|de|der|des|du|für|und|&|\p{Lu}[\p{L}'’-]*\.?))*$/u;
 
 /** "Title. Container" inside one comma-part: the leftmost sentence break
  * whose remainder reads as a journal name, and whose left side is real
@@ -327,4 +326,59 @@ function splitTitleContainer(
     title: head.slice(0, -1).join(", ").replace(/\.$/u, ""),
     container: last,
   };
+}
+
+/** bibextract.php ATTRIBUTES: extractor field -> reference attribute. */
+const EXTRACTED_ATTRIBUTES: Readonly<Record<keyof ExtractedFields, string>> = {
+  authors: "authors",
+  authorShort: "author-short",
+  year: "year",
+  yearSuffix: "year-suffix",
+  title: "publication-title",
+  containerTitle: "container-title",
+  volume: "volume",
+  issue: "issue",
+  pages: "pages",
+  doi: "doi",
+  url: "url",
+  arxiv: "arxiv",
+};
+
+/** bibextract.php conflicts(): only identity-bearing fields are compared. */
+function conflicts(attribute: string, explicit: string, extracted: string) {
+  if (attribute === "year" || attribute === "volume")
+    return explicit !== extracted;
+  if (attribute === "doi") {
+    const normalize = (doi: string) =>
+      doi
+        .replace(/^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i, "")
+        .toLowerCase();
+    return normalize(explicit) !== normalize(extracted);
+  }
+  return false;
+}
+
+/**
+ * bibextract.php supplement(): extraction over a reference's authored
+ * attributes - only fields with no authored value are kept, and an
+ * identity-bearing disagreement is reported as `conflict:<attribute>`.
+ */
+export function supplementExtracted(
+  attrs: Readonly<Record<string, string>>,
+  body: string,
+): ExtractionResult {
+  const result = extractReference(body);
+  const fields: ExtractedFields = {};
+  const issues = [...result.issues];
+  for (const [key, value] of Object.entries(result.fields) as [
+    keyof ExtractedFields,
+    string,
+  ][]) {
+    const attribute = EXTRACTED_ATTRIBUTES[key];
+    const explicit = (attrs[attribute] ?? "").trim();
+    if (explicit === "") fields[key] = value;
+    else if (conflicts(attribute, explicit, value))
+      issues.push(`conflict:${attribute}`);
+  }
+  return { fields, issues };
 }
