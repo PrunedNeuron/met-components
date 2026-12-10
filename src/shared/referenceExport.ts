@@ -12,10 +12,7 @@ const splitNames = (value: string | undefined) =>
     .filter(Boolean);
 
 const asciiFold = (value: string) =>
-  value
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/ß/g, "ss");
+  value.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 
 /** BibTeX/CSL/RIS entry kinds for the `type` attribute (BibTeX names). */
 const TYPES: Record<string, { csl: string; ris: string }> = {
@@ -119,7 +116,9 @@ export function bibtexKey(metadata: ReferenceMetadata): string {
     parsed?.literal?.split(/\s+/).slice(0, 2).join("") ??
     (parsed
       ? `${parsed.particle ?? ""}${parsed.family}`
-      : metadata.authorShort?.replace(/\s+et al\.?$/u, "").split(/\s+(?:and|&)\s+/u)[0]);
+      : metadata.authorShort
+          ?.replace(/\s+et al\.?$/u, "")
+          .split(/\s+(?:and|&)\s+/u)[0]);
   const author =
     asciiFold(name ?? "")
       .replace(/[^a-z0-9]/gi, "")
@@ -143,7 +142,10 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
     ["editor", encodeNames(metadata.editor)],
     // Double braces keep "C-band", "PAMTRA" and "Doppler" as written.
     ["title", metadata.title ? `{${escapeText(metadata.title)}}` : undefined],
-    [container ?? "howpublished", metadata.containerTitle && escapeText(metadata.containerTitle)],
+    [
+      container ?? "howpublished",
+      metadata.containerTitle && escapeText(metadata.containerTitle),
+    ],
     ["year", metadata.year?.replace(/[a-z]$/i, "")],
     ["volume", metadata.volume && escapeText(metadata.volume)],
     ["number", metadata.issue && escapeText(metadata.issue)],

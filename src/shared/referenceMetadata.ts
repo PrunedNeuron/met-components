@@ -285,14 +285,12 @@ export function supplementMetadata(
     if (!current) {
       merged[key] = key === "doi" ? normalizeDoi(value) : value;
       provenance[key] = "extracted";
-    } else if (
-      (key === "year" || key === "volume") &&
-      current !== value
-    ) {
+    } else if ((key === "year" || key === "volume") && current !== value) {
       issues.push(`conflict:${key}`);
     } else if (
       key === "doi" &&
-      normalizeDoi(current)?.toLowerCase() !== normalizeDoi(value)?.toLowerCase()
+      normalizeDoi(current)?.toLowerCase() !==
+        normalizeDoi(value)?.toLowerCase()
     ) {
       issues.push("conflict:doi");
     }
@@ -762,7 +760,12 @@ function numericParts(
   const foreignParts = foreign.length
     ? [
         text(superscript ? " (" : "; "),
-        ...authorYearParts(foreign, { ...options, mode: "bare", prefix: undefined, suffix: undefined }),
+        ...authorYearParts(foreign, {
+          ...options,
+          mode: "bare",
+          prefix: undefined,
+          suffix: undefined,
+        }),
         ...(superscript ? [text(")")] : []),
       ]
     : [];
@@ -770,7 +773,9 @@ function numericParts(
     ...[
       text(`${open}${prefixText(options.prefix)}`),
       ...numericItems(references, options),
-    ].map((part) => (superscript ? { ...part, superscript: true as const } : part)),
+    ].map((part) =>
+      superscript ? { ...part, superscript: true as const } : part,
+    ),
     ...(superscript ? [] : foreignParts),
     ...[text(`${suffixText(options.suffix)}${close}`)].map((part) =>
       superscript ? { ...part, superscript: true as const } : part,
@@ -847,7 +852,11 @@ export function buildCitationParts(
     // A lone superscript citation keeps its superscript: "text¹", never
     // "text1" on the line.
     const single = link(citationPartsText(parts), first.id);
-    return [parts.every((part) => part.superscript) ? { ...single, superscript: true } : single];
+    return [
+      parts.every((part) => part.superscript)
+        ? { ...single, superscript: true }
+        : single,
+    ];
   }
   return parts;
 }
@@ -995,7 +1004,8 @@ export function referenceSegments(
   ): ReferenceSegment => {
     if (style === "italic") return { kind: "emphasis", tag: "i", value };
     if (style === "bold") return { kind: "emphasis", tag: "b", value };
-    if (style === "quoted") return { kind: "text", value: `\u201C${value}\u201D` };
+    if (style === "quoted")
+      return { kind: "text", value: `\u201C${value}\u201D` };
     return { kind: "text", value };
   };
   const push = (segment: ReferenceSegment, separator: string) => {
@@ -1009,7 +1019,10 @@ export function referenceSegments(
     push(styled(parts.title, presentation.titleStyle ?? "plain"), ": ");
   }
   if (parts.container) {
-    push(styled(parts.container, presentation.containerStyle ?? "italic"), ", ");
+    push(
+      styled(parts.container, presentation.containerStyle ?? "italic"),
+      ", ",
+    );
   }
   if (parts.details) push({ kind: "text", value: parts.details }, ", ");
   const href = parts.doiUrl ?? parts.url;
@@ -1035,7 +1048,10 @@ export function formatReferenceFallback(
   metadata: ReferenceMetadata,
   authorStyle: AuthorStyle = "meteo",
   authorConjunction: AuthorConjunction = "and",
-  presentation: Omit<ReferencePresentation, "authorStyle" | "authorConjunction"> = {},
+  presentation: Omit<
+    ReferencePresentation,
+    "authorStyle" | "authorConjunction"
+  > = {},
 ): string {
   return referenceSegments(metadata, {
     ...presentation,

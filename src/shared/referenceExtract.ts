@@ -77,8 +77,7 @@ export function trimIdentifier(value: string): string {
 }
 
 /** One given-name run made only of initials: "J.-Y.", "W. W.", "Ch.", "A.B." */
-const INITIALS =
-  /^(?:\p{Lu}\p{Ll}?\.(?:\s*-\s*|\s+)?)+$/u;
+const INITIALS = /^(?:\p{Lu}\p{Ll}?\.(?:\s*-\s*|\s+)?)+$/u;
 /** "S. Trömel", "J.-Y. Chen", "L. von Terzi" */
 const NATURAL_NAME =
   /^((?:\p{Lu}\p{Ll}?\.(?:\s*-\s*|\s*))+)\s*((?:(?:\p{Ll}+|d'|D')\s+)*[\p{Lu}\p{Lt}][\p{L}\p{M}'’-]*(?:\s+[\p{Lu}][\p{L}\p{M}'’-]*)*)$/u;
@@ -116,7 +115,9 @@ export function parseAuthorRun(run: string): ParsedAuthors {
     const next = tokens[i + 1];
     const natural = NATURAL_NAME.exec(token);
     if (natural && !INITIALS.test(token)) {
-      names.push(`${clean(natural[2] ?? "")}, ${normalizeInitials(natural[1] ?? "")}`);
+      names.push(
+        `${clean(natural[2] ?? "")}, ${normalizeInitials(natural[1] ?? "")}`,
+      );
       continue;
     }
     if (FAMILY.test(token) && next !== undefined && INITIALS.test(next)) {
@@ -126,7 +127,10 @@ export function parseAuthorRun(run: string): ParsedAuthors {
     }
     // A single institutional author ("{WMO}" or "World Meteorological
     // Organization") - only when it is the whole run.
-    if (tokens.length === 1 && /^\{.+\}$|^\p{Lu}[\p{L}\s&()-]{3,}$/u.test(token)) {
+    if (
+      tokens.length === 1 &&
+      /^\{.+\}$|^\p{Lu}[\p{L}\s&()-]{3,}$/u.test(token)
+    ) {
       names.push(`{${token.replace(/^\{|\}$/gu, "")}}`);
       continue;
     }
@@ -146,7 +150,8 @@ const ANCHORS: ReadonlyArray<{ pattern: RegExp; apa: boolean }> = [
 
 const PAGES =
   /^(?:pp?\.\s*)?(\p{L}{0,2}\d+\p{L}{0,2}(?:\s*[-–—]\s*\p{L}{0,2}\d+\p{L}{0,2})?)$/u;
-const ARTICLE_NUMBER = /^(?:Art\.\s*(?:No\.\s*)?)?([A-Za-z]{0,3}\d{3,}[A-Za-z0-9]*)$/u;
+const ARTICLE_NUMBER =
+  /^(?:Art\.\s*(?:No\.\s*)?)?([A-Za-z]{0,3}\d{3,}[A-Za-z0-9]*)$/u;
 const VOLUME_ISSUE = /^(?:Vol\.\s*)?(\d+[A-Za-z]?)\s*(?:\(([^()]+)\))?$/u;
 
 export function extractReference(input: string): ExtractionResult {
@@ -181,7 +186,15 @@ export function extractReference(input: string): ExtractionResult {
   ).replace(/[\s,;:.]+$/u, "");
 
   // 2. Year anchor.
-  let anchor: { index: number; length: number; year: string; suffix?: string; apa: boolean } | undefined;
+  let anchor:
+    | {
+        index: number;
+        length: number;
+        year: string;
+        suffix?: string;
+        apa: boolean;
+      }
+    | undefined;
   for (const { pattern, apa } of ANCHORS) {
     const match = pattern.exec(text);
     if (match && (!anchor || match.index < anchor.index)) {

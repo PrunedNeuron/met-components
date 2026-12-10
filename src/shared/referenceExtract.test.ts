@@ -14,9 +14,9 @@ describe("extractReference (shared fixtures, mirrored by bibextract.php)", () =>
 
 describe("trimIdentifier", () => {
   it("keeps balanced DOI punctuation and drops sentence punctuation", () => {
-    expect(trimIdentifier("10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2.")).toBe(
-      "10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2",
-    );
+    expect(
+      trimIdentifier("10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2."),
+    ).toBe("10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2");
     expect(trimIdentifier("10.1000/abc).")).toBe("10.1000/abc");
   });
 });

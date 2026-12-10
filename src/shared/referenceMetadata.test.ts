@@ -1,5 +1,5 @@
-import { referenceToBibtex } from "./referenceExport";
 import { describe, expect, it } from "vitest";
+import { referenceToBibtex } from "./referenceExport";
 import {
   buildCitationParts,
   citationPartsText,

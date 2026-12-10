@@ -251,6 +251,12 @@ export function ScholarLink({
           previewPointerDown.current = true;
           cancelClose();
         }}
+        onRequestClose={() => {
+          const focusInside = previewFocused.current;
+          previewFocused.current = false;
+          closeNow();
+          if (focusInside) linkRef.current?.focus({ preventScroll: true });
+        }}
         onFocusChange={(focused) => {
           previewFocused.current = focused;
           if (focused) cancelClose();

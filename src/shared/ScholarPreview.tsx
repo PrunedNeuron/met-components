@@ -58,9 +58,73 @@ export type ScholarPreviewProps = {
   onPointerLeave: () => void;
   onPointerDown: () => void;
   onFocusChange?: (focused: boolean) => void;
+  /** The sheet's close button or swipe-down on small screens. */
+  onRequestClose?: () => void;
   /** Activating "Go to entry": the same navigation as the trigger link. */
   onNavigate?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 };
+
+/** Keep in sync with the sheet rules in scholar-inline.css. */
+const SHEET_MEDIA = "(max-width: 560px)";
+
+/** Pins the sheet to the visible viewport: on a phone, a page wider than
+ * the screen (or pinch zoom) makes the layout viewport wider than what is
+ * on screen, and a CSS-only `left/right: 8px` would then run off-screen. */
+function placeSheet(preview: HTMLElement): void {
+  const viewport = window.visualViewport;
+  preview.style.left = "";
+  preview.style.top = "";
+  preview.style.visibility = "";
+  if (!viewport) return;
+  const bottomGap = window.innerHeight - (viewport.offsetTop + viewport.height);
+  preview.style.setProperty(
+    "--met-scholar-sheet-left",
+    `${Math.round(viewport.offsetLeft)}px`,
+  );
+  preview.style.setProperty(
+    "--met-scholar-sheet-width",
+    `${Math.round(viewport.width)}px`,
+  );
+  preview.style.setProperty(
+    "--met-scholar-sheet-bottom",
+    `${Math.max(0, Math.round(bottomGap))}px`,
+  );
+}
+
+/** Swipe-down on the sheet's handle dismisses it. */
+function useSwipeToDismiss(onDismiss: (() => void) | undefined) {
+  const start = useRef<{ y: number; id: number } | undefined>(undefined);
+  return {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      start.current = { y: event.clientY, id: event.pointerId };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+      if (start.current?.id !== event.pointerId) return;
+      const sheet = event.currentTarget.closest<HTMLElement>(
+        ".met-scholar-preview",
+      );
+      const dy = Math.max(0, event.clientY - start.current.y);
+      sheet?.style.setProperty("--met-scholar-drag", `${dy}px`);
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
+      if (start.current?.id !== event.pointerId) return;
+      const dy = event.clientY - start.current.y;
+      start.current = undefined;
+      const sheet = event.currentTarget.closest<HTMLElement>(
+        ".met-scholar-preview",
+      );
+      sheet?.style.removeProperty("--met-scholar-drag");
+      if (dy > 56) onDismiss?.();
+    },
+    onPointerCancel: (event: React.PointerEvent<HTMLElement>) => {
+      start.current = undefined;
+      event.currentTarget
+        .closest<HTMLElement>(".met-scholar-preview")
+        ?.style.removeProperty("--met-scholar-drag");
+    },
+  };
+}
 
 const TYPE_LABELS: Record<string, string> = {
   article: "Journal article",
@@ -125,6 +189,9 @@ const ICONS = {
   copy: "M7 5.25h4.5A1.75 1.75 0 0 1 13.25 7v4.5a1.75 1.75 0 0 1-1.75 1.75H7a1.75 1.75 0 0 1-1.75-1.75V7A1.75 1.75 0 0 1 7 5.25ZM10.75 5.25V4.5A1.75 1.75 0 0 0 9 2.75H4.5A1.75 1.75 0 0 0 2.75 4.5V9a1.75 1.75 0 0 0 1.75 1.75h.75",
   done: "M3.75 8.25 6.5 11l5.75-6",
   entry: "M8 3.25v9.5M4.25 9 8 12.75 11.75 9",
+  close: "M4.5 4.5l7 7M11.5 4.5l-7 7",
+  quote:
+    "M3.25 9.5c0-2.5 1-4.25 3-5M3.25 9.5a1.75 1.75 0 1 0 3.5 0 1.75 1.75 0 0 0-3.5 0ZM9.25 9.5c0-2.5 1-4.25 3-5M9.25 9.5a1.75 1.75 0 1 0 3.5 0 1.75 1.75 0 0 0-3.5 0Z",
 } as const;
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
@@ -182,7 +249,10 @@ function PreviewActions({
             rel="noopener noreferrer"
           >
             <Icon name="open" />
-            <span>{metadata.doi ? "Open DOI" : "Open"}</span>
+            <span className="met-scholar-preview__label">
+              {metadata.doi ? "Open DOI" : "Open"}
+            </span>
+            <span className="met-scholar-preview__label-short">Open</span>
             <span className="met-scholar-preview__sr">
               {" "}
               (opens in a new tab)
@@ -196,7 +266,12 @@ function PreviewActions({
             onClick={() => void copy("doi", metadata.doi ?? "")}
           >
             <Icon name={copied === "doi" ? "done" : "copy"} />
-            <span>{copied === "doi" ? "Copied" : "Copy DOI"}</span>
+            <span className="met-scholar-preview__label">
+              {copied === "doi" ? "Copied" : "Copy DOI"}
+            </span>
+            <span className="met-scholar-preview__label-short">
+              {copied === "doi" ? "Copied" : "DOI"}
+            </span>
           </button>
         ) : null}
         {citation ? (
@@ -205,8 +280,13 @@ function PreviewActions({
             className="met-scholar-preview__action"
             onClick={() => void copy("citation", citation)}
           >
-            <Icon name={copied === "citation" ? "done" : "copy"} />
-            <span>{copied === "citation" ? "Copied" : "Copy citation"}</span>
+            <Icon name={copied === "citation" ? "done" : "quote"} />
+            <span className="met-scholar-preview__label">
+              {copied === "citation" ? "Copied" : "Copy citation"}
+            </span>
+            <span className="met-scholar-preview__label-short">
+              {copied === "citation" ? "Copied" : "Cite"}
+            </span>
           </button>
         ) : null}
         {model.entryHref ? (
@@ -227,7 +307,8 @@ function PreviewActions({
             }}
           >
             <Icon name="entry" />
-            <span>Go to entry</span>
+            <span className="met-scholar-preview__label">Go to entry</span>
+            <span className="met-scholar-preview__label-short">Entry</span>
           </a>
         ) : null}
       </div>
@@ -248,6 +329,7 @@ export function ScholarPreview({
   onPointerDown,
   onFocusChange,
   onNavigate,
+  onRequestClose,
 }: ScholarPreviewProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   // Preview imagery is real network/decode work; deferred until the
@@ -336,7 +418,28 @@ export function ScholarPreview({
   useEffect(() => {
     const preview = previewRef.current;
     if (!open || !trigger || !preview || !model) return;
-    return autoUpdate(trigger, preview, () => {
+    const sheetQuery =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia(SHEET_MEDIA)
+        : undefined;
+    const viewport = window.visualViewport;
+    const onViewport = () => {
+      if (preview.dataset.layout === "sheet") placeSheet(preview);
+    };
+    viewport?.addEventListener("resize", onViewport);
+    viewport?.addEventListener("scroll", onViewport);
+    const stop = autoUpdate(trigger, preview, () => {
+      // Small screens: a bottom sheet, placed entirely by CSS.
+      if (model.kind === "citation" && sheetQuery?.matches) {
+        preview.dataset.layout = "sheet";
+        preview.dataset.side = "bottom";
+        placeSheet(preview);
+        return;
+      }
+      delete preview.dataset.layout;
+      preview.style.removeProperty("--met-scholar-sheet-left");
+      preview.style.removeProperty("--met-scholar-sheet-width");
+      preview.style.removeProperty("--met-scholar-sheet-bottom");
       void computePosition(trigger, preview, {
         strategy: "fixed",
         placement: "bottom",
@@ -374,6 +477,11 @@ export function ScholarPreview({
           : "";
       });
     });
+    return () => {
+      stop();
+      viewport?.removeEventListener("resize", onViewport);
+      viewport?.removeEventListener("scroll", onViewport);
+    };
   }, [open, trigger, model]);
 
   const supportsPopover =
@@ -381,6 +489,7 @@ export function ScholarPreview({
     "showPopover" in HTMLElement.prototype;
 
   const isCitation = model?.kind === "citation";
+  const swipe = useSwipeToDismiss(onRequestClose);
   const bodyId = `${id}-body`;
   const citationTitle =
     model?.kind === "citation" ? tidyPreviewText(model.displayText) : "";
@@ -429,6 +538,23 @@ export function ScholarPreview({
         }
       }}
     >
+      {isCitation ? (
+        <div className="met-scholar-preview__sheet-bar">
+          <div
+            className="met-scholar-preview__grabber"
+            aria-hidden="true"
+            {...swipe}
+          />
+          <button
+            type="button"
+            className="met-scholar-preview__close"
+            aria-label="Close preview"
+            onClick={onRequestClose}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+      ) : null}
       {model?.kind === "figure" && model.image && hasOpened ? (
         <img className="met-scholar-preview__image" src={model.image} alt="" />
       ) : null}

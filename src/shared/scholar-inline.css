@@ -308,6 +308,149 @@
   }
 }
 
+/* Labels: full on wide layouts, short under the icon in the sheet. */
+.met-scholar-preview__label-short,
+.met-scholar-preview__sheet-bar {
+  display: none;
+}
+
+/* Small screens: the citation card becomes a bottom sheet - anchored to
+   the thumb zone instead of squeezed next to the citation, with a grab
+   handle (swipe down to dismiss), an explicit close button, and a
+   four-up action bar of icon-over-label targets. Same surface, accent
+   and type as the desktop card. Keep the width in sync with SHEET_MEDIA
+   in ScholarPreview.tsx. */
+@media (max-width: 560px) {
+  .met-scholar-preview[popover][data-layout="sheet"] {
+    --met-scholar-sheet-gap: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+    inset: auto auto calc(var(--met-scholar-sheet-bottom, 0px) + 8px + env(safe-area-inset-bottom)) calc(var(--met-scholar-sheet-left, 0px) + var(--met-scholar-sheet-gap));
+    width: calc(var(--met-scholar-sheet-width, 100vw) - 2 * var(--met-scholar-sheet-gap));
+    max-height: min(78dvh, 560px);
+    border-radius: 22px;
+    box-shadow: 0 -2px 10px rgba(16, 24, 40, 0.06), 0 22px 60px rgba(16, 24, 40, 0.28);
+    --met-scholar-closed-x: 0px;
+    --met-scholar-closed-y: 24px;
+    --met-scholar-origin-y: 100%;
+    --met-scholar-preview-enter-duration: 240ms;
+    --met-scholar-preview-exit-duration: 135ms;
+  }
+
+  .met-scholar-preview[data-layout="sheet"][data-open="true"] {
+    transform: translate3d(0, var(--met-scholar-drag, 0px), 0);
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__sheet-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 40px 1fr 40px;
+    align-items: center;
+    height: 30px;
+    background: var(--met-scholar-surface);
+  }
+
+  .met-scholar-preview__grabber {
+    grid-column: 2;
+    justify-self: center;
+    width: 72px;
+    height: 30px;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .met-scholar-preview__grabber::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 10px auto 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--met-color-text) 22%, transparent);
+  }
+
+  .met-scholar-preview__close {
+    grid-column: 3;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--met-color-text) 6%, transparent);
+    color: var(--met-scholar-muted);
+    cursor: pointer;
+  }
+
+  .met-scholar-preview__close:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--met-scholar-accent) 68%, transparent);
+    outline-offset: 1px;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__body {
+    padding: 4px 20px 6px;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__title {
+    font-size: 1.08rem;
+    line-height: 1.34;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__meta {
+    margin-top: 10px;
+    font-size: 0.88rem;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__actions {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 4px;
+    margin-top: 14px;
+    padding: 8px 10px 10px;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__action {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    min-height: 60px;
+    padding: 8px 4px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--met-color-text) 4%, transparent);
+    color: var(--met-color-text);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__action:active {
+    background: color-mix(in srgb, var(--met-scholar-accent) 12%, transparent);
+    color: var(--met-scholar-accent);
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__icon {
+    width: 20px;
+    height: 20px;
+    color: var(--met-scholar-accent);
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__close .met-scholar-preview__icon {
+    width: 16px;
+    height: 16px;
+    color: inherit;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__label {
+    display: none;
+  }
+
+  .met-scholar-preview[data-layout="sheet"] .met-scholar-preview__label-short {
+    display: inline;
+  }
+}
+
 /* Forced colors (Windows high contrast) drop box-shadows: without a
    border the card would have no visible edge at all. */
 @media (forced-colors: active) {
