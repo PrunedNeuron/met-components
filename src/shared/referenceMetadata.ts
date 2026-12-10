@@ -124,7 +124,6 @@ export function showReferenceBranch(
     child.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE),
   );
   if (branch === "generated") {
-    const parked = parkedBodies.get(element) ?? [];
     const authored = Array.from(element.childNodes).filter(
       (node) =>
         node.nodeType !== Node.COMMENT_NODE &&
@@ -135,7 +134,10 @@ export function showReferenceBranch(
     );
     if (authored.length === 0) return;
     for (const node of authored) node.remove();
-    parkedBodies.set(element, [...parked, ...authored]);
+    // While the generated entry shows, the authored body is parked, so
+    // authored nodes in the document are a replacement body written from
+    // outside (live edit, script): it supersedes the parked one.
+    parkedBodies.set(element, authored);
     return;
   }
   for (const node of generated) node.remove();

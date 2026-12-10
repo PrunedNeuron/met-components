@@ -15,6 +15,7 @@ import {
   readReferenceMetadata,
   referenceAuthoredBodyText,
   resolveReferenceContent,
+  showReferenceBranch,
 } from "./referenceMetadata";
 
 const metadata = {
@@ -469,5 +470,18 @@ describe("review fixes", () => {
         .map((p) => p.value)
         .join(""),
     ).toBe("see 1");
+  });
+});
+
+describe("showReferenceBranch", () => {
+  it("a body replaced while the generated entry shows supersedes the parked one", () => {
+    const element = document.createElement("met-reference");
+    element.innerHTML = "<p>Old reference</p>";
+    showReferenceBranch(element, "generated");
+    element.innerHTML = "<p>Updated reference</p>";
+    showReferenceBranch(element, "generated");
+    expect(readReferenceMetadata(element).bodyText).toBe("Updated reference");
+    showReferenceBranch(element, "manual");
+    expect(element.textContent).toBe("Updated reference");
   });
 });

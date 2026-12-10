@@ -399,6 +399,18 @@ function bibliographyKey(bibliography: HTMLElement): string {
   return `${data.metBibliographyCitationStyle ?? ""}/${data.metBibliographyPreviews ?? ""}/${data.metBibliographyContentSource ?? ""}/${data.metBibliographyAuthorStyle ?? ""}/${data.metBibliographyAuthorConjunction ?? ""}/${data.metBibliographyContainerStyle ?? ""}/${data.metBibliographyTitleStyle ?? ""}`;
 }
 
+const elementKeys = new WeakMap<Element, number>();
+let nextElementKey = 0;
+function elementKey(element: Element): number {
+  let key = elementKeys.get(element);
+  if (key === undefined) {
+    nextElementKey += 1;
+    key = nextElementKey;
+    elementKeys.set(element, key);
+  }
+  return key;
+}
+
 /** What a reference renders from the registry: its metadata, number and
  * the citations that point at it. */
 export function referenceSnapshot(element: HTMLElement | undefined): string {
@@ -406,7 +418,9 @@ export function referenceSnapshot(element: HTMLElement | undefined): string {
   if (!element) return "";
   const id = element.id;
   const cites = id ? (citations.get(id) ?? []) : [];
-  return `${serialOf(getElementMetadata(element))}.${getReferenceNumber(element) ?? ""}.${cites.map((cite) => cite.id).join(",")}`;
+  // Element identity too: a citation replaced by another with the same id
+  // must still re-render the reference (its backlink targets the element).
+  return `${serialOf(getElementMetadata(element))}.${getReferenceNumber(element) ?? ""}.${cites.map((cite) => `${cite.id}#${elementKey(cite)}`).join(",")}`;
 }
 
 let citationSequence = 0;
