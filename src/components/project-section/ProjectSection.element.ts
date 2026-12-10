@@ -28,6 +28,7 @@ type SectionHost = HTMLElement & ProjectSectionProps;
 
 const HEADING_SELECTOR = ":scope > [data-met-section-heading]";
 const TOGGLE_ATTR = "data-met-section-toggle";
+const ANCHOR_ATTR = "data-met-section-anchor";
 const HIDDEN_ATTR = "data-met-section-hidden";
 const supportsUntilFound =
   typeof HTMLElement !== "undefined" &&
@@ -96,6 +97,76 @@ function contentChildren(host: HTMLElement, heading: HTMLElement | null) {
   );
 }
 
+const GLIDE_MS = 260;
+const GLIDE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+const glides = new WeakMap<HTMLElement, Animation>();
+
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Opens or closes a collapsible section with a height glide: opening
+ * reveals the content as the section grows (and fades it in); closing
+ * shrinks the section over its still-visible content and hides it only
+ * at the end, so nothing blinks out before the motion. The open state and
+ * `aria-expanded` change at once either way. Instant under reduced motion
+ * or without the Web Animations API.
+ */
+function toggleAnimated(section: SectionHost): void {
+  const opening = section.open === false;
+  glides.get(section)?.cancel();
+  if (typeof section.animate !== "function" || prefersReducedMotion()) {
+    section.open = opening;
+    return;
+  }
+  const from = section.getBoundingClientRect().height;
+  section.open = opening;
+  const to = section.getBoundingClientRect().height;
+  if (Math.abs(from - to) < 2) return;
+  // Closing keeps the content on screen while the section shrinks over
+  // it; opening fades it in as the section grows (project.css).
+  section.setAttribute(opening ? "data-opening" : "data-closing", "");
+  const glide = section.animate(
+    [
+      { blockSize: `${from}px`, overflowY: "clip" },
+      { blockSize: `${to}px`, overflowY: "clip" },
+    ],
+    { duration: GLIDE_MS, easing: GLIDE_EASING },
+  );
+  glides.set(section, glide);
+  const done = () => {
+    section.removeAttribute("data-closing");
+    section.removeAttribute("data-opening");
+    if (glides.get(section) === glide) glides.delete(section);
+  };
+  glide.addEventListener("finish", done);
+  glide.addEventListener("cancel", done);
+}
+
+/**
+ * The `anchor` permalink: a `#` link to the heading's own id, appended to
+ * the heading (after the collapse toggle, never inside it). Removed again
+ * when `anchor` is turned off or the heading has no id.
+ */
+function syncAnchor(heading: HTMLElement | null, wanted: boolean): void {
+  const existing = heading?.querySelector<HTMLAnchorElement>(
+    `:scope > a[${ANCHOR_ATTR}]`,
+  );
+  const id = heading?.id ?? "";
+  if (!heading || !wanted || id === "") {
+    existing?.remove();
+    return;
+  }
+  const link = existing ?? document.createElement("a");
+  link.setAttribute(ANCHOR_ATTR, "");
+  link.href = `#${encodeURIComponent(id)}`;
+  const text = (heading.textContent ?? "").replace(/#\s*$/, "").trim();
+  link.setAttribute("aria-label", `Link to this section: ${text}`);
+  link.textContent = "#";
+  if (!existing) heading.append(link);
+}
+
 function sectionBehavior(host: HTMLElement): LightElementBehavior {
   const section = host as SectionHost;
   let toggle: HTMLButtonElement | null = null;
@@ -141,6 +212,14 @@ function sectionBehavior(host: HTMLElement): LightElementBehavior {
     );
     const heading = ensureHeading(section);
     applySemantics(section, heading, fixedSemantics);
+    // The permalink follows the toggle: building the toggle moves every
+    // heading child into the button, so take the link out first.
+    syncAnchor(heading, false);
+    syncToggle(heading);
+    syncAnchor(heading, section.anchor === true);
+  };
+
+  const syncToggle = (heading: HTMLElement | null) => {
     const collapsible = section.collapsible === true && heading !== null;
     if (!collapsible) {
       removeToggle(heading);
@@ -152,9 +231,7 @@ function sectionBehavior(host: HTMLElement): LightElementBehavior {
       toggle.setAttribute(TOGGLE_ATTR, "");
       toggle.append(...heading.childNodes);
       heading.append(toggle);
-      toggle.addEventListener("click", () => {
-        section.open = section.open === false;
-      });
+      toggle.addEventListener("click", () => toggleAnimated(section));
     }
     const open = section.open !== false;
     toggle?.setAttribute("aria-expanded", String(open));

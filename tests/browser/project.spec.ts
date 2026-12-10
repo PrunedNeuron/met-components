@@ -209,3 +209,47 @@ test.describe("<met-project-section> - frame props shared with <met section>", (
     expect((await style("section-plain-padded")).padding).toBeGreaterThan(16);
   });
 });
+
+test.describe("<met-project-section collapsible> glide", () => {
+  test("closing glides over the visible content, then hides it", async ({
+    page,
+  }) => {
+    await page.goto("/project.html");
+    const section = page.locator("#section-collapse");
+    const toggle = section.locator("[data-met-section-toggle]");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const mid = await section.evaluate((el) => ({
+      running: el.getAnimations().some((a) => a.playState === "running"),
+      contentShown:
+        getComputedStyle(el.querySelector("p") as HTMLElement).display !==
+        "none",
+    }));
+    expect(mid.running).toBe(true);
+    expect(mid.contentShown).toBe(true);
+    await expect(section).not.toHaveAttribute("data-closing", /.*/);
+    expect(
+      await section.evaluate((el) => el.getBoundingClientRect().height),
+    ).toBeLessThan(120);
+  });
+
+  test("reduced motion toggles instantly", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/project.html");
+    const section = page.locator("#section-collapse");
+    await section.locator("[data-met-section-toggle]").click();
+    expect(await section.evaluate((el) => el.getAnimations().length)).toBe(0);
+  });
+
+  test("the # permalink appears on hover", async ({ page }) => {
+    await page.goto("/project.html");
+    const heading = page.locator(
+      "#section-collapse [data-met-section-heading]",
+    );
+    const link = heading.locator("a[data-met-section-anchor]");
+    await expect(link).toHaveCSS("opacity", "0");
+    await heading.hover();
+    await expect(link).toHaveCSS("opacity", "1");
+  });
+});

@@ -44,6 +44,8 @@ export type ProjectSectionProps = SchemaProps & {
   align?: "start" | "center";
   /** Vertical space around the section. */
   spacing?: "none" | "sm" | "md" | "lg";
+  /** A `#` permalink beside the heading, shown on hover and focus. */
+  anchor?: boolean;
   /** Lets readers collapse the section (content stays findable). */
   collapsible?: boolean;
   /** With `collapsible`: starts expanded. */

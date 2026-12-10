@@ -191,6 +191,16 @@ export function defineProjectSectionContract<Name extends string>(options: {
         description:
           "Adds a disclosure button to the `heading` so readers can collapse the section - useful for long reference lists and appendices on a phone. The content stays in the page (crawlers, find-in-page and printing all still see it): a find-in-page match or a link into it opens the section. Needs a `heading`; without one it is ignored.",
       },
+      anchor: {
+        attribute: "anchor",
+        kind: "boolean",
+        default: false,
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description:
+          "Shows a small `#` link beside the `heading` on hover or keyboard focus - a permalink readers can copy to share this section. Needs a `heading`; without one it is ignored.",
+      },
       open: {
         attribute: "open",
         kind: "boolean",

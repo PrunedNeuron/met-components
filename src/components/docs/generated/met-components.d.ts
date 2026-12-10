@@ -1191,6 +1191,10 @@ export interface MetProjectBodyAttributes {
    */
   "collapsible"?: true | "true" | "false";
   /**
+   * Shows a small `#` link beside the `heading` on hover or keyboard focus - a permalink readers can copy to share this section. Needs a `heading`; without one it is ignored.
+   */
+  "anchor"?: true | "true" | "false";
+  /**
    * With `collapsible`: whether the section starts expanded (the default). `open="false"` starts it collapsed.
    */
   "open"?: true | "true" | "false";
@@ -1280,6 +1284,10 @@ export interface MetProjectReferencesAttributes {
    * Adds a disclosure button to the `heading` so readers can collapse the section - useful for long reference lists and appendices on a phone. The content stays in the page (crawlers, find-in-page and printing all still see it): a find-in-page match or a link into it opens the section. Needs a `heading`; without one it is ignored.
    */
   "collapsible"?: true | "true" | "false";
+  /**
+   * Shows a small `#` link beside the `heading` on hover or keyboard focus - a permalink readers can copy to share this section. Needs a `heading`; without one it is ignored.
+   */
+  "anchor"?: true | "true" | "false";
   /**
    * With `collapsible`: whether the section starts expanded (the default). `open="false"` starts it collapsed.
    */
@@ -2131,6 +2139,10 @@ export interface MetProjectSectionAttributes {
    * Adds a disclosure button to the `heading` so readers can collapse the section - useful for long reference lists and appendices on a phone. The content stays in the page (crawlers, find-in-page and printing all still see it): a find-in-page match or a link into it opens the section. Needs a `heading`; without one it is ignored.
    */
   "collapsible"?: true | "true" | "false";
+  /**
+   * Shows a small `#` link beside the `heading` on hover or keyboard focus - a permalink readers can copy to share this section. Needs a `heading`; without one it is ignored.
+   */
+  "anchor"?: true | "true" | "false";
   /**
    * With `collapsible`: whether the section starts expanded (the default). `open="false"` starts it collapsed.
    */

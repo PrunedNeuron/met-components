@@ -1423,6 +1423,38 @@ met-project-header[variant="minimal"] :is(p, li) {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- anchor: a `#` permalink beside the heading, revealed on hover or
+   keyboard focus (always shown on touch screens, which cannot hover). ---- */
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-anchor] {
+  margin-inline-start: 0.4em;
+  padding-inline: 0.15em;
+  border-radius: var(--met-radius-sm, 4px);
+  color: var(--met-color-text-muted, #454c53);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 160ms ease, color 160ms ease;
+}
+:where(met-project-section, met-project-body, met-project-references)
+  > [data-met-section-heading]:hover
+  > [data-met-section-anchor],
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-anchor]:focus-visible {
+  opacity: 1;
+}
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-anchor]:hover {
+  color: var(--met-color-accent, #2563eb);
+}
+@media (hover: none) {
+  :where(met-project-section, met-project-body, met-project-references) [data-met-section-anchor] {
+    opacity: 0.55;
+  }
+}
+@media print {
+  :where(met-project-section, met-project-body, met-project-references) [data-met-section-anchor] {
+    display: none;
+  }
+}
+
 /* ---- collapsible (ProjectSection.element.ts adds the toggle) ---- */
 :where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle] {
   all: unset;
@@ -1442,7 +1474,34 @@ met-project-header[variant="minimal"] :is(p, li) {
   border-right: 2px solid currentColor;
   opacity: 0.6;
   transform: translateY(-0.15em) rotate(45deg);
-  transition: transform var(--met-duration-instant, 100ms) var(--met-easing-standard, ease);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease;
+}
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle]:hover::after {
+  opacity: 1;
+}
+/* The height glide (ProjectSection.element.ts): a closing section keeps
+   its content visible while it shrinks over it; an opening one fades its
+   content in as it grows. */
+:where(met-project-section, met-project-body, met-project-references)[data-closing] > [data-met-section-hidden] {
+  display: revert !important;
+  content-visibility: visible !important;
+  animation: met-project-section-fade-out 260ms ease both;
+}
+:where(met-project-section, met-project-body, met-project-references)[data-opening] > :not([data-met-section-heading]) {
+  animation: met-project-section-fade-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes met-project-section-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes met-project-section-fade-out {
+  to {
+    opacity: 0;
+  }
 }
 :where(met-project-section, met-project-body, met-project-references)[data-collapsed] [data-met-section-toggle]::after {
   transform: translateY(0.05em) rotate(-45deg);
@@ -1460,6 +1519,9 @@ met-project-header[variant="minimal"] :is(p, li) {
 @media (prefers-reduced-motion: reduce) {
   :where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle]::after {
     transition: none;
+  }
+  :where(met-project-section, met-project-body, met-project-references):is([data-opening], [data-closing]) > * {
+    animation: none !important;
   }
 }
 @media print {

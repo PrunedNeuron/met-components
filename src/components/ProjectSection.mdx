@@ -33,7 +33,12 @@ as a bibliography (`role="doc-bibliography"`) for assistive technology and
 search engines. All of this is rendered on the server - nothing depends on
 JavaScript.
 
-`collapsible` adds a toggle to the heading. Collapsed content is kept in
+`anchor` adds a small `#` permalink beside the heading, shown on hover or
+keyboard focus (and faintly on touch screens), for readers who want to
+share a link to the section.
+
+`collapsible` adds a toggle to the heading. Opening and closing glide
+smoothly (instantly with reduced motion). Collapsed content is kept in
 the page with `hidden="until-found"`: find-in-page opens it, a link to an
 anchor inside it opens it, and search engines still index every word.
 
