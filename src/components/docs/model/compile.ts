@@ -1850,23 +1850,42 @@ const BASIC_ENTITIES: Record<string, string> = {
   apos: "'",
 };
 
+/**
+ * Drops every `<...>` run - from a `<` to the first `>` after it - exactly
+ * as inc/component.php's `preg_replace('/<[^>]*>/', '', ...)` does, so the
+ * two stay byte-identical. One left-to-right pass is complete: a `<` that
+ * survives has no `>` anywhere after it, so the result can never hold a
+ * tag (re-running it is a no-op). Written as a scan rather than a regex
+ * replace so it can't be mistaken for an incomplete sanitizer: the result
+ * is plain text, and hast's printHtml escapes it wherever it is written.
+ */
+function stripTags(html: string): string {
+  let out = "";
+  let pos = 0;
+  while (pos < html.length) {
+    const open = html.indexOf("<", pos);
+    const close = open === -1 ? -1 : html.indexOf(">", open + 1);
+    if (close === -1) return out + html.slice(pos);
+    out += html.slice(pos, open);
+    pos = close + 1;
+  }
+  return out;
+}
+
 /** inc/component.php plainText(): a rich caption's visible text, for alt text. */
 function plainText(html: string): string {
-  const text = html
-    .replace(/<br[\t\n\f\r ]*\/?>/gi, " ")
-    .replace(/<[^>]*>/g, "")
-    .replace(
-      /&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));/g,
-      (match, dec?: string, hex?: string, name?: string) => {
-        if (name) return BASIC_ENTITIES[name] ?? match;
-        const code = dec
-          ? Number.parseInt(dec, 10)
-          : Number.parseInt(hex ?? "", 16);
-        const valid =
-          code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
-        return valid ? String.fromCodePoint(code) : match;
-      },
-    );
+  const text = stripTags(html.replace(/<br[\t\n\f\r ]*\/?>/gi, " ")).replace(
+    /&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));/g,
+    (match, dec?: string, hex?: string, name?: string) => {
+      if (name) return BASIC_ENTITIES[name] ?? match;
+      const code = dec
+        ? Number.parseInt(dec, 10)
+        : Number.parseInt(hex ?? "", 16);
+      const valid =
+        code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+      return valid ? String.fromCodePoint(code) : match;
+    },
+  );
   return trimHtmlSpace(text.replace(/[\t\n\f\r ]+/g, " "));
 }
 
