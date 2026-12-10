@@ -679,8 +679,10 @@ class action_plugin_metcomponents extends ActionPlugin
      * light-DOM component the page renders - a page without a table never
      * blocks on the table's CSS. Each file is content-hashed in
      * dist/chunks/ (cached for a year, shared across pages) and keeps its
-     * place in the cascade order of stylesheets.json; like the full bundle,
-     * they are `@import`ed from one `style` entry with matching preloads.
+     * place in the cascade order of stylesheets.json. Sheets of at most
+     * INLINE_STYLESHEET_MAX_BYTES are inlined (no render-blocking request);
+     * larger ones are `@import`ed, like the full bundle, with matching
+     * preloads.
      *
      * A page also shows content it does not own: pages it includes
      * (`{{page>}}`/`{{section>}}`, the include plugin) and the template's
@@ -695,6 +697,12 @@ class action_plugin_metcomponents extends ActionPlugin
      * no build map or the page's component list is unknown (another
      * action, or a page whose metadata predates the plugin).
      */
+    /**
+     * Per-page stylesheets at most this large (minified bytes) are inlined
+     * rather than requested - see injectPageStylesheets().
+     */
+    private const INLINE_STYLESHEET_MAX_BYTES = 12288;
+
     private function injectPageStylesheets(Event $event): bool
     {
         global $ID, $ACT;
@@ -706,7 +714,13 @@ class action_plugin_metcomponents extends ActionPlugin
         if ($used === null || !is_array($map['sheets'] ?? null)) {
             return false;
         }
-        $imports = '';
+        // Small sheets are inlined: on HTTP/1.1 each extra render-blocking
+        // request costs a round trip on one of only six connections, which
+        // outweighs caching a few kilobytes. Larger sheets stay separate,
+        // cached files. Each run of inlined or imported sheets is its own
+        // `style` entry (an @import must precede every rule in its sheet),
+        // so the cascade order of stylesheets.json is kept exactly.
+        $styles = [];
         $deferred = [];
         foreach ($map['sheets'] as $sheet) {
             $href = is_array($sheet) ? (string) ($sheet['href'] ?? '') : '';
@@ -719,10 +733,27 @@ class action_plugin_metcomponents extends ActionPlugin
                 $deferred[] = $url;
                 continue;
             }
-            $event->data['link'][] = ['rel' => 'preload', 'as' => 'style', 'href' => $url];
-            $imports .= '@import url("' . $url . '");';
+            $path = DOKU_PLUGIN . 'metcomponents/dist/' . $href;
+            $size = is_readable($path) ? filesize($path) : false;
+            $css = $size !== false && $size <= self::INLINE_STYLESHEET_MAX_BYTES ? file_get_contents($path) : false;
+            if ($css !== false) {
+                $kind = 'inline';
+                $text = $css;
+            } else {
+                $event->data['link'][] = ['rel' => 'preload', 'as' => 'style', 'href' => $url];
+                $kind = 'import';
+                $text = '@import url("' . $url . '");';
+            }
+            $last = array_key_last($styles);
+            if ($last !== null && $styles[$last][0] === $kind) {
+                $styles[$last][1] .= ($kind === 'inline' ? "\n" : '') . $text;
+            } else {
+                $styles[] = [$kind, $text];
+            }
         }
-        $event->data['style'][] = ['type' => 'text/css', '_data' => $imports];
+        foreach ($styles as [, $text]) {
+            $event->data['style'][] = ['type' => 'text/css', '_data' => $text];
+        }
         foreach ($deferred as $url) {
             $event->data['link'][] = [
                 'rel' => 'stylesheet',
