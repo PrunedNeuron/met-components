@@ -9,60 +9,60 @@
  * Deliberately much narrower than RichCaption.tsx's sanitize+render
  * pipeline (`sanitizeRichText`/`RichCaption`): `alt` text is read-only
  * prose for assistive tech, so this never needs to preserve any markup
- * at all (links, icons, inline formatting) - only extract the words a
- * screen reader should actually say, with sensible word-boundary
- * handling where markup implied one (`<br>`).
+ * at all - only extract the words a screen reader should say, with a
+ * word boundary where markup implied one (`<br>`).
  *
- * Implementation note: this project has no existing "extract plain text
- * from HTML" helper to stay consistent with (RichCaption.tsx/
- * useCaptionHtml.ts both build/sanitize HTML, they never reduce it to
- * plain text) - the approach here (a detached, never-appended element +
- * `.textContent`) is the standard DOM-native way to do this, works
- * identically in jsdom (this project's Vitest environment) since
- * `innerHTML`'s HTML-parsing/entity-decoding is part of the DOM API
- * jsdom implements, not something added by attaching to a real document,
- * and needs no separate sanitization pass first: `innerHTML`-inserted
- * `<script>` elements never execute regardless of attachment, and this
- * only ever reads `.textContent` back out, never renders the element.
+ * Security: this is a pure string transform and never hands its input
+ * to an HTML parser (`innerHTML`, `DOMParser`, `<template>`, ...). The
+ * input is often attribute text read straight off the DOM, and
+ * re-parsing that as HTML is exactly what CodeQL's
+ * `js/xss-through-dom` ("DOM text reinterpreted as HTML") forbids. The
+ * result is plain text: callers must keep putting it through
+ * `textContent`, `alt`/`setAttribute`, or an escaper - never `innerHTML`.
+ * It is the same approach as the docs compiler's `plainText()` (a mirror
+ * of inc/component.php), plus dropping `<script>`/`<style>` bodies.
  */
+
+const NAMED_ENTITIES: Readonly<Record<string, string>> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+const ENTITY = /&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]+));/g;
+
+function decodeEntities(text: string): string {
+  return text.replace(
+    ENTITY,
+    (match, dec?: string, hex?: string, name?: string) => {
+      if (name) return NAMED_ENTITIES[name] ?? match;
+      const code = dec
+        ? Number.parseInt(dec, 10)
+        : Number.parseInt(hex ?? "", 16);
+      const valid =
+        code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+      return valid ? String.fromCodePoint(code) : match;
+    },
+  );
+}
+
 export function toPlainText(html: string): string {
   if (!html) return "";
 
-  // Parse in an isolated document and walk text nodes, rather than writing
-  // untrusted input through `innerHTML`.
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const parts: string[] = [];
+  const text = html
+    // Raw-text elements: their body is JS/CSS source, never prose.
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, "")
+    // A line break is a word boundary - keep one.
+    .replace(/<br\b[^>]*>/gi, " ")
+    // Every other tag (and comments) contributes no text of its own.
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, "")
+    .replace(/<\/?[a-zA-Z][^>]*>/g, "");
 
-  const walk = (node: Node): void => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      parts.push(node.textContent ?? "");
-      return;
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
-
-    const element = node as Element;
-    const tag = element.localName.toLowerCase();
-
-    // Preserve line-break semantics as word boundaries.
-    if (tag === "br") {
-      parts.push(" ");
-      return;
-    }
-
-    // Exclude non-readable source text from output.
-    if (tag === "script" || tag === "style") {
-      return;
-    }
-
-    for (const child of Array.from(element.childNodes)) {
-      walk(child);
-    }
-  };
-
-  for (const child of Array.from(doc.body.childNodes)) {
-    walk(child);
-  }
-
-  // Collapse incidental formatting whitespace to clean prose.
-  return parts.join("").replace(/\s+/g, " ").trim();
+  // Entities are decoded last, after all markup is gone, so an encoded
+  // `&lt;b&gt;` reads as the literal text "<b>" - the same as the
+  // browser's own textContent would give.
+  return decodeEntities(text).replace(/\s+/g, " ").trim();
 }

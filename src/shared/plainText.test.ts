@@ -52,3 +52,23 @@ describe("toPlainText", () => {
     expect(toPlainText("<script>alert(1)</script>hello")).toBe("hello");
   });
 });
+
+describe("toPlainText edge cases", () => {
+  it("drops style bodies and comments", () => {
+    expect(toPlainText("<style>p{}</style>a<!-- x -->b")).toBe("ab");
+  });
+
+  it("keeps encoded markup as literal text instead of re-parsing it", () => {
+    expect(toPlainText("&lt;img src=x onerror=alert(1)&gt;")).toBe(
+      "<img src=x onerror=alert(1)>",
+    );
+  });
+
+  it("decodes hex entities and leaves unknown ones untouched", () => {
+    expect(toPlainText("caf&#xE9; &bogus;")).toBe("café &bogus;");
+  });
+
+  it("does not need a DOM", () => {
+    expect(toPlainText("a < b and c > d")).toBe("a < b and c > d");
+  });
+});
