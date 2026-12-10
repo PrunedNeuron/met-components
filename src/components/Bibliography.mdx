@@ -160,6 +160,16 @@ deepest common ancestor (so one bibliography per tab works). If two are
 equally close, previews stay on. A citation's own `preview="false"` still
 applies underneath.
 
+**`exports`** lists the export buttons each entry offers: any of `bibtex`,
+`ris` and `csl` (CSL-JSON), or `none`. The default is `bibtex`.
+
+**Numbering** follows document order within each bibliography. A nested
+bibliography numbers only its own references. A citation of a reference
+whose number cannot be resolved shows `?`.
+
+**`container-style`**, **`title-style`** and **`extract`** apply to every
+reference inside; see [Reference](?path=/docs/components-scientific-reference-entry--docs).
+
 ## Accessibility
 
 - With `heading-level`, the list gets a real heading of that level; with the
