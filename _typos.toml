@@ -1,0 +1,40 @@
+# Spell checking with typos (https://github.com/crate-ci/typos): it flags
+# only known misspellings, so domain vocabulary never needs allow-listing
+# the way a dictionary checker does. Runs over code and prose alike.
+[files]
+extend-exclude = [
+  "pnpm-lock.yaml",
+  "CHANGELOG.md",
+  "dokuwiki-plugin/metcomponents/dist/",
+  "storybook-static/",
+  "test-results/",
+  "*.spec.ts-snapshots/",
+  "tests/fixtures/",
+  "tests/browser/fixtures/",
+  "src/components/docs/generated/",
+]
+
+[default]
+extend-ignore-re = [
+  # Diacritic-stripped test strings ("caf" from "café").
+  "\\bcaf\\b",
+  # Regular-expression literals: fragments like fig(?:ure)? are not words.
+  "/\\^\\(\\?:[^\\n]*/[a-z]*;",
+]
+
+[default.extend-words]
+# DokuWiki's own API spelling (Doku_Handler "substition" mode type).
+substition = "substition"
+# LaTeX/amsmath environment and quantum-mechanics notation.
+multline = "multline"
+ket = "ket"
+braket = "braket"
+# DokuWiki acronym list entry.
+AFAIR = "AFAIR"
+# RIS export field (thesis) and ordinal suffix ("2nd").
+THES = "THES"
+nd = "nd"
+# "mis-split" prefix.
+mis = "mis"
+# Accepted English variant.
+unparseable = "unparseable"

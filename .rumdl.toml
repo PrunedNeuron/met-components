@@ -1,0 +1,16 @@
+# Markdown lint (rumdl: markdownlint-compatible rules, written in Rust).
+[global]
+# Prose lines run long on purpose throughout docs/ - not a style issue.
+# MD076 (list-item spacing) is rumdl-only, not a markdownlint rule.
+disable = ["MD013", "MD076"]
+respect-gitignore = true
+# MDX (Storybook docs) is JSX-heavy; markdownlint only ever covered *.md.
+include = ["**/*.md"]
+exclude = [
+  # Changesets-managed content is embedded into generated changelog
+  # sections, so release-intent files intentionally do not start with H1s.
+  "CHANGELOG.md",
+  ".changeset/*.md",
+  # GitHub templates conventionally start with a section, not an H1.
+  ".github/**/*.md",
+]

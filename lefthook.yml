@@ -1,0 +1,34 @@
+# Git hooks (lefthook, installed by `pnpm install` via the prepare script).
+# Fast and staged-files-only: a first line of defense, not a replacement for
+# `pnpm run check`/CI. Commands run in parallel; `stage_fixed` re-stages the
+# fixes formatters make, and lefthook keeps unstaged hunks of partially
+# staged files out of the commit.
+# Skip once with LEFTHOOK=0 git commit ..., or one command with
+# LEFTHOOK_EXCLUDE=typecheck.
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{js,mjs,cjs,ts,tsx,mts,json,jsonc,css,html,graphql}"
+      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
+    markdown:
+      glob: "*.md"
+      run: pnpm exec rumdl check --fix {staged_files}
+      stage_fixed: true
+    spelling:
+      run: node scripts/spellcheck.mjs --force-exclude {staged_files}
+    typecheck:
+      glob: "*.{ts,tsx,mts}"
+      run: pnpm run typecheck
+    generated:
+      # Design tokens, editor metadata and docs samples derive from these.
+      glob: "{build.config.yaml,src/contracts/**,src/config/**,scripts/generate-*.mjs}"
+      run: pnpm run check:generated
+
+pre-push:
+  commands:
+    tests:
+      # Only the tests affected by what is being pushed (vitest's module
+      # graph); CI still runs everything.
+      run: pnpm exec vitest run --changed "@{push}" --passWithNoTests

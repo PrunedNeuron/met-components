@@ -23,7 +23,7 @@
     "pnpm": ">=12.3.4 <13"
   },
   "scripts": {
-    "prepare": "simple-git-hooks",
+    "prepare": "lefthook install",
     "predev": "node scripts/generate-design-tokens.mjs && node scripts/generate-editor-metadata.mjs",
     "dev": "vite",
     "prebuild": "node scripts/generate-design-tokens.mjs",
@@ -47,9 +47,9 @@
     "typecheck:tests": "tsc -p tsconfig.playwright.json",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "lint:md": "markdownlint-cli2 \"**/*.md\"",
+    "lint:md": "rumdl check .",
     "format": "biome format --write .",
-    "spellcheck": "cspell \"**/*.{md,mdx}\" --no-progress",
+    "spellcheck": "node scripts/spellcheck.mjs",
     "check:plugin-info": "node scripts/generate-plugin-info.mjs --check",
     "check:generated": "node scripts/generate-design-tokens.mjs --check && node scripts/generate-editor-metadata.mjs --check && node scripts/generate-docs-samples.mjs --check",
     "check:bundle-size": "node scripts/check-bundle-size.mjs",
@@ -104,20 +104,16 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
-    "cspell": "^10.6.0",
     "js-yaml": "^5.6.0",
     "jsdom": "^31.0.1",
     "knip": "^6.55.0",
+    "lefthook": "^2.3.2",
     "lightningcss": "^1.33.0",
-    "markdownlint-cli2": "^0.24.2",
-    "simple-git-hooks": "^2.14.0",
+    "rumdl": "^0.4.1",
     "storybook": "^11.0.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
-  },
-  "simple-git-hooks": {
-    "pre-commit": "sh scripts/pre-commit.sh"
   },
   "dokuwiki": {
     "base": "metcomponents",

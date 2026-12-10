@@ -26,9 +26,12 @@ pnpm install --frozen-lockfile  # pnpm-lock.yaml is authoritative — never npm 
 - enforces the right Node/pnpm version (`package.json`'s `engines` +
   `pnpm-workspace.yaml`'s `engineStrict: true` — a wrong version fails loudly at install
   time, not confusingly later);
-- installs a pre-commit hook (`simple-git-hooks`, via the `prepare` script)
-  that runs `biome check --write --staged` on every commit — auto-fixing
-  what it can, blocking what it can't, before a bad commit ever lands.
+- installs git hooks (`lefthook`, via the `prepare` script; config in
+  `lefthook.yml`). Pre-commit runs in parallel on staged files only: Biome
+  (auto-fix, re-staged), rumdl on Markdown, typos, the type check when
+  TypeScript is staged, and the generated-file check when its inputs are.
+  Pre-push runs the unit tests affected by what is being pushed. Skip once
+  with `LEFTHOOK=0`.
 
 `.nvmrc` pins the exact Node version (read by nvm, fnm, and
 `actions/setup-node` alike — the widest tool support a single file gets;
@@ -56,18 +59,20 @@ in isolation, with live Controls.
 pnpm lint                   # biome check .
 pnpm lint:fix                # biome check --write .
 pnpm format                  # biome format --write .
-pnpm run spellcheck          # cspell over every *.md/*.mdx file
+pnpm run spellcheck          # typos over the whole repository
 pnpm test                    # vitest run — full unit suite
 pnpm test:watch              # vitest — watch mode
 ```
 
-`pnpm run spellcheck` (`cspell`, config in `cspell.json`) checks every
-Markdown/MDX file — this project is documentation-heavy, and a typo in a
-published Storybook page or a project doc is a real, easy-to-miss defect.
-Project-specific vocabulary (component/prop names, instrument acronyms,
-researcher names, DokuWiki/tooling terms) lives in `cspell.json`'s `words`
-list — add a genuinely new term there rather than working around a false
-positive; don't add a word that's an actual typo.
+`pnpm run spellcheck` runs [typos](https://github.com/crate-ci/typos)
+(config in `_typos.toml`) over code and prose alike. It flags only *known*
+misspellings, so project vocabulary (component names, acronyms, researcher
+names) never needs allow-listing; the rare false positive (DokuWiki's own
+`substition`, LaTeX's `multline`) goes in `[default.extend-words]`. typos is
+a single Rust binary not published to npm: install it once (`brew install
+typos-cli`, `cargo install typos-cli`, `pipx install typos` or `uv tool
+install typos`), or let the script use `uvx`/`pipx`. Without any of these it
+skips locally; CI always runs it.
 
 Before opening a PR, run the main local quality gate:
 
@@ -407,9 +412,9 @@ pnpm test:watch                  # vitest, watch mode
 pnpm test:coverage               # vitest run --coverage — report only, no enforced threshold
 pnpm test:browser                # real-browser suite (builds fresh, then @playwright/test)
 pnpm lint / lint:fix             # biome check . / biome check --write .
-pnpm run lint:md                 # markdownlint-cli2 over every *.md file
+pnpm run lint:md                 # rumdl (markdownlint rules) over every *.md file
 pnpm format                      # biome format --write .
-pnpm run spellcheck              # cspell over every *.md/*.mdx file
+pnpm run spellcheck              # typos over the whole repository
 pnpm run tokens:generate         # regenerate generated-tokens.css from build.config.yaml
 pnpm run check:plugin-info       # verify plugin.info.txt against package metadata
 pnpm run check:bundle-size       # bundle-size + math-engine-isolation budgets (after any build)
