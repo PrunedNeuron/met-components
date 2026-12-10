@@ -10,8 +10,9 @@ import {
 } from "@floating-ui/dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { copyText } from "./copyText";
+import { isPlainPrimaryClick } from "./domEvents";
 import { prefersReducedMotion } from "./prefersReducedMotion";
-import type { ReferenceMetadata } from "./referenceMetadata";
+import { doiUrl, type ReferenceMetadata } from "./referenceMetadata";
 
 /** Must stay in sync with --met-scholar-preview-exit-duration in
  * scholar-inline.css - the JS timer that finally calls hidePopover() adds
@@ -173,7 +174,7 @@ function publicationLine(metadata: ReferenceMetadata): string {
 }
 
 function identifierHref(metadata: ReferenceMetadata): string | undefined {
-  if (metadata.doi) return `https://doi.org/${metadata.doi}`;
+  if (metadata.doi) return doiUrl(metadata.doi);
   if (metadata.url && /^https?:\/\//iu.test(metadata.url)) return metadata.url;
   if (metadata.arxiv) return `https://arxiv.org/abs/${metadata.arxiv}`;
   return undefined;
@@ -298,15 +299,7 @@ function PreviewActions({
             className="met-scholar-preview__action met-scholar-preview__action--entry"
             href={model.entryHref}
             onClick={(event) => {
-              if (
-                event.button !== 0 ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey
-              ) {
-                return;
-              }
+              if (!isPlainPrimaryClick(event)) return;
               onNavigate?.(event);
             }}
           >
@@ -352,6 +345,9 @@ export function ScholarPreview({
   // not React state) - purely a visual/animation concern with no bearing
   // on anything else rendered, and it needs precise control over exactly
   // when hidePopover() actually runs relative to the CSS transition.
+  // Only whether there is a model matters here: a refreshed model (the
+  // registry re-parsed a reference) must not replay the enter transition.
+  const hasModel = Boolean(model);
   useLayoutEffect(() => {
     const preview = previewRef.current;
     if (!preview) return;
@@ -363,8 +359,10 @@ export function ScholarPreview({
     window.clearTimeout(closeTimerRef.current);
     clearOpenRaf(openRafRef);
 
-    if (open && model) {
+    if (open && hasModel) {
       preview.dataset.closing = "false";
+      // A sheet dismissed mid-drag must not reopen offset.
+      preview.style.removeProperty("--met-scholar-drag");
       try {
         if (!preview.matches(":popover-open")) popover.showPopover?.();
       } catch {
@@ -409,7 +407,7 @@ export function ScholarPreview({
         // See above.
       }
     }, EXIT_DURATION_MS + 20);
-  }, [open, model]);
+  }, [open, hasModel]);
 
   useEffect(
     () => () => {

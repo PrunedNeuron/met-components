@@ -1,3 +1,4 @@
+import { isPlainPrimaryClick } from "../domEvents";
 /**
  * Page-wide equation numbering for <met-math>, like LaTeX: equations are
  * numbered in document order, and `\ref` / `\eqref` resolve across
@@ -297,10 +298,7 @@ function installLinkRouting(): void {
   if (routing) return;
   routing = true;
   document.addEventListener("click", (event) => {
-    if (event.defaultPrevented || event.button !== 0) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
+    if (event.defaultPrevented || !isPlainPrimaryClick(event)) return;
     const link = event
       .composedPath()
       .find(

@@ -1,3 +1,5 @@
+import { REQUEST_ELEMENTS_EVENT } from "./shared/domEvents";
+
 declare global {
   interface Window {
     /**
@@ -221,7 +223,7 @@ scan(document);
 // Elements rendered inside a component's shadow root (a citation in a
 // figure caption) are invisible to the document scan and observer above:
 // the rendering component asks for them by name instead.
-document.addEventListener("met-components:request-elements", (event) => {
+document.addEventListener(REQUEST_ELEMENTS_EVENT, (event) => {
   const tags = (event as CustomEvent<unknown>).detail;
   if (!Array.isArray(tags)) return;
   for (const tag of tags) if (typeof tag === "string") upgrade(tag);

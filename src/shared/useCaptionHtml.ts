@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { REQUEST_ELEMENTS_EVENT } from "./domEvents";
 import type { CaptionStyle } from "./RichCaption";
 import { buildCaptionHtml } from "./RichCaption";
 import { sanitizeRichText } from "./RichText";
@@ -42,6 +43,6 @@ function requestScholarlyElements(html: string): void {
   );
   if (tags.length === 0) return;
   document.dispatchEvent(
-    new CustomEvent("met-components:request-elements", { detail: tags }),
+    new CustomEvent(REQUEST_ELEMENTS_EVENT, { detail: tags }),
   );
 }

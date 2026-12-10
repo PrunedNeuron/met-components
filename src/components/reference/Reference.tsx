@@ -17,7 +17,8 @@ import {
   sameReferenceSettings,
 } from "../../shared/bibliographySettings";
 import { copyText } from "../../shared/copyText";
-import type { ExtractMode } from "../../shared/referenceExtract";
+import { isPlainPrimaryClick } from "../../shared/domEvents";
+import type { ExtractMode } from "../../shared/extractMode";
 import {
   type AuthorConjunction,
   type AuthorStyle,
@@ -40,6 +41,7 @@ import {
   navigateToScholarTarget,
 } from "../../shared/scholarNavigation";
 import {
+  documentAnchor,
   getCitationElements,
   getElementMetadata,
   getReferenceNumber,
@@ -342,6 +344,13 @@ export function Reference({
   const citations = metadata.id ? getCitationElements(metadata.id) : [];
   const backlinkTarget =
     citations[backlinkIndex % Math.max(citations.length, 1)];
+  // A citation inside a caption's shadow root has no document-level id: a
+  // modified click (new tab) or a no-JS reader goes to its figure instead.
+  const backlinkAnchor = backlinkTarget && documentAnchor(backlinkTarget);
+  const backlinkHrefId =
+    backlinkAnchor && backlinkAnchor !== backlinkTarget && backlinkAnchor.id
+      ? backlinkAnchor.id
+      : (backlinkTarget?.id ?? "");
   // "Frech et al., 2017" - gives every repeated action button an
   // accessible name that says which entry it acts on.
   const shortLabel = metadata.id
@@ -483,7 +492,7 @@ export function Reference({
             {settings.backlinks && backlinkTarget ? (
               <a
                 className="met-reference__action met-reference__action--backlink"
-                href={`#${encodeURIComponent(backlinkTarget.id)}`}
+                href={`#${encodeURIComponent(backlinkHrefId)}`}
                 title={
                   citations.length > 1
                     ? `Go to citation ${(backlinkIndex % citations.length) + 1} of ${citations.length}`
@@ -494,15 +503,7 @@ export function Reference({
                   // Leave a modified click (open in new tab/window, ...)
                   // or a non-primary button to native anchor behavior,
                   // matching ScholarLink's own click handling.
-                  if (
-                    event.button !== 0 ||
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey
-                  ) {
-                    return;
-                  }
+                  if (!isPlainPrimaryClick(event)) return;
                   event.preventDefault();
                   // Each activation visits the next citation in turn.
                   setBacklinkIndex((index) => index + 1);
