@@ -38,7 +38,7 @@ import { useTabsUrlSync } from "./useTabsUrlSync";
 /** Marks the panel shown at the enhanced component's first paint - see the light-DOM mutation effect. */
 const INITIAL_PANEL_ATTR = "data-met-initial";
 
-export type TabsStickyVariant =
+type TabsStickyVariant =
   | "frosted"
   | "solid"
   | "minimal"

@@ -34,7 +34,7 @@ export const enumProp = <
  * authored, so it can override a `variant`'s own default (explicit prop >
  * variant default - the precedence `<met project>` documents).
  */
-export const optionalEnumProp = <
+const optionalEnumProp = <
   const A extends string,
   const V extends readonly string[],
 >(
