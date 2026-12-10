@@ -1,0 +1,107 @@
+import { readFileSync } from "node:fs";
+import { initSync, parse as parseBibtex } from "@retorquere/bibtex-parser";
+import { beforeAll, describe, expect, it } from "vitest";
+import fixtures from "../../tests/fixtures/bibliography/extract.json";
+import { exportReference, referenceToBibtex } from "./referenceExport";
+import type { ReferenceMetadata } from "./referenceMetadata";
+
+beforeAll(() => {
+  // The parser is WASM; load it from disk instead of fetching it.
+  initSync({
+    module: readFileSync(
+      `${process.cwd()}/node_modules/@retorquere/bibtex-parser/dist/bibtex_parser_bg.wasm`,
+    ),
+  });
+});
+
+/** Parsed as written: no sentence-casing of titles by the parser. */
+const parse = (input: string) => parseBibtex(input, { english: [] });
+
+const records: ReferenceMetadata[] = fixtures.cases
+  .filter((fixture) => fixture.fields.title)
+  .map((fixture, index) => ({
+    id: `ref-${index}`,
+    type: "article",
+    ...fixture.fields,
+  }));
+
+describe("referenceToBibtex (validated by a real BibTeX parser)", () => {
+  it.each(records.map((record) => [record.title, record] as const))(
+    "%s",
+    (_title, record) => {
+      const result = parse(referenceToBibtex(record));
+      expect(result.errors).toEqual([]);
+      const [entry] = result.entries;
+      expect(entry?.fields.title).toBe(record.title);
+      if (record.doi) expect(entry?.fields.doi).toBe(record.doi);
+      if (record.year) expect(entry?.fields.year).toBe(record.year);
+      if (record.authors) {
+        expect(entry?.fields.author).toHaveLength(
+          record.authors.split(";").length,
+        );
+      }
+    },
+  );
+
+  it("keeps TeX specials, DOI punctuation and institutions intact", () => {
+    const result = parse(
+      referenceToBibtex({
+        id: "x",
+        type: "techreport",
+        authors: "{World Meteorological Organization}",
+        title: "Radar & lidar: 100% {DSD} #1",
+        containerTitle: "WMO Report",
+        doi: "10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2",
+        year: "2020",
+        yearSuffix: "b",
+      }),
+    );
+    expect(result.errors).toEqual([]);
+    const [entry] = result.entries;
+    expect(entry?.fields.title).toBe("Radar & lidar: 100% {DSD} #1");
+    expect(entry?.fields.author).toEqual([
+      { name: "World Meteorological Organization" },
+    ]);
+    expect(entry?.fields.doi).toBe(
+      "10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2",
+    );
+    expect(entry?.fields.year).toBe("2020");
+    expect(entry?.fields.institution).toEqual(["WMO Report"]);
+  });
+});
+
+describe("RIS and CSL-JSON", () => {
+  const record: ReferenceMetadata = {
+    id: "ref-von-terzi",
+    type: "article",
+    authors: "von Terzi, L.; Dias Neto, J.",
+    year: "2022",
+    title: "Ice microphysics",
+    containerTitle: "Atmospheric Chemistry and Physics",
+    volume: "22",
+    issue: "17",
+    pages: "11795-11821",
+    doi: "10.5194/acp-22-11795-2022",
+  };
+
+  it("RIS uses one tag per line with a closing ER", () => {
+    const lines = exportReference(record, "ris").trim().split(/\r?\n/);
+    expect(lines[0]).toBe("TY  - JOUR");
+    expect(lines).toContain("AU  - von Terzi, L.");
+    expect(lines).toContain("SP  - 11795");
+    expect(lines).toContain("EP  - 11821");
+    expect(lines.at(-1)).toMatch(/^ER {2}-/);
+  });
+
+  it("CSL-JSON has structured names with particles and date-parts", () => {
+    const [item] = JSON.parse(exportReference(record, "csl"));
+    expect(item.type).toBe("article-journal");
+    expect(item.author[0]).toMatchObject({
+      family: "Terzi",
+      given: "L.",
+      "non-dropping-particle": "von",
+    });
+    expect(item.issued).toEqual({ "date-parts": [[2022]] });
+    expect(item.DOI).toBe(record.doi);
+  });
+});

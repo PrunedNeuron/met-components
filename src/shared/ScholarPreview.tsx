@@ -9,6 +9,7 @@ import {
   size,
 } from "@floating-ui/dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { copyText } from "./copyText";
 import { prefersReducedMotion } from "./prefersReducedMotion";
 import type { ReferenceMetadata } from "./referenceMetadata";
 
@@ -64,8 +65,11 @@ export type ScholarPreviewProps = {
   onNavigate?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 };
 
-/** Keep in sync with the sheet rules in scholar-inline.css. */
-const SHEET_MEDIA = "(max-width: 560px)";
+/** A bottom sheet only where there is no hover to keep a floating card
+ * open (a phone); a narrow desktop window keeps the anchored card, which
+ * a mouse can reach. The width must stay within the sheet rules'
+ * `(max-width: 560px)` in scholar-inline.css. */
+const SHEET_MEDIA = "(max-width: 560px) and (hover: none)";
 
 /** Pins the sheet to the visible viewport: on a phone, a page wider than
  * the screen (or pinch zoom) makes the layout viewport wider than what is
@@ -177,7 +181,7 @@ function identifierHref(metadata: ReferenceMetadata): string | undefined {
 
 async function writeClipboard(text: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(text);
+    await copyText(text);
     return true;
   } catch {
     return false;

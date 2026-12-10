@@ -16,6 +16,7 @@ import {
   STANDALONE_REFERENCE_SETTINGS,
   sameReferenceSettings,
 } from "../../shared/bibliographySettings";
+import { copyText } from "../../shared/copyText";
 import type { ExtractMode } from "../../shared/referenceExtract";
 import {
   type AuthorConjunction,
@@ -264,20 +265,18 @@ function syncGeneratedEntry(
   generatedEntryKeys.set(entry, key);
 }
 
-async function copyText(value: string): Promise<void> {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
-  }
-  const textarea = document.createElement("textarea");
-  textarea.value = value;
-  textarea.style.position = "fixed";
-  textarea.style.opacity = "0";
-  document.body.append(textarea);
-  textarea.select();
-  const copied = document.execCommand?.("copy") ?? false;
-  textarea.remove();
-  if (!copied) throw new Error("Clipboard copy is unavailable");
+let referenceExportModule:
+  | Promise<typeof import("../../shared/referenceExport")>
+  | undefined;
+/** The export formatters, loaded once and only when an export is wanted. */
+function loadReferenceExport() {
+  referenceExportModule ??= import("../../shared/referenceExport").catch(
+    (error: unknown) => {
+      referenceExportModule = undefined;
+      throw error;
+    },
+  );
+  return referenceExportModule;
 }
 
 export function Reference({
@@ -462,13 +461,18 @@ export function Reference({
                 className="met-reference__action"
                 type="button"
                 aria-label={`Copy ${EXPORT_LABELS[format]}${about}`}
+                // Fetched on intent, so the click copies within its own
+                // user gesture (Safari's clipboard requires it).
+                onPointerEnter={loadReferenceExport}
+                onFocus={loadReferenceExport}
                 onClick={() =>
-                  void import("../../shared/referenceExport").then(
+                  void loadReferenceExport().then(
                     ({ exportReference }) =>
                       copy(
                         exportReference(metadata, format),
                         `${EXPORT_LABELS[format]} copied`,
                       ),
+                    () => setStatus("Copy failed"),
                   )
                 }
               >
