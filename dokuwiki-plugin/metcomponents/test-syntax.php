@@ -1210,8 +1210,8 @@ assertRenders(
 
 assertRenders(
     'a bibliography composes direct references while preserving manually-authored DokuWiki flow content and links inside each stable target',
-    "<met bibliography id=\"refs-2026\" label=\"References\" variant=\"plain\" content-source=\"manual\">\n<met reference id=\"ref-kotsche\" author-short=\"Kötsche et al.\" year=\"2026\" title=\"Snow processes\" doi=\"10.5194/example\">\nKötsche et al., 2026: Snow processes, [[https://doi.org/10.5194/example|https://doi.org/10.5194/example]].\n</met>\n</met>",
-    '<met-bibliography id="refs-2026" label="References" variant="plain" content-source="manual"><met-reference id="ref-kotsche" author-short="Kötsche et al." year="2026" title="Snow processes" doi="10.5194/example">',
+    "<met bibliography id=\"refs-2026\" label=\"References\" variant=\"plain\" content-source=\"manual\" extract=\"off\">\n<met reference id=\"ref-kotsche\" author-short=\"Kötsche et al.\" year=\"2026\" title=\"Snow processes\" doi=\"10.5194/example\">\nKötsche et al., 2026: Snow processes, [[https://doi.org/10.5194/example|https://doi.org/10.5194/example]].\n</met>\n</met>",
+    '<met-bibliography id="refs-2026" label="References" variant="plain" content-source="manual" extract="off"><met-reference id="ref-kotsche" author-short="Kötsche et al." year="2026" title="Snow processes" doi="10.5194/example">',
 );
 
 $referenceWithAuthors = static function (string $bibAttrs, string $refAttrs): string {
@@ -2854,9 +2854,9 @@ assertHtml('a reconstructable body becomes the formatted entry: the extracted jo
 ], [], false);
 $html = renderWiki("<met bibliography variant=\"legacy\" extract=\"auto\" content-source=\"manual\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
 assertHtml('content-source="manual" keeps the authored body even when it reconstructs', $html, ['data-met-extracted='], ['data-met-reference-generated', 'data-met-reference-display'], false);
-$html = renderWiki("<met bibliography variant=\"legacy\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
-assertHtml('extraction is off by default, and an unanalysed body without metadata stays as written', $html, ['Assessing the benefits'], ['data-met-extracted', 'data-met-reference-generated'], false);
-$html = renderWiki("<met bibliography variant=\"legacy\">\n<met reference id=\"r1\" authors=\"Doe, J.\" year=\"2020\">\nDoe, J., 2020: A full entry, Some Journal, 1, 2-3.\n</met>\n</met>");
+$html = renderWiki("<met bibliography variant=\"legacy\" extract=\"off\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
+assertHtml('with extraction off, an unanalysed body without metadata stays as written', $html, ['Assessing the benefits'], ['data-met-extracted', 'data-met-reference-generated'], false);
+$html = renderWiki("<met bibliography variant=\"legacy\" extract=\"off\">\n<met reference id=\"r1\" authors=\"Doe, J.\" year=\"2020\">\nDoe, J., 2020: A full entry, Some Journal, 1, 2-3.\n</met>\n</met>");
 assertHtml('generated (default), extraction off: partial explicit metadata never truncates an authored body', $html, ['A full entry'], ['data-met-reference-generated'], false);
 $html = renderWiki("<met bibliography extract=\"auto\">\n<met reference id=\"chen2021\" year=\"2020\" extract=\"off\">\n$chen\n</met>\n</met>");
 assertHtml('a reference-level extract="off" overrides its bibliography', $html, [' year="2020"'], ['data-met-extracted'], false);
