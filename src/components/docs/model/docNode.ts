@@ -58,7 +58,7 @@ export type Inline =
    * label is plain text: DokuWiki matches the whole link as one token, so
    * formatting inside a label is never parsed.
    */
-  | { type: "link"; href: string; label?: string }
+  | { type: "link"; href: string; label?: string; bare?: true }
   /** An inline (`leaf`/`normal`) met-component: math, cite, xref. */
   | { type: "component"; node: DocNode }
   | RawSegment;

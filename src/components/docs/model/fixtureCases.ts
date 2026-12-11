@@ -315,10 +315,16 @@ export const FIXTURE_CASES: FixtureCase[] = [
     markup: "HTML5 vs HTML, xHTML and (HTML) and HTML.",
   },
   { id: "smiley", markup: "Nice :-) FIXME", expect: "unsupported" },
+  { id: "bare-url", markup: "Visit https://example.org now" },
   {
-    id: "bare-url",
-    markup: "Visit https://example.org now",
-    expect: "unsupported",
+    id: "bare-url-trailing-punctuation",
+    markup:
+      "See https://example.org/a-b?c=1&d=2. Or (https://example.org/x), or https://example.org/y;",
+  },
+  {
+    id: "bare-url-reference-extracted",
+    markup:
+      '<met bibliography extract="auto">\n<met reference id="b">\nShrestha, P., S. Trömel, R. Evaristo and C. Simmer, 2022b: Evaluation of modelled summertime convective storms using polarimetric radar observations, Atmos. Chem. Phys., 22, 7593–7618, https://doi.org/10.5194/acp-22-7593-2022.\n</met>\n</met>',
   },
   {
     id: "internal-link",
