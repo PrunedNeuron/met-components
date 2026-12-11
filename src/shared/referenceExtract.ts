@@ -661,11 +661,12 @@ function pagesRange(text: string): string | undefined {
   return text.replace(/\s+/gu, "");
 }
 
+const escapeRegExp = (value: string) =>
+  value.replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&");
+
 function publisherLike(text: string): boolean {
   return PUBLISHER_WORDS.some((word) =>
-    new RegExp(`(?:^|\\s)${word.replace(/[.]/gu, "\\.")}(?:$|\\s|,)`, "u").test(
-      text,
-    ),
+    new RegExp(`(?:^|\\s)${escapeRegExp(word)}(?:$|\\s|,)`, "u").test(text),
   );
 }
 

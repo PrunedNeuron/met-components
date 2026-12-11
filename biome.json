@@ -7,7 +7,11 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!**/*.spec.ts-snapshots"]
+    "includes": [
+      "**",
+      "!**/*.spec.ts-snapshots",
+      "!dokuwiki-plugin/metcomponents/inc/bibrules.json"
+    ]
   },
   "formatter": {
     "enabled": true,

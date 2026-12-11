@@ -46,7 +46,16 @@
     "l'",
     "dell'"
   ],
-  "suffixes": ["Jr.", "Jr", "Sr.", "Sr", "II", "III", "IV", "V"],
+  "suffixes": [
+    "Jr.",
+    "Jr",
+    "Sr.",
+    "Sr",
+    "II",
+    "III",
+    "IV",
+    "V"
+  ],
   "institutionWords": [
     "Organization",
     "Organisation",
@@ -424,46 +433,131 @@
   "required": {
     "$comment": "Fields a generated entry of each type needs to stand for the publication. `anyOf` lists alternatives (one suffices). A missing optional field is never an extraction failure.",
     "article": {
-      "all": ["authors", "year|status", "title", "containerTitle"],
-      "anyOf": ["volume", "pages", "doi"]
+      "all": [
+        "authors",
+        "year|status",
+        "title",
+        "containerTitle"
+      ],
+      "anyOf": [
+        "volume",
+        "pages",
+        "doi"
+      ]
     },
     "inproceedings": {
-      "all": ["authors", "year|status", "title", "containerTitle"]
+      "all": [
+        "authors",
+        "year|status",
+        "title",
+        "containerTitle"
+      ]
     },
     "incollection": {
-      "all": ["authors", "year|status", "title", "containerTitle"]
+      "all": [
+        "authors",
+        "year|status",
+        "title",
+        "containerTitle"
+      ]
     },
     "book": {
-      "all": ["authors", "year|status", "title"],
-      "anyOf": ["publisher", "isbn", "doi"]
+      "all": [
+        "authors",
+        "year|status",
+        "title"
+      ],
+      "anyOf": [
+        "publisher",
+        "isbn",
+        "doi"
+      ]
     },
     "techreport": {
-      "all": ["authors", "year|status", "title"],
-      "anyOf": ["containerTitle", "publisher", "number", "doi", "url"]
+      "all": [
+        "authors",
+        "year|status",
+        "title"
+      ],
+      "anyOf": [
+        "containerTitle",
+        "publisher",
+        "number",
+        "doi",
+        "url"
+      ]
     },
     "phdthesis": {
-      "all": ["authors", "year|status", "title"],
-      "anyOf": ["publisher", "doi", "url"]
+      "all": [
+        "authors",
+        "year|status",
+        "title"
+      ],
+      "anyOf": [
+        "publisher",
+        "doi",
+        "url"
+      ]
     },
     "thesis": {
-      "all": ["authors", "year|status", "title"],
-      "anyOf": ["publisher", "doi", "url"]
+      "all": [
+        "authors",
+        "year|status",
+        "title"
+      ],
+      "anyOf": [
+        "publisher",
+        "doi",
+        "url"
+      ]
     },
     "dataset": {
-      "all": ["authors", "year|status", "title"],
-      "anyOf": ["doi", "url"]
+      "all": [
+        "authors",
+        "year|status",
+        "title"
+      ],
+      "anyOf": [
+        "doi",
+        "url"
+      ]
     },
     "software": {
-      "all": ["authors", "year|status", "title"],
-      "anyOf": ["doi", "url"]
+      "all": [
+        "authors",
+        "year|status",
+        "title"
+      ],
+      "anyOf": [
+        "doi",
+        "url"
+      ]
     },
     "preprint": {
-      "all": ["authors", "year|status", "title"],
-      "anyOf": ["doi", "arxiv", "url", "containerTitle"]
+      "all": [
+        "authors",
+        "year|status",
+        "title"
+      ],
+      "anyOf": [
+        "doi",
+        "arxiv",
+        "url",
+        "containerTitle"
+      ]
     },
     "misc": {
-      "all": ["authors", "year|status", "title"],
-      "anyOf": ["containerTitle", "doi", "url", "publisher"]
+      "all": [
+        "authors",
+        "year|status",
+        "title"
+      ],
+      "anyOf": [
+        "containerTitle",
+        "doi",
+        "url",
+        "publisher"
+      ]
     }
   },
   "presentationDefaults": {

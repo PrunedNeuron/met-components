@@ -114,12 +114,10 @@ function render(items: Array<Record<string, unknown>>): string {
     },
     STYLE,
   );
+  engine.setOutputFormat("text");
   engine.updateItems([...byId.keys()]);
   const [, entries] = engine.makeBibliography() as [unknown, string[]];
-  return entries
-    .join("")
-    .replace(/<[^>]+>/g, "")
-    .trim();
+  return entries.join("").trim();
 }
 
 describe("CSL-JSON (rendered by citeproc-js)", () => {
