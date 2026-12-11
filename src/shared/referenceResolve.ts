@@ -15,7 +15,7 @@
 
 import { required as REQUIRED } from "./bibliographyProfiles.json";
 import { normalizeDoi } from "./doi";
-import type { BodyModel, BodySpan } from "./referenceBody";
+import type { BodySpan } from "./referenceBody";
 import type { ExtractedFields, ExtractionResult } from "./referenceExtract";
 
 /** The resolved fields that extraction can supply, in attribute order. */
@@ -65,8 +65,6 @@ export type ReferenceAnalysis = {
   spans: Array<BodySpan & { text: string }>;
   /** Why the type was inferred, if it was. */
   typeBasis?: string;
-  /** The body model itself: a kept body is styled in place from it. */
-  body?: BodyModel;
 };
 
 /** The fields `resolveFields` reads and writes. */

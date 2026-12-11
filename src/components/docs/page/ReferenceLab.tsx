@@ -94,15 +94,15 @@ export const LAB_PRESETS: readonly LabPreset[] = [
     text: "Seifert, A., F. Jakub, C. Siewert, L. von Terzi, and S. Kneifel, 2026: Lagrangian particle simulations of an idealized deep convective squall line, submitted to Tellus.",
   },
   {
-    label: "Kept: extra wording (residual)",
+    label: "Left over: extra wording (residual)",
     text: "Kneifel, S., and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. J. Atmos. Sci., 77, 3495–3508. Data available on request from the first author.",
   },
   {
-    label: "Kept: a PMID is not shown (unshown)",
+    label: "Left over: a PMID the entry does not print (unshown)",
     text: "Shima, S., K. Kusano, A. Kawano, T. Sugiyama, and S. Kawahara, 2009: The super-droplet method for the numerical simulation of clouds and precipitation. Q. J. R. Meteorol. Soc., 135, 1307–1320, https://doi.org/10.1002/qj.441, PMID: 19000000.",
   },
   {
-    label: "Kept: a subscript (markup)",
+    label: "Left over: a subscript (markup)",
     text: "Smith, J., 2020: Measuring H<sub>2</sub>O vapour with radar. Atmos. Meas. Tech., 13, 1–10.",
   },
   {
@@ -391,18 +391,14 @@ function LabReport({
     <>
       <section className="mrl-section" aria-label="Decision">
         <h4>Decision</h4>
-        <p
-          className={
-            generated && decision.blockers.length === 0 ? "mrl-ok" : "mrl-kept"
-          }
-        >
+        <p className={generated ? "mrl-ok" : "mrl-kept"}>
           {generated && decision.blockers.length === 0
-            ? "Shown as a generated entry: the text was read completely and nothing would be lost."
+            ? "Constructed from the fields: everything in the text was used."
             : generated
-              ? "The authored text is kept, with its journal and title styled in place, because a generated entry would lose:"
+              ? "Constructed from the fields. Not everything in the text was used (text no field holds follows the entry):"
               : decision.content === "manual" && decision.blockers.length === 0
                 ? 'Shown as authored (content-source="manual").'
-                : "The authored text is shown exactly as written, because:"}
+                : "The authored text is shown as written: the fields do not form an entry, because:"}
         </p>
         {decision.blockers.length > 0 && (
           <table className="mrl-table">

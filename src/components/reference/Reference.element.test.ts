@@ -581,8 +581,8 @@ describe("<met-reference> authored body while its generated entry shows", () => 
         .querySelector("a")
         ?.setAttribute("href", "https://example.org/elsewhere"),
     );
-    // Not rebuildable without losing it: the body is kept as written,
-    // with its journal still styled in place, and the edited link kept.
+    // The entry is still constructed from the fields; the link no field
+    // holds now follows it, so nothing is lost.
     await waitFor(() =>
       expect(
         generated(reference)?.querySelector(
@@ -612,9 +612,9 @@ describe("<met-reference> authored body while its generated entry shows", () => 
     await act(async () =>
       reference.setAttribute("content-source", "generated"),
     );
-    // The edited destination is not the DOI any more: nothing can rebuild
-    // the entry without losing it, so the authored body is shown as written,
-    // styled in place - still exactly one branch in the document.
+    // The edited destination is not the DOI any more: the entry is still
+    // constructed from the fields, the link no field holds follows it -
+    // still exactly one branch in the document.
     await waitFor(() =>
       expect(
         generated(reference)?.querySelector(
@@ -626,6 +626,47 @@ describe("<met-reference> authored body while its generated entry shows", () => 
       "Journal of Hydrometeorology",
     );
     expect(authoredInDocument(reference)).toHaveLength(0);
+  });
+});
+
+describe("<met-reference>: extracted and explicit fields render alike", () => {
+  const TEXT =
+    "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31.";
+  const render = async (attrs: Record<string, string>, body: string) => {
+    const bibliography = document.createElement("met-bibliography");
+    bibliography.setAttribute("extract", "auto");
+    bibliography.setAttribute("container-style", "bold");
+    const reference = document.createElement("met-reference");
+    reference.id = `r-${Object.keys(attrs).length}`;
+    for (const [name, value] of Object.entries(attrs))
+      reference.setAttribute(name, value);
+    reference.textContent = body;
+    bibliography.append(reference);
+    await act(async () => document.body.append(bibliography));
+    const entry = () =>
+      reference.querySelector("[data-met-reference-generated]");
+    await waitFor(() => expect(entry()?.querySelector("b")).not.toBeNull());
+    return entry()?.innerHTML;
+  };
+
+  it("constructs the same entry, with container-style, from text alone or from attributes", async () => {
+    const fromText = await render({}, TEXT);
+    const fromAttributes = await render(
+      {
+        authors:
+          "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        year: "2022",
+        "publication-title":
+          "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        volume: "2021",
+        pages: "1–31",
+        type: "article",
+      },
+      TEXT,
+    );
+    expect(fromText).toContain("<b>Atmospheric Measurement Techniques</b>");
+    expect(fromAttributes).toBe(fromText);
   });
 });
 

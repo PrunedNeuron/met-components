@@ -110,9 +110,9 @@ export function ContentDecisionDiagram() {
     },
     {
       question:
-        "Was every part of the text read, with no ambiguity, and does the entry show every field, link and formatting the text had?",
-      yes: "the generated entry",
-      no: "the authored body, with its journal and title styled in place (exactly as written if it holds sub/superscripts or code); the reasons (blockers) are in diagnostics",
+        "Do the fields - attributes first, the rest read from the text - include everything the entry type requires?",
+      yes: "the entry constructed from the fields, with every presentation prop; text no field holds follows it",
+      no: "the authored body, with what is missing in diagnostics",
     },
   ];
   return (

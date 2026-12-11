@@ -25,15 +25,14 @@ describe("Reference lab", () => {
     );
     expect(fields.length).toBeGreaterThan(3);
     const families = result.decision.blockers.map((b) => b.split(":")[0]);
-    if (preset.label.startsWith("Kept: ")) {
+    if (preset.label.startsWith("Left over: ")) {
       const family = /\((\w+)\)/u.exec(preset.label)?.[1];
       expect(families).toContain(family);
-      // Kept, but styled in place: the journal is still italic, unless the
-      // body holds formatting a styled copy cannot carry.
-      if (family !== "markup")
-        expect(result.segments).toContainEqual(
-          expect.objectContaining({ kind: "emphasis", tag: "i" }),
-        );
+      // Still constructed from the fields, with the props applied.
+      expect(result.decision.content).toBe("generated");
+      expect(result.segments).toContainEqual(
+        expect.objectContaining({ kind: "emphasis", tag: "i" }),
+      );
     } else {
       expect(result.decision).toEqual({ content: "generated", blockers: [] });
     }

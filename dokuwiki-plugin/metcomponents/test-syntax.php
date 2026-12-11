@@ -2954,8 +2954,7 @@ if ($pipelinePath === null) {
             $shown = [];
             $segments = metcomponents_component_manifest::referenceSegments($record, $presentation, $shown);
             $hasBody = metcomponents_bibextract::bodyModel($case['pieces'])['text'] !== '';
-            $decision = metcomponents_bibresolve::decideContent($record, $presentation['contentSource'], $hasBody, $segments !== [], $shown, $presentation);
-            $segments = $decision['segments'] ?? $segments;
+            $decision = metcomponents_bibresolve::decideContent($record, $presentation['contentSource'], $hasBody, $segments !== [], $shown);
             $canonical = [];
             foreach (array_merge(metcomponents_bibresolve::FIELDS, ['authorShort']) as $field) {
                 if (($record[$field] ?? '') !== '') {

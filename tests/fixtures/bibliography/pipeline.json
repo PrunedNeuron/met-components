@@ -509,7 +509,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "generated",
         "blockers": ["markup:sub"],
         "segments": [
           ["text", "Doe, J., 2020: Retrievals of ZDR, "],
@@ -941,13 +941,10 @@
             }
           ]
         },
-        "content": "generated",
+        "content": "manual",
         "blockers": ["missing:authors", "authors-ambiguous:authors"],
         "segments": [
-          [
-            "text",
-            "Seifert A, Blahak U, and colleagues, 2026: Title of a paper, "
-          ],
+          ["text", "2026: Title of a paper, "],
           ["i", "Weather and Forecasting"],
           ["text", ", 41, 1-20."]
         ]
@@ -1095,9 +1092,13 @@
         "segments": [
           ["text", "Doe, J., 2020: A title, "],
           ["i", "A Journal"],
-          ["text", ", 1, 2-3, see "],
-          ["a", "supplement", "https://example.org/supplement"],
-          ["text", "."]
+          ["text", ", 1, 2-3. "],
+          [
+            "a",
+            "https://example.org/supplement",
+            "https://example.org/supplement"
+          ],
+          ["text", ". see supplement."]
         ]
       }
     },
@@ -1151,7 +1152,7 @@
         "segments": [
           ["text", "Smith, J., 2021: A study of rain, "],
           ["i", "Journal of Climate"],
-          ["text", ", 34(2), 100-110, PMID: 12345678, "],
+          ["text", ", 34(2), 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
           ["text", "."]
         ]
@@ -1210,7 +1211,7 @@
         "segments": [
           ["text", "Smith, J., 2021: A study of rain, "],
           ["i", "Journal of Climate"],
-          ["text", ", 34(2), 100-110, ISSN 0022-4928, "],
+          ["text", ", 34(2), 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
           ["text", "."]
         ]
@@ -1269,7 +1270,7 @@
         "segments": [
           ["text", "Smith, J., 2021: A study of rain, "],
           ["i", "Journal of Climate"],
-          ["text", ", 34(2), 100-110, arXiv:2101.00001, "],
+          ["text", ", 34(2), 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
           ["text", "."]
         ]
@@ -1328,7 +1329,7 @@
         "segments": [
           ["text", "Smith, J., 2021: A study of rain, "],
           ["i", "Journal of Climate"],
-          ["text", ", 34(2), 100-110, https://example.org/data, "],
+          ["text", ", 34(2), 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
           ["text", "."]
         ]
@@ -1383,7 +1384,7 @@
         "segments": [
           ["text", "Smith, J., 2021: A study of rain, "],
           ["i", "Journal of Climate"],
-          ["text", ", No. 2, 100-110, "],
+          ["text", ", 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
           ["text", "."]
         ]
@@ -1440,7 +1441,7 @@
         "content": "generated",
         "blockers": ["unshown:date"],
         "segments": [
-          ["text", "Smith, J. (2021, March 12). A study of rain. "],
+          ["text", "Smith, J., 2021: A study of rain, "],
           ["i", "Journal of Climate"],
           ["text", ", 34(2), 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
@@ -1617,13 +1618,19 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "generated",
         "blockers": ["residual:link:https://journals.example.org/jcli"],
         "segments": [
           ["text", "Smith, J., 2021: A study of rain, "],
           ["i", "Journal of Climate"],
           ["text", ", 34(2), 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", ". "],
+          [
+            "a",
+            "https://journals.example.org/jcli",
+            "https://journals.example.org/jcli"
+          ],
           ["text", "."]
         ]
       }
@@ -1683,14 +1690,14 @@
             "doi": "extracted"
           }
         },
-        "content": "manual",
+        "content": "generated",
         "blockers": ["residual:Berlin", "markup:i"],
         "segments": [
           ["text", "Smith, J., 2021: "],
           ["i", "Rain Physics"],
           ["text", ", Springer, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
-          ["text", "."]
+          ["text", ". Berlin."]
         ]
       }
     },
@@ -1747,7 +1754,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "generated",
         "blockers": ["markup:sub"],
         "segments": [
           ["text", "Smith, J., 2021: CO2 fluxes over rain, "],
@@ -1811,7 +1818,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "generated",
         "blockers": ["markup:sup"],
         "segments": [
           ["text", "Smith, J., 2021: The 10th storm, "],
@@ -1875,7 +1882,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "generated",
         "blockers": ["markup:code"],
         "segments": [
           ["text", "Smith, J., 2021: The PAMTRA model, "],
@@ -1947,7 +1954,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "generated",
         "blockers": ["markup:b"],
         "segments": [
           ["text", "Smith, J., 2021: A study of rain, "],
@@ -2068,12 +2075,12 @@
         "content": "generated",
         "blockers": ["residual:link:https://example.org/paper"],
         "segments": [
-          ["text", "Smith, J., 2021: "],
-          ["a", "A study of rain", "https://example.org/paper"],
-          ["text", ", "],
+          ["text", "Smith, J., 2021: A study of rain, "],
           ["i", "Journal of Climate"],
           ["text", ", 34(2), 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", ". "],
+          ["a", "https://example.org/paper", "https://example.org/paper"],
           ["text", "."]
         ]
       }
@@ -2127,9 +2134,11 @@
           ["text", "Smith, J., 2021: A study of rain, "],
           ["i", "Journal of Climate"],
           ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", ". "],
           [
             "a",
-            "https://doi.org/10.1000/rain",
+            "https://example.org/elsewhere",
             "https://example.org/elsewhere"
           ],
           ["text", "."]
@@ -2181,9 +2190,9 @@
         "segments": [
           ["text", "Smith, J., 2021: "],
           ["i", "Rain Physics"],
-          ["text", ". Springer, Berlin, "],
+          ["text", ", Springer, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
-          ["text", "."]
+          ["text", ". Berlin."]
         ]
       }
     },
@@ -2250,7 +2259,7 @@
         "content": "generated",
         "blockers": ["unshown:date"],
         "segments": [
-          ["text", "Smith, J. (2021, March 12). A study of rain. "],
+          ["text", "Smith, J., 2022: A study of rain, "],
           ["i", "Journal of Climate"],
           ["text", ", 34(2), 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
@@ -2387,7 +2396,7 @@
         "content": "generated",
         "blockers": ["unshown:yearSuffix"],
         "segments": [
-          ["text", "Smith, J., 2021a: A study of rain, "],
+          ["text", "Smith, J., 2022: A study of rain, "],
           ["i", "Journal of Climate"],
           ["text", ", 34(2), 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
@@ -2451,6 +2460,1622 @@
           ["text", " (in press), 34(2), 100-110, "],
           ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
           ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), default props: text only",
+      "pair": "Battaglia (meteo), default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), default props: attributes and text",
+      "pair": "Battaglia (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "2021",
+        "pages": "1–31",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), default props: attributes only",
+      "pair": "Battaglia (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "2021",
+        "pages": "1–31",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), default props: some attributes, the rest from the text",
+      "pair": "Battaglia (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "year": "2022"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), non-default props: text only",
+      "pair": "Battaglia (meteo), non-default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), non-default props: attributes and text",
+      "pair": "Battaglia (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "2021",
+        "pages": "1–31",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), non-default props: attributes only",
+      "pair": "Battaglia (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "2021",
+        "pages": "1–31",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), non-default props: some attributes, the rest from the text",
+      "pair": "Battaglia (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "year": "2022"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), default props: text only",
+      "pair": "Battaglia with DOI (meteo), default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "https://doi.org/10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), default props: attributes and text",
+      "pair": "Battaglia with DOI (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "15",
+        "pages": "5381–5406",
+        "doi": "10.5194/amt-15-5381-2022",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "https://doi.org/10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), default props: attributes only",
+      "pair": "Battaglia with DOI (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "15",
+        "pages": "5381–5406",
+        "doi": "10.5194/amt-15-5381-2022",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "https://doi.org/10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), default props: some attributes, the rest from the text",
+      "pair": "Battaglia with DOI (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "year": "2022",
+        "doi": "10.5194/amt-15-5381-2022"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "https://doi.org/10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), non-default props: text only",
+      "pair": "Battaglia with DOI (meteo), non-default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "doi:10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), non-default props: attributes and text",
+      "pair": "Battaglia with DOI (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "15",
+        "pages": "5381–5406",
+        "doi": "10.5194/amt-15-5381-2022",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "doi:10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), non-default props: attributes only",
+      "pair": "Battaglia with DOI (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "15",
+        "pages": "5381–5406",
+        "doi": "10.5194/amt-15-5381-2022",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "doi:10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), non-default props: some attributes, the rest from the text",
+      "pair": "Battaglia with DOI (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "year": "2022",
+        "doi": "10.5194/amt-15-5381-2022"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "doi:10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), default props: text only",
+      "pair": "Kneifel (APA), default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Kneifel, S. and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, "
+          ],
+          ["i", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), default props: attributes and text",
+      "pair": "Kneifel (APA), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Kneifel, S.; Moisseev, D.",
+        "year": "2020",
+        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "77",
+        "issue": "10",
+        "pages": "3495–3508",
+        "doi": "10.1175/JAS-D-20-0007.1",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Kneifel, S. and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, "
+          ],
+          ["i", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), default props: attributes only",
+      "pair": "Kneifel (APA), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Kneifel, S.; Moisseev, D.",
+        "year": "2020",
+        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "77",
+        "issue": "10",
+        "pages": "3495–3508",
+        "doi": "10.1175/JAS-D-20-0007.1",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Kneifel, S. and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, "
+          ],
+          ["i", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), default props: some attributes, the rest from the text",
+      "pair": "Kneifel (APA), default props",
+      "attrs": {
+        "id": "r",
+        "year": "2020",
+        "doi": "10.1175/JAS-D-20-0007.1"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Kneifel, S. and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, "
+          ],
+          ["i", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), non-default props: text only",
+      "pair": "Kneifel (APA), non-default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "S. Kneifel & D. Moisseev, 2020: “Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations”, "
+          ],
+          ["b", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "doi:10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), non-default props: attributes and text",
+      "pair": "Kneifel (APA), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Kneifel, S.; Moisseev, D.",
+        "year": "2020",
+        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "77",
+        "issue": "10",
+        "pages": "3495–3508",
+        "doi": "10.1175/JAS-D-20-0007.1",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "S. Kneifel & D. Moisseev, 2020: “Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations”, "
+          ],
+          ["b", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "doi:10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), non-default props: attributes only",
+      "pair": "Kneifel (APA), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Kneifel, S.; Moisseev, D.",
+        "year": "2020",
+        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "77",
+        "issue": "10",
+        "pages": "3495–3508",
+        "doi": "10.1175/JAS-D-20-0007.1",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "S. Kneifel & D. Moisseev, 2020: “Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations”, "
+          ],
+          ["b", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "doi:10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), non-default props: some attributes, the rest from the text",
+      "pair": "Kneifel (APA), non-default props",
+      "attrs": {
+        "id": "r",
+        "year": "2020",
+        "doi": "10.1175/JAS-D-20-0007.1"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "S. Kneifel & D. Moisseev, 2020: “Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations”, "
+          ],
+          ["b", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "doi:10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), default props: text only",
+      "pair": "Grabowski (Vancouver), default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Grabowski, W. W. and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology, "
+          ],
+          ["i", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), default props: attributes and text",
+      "pair": "Grabowski (Vancouver), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "year": "2016",
+        "publication-title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+        "container-title": "J Atmos Sci",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-70",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Grabowski, W. W. and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology, "
+          ],
+          ["i", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), default props: attributes only",
+      "pair": "Grabowski (Vancouver), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "year": "2016",
+        "publication-title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+        "container-title": "J Atmos Sci",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-70",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Grabowski, W. W. and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology, "
+          ],
+          ["i", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), default props: some attributes, the rest from the text",
+      "pair": "Grabowski (Vancouver), default props",
+      "attrs": {
+        "id": "r",
+        "year": "2016"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Grabowski, W. W. and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology, "
+          ],
+          ["i", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), non-default props: text only",
+      "pair": "Grabowski (Vancouver), non-default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "W. W. Grabowski & H. Morrison, 2016: “Untangling microphysical impacts on deep convection applying a novel modeling methodology”, "
+          ],
+          ["b", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), non-default props: attributes and text",
+      "pair": "Grabowski (Vancouver), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "year": "2016",
+        "publication-title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+        "container-title": "J Atmos Sci",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-70",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "W. W. Grabowski & H. Morrison, 2016: “Untangling microphysical impacts on deep convection applying a novel modeling methodology”, "
+          ],
+          ["b", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), non-default props: attributes only",
+      "pair": "Grabowski (Vancouver), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "year": "2016",
+        "publication-title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+        "container-title": "J Atmos Sci",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-70",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "W. W. Grabowski & H. Morrison, 2016: “Untangling microphysical impacts on deep convection applying a novel modeling methodology”, "
+          ],
+          ["b", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), non-default props: some attributes, the rest from the text",
+      "pair": "Grabowski (Vancouver), non-default props",
+      "attrs": {
+        "id": "r",
+        "year": "2016"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "W. W. Grabowski & H. Morrison, 2016: “Untangling microphysical impacts on deep convection applying a novel modeling methodology”, "
+          ],
+          ["b", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
         ]
       }
     }

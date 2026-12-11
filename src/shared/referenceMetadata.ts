@@ -19,7 +19,6 @@ import {
   reconstructionBlockers,
   resolveFields,
 } from "./referenceResolve";
-import { styledBodySegments } from "./referenceStyledBody";
 import { getRuntimeConfigOverride } from "./runtimeConfigState";
 import { isSafeUrl } from "./urlSafety";
 
@@ -244,9 +243,6 @@ export type ContentDecision = {
   content: ResolvedReferenceContent;
   /** Why an authored body was kept instead of a generated entry. */
   blockers: string[];
-  /** A kept body, styled in place (styledBodySegments()): shown in the
-   * generated entry's place, so the presentation still applies. */
-  segments?: ReferenceSegment[];
 };
 
 /**
@@ -280,18 +276,14 @@ export function decideReferenceContent(
   if (presentation.contentSource === "manual")
     return { content: "manual", blockers: [] };
   if (metadata.analysis) {
+    // The entry is constructed from the fields, extracted or explicit
+    // alike, whenever they form one; what extraction could not place is
+    // reported (strict) and appended as text, never a reason to keep the
+    // body (referenceSegments()).
     const blockers = reconstructionBlockers(metadata, shown);
     if (!renderable) blockers.push("empty-entry");
-    if (blockers.length === 0) return { content: "generated", blockers };
-    // Kept, but not left unstyled: the fields located in the body take
-    // the presentation in place, the rest stays as written.
-    const body = metadata.analysis.body;
-    const styled = body
-      ? styledBodySegments(body, metadata, presentation)
-      : null;
-    return styled
-      ? { content: "generated", blockers, segments: styled }
-      : { content: "manual", blockers };
+    const forms = renderable && missingRequired(metadata).length === 0;
+    return { content: forms ? "generated" : "manual", blockers };
   }
   if (presentation.contentSource === "auto")
     return { content: "manual", blockers: ["not-analysed"] };
@@ -404,7 +396,6 @@ export function resolveReferenceRecord(
     ...(extraction.evidence.typeBasis
       ? { typeBasis: extraction.evidence.typeBasis }
       : {}),
-    body,
   };
   return resolved;
 }
@@ -1180,7 +1171,36 @@ export function referenceSegments(
   metadata: ReferenceMetadata,
   presentation: ReferencePresentation = {},
 ): ReferenceSegment[] {
-  return referenceCoverage(metadata, presentation).segments;
+  const segments = referenceCoverage(metadata, presentation).segments;
+  if (segments.length === 0) return segments;
+  // What extraction could not place in any field is never dropped: it
+  // follows the constructed entry as written, a left-over link or second
+  // DOI as a link (component.php referenceSegments() mirrors this).
+  const text = (value: string) => {
+    const last = segments[segments.length - 1];
+    if (last?.kind === "text") last.value += value;
+    else segments.push({ kind: "text", value });
+  };
+  for (const raw of metadata.analysis?.residual ?? []) {
+    const part = raw.trim();
+    if (!part) continue;
+    const link = /^link:(.+)$/u.exec(part)?.[1];
+    const doi = /^doi:(.+)$/u.exec(part)?.[1];
+    if (link && isSafeUrl(link, false)) {
+      text(" ");
+      segments.push({ kind: "link", value: displayUrl(link), href: link });
+      text(".");
+    } else if (doi) {
+      text(" ");
+      segments.push({
+        kind: "link",
+        value: doiDisplayUrl(doi),
+        href: doiUrl(doi),
+      });
+      text(".");
+    } else text(` ${/[.!?]$/u.test(part) ? part : `${part}.`}`);
+  }
+  return segments;
 }
 
 /**

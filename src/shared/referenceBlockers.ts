@@ -22,19 +22,19 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
     label: "residual:<text>",
     trigger:
       "Text the extractor could not place in any field, such as a note, a second sentence or a conference name it did not recognise.",
-    fix: "Keep the body (the text is shown as written, its journal and title still styled), remove the extra wording, or move it into an attribute the entry shows.",
+    fix: "Nothing is lost: the text follows the constructed entry as written. Remove it, or move it into an attribute, if it should not be shown.",
   },
   unshown: {
     label: "unshown:<field>",
     trigger:
       "The text holds a field the generated entry does not print, such as a PMID, an ISSN, an ISBN outside a book, a full date, an arXiv id beside a DOI or an issue without a volume.",
-    fix: "Keep the body, or drop the field from the text if it does not need to be shown. Attributes still feed exports and structured data.",
+    fix: "Nothing to fix: the field stays in the exports and structured data, as it would as an attribute.",
   },
   markup: {
     label: "markup:<i|b|sub|sup|code>",
     trigger:
       "Formatting the generated entry would not reproduce: italics or bold on part of a name, subscripts (H₂O), superscripts or code.",
-    fix: "Keep the body. Italics on the whole journal (or a book's title) and a bold volume are reproduced and do not block. A body with subscripts, superscripts or code is shown exactly as authored, without in-place styling.",
+    fix: 'The constructed entry applies the presentation props instead. Italics on the whole journal (or a book\'s title) and a bold volume are reproduced; to keep other formatting exactly, set `content-source="manual"`.',
   },
   missing: {
     label: "missing:<field>",

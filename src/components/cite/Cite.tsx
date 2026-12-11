@@ -285,30 +285,27 @@ function CitationLink({
             titleStyle: "plain" as const,
             doiStyle: "url" as const,
           };
-    const decision = decideReferenceContent(
+    const selected = decideReferenceContent(
       metadata,
       presentation,
       Boolean(metadata.bodyText),
-    );
+    ).content;
     const triggerLabel = formatCitation([metadata], "bare");
     const citationText =
-      decision.content === "manual"
+      selected === "manual"
         ? metadata.bodyText
-        : decision.segments
-          ? // A kept body, styled in place: its text as shown.
-            decision.segments.map((segment) => segment.value).join("")
-          : // Exactly the entry the bibliography renders, from the same
-            // resolved record and presentation.
-            formatReferenceFallback(
-              metadata,
-              presentation.authorStyle,
-              presentation.authorConjunction,
-              {
-                containerStyle: presentation.containerStyle,
-                titleStyle: presentation.titleStyle,
-                doiStyle: presentation.doiStyle,
-              },
-            );
+        : // Exactly the entry the bibliography renders, from the same
+          // resolved record and presentation.
+          formatReferenceFallback(
+            metadata,
+            presentation.authorStyle,
+            presentation.authorConjunction,
+            {
+              containerStyle: presentation.containerStyle,
+              titleStyle: presentation.titleStyle,
+              doiStyle: presentation.doiStyle,
+            },
+          );
     // A long author list is shortened to three names for the card; the
     // full list stays in the bibliography entry.
     const authorList = (metadata.authors ?? "")

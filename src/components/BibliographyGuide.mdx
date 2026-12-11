@@ -126,40 +126,39 @@ the entry.
 
 ## Formatted entry or authored text?
 
-`content-source` decides what a reader sees. Two rules hold for every
-value: **a formatted entry never replaces the authored text if anything
-would be lost**, and **the presentation props apply either way**. When the
-text is kept, the journal and title found in it are still styled by
-`container-style` and `title-style`; only the parts no field holds stay
-exactly as written.
+`content-source` decides what a reader sees. The rule: **the entry is
+constructed from the fields**, and it doesn't matter whether a field was
+given as an attribute or read from the text. Every presentation prop
+(`author-style`, `author-conjunction`, `title-style`, `container-style`,
+`doi-style`) is applied when the entry is constructed. The same fields
+therefore always render the same entry. Attributes take precedence; every
+field not given is read from the text when extraction is on.
 
 <ContentDecisionDiagram />
 
 <SpecTable
   head={["content-source", "No body", "Body, extraction on", "Body, extraction off"]}
   rows={[
-    ["`generated` (default)", "formatted from attributes", "formatted when the text was read completely and can be rebuilt; otherwise the text, with its journal and title styled in place", "formatted when the attributes complete the entry type; otherwise the text"],
-    ["`auto`", "formatted from attributes", "formatted when the text can be rebuilt; otherwise the text, with its journal and title styled in place", "the text"],
-    ["`manual`", "formatted from attributes", "the text", "the text"],
+    ["`generated` (default)", "constructed from attributes", "constructed from the fields (attributes first, the rest read from the text) when they form an entry; otherwise the text", "constructed when the attributes complete the entry type; otherwise the text"],
+    ["`auto`", "constructed from attributes", "as `generated`", "the text"],
+    ["`manual`", "constructed from attributes", "the text", "the text"],
   ]}
 />
 
-### When the text is kept
+"Form an entry" means the type's required fields are present (journal
+article: authors, a year or status, a title, and a journal, DOI or URL).
+
+### Text no field holds
 
 <Example of="bibliography-system/kept-bodies" />
 
-A kept text is not left unstyled. Extraction knows where the journal and
-the title are, so they take the same styling a formatted entry would give
-them, and everything else, such as notes, identifiers, links and your own
-emphasis, stays as you wrote it. In the example, the note, the PMID and
-the partly italic journal are kept, and the journals are in italics; the
-entry with a subscript is shown exactly as authored.
+Nothing in the text is dropped. Wording extraction could not place in any
+field, such as a note or a place, follows the constructed entry as written,
+and a link no field holds follows it as a link. Fields the entry does not
+print (a PMID, an ISSN, a full date) stay in the exports and the
+structured data, as they do for attributes.
 
-Only a text with subscripts, superscripts, code, bold-italic or emphasis
-inside a link is shown exactly as authored, because the styled copy could
-not carry that formatting.
-
-Every reason the text is kept has a name, shown in the
+Everything extraction could not use has a name, shown in the
 [Reference lab](#try-it-the-reference-lab) and in diagnostics:
 
 <BlockerTable />
@@ -286,14 +285,14 @@ corrects that field only.
 and the bibliography. The nearest value wins, and `off` on a reference
 disables it for that entry. Use `strict` to see what was read.
 
-**My journal is not in italics.** Turn extraction on (`extract="auto"`):
-without it, a text-only reference is shown exactly as written, because
-nothing is known about which part is the journal. With extraction on, the
-journal is styled by `container-style` (italic, plain or bold) whether the
-entry is formatted or the text is kept. If it still is not styled, the
-journal was not found in the text, or the text contains subscripts,
-superscripts or code; use `strict` or the
-[Reference lab](#try-it-the-reference-lab) to see which.
+**My journal is not in italics.** Turn extraction on (`extract="auto"`).
+Without it, a text-only reference is shown exactly as written, because no
+fields are known. With extraction on, the entry is constructed from the
+fields and the journal follows `container-style`. If the text is still
+shown as written, the fields read from it do not form an entry (for
+example, no year or no title was found); use `strict` or the
+[Reference lab](#try-it-the-reference-lab) to see which, and give the
+missing field as an attribute.
 
 **A citation shows `?` or the wrong label.** The `ref` must match the
 reference `id` exactly. Labels come from `author-short`, else from

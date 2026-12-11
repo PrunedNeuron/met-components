@@ -34,7 +34,7 @@ const attr = (field: string) =>
     .map((f) => `\`${FIELD_ATTRIBUTES[f] ?? f}\``)
     .join(" or ");
 
-/** Why a body is kept: every blocker, its cause and its fix. */
+/** What extraction could not use: every code, its cause and its fix. */
 export function BlockerTable() {
   return (
     <SpecTable

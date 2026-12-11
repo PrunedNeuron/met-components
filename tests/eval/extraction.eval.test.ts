@@ -189,6 +189,28 @@ function tokenDiff(body: string, generated: string) {
 
 const plain = (segments: unknown[][]) => segments.map((s) => s[1]).join("");
 
+/** Resolved field -> the attribute that gives it explicitly. */
+const ATTRIBUTE_OF: Record<string, string> = {
+  authors: "authors",
+  year: "year",
+  yearSuffix: "year-suffix",
+  status: "status",
+  title: "publication-title",
+  containerTitle: "container-title",
+  volume: "volume",
+  issue: "issue",
+  pages: "pages",
+  doi: "doi",
+  url: "url",
+  type: "type",
+  publisher: "publisher",
+  editor: "editor",
+  number: "number",
+  date: "date",
+  arxiv: "arxiv",
+  isbn: "isbn",
+};
+
 /** The display order of fields in a generated entry. */
 const ORDER = [
   "authors",
@@ -305,6 +327,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         incorrect: 0,
         review: 0,
         kept: 0,
+        withLeftovers: 0,
         unnecessary: 0,
       },
       holdout: {
@@ -313,6 +336,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         incorrect: 0,
         review: 0,
         kept: 0,
+        withLeftovers: 0,
         unnecessary: 0,
       },
     };
@@ -323,6 +347,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     const fixedKnown: string[] = [];
     const incorrect: string[] = [];
     const wrongFields: string[] = [];
+    const inequivalent: string[] = [];
 
     for (const entry of entries) {
       const id = key(entry);
@@ -390,8 +415,24 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
           ? { kind: "incorrect", why: `known: ${annotation.known}` }
           : judged;
         if (annotation.known && judged.kind === "correct") fixedKnown.push(id);
-        if (verdict.kind === "correct") r.correct += 1;
-        else if (verdict.kind === "incorrect") {
+        if (verdict.kind === "correct") {
+          r.correct += 1;
+          // Same fields, same entry: the fields read from the text, given
+          // as attributes instead, render exactly what the text rendered.
+          const attrs: Record<string, string> = { id: entry.id };
+          for (const [field, value] of Object.entries(bare.record))
+            if (typeof value === "string" && ATTRIBUTE_OF[field])
+              attrs[ATTRIBUTE_OF[field]] = value;
+          // An incomplete list is written "...; others" as an attribute.
+          if (bare.record.authorsIncomplete && attrs.authors)
+            attrs.authors += "; others";
+          const fromAttributes = canonicalPipeline(attrs, [], {});
+          if (
+            JSON.stringify(fromAttributes.segments) !==
+            JSON.stringify(bare.segments)
+          )
+            inequivalent.push(id);
+        } else if (verdict.kind === "incorrect") {
           r.incorrect += 1;
           incorrect.push(`${id}: ${verdict.why}`);
           if (!annotation.known) unexpected.push(`${id}: ${verdict.why}`);
@@ -402,7 +443,10 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
           );
         }
       } else {
-        r.kept += 1;
+        // Constructed, with the text no field holds appended; or kept
+        // because the fields do not form an entry.
+        if (bare.content === "generated") r.withLeftovers += 1;
+        else r.kept += 1;
         for (const b of bare.blockers) {
           const k = b.replace(/:.*$/u, "");
           blockers[k] = (blockers[k] ?? 0) + 1;
@@ -444,6 +488,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     // (corpus.annotations.json `known`), so a new error fails here.
     expect(unreviewed).toEqual([]);
     expect(unexpected).toEqual([]);
+    expect(inequivalent).toEqual([]);
     expect(fixedKnown).toEqual([]);
   });
 });

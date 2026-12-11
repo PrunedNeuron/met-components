@@ -56,20 +56,13 @@ export function referencePipeline(
     extraction = extractReference(body);
     record = resolveReferenceRecord(record, body, extraction);
   }
-  const decision = decideReferenceContent(
-    record,
-    presentation,
-    body.text !== "",
-  );
   return {
     record,
     ...(extraction
       ? { extraction, fingerprint: bodyFingerprint(body, RULES_VERSION) }
       : {}),
-    decision,
-    // The entry shown: generated from the fields, or a kept body styled
-    // in place.
-    segments: decision.segments ?? referenceSegments(record, presentation),
+    decision: decideReferenceContent(record, presentation, body.text !== ""),
+    segments: referenceSegments(record, presentation),
   };
 }
 

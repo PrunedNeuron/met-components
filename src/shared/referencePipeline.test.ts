@@ -16,3 +16,33 @@ describe("reference pipeline (shared fixtures, mirrored by component.php/bibreso
     });
   }
 });
+
+/**
+ * The requirement: the entry is constructed from the fields, so the same
+ * fields render the same entry whether they were given as attributes,
+ * read from the text, or both - under any presentation.
+ */
+describe("same fields, same entry (equivalence pairs)", () => {
+  const pairs = new Map<string, (typeof fixtures.cases)[number][]>();
+  for (const fixture of fixtures.cases as ((typeof fixtures.cases)[number] & {
+    pair?: string;
+  })[]) {
+    if (!fixture.pair) continue;
+    pairs.set(fixture.pair, [...(pairs.get(fixture.pair) ?? []), fixture]);
+  }
+  it("covers several conventions and presentations", () => {
+    expect(pairs.size).toBeGreaterThanOrEqual(8);
+  });
+  for (const [pair, members] of pairs) {
+    it(pair, () => {
+      const [first, ...rest] = members.map((m) => ({
+        name: m.name,
+        content: m.expected.content,
+        segments: m.expected.segments,
+      }));
+      expect(first?.content).toBe("generated");
+      for (const member of rest)
+        expect(member.segments, member.name).toEqual(first?.segments);
+    });
+  }
+});

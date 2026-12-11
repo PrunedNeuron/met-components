@@ -29,22 +29,20 @@ server, so it is in the page's HTML for search engines and readers without
 JavaScript (see the "Metadata only" preset): "Authors, Year: Title,
 *Journal*, Volume(Issue), Pages, DOI link".
 
-`content-source` decides what the entry shows. A formatted entry replaces an
-authored body only when nothing would be lost:
+`content-source` decides what the entry shows. The entry is constructed
+from the fields, whether given as attributes or read from the text, and every
+presentation prop applies when it is constructed:
 
 <SpecTable
   head={["content-source", "No body", "Body, extraction on", "Body, extraction off"]}
   rows={[
-    ["`generated` (default)", "metadata entry", "formatted when the text was read completely and can be rebuilt; otherwise the body, with its journal and title styled in place", "formatted when the attributes complete the entry type (journal article: authors, year, title, journal); otherwise the body"],
-    ["`auto`", "metadata entry", "formatted when the text can be rebuilt; otherwise the body, with its journal and title styled in place", "the body"],
+    ["`generated` (default)", "metadata entry", "constructed from the fields (attributes first, the rest read from the text) when they form an entry; text no field holds follows it; otherwise the body", "constructed when the attributes complete the entry type (journal article: authors, year, title, journal); otherwise the body"],
+    ["`auto`", "metadata entry", "as `generated`", "the body"],
     ["`manual`", "metadata entry", "the body", "the body"],
   ]}
 />
 
-"Rebuilt" means every part of the text was recognized, no field was
-ambiguous, and the text carries no extra wording, links or formatting the
-formatted entry would drop. A partial set of attributes therefore never
-truncates an authored entry. These values inherit from the bibliography
+The same fields always render the same entry. These values inherit from the bibliography
 unless set on the reference. The authored markup stays in the page, so
 copying and editing it are unaffected.
 
