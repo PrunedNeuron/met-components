@@ -59,8 +59,7 @@ export type BibliographyProps = SchemaProps & {
   actions?: BibliographyActions;
   /** Shows citation count/backlink actions when citations exist. */
   backlinks?: boolean;
-  /** Coarse spacing preset; `gap`/`padding` set exact values. `comfortable`
-   * by default, except `legacy`, which stays compact unless set on it. */
+  /** Coarse spacing preset; `gap`/`padding` set exact values. */
   density?: "compact" | "comfortable";
   /** Entry text size: `auto`, a preset (xs/sm/md/lg), a multiple (`"0.9"`) or a CSS size. */
   size?: string;
@@ -234,7 +233,7 @@ export function Bibliography(
     numbered = true,
     actions = "auto",
     backlinks = true,
-    density: densityProp = "comfortable",
+    density = "comfortable",
     dividers = "auto",
     columns = "1",
     headingLevel = "none",
@@ -254,14 +253,6 @@ export function Bibliography(
   const authorConjunction = resolveAuthorConjunction(rawAuthorConjunction);
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
-  // `legacy` draws an ordinary list, exactly as the site draws one, so it
-  // keeps the compact list rhythm unless its own `density` attribute asks
-  // for more; the comfortable default applies to the other variants.
-  const density =
-    variant === "legacy" &&
-    !(host instanceof HTMLElement && host.hasAttribute("density"))
-      ? "compact"
-      : densityProp;
   // variant controls presentation; heading-level controls the visible
   // heading. A real wiki page provides its own heading (=== References
   // ===) directly above the component, so heading-level="none" (the
@@ -311,7 +302,7 @@ export function Bibliography(
         resolveContainerStyle(containerStyle),
       [BIBLIOGRAPHY_DATASET.titleStyle]: resolveTitleStyle(titleStyle),
       [BIBLIOGRAPHY_DATASET.doiStyle]: resolveDoiStyle(doiStyle),
-      [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "auto",
+      [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "off",
       [BIBLIOGRAPHY_DATASET.exports]:
         resolveExports(exports).join(" ") || "none",
     };

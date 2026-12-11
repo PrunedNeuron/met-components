@@ -339,26 +339,3 @@ describe("<met-bibliography> radius", () => {
     expect(await radiusOf("url(x)")).toBe("");
   });
 });
-
-describe("<met-bibliography> density default", () => {
-  const densityOf = async (attrs: Record<string, string>) => {
-    const el = document.createElement("met-bibliography");
-    for (const [name, value] of Object.entries(attrs))
-      el.setAttribute(name, value);
-    await act(async () => {
-      document.body.append(el);
-    });
-    await waitFor(() => expect(el.dataset.metBibliographyDensity).toBeTruthy());
-    const density = el.dataset.metBibliographyDensity;
-    el.remove();
-    return density;
-  };
-
-  it("is comfortable, but legacy keeps the plain-list rhythm unless density is set on it", async () => {
-    expect(await densityOf({})).toBe("comfortable");
-    expect(await densityOf({ variant: "legacy" })).toBe("compact");
-    expect(await densityOf({ variant: "legacy", density: "comfortable" })).toBe(
-      "comfortable",
-    );
-  });
-});

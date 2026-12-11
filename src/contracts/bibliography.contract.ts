@@ -145,7 +145,7 @@ export const bibliographyContract =
         inheritable: false,
         security: "none",
         description:
-          'Coarse spacing preset for the entries. `comfortable` by default, except for `variant="legacy"`, which keeps the plain-list rhythm (`compact`) unless `density` is set on the element itself. `gap` and `padding` set exact values and win over it.',
+          "Coarse spacing preset for the entries. `gap` and `padding` set exact values and win over it.",
       },
       size: {
         attribute: "size",
