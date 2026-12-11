@@ -436,7 +436,7 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     expect(h2Size).toBeGreaterThan(h6Size);
   });
 
-  test("legacy variant with heading-level=none renders no internal heading (the page's own heading names it) and shows tightly-spaced bullet references, no cards or actions", async ({
+  test("legacy variant with heading-level=none renders no internal heading (the page's own heading names it) and shows bullet references with the comfortable gap, no cards or actions", async ({
     page,
   }) => {
     await page.goto("/scholarly.html");
@@ -464,9 +464,10 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     expect(secondBox).not.toBeNull();
     const gap =
       (secondBox?.y ?? 0) - ((firstBox?.y ?? 0) + (firstBox?.height ?? 0));
-    // Tight, DokuWiki-<li>-like spacing: no visible per-item padding, just
-    // ordinary line-height between wrapped bullet items.
-    expect(gap).toBeLessThan(4);
+    // No per-item padding; the default density="comfortable" adds a 0.5em
+    // gap between bullet items (compact keeps them tight).
+    expect(gap).toBeGreaterThan(4);
+    expect(gap).toBeLessThan(12);
   });
 });
 
