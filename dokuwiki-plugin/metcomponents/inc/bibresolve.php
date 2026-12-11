@@ -290,13 +290,33 @@ final class metcomponents_bibresolve
         return ['blockers' => $blockers, 'notes' => $notes];
     }
 
+    /** referenceMetadata.ts matchesIn(): byte offsets where $needle stands as a whole run of letters and digits. */
+    public static function matchesIn(string $value, string $needle): array
+    {
+        $found = [];
+        if ($needle === '') {
+            return $found;
+        }
+        $offset = 0;
+        while (($at = strpos($value, $needle, $offset)) !== false) {
+            $left = $at > 0 ? mb_substr(substr($value, 0, $at), -1, 1, 'UTF-8') : '';
+            $right = mb_substr(substr($value, $at + strlen($needle)), 0, 1, 'UTF-8');
+            if (preg_match('/[\p{L}\p{N}]/u', $left) !== 1 && preg_match('/[\p{L}\p{N}]/u', $right) !== 1) {
+                $found[] = $at;
+            }
+            $offset = $at + 1;
+        }
+        return $found;
+    }
+
     /** The analysis kept on a resolved record (referenceMetadata.ts). */
     public static function analysis(array $body, array $extraction): array
     {
         $chars = preg_split('//u', $body['text'], -1, PREG_SPLIT_NO_EMPTY) ?: [];
         // The letters and digits directly around a span or link locate it
         // in the entry's text (component.php placeInEntry()).
-        $located = static function (int $start, int $end) use ($chars): array {
+        $whole = preg_replace('/\s+/u', ' ', $body['text']) ?? $body['text'];
+        $located = static function (int $start, int $end) use ($chars, $whole): array {
             $out = ['text' => implode('', array_slice($chars, $start, $end - $start))];
             preg_match('/[\p{L}\p{N}]*$/u', implode('', array_slice($chars, 0, $start)), $before);
             preg_match('/^[\p{L}\p{N}]*/u', implode('', array_slice($chars, $end)), $after);
@@ -306,6 +326,8 @@ final class metcomponents_bibresolve
             if (($after[0] ?? '') !== '') {
                 $out['after'] = $after[0];
             }
+            $needle = ($before[0] ?? '') . trim(preg_replace('/\s+/u', ' ', $out['text']) ?? '') . ($after[0] ?? '');
+            $out['occurrences'] = count(self::matchesIn($whole, $needle));
             return $out;
         };
         $spans = array_map(static fn(array $s): array => $s + $located($s['start'], $s['end']), $body['spans']);

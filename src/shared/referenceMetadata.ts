@@ -389,17 +389,38 @@ function located(
   body: BodyModel,
   start: number,
   end: number,
-): { text: string; before?: string; after?: string } {
+): { text: string; before?: string; after?: string; occurrences: number } {
   const before = /[\p{L}\p{N}]*$/u.exec(bodySlice(body, 0, start))?.[0] ?? "";
   const after =
     /^[\p{L}\p{N}]*/u.exec(
       bodySlice(body, end, Number.POSITIVE_INFINITY),
     )?.[0] ?? "";
+  const text = bodySlice(body, start, end);
+  const needle = before + text.replace(/\s+/gu, " ").trim() + after;
+  const whole = bodySlice(body, 0, Number.POSITIVE_INFINITY).replace(
+    /\s+/gu,
+    " ",
+  );
   return {
-    text: bodySlice(body, start, end),
+    text,
     ...(before ? { before } : {}),
     ...(after ? { after } : {}),
+    occurrences: matchesIn(whole, needle).length,
   };
+}
+
+/** Where `needle` stands as a whole run of letters and digits in `value`. */
+function matchesIn(value: string, needle: string): number[] {
+  const found: number[] = [];
+  if (!needle) return found;
+  let at = value.indexOf(needle);
+  while (at >= 0) {
+    const left = value[at - 1] ?? "";
+    const right = value[at + needle.length] ?? "";
+    if (!WORD_CHAR.test(left) && !WORD_CHAR.test(right)) found.push(at);
+    at = value.indexOf(needle, at + 1);
+  }
+  return found;
 }
 
 /**
@@ -1280,8 +1301,16 @@ function referenceEntry(
               ),
           )
         : undefined;
+      const labelText = label?.text.replace(/\s+/gu, " ").trim() ?? "";
       if (
         label &&
+        (label.occurrences ?? 1) === 1 &&
+        metadata.analysis?.links?.filter((other) => other.href === link)
+          .length === 1 &&
+        countInEntry(
+          segments,
+          (label.before ?? "") + labelText + (label.after ?? ""),
+        ) === 1 &&
         placeInEntry(
           segments,
           label.text.replace(/\s+/gu, " ").trim(),
@@ -1332,6 +1361,26 @@ function referenceEntry(
 
 const WORD_CHAR = /[\p{L}\p{N}]/u;
 
+/** A text or field segment, which a body span may be placed in. */
+function placeable(segment: ReferenceSegment): boolean {
+  if (segment.kind === "link") return false;
+  return !(
+    segment.kind === "emphasis" &&
+    (segment.outer || (segment.tag !== "i" && segment.tag !== "b"))
+  );
+}
+
+/** How many times `needle` stands in the entry where a span could go. */
+function countInEntry(segments: ReferenceSegment[], needle: string): number {
+  return segments
+    .filter(placeable)
+    .reduce(
+      (sum, segment) =>
+        sum + matchesIn((segment as { value: string }).value, needle).length,
+      0,
+    );
+}
+
 /**
  * Wraps a stretch of the entry's text in place: `marked`, found with the
  * letters and digits around it (`before`, `after` - so "2" in "CO2" never
@@ -1348,25 +1397,14 @@ function placeInEntry(
   const needle = before + marked + after;
   for (let k = 0; k < segments.length; k += 1) {
     const segment = segments[k] as ReferenceSegment;
-    if (segment.kind === "link") continue;
-    if (
-      segment.kind === "emphasis" &&
-      (segment.outer || (segment.tag !== "i" && segment.tag !== "b"))
-    )
-      continue;
+    if (!placeable(segment)) continue;
     const value = segment.value;
-    let at = value.indexOf(needle);
-    while (at >= 0) {
-      const left = value[at - 1] ?? "";
-      const right = value[at + needle.length] ?? "";
-      if (!WORD_CHAR.test(left) && !WORD_CHAR.test(right)) break;
-      at = value.indexOf(needle, at + 1);
-    }
-    if (at < 0) continue;
     const outer =
       segment.kind === "emphasis" ? (segment.tag as "i" | "b") : undefined;
     const piece = make(marked, outer);
     if (!piece) continue;
+    const at = matchesIn(value, needle)[0];
+    if (at === undefined) continue;
     const start = at + before.length;
     const end = start + marked.length;
     const pieces: ReferenceSegment[] = [];
@@ -1402,11 +1440,48 @@ function placeMarkup(
       .filter((value): value is string => Boolean(value))
       .map(fold),
   );
+  // Spans with the same text and surroundings are placed together, and
+  // only when the body and the entry hold that text equally often: then
+  // every copy carries the markup and none can be the wrong one.
+  const groups = new Map<string, number>();
+  for (const span of metadata.analysis?.spans ?? []) {
+    const key = JSON.stringify([
+      span.kind,
+      span.text.replace(/\s+/gu, " ").trim(),
+      span.before ?? "",
+      span.after ?? "",
+    ]);
+    groups.set(key, (groups.get(key) ?? 0) + 1);
+  }
+  const entryCounts = new Map<string, number>();
+  for (const span of metadata.analysis?.spans ?? []) {
+    const marked = span.text.replace(/\s+/gu, " ").trim();
+    const needle = (span.before ?? "") + marked + (span.after ?? "");
+    if (!entryCounts.has(needle))
+      entryCounts.set(needle, countInEntry(segments, needle));
+  }
   for (const span of metadata.analysis?.spans ?? []) {
     const marked = span.text.replace(/\s+/gu, " ").trim();
     if (!marked) continue;
     if ((span.kind === "i" || span.kind === "b") && whole.has(fold(marked)))
       continue;
+    const size =
+      groups.get(
+        JSON.stringify([
+          span.kind,
+          marked,
+          span.before ?? "",
+          span.after ?? "",
+        ]),
+      ) ?? 1;
+    const needle = (span.before ?? "") + marked + (span.after ?? "");
+    if (
+      size !== (span.occurrences ?? size) ||
+      size !== entryCounts.get(needle)
+    ) {
+      unplaced.push(`markup:${span.kind}`);
+      continue;
+    }
     const placed = placeInEntry(
       segments,
       marked,

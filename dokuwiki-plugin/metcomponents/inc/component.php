@@ -2342,7 +2342,11 @@ final class metcomponents_component_manifest
                         if ($label['href'] !== $link || preg_match('~^(?:https?://|www\.|doi:|10\.\d)~iu', trim((string) $label['text'])) === 1) {
                             continue;
                         }
-                        if (self::placeInEntry($merged, trim(preg_replace('/\s+/u', ' ', (string) $label['text']) ?? ''), (string) ($label['before'] ?? ''), (string) ($label['after'] ?? ''),
+                        $labelText = trim(preg_replace('/\s+/u', ' ', (string) $label['text']) ?? '');
+                        $sameHref = count(array_filter($record['analysis']['links'] ?? [], static fn(array $other): bool => $other['href'] === $link));
+                        if (($label['occurrences'] ?? 1) === 1 && $sameHref === 1
+                            && self::countInEntry($merged, ($label['before'] ?? '') . $labelText . ($label['after'] ?? '')) === 1
+                            && self::placeInEntry($merged, $labelText, (string) ($label['before'] ?? ''), (string) ($label['after'] ?? ''),
                             static fn(string $value, ?string $outer): array => $outer !== null ? ['a', $value, $link, $outer] : ['a', $value, $link])) {
                             continue 2;
                         }
@@ -2382,6 +2386,25 @@ final class metcomponents_component_manifest
         return $merged;
     }
 
+    /** referenceMetadata.ts placeable(): a text or field segment. */
+    private static function placeable(array $segment): bool
+    {
+        $kind = $segment[0];
+        return ($kind === 'text' || $kind === 'i' || $kind === 'b') && !isset($segment[2]);
+    }
+
+    /** referenceMetadata.ts countInEntry(). */
+    private static function countInEntry(array $segments, string $needle): int
+    {
+        $n = 0;
+        foreach ($segments as $segment) {
+            if (self::placeable($segment)) {
+                $n += count(metcomponents_bibresolve::matchesIn($segment[1], $needle));
+            }
+        }
+        return $n;
+    }
+
     /**
      * referenceMetadata.ts placeInEntry(): wraps a stretch of the entry's
      * text in place - $marked, found with the letters and digits around
@@ -2393,26 +2416,16 @@ final class metcomponents_component_manifest
         $needle = $before . $marked . $after;
         foreach ($segments as $k => $segment) {
             $kind = $segment[0];
-            if ($kind === 'a' || ($kind !== 'text' && $kind !== 'i' && $kind !== 'b') || isset($segment[2])) {
+            if (!self::placeable($segment)) {
                 continue;
             }
             $value = $segment[1];
-            $offset = 0;
-            $at = false;
-            while (($found = strpos($value, $needle, $offset)) !== false) {
-                $left = $found > 0 ? mb_substr(substr($value, 0, $found), -1, 1, 'UTF-8') : '';
-                $right = mb_substr(substr($value, $found + strlen($needle)), 0, 1, 'UTF-8');
-                if (preg_match('/[\p{L}\p{N}]/u', $left) !== 1 && preg_match('/[\p{L}\p{N}]/u', $right) !== 1) {
-                    $at = $found;
-                    break;
-                }
-                $offset = $found + 1;
-            }
-            if ($at === false) {
-                continue;
-            }
             $piece = $make($marked, $kind === 'text' ? null : $kind);
             if ($piece === null) {
+                continue;
+            }
+            $at = metcomponents_bibresolve::matchesIn($value, $needle)[0] ?? false;
+            if ($at === false) {
                 continue;
             }
             $start = $at + strlen($before);
@@ -2446,7 +2459,21 @@ final class metcomponents_component_manifest
                 $whole[metcomponents_bibresolve::fold((string) $value)] = true;
             }
         }
-        foreach ($record['analysis']['spans'] ?? [] as $span) {
+        // Spans with the same text and surroundings are placed together,
+        // only when the body and the entry hold that text equally often.
+        $groups = [];
+        $entryCounts = [];
+        $spans = $record['analysis']['spans'] ?? [];
+        foreach ($spans as $span) {
+            $marked = trim(preg_replace('/\s+/u', ' ', (string) $span['text']) ?? '');
+            $key = json_encode([$span['kind'], $marked, $span['before'] ?? '', $span['after'] ?? '']);
+            $groups[$key] = ($groups[$key] ?? 0) + 1;
+            $needle = ($span['before'] ?? '') . $marked . ($span['after'] ?? '');
+            if (!isset($entryCounts[$needle])) {
+                $entryCounts[$needle] = self::countInEntry($segments, $needle);
+            }
+        }
+        foreach ($spans as $span) {
             $marked = trim(preg_replace('/\s+/u', ' ', (string) $span['text']) ?? '');
             if ($marked === '') {
                 continue;
@@ -2455,6 +2482,12 @@ final class metcomponents_component_manifest
                 continue;
             }
             $kind = $span['kind'];
+            $size = $groups[json_encode([$kind, $marked, $span['before'] ?? '', $span['after'] ?? ''])];
+            $needle = ($span['before'] ?? '') . $marked . ($span['after'] ?? '');
+            if ($size !== ($span['occurrences'] ?? $size) || $size !== $entryCounts[$needle]) {
+                $unplaced[] = 'markup:' . $kind;
+                continue;
+            }
             $placed = self::placeInEntry($segments, $marked, (string) ($span['before'] ?? ''), (string) ($span['after'] ?? ''),
                 static fn(string $value, ?string $outer): ?array => $outer === $kind ? null : ($outer !== null ? [$kind, $value, $outer] : [$kind, $value]));
             if (!$placed) {

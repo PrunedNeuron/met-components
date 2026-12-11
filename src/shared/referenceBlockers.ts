@@ -34,7 +34,7 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
   markup: {
     label: "markup:<i|b|sub|sup|code>",
     trigger:
-      "Formatting in the text that the constructed entry cannot carry: it is not on text the entry shows, or it is emphasis inside text the entry already sets in that style. Subscripts, superscripts, code and emphasis on part of a field are carried onto the entry; emphasis over a whole field is presentation, decided by `title-style` and `container-style`.",
+      "Formatting in the text that the constructed entry cannot carry: it is not on text the entry shows, or it is emphasis inside text the entry already sets in that style, or it marks only some copies of text that appears more than once, so it cannot be matched to its copy. Subscripts, superscripts, code and emphasis on part of a field are carried onto the entry; emphasis over a whole field is presentation, decided by `title-style` and `container-style`.",
     fix: 'Move the formatting onto the field text, or set `content-source="manual"` to keep the body exactly.',
   },
   "link-mismatch": {

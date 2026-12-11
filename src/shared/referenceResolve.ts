@@ -63,13 +63,21 @@ export type ReferenceAnalysis = {
   bodyFields?: ResolvedField[];
   /** Semantic markup in the authored body, with the letters and digits
    * directly around it (where it sits in a word: "CO" + "2"). */
-  spans: Array<BodySpan & { text: string; before?: string; after?: string }>;
+  spans: Array<
+    BodySpan & {
+      text: string;
+      before?: string;
+      after?: string;
+      occurrences?: number;
+    }
+  >;
   /** The authored body's links, with their labels located the same way. */
   links?: Array<{
     href: string;
     text: string;
     before?: string;
     after?: string;
+    occurrences?: number;
   }>;
   /** Why the type was inferred, if it was. */
   typeBasis?: string;

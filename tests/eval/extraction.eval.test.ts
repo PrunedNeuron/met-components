@@ -263,19 +263,66 @@ function lostMarkupOrLinks(
   segments: unknown[][],
 ): string[] {
   const lost: string[] = [];
-  const hrefs = new Set(
-    segments.filter((s) => s[0] === "a").map((s) => address(String(s[2]))),
-  );
-  for (const piece of pieces) {
-    const text = piece.text.trim();
-    for (const kind of piece.kinds ?? []) {
-      if (kind !== "sub" && kind !== "sup" && kind !== "code") continue;
-      if (!segments.some((s) => s[0] === kind && String(s[1]).includes(text)))
-        lost.push(`markup:${kind} ${JSON.stringify(text)}`);
+  // Each sub/sup/code stretch, with the letters and digits around it: the
+  // entry must hold exactly the body's stretches, each in its own place.
+  const stretches = (
+    parts: Array<{ text: string; kind?: string }>,
+  ): Map<string, number> => {
+    const counts = new Map<string, number>();
+    const all = parts.map((part) => part.text).join("");
+    let offset = 0;
+    for (const part of parts) {
+      const at = offset;
+      offset += part.text.length;
+      if (!part.kind) continue;
+      const before = /[\p{L}\p{N}]*$/u.exec(all.slice(0, at))?.[0] ?? "";
+      const after = /^[\p{L}\p{N}]*/u.exec(all.slice(offset))?.[0] ?? "";
+      const key = `${part.kind} ${JSON.stringify([before, part.text.trim(), after])}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
     }
+    return counts;
+  };
+  const NOTATION = new Set(["sub", "sup", "code"]);
+  const body = stretches(
+    pieces.map((piece) => ({
+      text: piece.text,
+      kind: (piece.kinds ?? []).find((kind) => NOTATION.has(kind)),
+    })),
+  );
+  const entry = stretches(
+    segments.map((segment) => ({
+      text: String(segment[1]),
+      kind: NOTATION.has(String(segment[0])) ? String(segment[0]) : undefined,
+    })),
+  );
+  for (const key of new Set([...body.keys(), ...entry.keys()]))
+    if ((body.get(key) ?? 0) !== (entry.get(key) ?? 0))
+      lost.push(
+        `markup ${key} body×${body.get(key) ?? 0} entry×${entry.get(key) ?? 0}`,
+      );
+  // Every body link is in the entry; a link on wording sits on the same
+  // wording the body linked.
+  const hrefs = new Map<string, number>();
+  for (const segment of segments.filter((s) => s[0] === "a")) {
+    const href = address(String(segment[2]));
+    hrefs.set(href, (hrefs.get(href) ?? 0) + 1);
+    const label = String(segment[1]).trim();
+    // Labels the formatter writes (addresses, arXiv and PMID ids).
+    if (/^(?:https?:\/\/|www\.|doi:|10\.\d|arxiv:|pmid:)/iu.test(label))
+      continue;
+    if (
+      !pieces.some(
+        (piece) =>
+          piece.href &&
+          address(piece.href) === href &&
+          piece.text.trim() === label,
+      )
+    )
+      lost.push(`link label ${JSON.stringify(label)} on ${href}`);
+  }
+  for (const piece of pieces)
     if (piece.href && !hrefs.has(address(piece.href)))
       lost.push(`link ${piece.href}`);
-  }
   return lost;
 }
 

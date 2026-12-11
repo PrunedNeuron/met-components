@@ -4579,6 +4579,383 @@
           ["text", "."]
         ]
       }
+    },
+    {
+      "name": "occurrence: a subscript on both copies of a repeated formula marks both",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: CO"
+        },
+        {
+          "text": "2",
+          "kind": "sub"
+        },
+        {
+          "text": " uptake and CO"
+        },
+        {
+          "text": "2",
+          "kind": "sub"
+        },
+        {
+          "text": " release, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "CO2 uptake and CO2 release",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: CO"],
+          ["sub", "2"],
+          ["text", " uptake and CO"],
+          ["sub", "2"],
+          ["text", " release, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: a formula marked once and repeated plain keeps the body",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: CO"
+        },
+        {
+          "text": "2",
+          "kind": "sub"
+        },
+        {
+          "text": " uptake and CO2 release, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "CO2 uptake and CO2 release",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:sub"],
+        "segments": [
+          ["text", "Doe, J., 2020: CO2 uptake and CO2 release, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: repeated scientific notation marked on both copies marks both",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Rates of 10"
+        },
+        {
+          "text": "-3",
+          "kind": "sup"
+        },
+        {
+          "text": " and 10"
+        },
+        {
+          "text": "-3",
+          "kind": "sup"
+        },
+        {
+          "text": " per second, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Rates of 10-3 and 10-3 per second",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: Rates of 10"],
+          ["sup", "-3"],
+          ["text", " and 10"],
+          ["sup", "-3"],
+          ["text", " per second, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: a superscript on one of two identical powers keeps the body",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Rates of 10"
+        },
+        {
+          "text": "-3",
+          "kind": "sup"
+        },
+        {
+          "text": " and 10-3 per second, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Rates of 10-3 and 10-3 per second",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:sup"],
+        "segments": [
+          ["text", "Doe, J., 2020: Rates of 10-3 and 10-3 per second, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: two identical italic names inside a title are both marked",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Growth of "
+        },
+        {
+          "text": "Picea abies",
+          "kind": "i"
+        },
+        {
+          "text": " and "
+        },
+        {
+          "text": "Picea abies",
+          "kind": "i"
+        },
+        {
+          "text": " seedlings, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Growth of Picea abies and Picea abies seedlings",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: Growth of "],
+          ["i", "Picea abies"],
+          ["text", " and "],
+          ["i", "Picea abies"],
+          ["text", " seedlings, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: one of two identical names in italics keeps the body",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Growth of "
+        },
+        {
+          "text": "Picea abies",
+          "kind": "i"
+        },
+        {
+          "text": " and Picea abies seedlings, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Growth of Picea abies and Picea abies seedlings",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:i"],
+        "segments": [
+          [
+            "text",
+            "Doe, J., 2020: Growth of Picea abies and Picea abies seedlings, "
+          ],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: a phrase linked once and repeated plain gets its link beside the entry",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of "
+        },
+        {
+          "text": "rain",
+          "href": "https://example.org/rain"
+        },
+        {
+          "text": " and rain, Journal of Climate, 34(2), 100-110."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain and rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:link:https://example.org/rain"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain and rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110. "],
+          ["a", "https://example.org/rain", "https://example.org/rain"],
+          ["text", "."]
+        ]
+      }
     }
   ]
 }
