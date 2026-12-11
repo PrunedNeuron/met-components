@@ -83,10 +83,14 @@ describe("<met-cite>", () => {
     expect(
       cite.shadowRoot?.querySelector(".met-scholar-preview__eyebrow"),
     ).toHaveTextContent("Preprint · 2020");
-    await act(async () => copy.click());
-    await waitFor(() => expect(writeText).toHaveBeenCalled());
-    const text = String(writeText.mock.calls[0]?.[0]);
-    expect(text).toContain("\u201cA study");
+    // The extractor loads lazily: until it has, the entry is the authored
+    // body, so copy again until the formatted entry is what is copied.
+    const text = await waitFor(async () => {
+      await act(async () => copy.click());
+      const copied = String(writeText.mock.lastCall?.[0]);
+      expect(copied).toContain("\u201cA study");
+      return copied;
+    });
     expect(text).toContain("Some Journal, 3, 1-5.");
   });
 
