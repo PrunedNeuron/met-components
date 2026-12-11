@@ -1,0 +1,133 @@
+{
+  "$comment": "The canonical body model of the same authored content written as HTML (referenceBody.ts domBodyPieces(), checked by src/shared/referenceBody.test.ts) and as DokuWiki markup (component.php bodyPiecesFromCalls(), checked by test-syntax.php): text, link destinations and overlapping semantic spans, offsets in code points.",
+  "cases": [
+    {
+      "name": "a link inside emphasis keeps its destination",
+      "html": "<em><a href=\"https://journals.example.org/jcli\">Journal of Climate</a></em>, 34",
+      "wiki": "//[[https://journals.example.org/jcli|Journal of Climate]]//, 34",
+      "expected": {
+        "text": "Journal of Climate, 34",
+        "links": [
+          {
+            "start": 0,
+            "end": 18,
+            "href": "https://journals.example.org/jcli"
+          }
+        ],
+        "spans": [
+          {
+            "start": 0,
+            "end": 18,
+            "kind": "i"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nested bold and italic keep both kinds",
+      "html": "<b>Rain <i>Physics</i></b>",
+      "wiki": "**Rain //Physics//**",
+      "expected": {
+        "text": "Rain Physics",
+        "links": [],
+        "spans": [
+          {
+            "start": 0,
+            "end": 12,
+            "kind": "b"
+          },
+          {
+            "start": 5,
+            "end": 12,
+            "kind": "i"
+          }
+        ]
+      }
+    },
+    {
+      "name": "subscript",
+      "html": "CO<sub>2</sub> fluxes",
+      "wiki": "CO<sub>2</sub> fluxes",
+      "expected": {
+        "text": "CO2 fluxes",
+        "links": [],
+        "spans": [
+          {
+            "start": 2,
+            "end": 3,
+            "kind": "sub"
+          }
+        ]
+      }
+    },
+    {
+      "name": "superscript",
+      "html": "The 10<sup>th</sup> storm",
+      "wiki": "The 10<sup>th</sup> storm",
+      "expected": {
+        "text": "The 10th storm",
+        "links": [],
+        "spans": [
+          {
+            "start": 6,
+            "end": 8,
+            "kind": "sup"
+          }
+        ]
+      }
+    },
+    {
+      "name": "monospace",
+      "html": "The <code>PAMTRA</code> model",
+      "wiki": "The ''PAMTRA'' model",
+      "expected": {
+        "text": "The PAMTRA model",
+        "links": [],
+        "spans": [
+          {
+            "start": 4,
+            "end": 10,
+            "kind": "code"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a descriptive label linked to a DOI",
+      "html": "<a href=\"https://doi.org/10.1000/rain\">A study of rain</a>, 2021",
+      "wiki": "[[https://doi.org/10.1000/rain|A study of rain]], 2021",
+      "expected": {
+        "text": "A study of rain, 2021",
+        "links": [
+          {
+            "start": 0,
+            "end": 15,
+            "href": "https://doi.org/10.1000/rain"
+          }
+        ],
+        "spans": []
+      }
+    },
+    {
+      "name": "bold ending mid-word inside italic",
+      "html": "<i>Journal of <b>Clim</b>ate</i>",
+      "wiki": "//Journal of **Clim**ate//",
+      "expected": {
+        "text": "Journal of Climate",
+        "links": [],
+        "spans": [
+          {
+            "start": 0,
+            "end": 18,
+            "kind": "i"
+          },
+          {
+            "start": 11,
+            "end": 15,
+            "kind": "b"
+          }
+        ]
+      }
+    }
+  ]
+}

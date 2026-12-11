@@ -1,0 +1,321 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Example, SpecTable } from "./docs/page/DocBlocks";
+import {
+  ContentDecisionDiagram,
+  PrecedenceDiagram,
+  ReferencePipelineDiagram,
+} from "./docs/page/BibliographyDiagrams";
+import {
+  BlockerTable,
+  ExportTypeTable,
+  PresentationDefaultsTable,
+  ReferenceLabBlock,
+  RequiredFieldsTable,
+  StatusTable,
+} from "./docs/page/BibliographySpec";
+
+<Meta
+  title="Guides/Bibliography system"
+  summary="Everything about references on a wiki page: citations, reference entries and bibliographies; metadata, reading references from text, when a formatted entry replaces the authored text, presentation settings, exports, diagnostics and search engines. With a live Reference lab."
+/>
+
+# Bibliography system
+
+Three components work together:
+
+- `<met cite>` in the text points to an entry.
+- `<met reference>` is one entry. It holds the metadata and, optionally,
+  the entry as you wrote it.
+- `<met bibliography>` is the reference list. It numbers the entries, sets
+  the citation style and supplies the defaults its entries inherit.
+
+`<met project-references>` wraps a bibliography on project pages. Each
+component has its own page with the full attribute list:
+[Cite](?path=/docs/components-scientific-cite--docs),
+[Reference entry](?path=/docs/components-scientific-reference-entry--docs),
+[Bibliography](?path=/docs/components-scientific-bibliography--docs).
+This guide explains how they behave together. Every example below is live,
+and the same markup is rendered by the DokuWiki plugin; automated tests
+check that both give identical HTML.
+
+## How it fits together
+
+<ReferencePipelineDiagram />
+
+A reference can be written three ways: as **attributes only**, as **text
+only** (the entry as it appears in a paper), or as **text with a few
+correcting attributes**. Whichever you choose, the page gets the same
+things from it: citation labels, previews, DOI and export actions,
+numbering, and schema.org data for search engines.
+
+<Example of="bibliography-system/three-ways" />
+
+## Try it: the Reference lab
+
+Paste a reference as you would write it on a wiki page. The lab runs the
+same code as the component and the server. It shows the entry as a reader
+sees it, every field it found and where each came from, whether the
+formatted entry is used (and if not, why and how to fix it), the citation
+labels, the wiki markup to copy, and the BibTeX, RIS and CSL-JSON
+exports. Load an example to see each case.
+
+<ReferenceLabBlock />
+
+## Reading references from text
+
+Set `extract="auto"` on the bibliography (or one reference, or the whole
+site) and every entry written as text is read into fields. Nothing is
+fetched from the network and nothing is guessed: where two readings
+compete, the field stays empty.
+
+<SpecTable
+  head={["extract", "What happens"]}
+  rows={[
+    ["`off` (default)", "The text is shown as written; only attributes are metadata."],
+    ["`auto`", "Fields with no attribute are read from the text. An entry that can be rebuilt without loss is shown formatted."],
+    ["`strict`", "As `auto`, and why a text is kept, ambiguous fields and unread parts are reported (see [Diagnostics](#diagnostics-strict))."],
+  ]}
+/>
+
+### Conventions
+
+<Example of="bibliography-system/conventions" />
+
+Department and AMS style (`Authors, Year: Title. Journal, ...`), APA,
+Harvard and Vancouver are recognised from their punctuation. The extractor
+also reads:
+
+- `et al.` and `and others` (the list is marked incomplete);
+- particles (*von*, *de*), suffixes (*Jr.*), hyphenated initials and
+  organisations as authors;
+- a year with a letter (`2016a`);
+- titles that contain commas or colons;
+- `volume(issue)`, page ranges and article numbers;
+- a volume written after the journal name (`Nature 597`, `Geosci. Model
+  Dev. 15.1`).
+
+Vancouver names keep compact initials (`Grabowski WW` becomes `Grabowski,
+W. W.`), and a status may follow the journal after a comma or in
+parentheses (`Atmos. Chem. Phys., in press`).
+
+### Entry types
+
+<Example of="bibliography-system/entry-types" />
+
+The type is inferred from the text (journal, `In: ... (Eds.)`,
+proceedings words, a publisher, `thesis`, `report`, `arXiv`, `[Data
+set]`), or set with `type`. It decides which fields the entry needs:
+
+<RequiredFieldsTable />
+
+### Unpublished work
+
+<Example of="bibliography-system/statuses" />
+
+<StatusTable />
+
+### Identifiers
+
+<Example of="bibliography-system/doi-link" />
+
+DOIs are read from the text or from a link's target, including DOIs with
+`()<>;` in them. URLs, arXiv identifiers, ISBNs (normalised), ISSNs and
+PMIDs are read too. A link labelled with an address (`doi`, `link`, the URL
+itself) is part of the identifier. A descriptive link text stays part of
+the entry.
+
+## Formatted entry or authored text?
+
+`content-source` decides what a reader sees. The rule: **the entry is
+constructed from the fields**, and it doesn't matter whether a field was
+given as an attribute or read from the text. Every presentation prop
+(`author-style`, `author-conjunction`, `title-style`, `container-style`,
+`doi-style`) is applied when the entry is constructed. The same fields
+therefore always render the same entry. Attributes take precedence; every
+field not given is read from the text when extraction is on.
+
+<ContentDecisionDiagram />
+
+<SpecTable
+  head={["content-source", "No body", "Body, extraction on", "Body, extraction off"]}
+  rows={[
+    ["`generated` (default)", "constructed from attributes", "constructed from the fields (attributes first, the rest read from the text) when they form an entry; otherwise the text", "constructed when the attributes complete the entry type; otherwise the text"],
+    ["`auto`", "constructed from attributes", "as `generated`", "the text"],
+    ["`manual`", "constructed from attributes", "the text", "the text"],
+  ]}
+/>
+
+"Form an entry" means the type's required fields are present (journal
+article: authors, a year or status, a title, and a journal, DOI or URL),
+and that an entry built from them would neither misstate nor lose part of
+the text: no unresolved ambiguity or conflict touches a field, every field
+read from the text has a place in the entry, and the text's markup and
+links can be carried onto it.
+
+### What carries over, and what keeps the text
+
+<Example of="bibliography-system/kept-bodies" />
+
+Nothing in the text is dropped:
+
+- Every recognised field is printed, whether read from the text or set as
+  an attribute: a PMID, an ISSN or ISBN, a full date, an arXiv id or a
+  landing page beside a DOI, an issue without a volume.
+- Wording no field holds, such as a note or a place, is carried into the
+  entry as written, before its links (a `residual` note, not a blocker).
+  A left-over link follows the entry's links; a link on text the entry
+  shows (a title linked to its page) stays on that text.
+- Subscripts, superscripts, code and emphasis on part of a field are
+  carried onto the same text in the entry. Emphasis over a whole field is
+  presentation: `title-style` and `container-style` decide it.
+
+The text is shown as written when an entry would misstate or lose part of
+it: a required field is missing, two readings compete for a field
+(`ambiguous`), a link's text names another address than it leads to
+(`link-mismatch`), or markup has no visible place in the entry (italics
+inside a journal already set in italics, or a subscript on one of two
+identical formulas, which could land on the wrong one). Markup on every
+copy of repeated text is carried onto every copy; a link on wording
+the text repeats goes beside the entry instead of on one copy. Explicit choices still apply:
+`doi-style="none"` hides a DOI the text holds without keeping the text.
+
+Every reason and note has a name, shown in the
+[Reference lab](#try-it-the-reference-lab) and in diagnostics:
+
+<BlockerTable />
+
+### Always the authored text
+
+<Example of="bibliography-system/manual" />
+
+## Correcting what was read
+
+An attribute always wins and corrects **only its own field**: the rest is
+still read from the text. Fields that depend on each other stay
+consistent:
+
+- An explicit `year` replaces a different year in the text, and a full
+  date in the text that contradicts it is dropped.
+- An explicit `date` sets the year.
+- A year letter from the text (`2021a`) is kept only while the year
+  matches.
+- An explicit `authors` replaces the whole list, including "et al.".
+- The citation label, the entry and every export use the corrected
+  values.
+
+<Example of="bibliography-system/year-correction" />
+
+## Presentation
+
+Formatted entries follow the bibliography's settings. A reference can
+override any of them.
+
+### Authors
+
+<Example of="bibliography-system/author-styles" />
+
+<Example of="bibliography-system/author-conjunctions" />
+
+Write personal authors as `Surname, Given` separated by `;`. An
+organisation without a comma stays as written. Names, particles and order
+are never changed.
+
+### Citation labels
+
+<Example of="bibliography-system/author-short" />
+
+### Journal, title and DOI
+
+<Example of="bibliography/presentation" />
+
+<Example of="bibliography/doi-style" />
+
+## Where settings come from
+
+<PrecedenceDiagram />
+
+Every setting is looked up in this order, the same way on the server and in
+the browser. An invalid value is skipped, and the next level applies.
+
+<PresentationDefaultsTable />
+
+Site-wide defaults go in the runtime configuration (on DokuWiki,
+`conf/metcomponents.json`):
+
+```json
+{
+  "components": {
+    "bibliography": {
+      "extract": "auto",
+      "doiStyle": "label",
+      "containerStyle": "italic"
+    }
+  }
+}
+```
+
+## Diagnostics (`strict`)
+
+With `extract="strict"`, a reference that keeps its text, carries text no
+field holds, or holds a field that could not be read with certainty, gets
+a `data-met-reference-diagnostics` attribute in the browser. It lists the
+reasons and notes, using the names in the [table above](#what-carries-over-and-what-keeps-the-text). In
+development builds the console logs it too. A conflict an attribute
+settles is not an error, and neither is a missing optional field; neither
+is reported. Use the [Reference lab](#try-it-the-reference-lab) to see
+the same information for any text.
+
+<Example of="reference/extract-strict" />
+
+## Exports
+
+`exports` on the bibliography lists the copy actions: `bibtex` (default),
+`ris`, `csl` (CSL-JSON) or `none`. Exports use the resolved fields: the
+corrected year, the inferred type, the full author list. An incomplete
+list ends in `and others` (BibTeX) or carries a note (CSL), instead of
+pretending to be complete.
+
+<Example of="bibliography/exports" />
+
+<ExportTypeTable />
+
+## Search engines and readers without JavaScript
+
+- The server writes formatted entries into the page HTML, including entries
+  generated from text. Without JavaScript, the page reads the same.
+- The page carries every reference as a schema.org `citation` (JSON-LD:
+  title, authors, year, journal, volume, issue, pages, DOI), also for
+  fields read from text.
+- A reference read on the server carries its raw reading in
+  `data-met-extracted`, stamped with a fingerprint of the text. If the text
+  changes in the browser, the stale reading is ignored and the text is
+  read again.
+
+## Troubleshooting
+
+**My entry is not formatted.** Open the
+[Reference lab](#try-it-the-reference-lab), paste the text and read the
+reasons. Most often, a required field is missing (`missing`), two readings
+compete for a field (`ambiguous`), or the text has italics inside an
+italic journal (`markup:i`). Each reason has its fix in the
+[table above](#what-carries-over-and-what-keeps-the-text).
+
+**The year (or a field) is wrong.** Set the attribute: `year="2020"`. It
+corrects that field only.
+
+**Extraction is on but nothing happens.** Check `extract` on the reference
+and the bibliography. The nearest value wins, and `off` on a reference
+disables it for that entry. Use `strict` to see what was read.
+
+**My journal is not in italics.** Turn extraction on (`extract="auto"`).
+Without it, a text-only reference is shown exactly as written, because no
+fields are known. With extraction on, the entry is constructed from the
+fields and the journal follows `container-style`. If the text is still
+shown as written, the fields read from it do not form an entry (for
+example, no year or no title was found); use `strict` or the
+[Reference lab](#try-it-the-reference-lab) to see which, and give the
+missing field as an attribute.
+
+**A citation shows `?` or the wrong label.** The `ref` must match the
+reference `id` exactly. Labels come from `author-short`, else from
+`authors`, else from the text when extraction is on.

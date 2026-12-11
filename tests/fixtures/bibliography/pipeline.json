@@ -1,0 +1,4961 @@
+{
+  "$comment": "End-to-end reference pipeline: authored attributes + body pieces (text, link targets, markup) + presentation -> resolved record, content decision and generated entry runs. Checked by src/shared/referencePipeline.test.ts and dokuwiki-plugin/metcomponents/test-syntax.php, so server rendering, hydration and the docs compiler agree. presentation omits a value to take the built-in default. Reviewed by hand.",
+  "cases": [
+    {
+      "name": "an ordinary string becomes a formatted entry (extract on, default source)",
+      "attrs": {
+        "id": "chen"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "auto reconstructs as generated does",
+      "attrs": {
+        "id": "chen"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "manual keeps the body; extraction still resolves the record",
+      "attrs": {
+        "id": "chen"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "contentSource": "manual"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "extraction off, no metadata: the body stays",
+      "attrs": {
+        "id": "chen"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {},
+      "expected": {
+        "record": {},
+        "content": "manual",
+        "blockers": [
+          "missing:authors",
+          "missing:year|status",
+          "missing:title",
+          "missing:containerTitle|doi|url|publisher",
+          "empty-entry"
+        ],
+        "segments": []
+      }
+    },
+    {
+      "name": "extraction off, complete explicit article: trusted explicit metadata",
+      "attrs": {
+        "id": "a",
+        "authors": "Doe, J.; Roe, R.",
+        "year": "2020",
+        "publication-title": "A title",
+        "container-title": "A Journal",
+        "volume": "1",
+        "pages": "2-3"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., and R. Roe, 2020: A title, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, R.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J. and R. Roe, 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "extraction off, partial explicit metadata never truncates a body",
+      "attrs": {
+        "id": "p",
+        "authors": "Doe, J.",
+        "year": "2020"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: A title, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020"
+        },
+        "content": "manual",
+        "blockers": [
+          "missing:title",
+          "missing:containerTitle|doi|url|publisher"
+        ],
+        "segments": [["text", "Doe, J., 2020."]]
+      }
+    },
+    {
+      "name": "auto never claims an unanalysed body is reconstructable",
+      "attrs": {
+        "id": "a",
+        "authors": "Doe, J.; Roe, R.",
+        "year": "2020",
+        "publication-title": "A title",
+        "container-title": "A Journal",
+        "volume": "1",
+        "pages": "2-3"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., and R. Roe, 2020: A title, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, R.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3"
+        },
+        "content": "manual",
+        "blockers": ["not-analysed"],
+        "segments": [
+          ["text", "Doe, J. and R. Roe, 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "an explicit attribute corrects its own field",
+      "attrs": {
+        "id": "chen",
+        "year": "2020"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2020",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "conflict",
+              "field": "year",
+              "resolved": true,
+              "detail": "2021"
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2020: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "no body: the entry from metadata",
+      "attrs": {
+        "id": "a",
+        "authors": "Doe, J.; Roe, R.",
+        "year": "2020",
+        "publication-title": "A title",
+        "container-title": "A Journal",
+        "volume": "1",
+        "pages": "2-3"
+      },
+      "pieces": [],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, R.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J. and R. Roe, 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "no body and no metadata: empty",
+      "attrs": {
+        "id": "e"
+      },
+      "pieces": [],
+      "presentation": {},
+      "expected": {
+        "record": {},
+        "content": "empty",
+        "blockers": [],
+        "segments": []
+      }
+    },
+    {
+      "name": "a body with content no field holds carries it into the entry",
+      "attrs": {
+        "id": "n"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: A title, A Journal, 1, 2-3. Data available on request."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:Data available on request"],
+        "segments": [
+          ["text", "Doe, J., 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3, Data available on request."]
+        ]
+      }
+    },
+    {
+      "name": "a subscript the body marks is carried onto the entry",
+      "attrs": {
+        "id": "z"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Retrievals of Z"
+        },
+        {
+          "text": "DR",
+          "kind": "sub"
+        },
+        {
+          "text": ", A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Retrievals of ZDR",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: Retrievals of Z"],
+          ["sub", "DR"],
+          ["text", ", "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "an italic journal is reproduced, so it does not block",
+      "attrs": {
+        "id": "i"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: A title, "
+        },
+        {
+          "text": "A Journal",
+          "kind": "i"
+        },
+        {
+          "text": ", 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "presentation props apply to extracted fields",
+      "attrs": {
+        "id": "chen"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "containerStyle": "bold",
+        "titleStyle": "quoted",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "J.-Y. Chen, S. Trömel, A. Ryzhkov, & C. Simmer, 2021: “Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network”, "
+          ],
+          ["b", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "doi:10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "an et al. list is shown as incomplete",
+      "attrs": {
+        "id": "f"
+      },
+      "pieces": [
+        {
+          "text": "Frech, M., et al., 2017a: Monitoring the data quality of the new polarimetric weather radar network, Journal of Atmospheric and Oceanic Technology, 34(6), 1201-1218."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Frech, M.",
+          "year": "2017",
+          "yearSuffix": "a",
+          "title": "Monitoring the data quality of the new polarimetric weather radar network",
+          "containerTitle": "Journal of Atmospheric and Oceanic Technology",
+          "volume": "34",
+          "issue": "6",
+          "pages": "1201-1218",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "yearSuffix": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Frech, M., et al., 2017a: Monitoring the data quality of the new polarimetric weather radar network, "
+          ],
+          ["i", "Journal of Atmospheric and Oceanic Technology"],
+          ["text", ", 34(6), 1201-1218."]
+        ]
+      }
+    },
+    {
+      "name": "an explicit incomplete author list",
+      "attrs": {
+        "id": "o",
+        "authors": "Doe, J.; others",
+        "year": "2020",
+        "publication-title": "A title"
+      },
+      "pieces": [],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "A title",
+          "authorsIncomplete": true
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [["text", "Doe, J., et al., 2020: A title."]]
+      }
+    },
+    {
+      "name": "an arXiv preprint",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: A preprint about clouds. arXiv:2301.01234."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "A preprint about clouds",
+          "arxiv": "2301.01234",
+          "type": "preprint",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "arxiv": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: A preprint about clouds, "],
+          ["a", "arXiv:2301.01234", "https://arxiv.org/abs/2301.01234"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "in press: the status stands in for the year",
+      "attrs": {
+        "id": "ip"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., in press: A forthcoming study, Atmospheric Research."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "status": "in press",
+          "title": "A forthcoming study",
+          "containerTitle": "Atmospheric Research",
+          "provenance": {
+            "authors": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., in press: A forthcoming study, "],
+          ["i", "Atmospheric Research"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "a book chapter",
+      "attrs": {
+        "id": "ch"
+      },
+      "pieces": [
+        {
+          "text": "Ryzhkov, A., and D. Zrnić, 2019: Polarimetric microphysics. In: Bringi, V. N., and M. Thurai (Eds.), Radar Meteorology, Springer, 123-145."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Ryzhkov, A.; Zrnić, D.",
+          "year": "2019",
+          "title": "Polarimetric microphysics",
+          "containerTitle": "Radar Meteorology",
+          "pages": "123-145",
+          "publisher": "Springer",
+          "editor": "Bringi, V. N.; Thurai, M.",
+          "type": "incollection",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "pages": "extracted",
+            "publisher": "extracted",
+            "editor": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Ryzhkov, A. and D. Zrnić, 2019: Polarimetric microphysics, In: V. N. Bringi and M. Thurai (Eds.), "
+          ],
+          ["i", "Radar Meteorology"],
+          ["text", ", 123-145, Springer."]
+        ]
+      }
+    },
+    {
+      "name": "a book: its title takes the container style",
+      "attrs": {
+        "id": "bk"
+      },
+      "pieces": [
+        {
+          "text": "Bringi, V. N., and V. Chandrasekar, 2001: Polarimetric Doppler Weather Radar: Principles and Applications. Cambridge University Press, ISBN 978-0-521-62384-1."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Bringi, V. N.; Chandrasekar, V.",
+          "year": "2001",
+          "title": "Polarimetric Doppler Weather Radar: Principles and Applications",
+          "publisher": "Cambridge University Press",
+          "isbn": "9780521623841",
+          "type": "book",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "isbn": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Bringi, V. N. and V. Chandrasekar, 2001: "],
+          [
+            "i",
+            "Polarimetric Doppler Weather Radar: Principles and Applications"
+          ],
+          ["text", ", Cambridge University Press, ISBN 9780521623841."]
+        ]
+      }
+    },
+    {
+      "name": "a report with a number",
+      "attrs": {
+        "id": "r",
+        "type": "techreport",
+        "authors": "{World Meteorological Organization}",
+        "year": "2017",
+        "publication-title": "International Cloud Atlas",
+        "container-title": "WMO",
+        "number": "407"
+      },
+      "pieces": [],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "{World Meteorological Organization}",
+          "year": "2017",
+          "title": "International Cloud Atlas",
+          "containerTitle": "WMO",
+          "number": "407",
+          "type": "techreport"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "World Meteorological Organization, 2017: International Cloud Atlas, "
+          ],
+          ["i", "WMO 407"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "unparseable authors: the body stays",
+      "attrs": {
+        "id": "u"
+      },
+      "pieces": [
+        {
+          "text": "Seifert A, Blahak U, and colleagues, 2026: Title of a paper, Weather and Forecasting, 41, 1-20."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "year": "2026",
+          "title": "Title of a paper",
+          "containerTitle": "Weather and Forecasting",
+          "volume": "41",
+          "pages": "1-20",
+          "type": "article",
+          "provenance": {
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-ambiguous",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "manual",
+        "blockers": ["missing:authors", "authors-ambiguous:authors"],
+        "segments": [
+          ["text", "2026: Title of a paper, "],
+          ["i", "Weather and Forecasting"],
+          ["text", ", 41, 1-20."]
+        ]
+      }
+    },
+    {
+      "name": "Vancouver",
+      "attrs": {
+        "id": "v"
+      },
+      "pieces": [
+        {
+          "text": "Smith J, Doe A. Radar meets lidar. Atmos Res. 2020;245(3):105-20."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.; Doe, A.",
+          "year": "2020",
+          "title": "Radar meets lidar",
+          "containerTitle": "Atmos Res",
+          "volume": "245",
+          "issue": "3",
+          "pages": "105-20",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J. and A. Doe, 2020: Radar meets lidar, "],
+          ["i", "Atmos Res"],
+          ["text", ", 245(3), 105-20."]
+        ]
+      }
+    },
+    {
+      "name": "a DOI from a link target",
+      "attrs": {
+        "id": "l"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: A title, A Journal, 1, 2-3, "
+        },
+        {
+          "text": "link",
+          "href": "https://doi.org/10.1000/xyz"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "doi": "10.1000/xyz",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3, "],
+          ["a", "https://doi.org/10.1000/xyz", "https://doi.org/10.1000/xyz"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "a non-DOI link in the body is carried after the entry's links",
+      "attrs": {
+        "id": "k"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: A title, A Journal, 1, 2-3, see "
+        },
+        {
+          "text": "supplement",
+          "href": "https://example.org/supplement"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": [
+          "residual:link:https://example.org/supplement",
+          "residual:see supplement"
+        ],
+        "segments": [
+          ["text", "Doe, J., 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3, see supplement. "],
+          [
+            "a",
+            "https://example.org/supplement",
+            "https://example.org/supplement"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "shown: a PMID in the body is printed",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, PMID: 12345678, "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "pmid": "12345678",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "pmid": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", ", "],
+          ["a", "PMID: 12345678", "https://pubmed.ncbi.nlm.nih.gov/12345678/"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "shown: an ISSN in the body is printed",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, ISSN 0022-4928"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "issn": "0022-4928",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "issn": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, ISSN 0022-4928, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "shown: an arXiv id beside a DOI is printed",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, arXiv:2101.00001"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "arxiv": "2101.00001",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "arxiv": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", ", "],
+          ["a", "arXiv:2101.00001", "https://arxiv.org/abs/2101.00001"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "shown: a landing page beside a DOI is printed",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, https://example.org/data"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "url": "https://example.org/data",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "url": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", ", "],
+          ["a", "https://example.org/data", "https://example.org/data"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "shown: an issue with no volume is printed",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, No. 2, 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", no. 2, 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "shown: a full date is printed",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J. (2021, March 12). A study of rain. Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "date": "2021-03-12",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "date": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, 2021-03-12, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "shown: doi-style none hides the DOI on purpose and still generates",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "doiStyle": "none"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110."]
+        ]
+      }
+    },
+    {
+      "name": "shown: a PMID set as an attribute is printed alike",
+      "attrs": {
+        "id": "x",
+        "pmid": "12345678"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "pmid": "12345678",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", ", "],
+          ["a", "PMID: 12345678", "https://pubmed.ncbi.nlm.nih.gov/12345678/"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "link: an italic journal linked to its page keeps the link on the journal",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, "
+        },
+        {
+          "text": "Journal of Climate",
+          "kinds": ["i"],
+          "href": "https://journals.example.org/jcli"
+        },
+        {
+          "text": ", 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:link:https://journals.example.org/jcli"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["a", "Journal of Climate", "https://journals.example.org/jcli", "i"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: italics inside a book title set in italics keep the body (they would not show)",
+      "attrs": {
+        "id": "x",
+        "type": "book"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: "
+        },
+        {
+          "text": "Rain",
+          "kinds": ["b"]
+        },
+        {
+          "text": " ",
+          "kinds": ["b"]
+        },
+        {
+          "text": "Physics",
+          "kinds": ["b", "i"]
+        },
+        {
+          "text": ". Springer, Berlin"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "Rain Physics",
+          "publisher": "Springer",
+          "doi": "10.1000/rain",
+          "type": "book",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "doi": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:i"],
+        "notes": ["residual:Berlin"],
+        "segments": [
+          ["text", "Smith, J., 2021: "],
+          ["i", "Rain Physics"],
+          ["text", ", Springer, Berlin, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: a subscript in the title is carried onto it",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: CO"
+        },
+        {
+          "text": "2",
+          "kinds": ["sub"]
+        },
+        {
+          "text": " fluxes over rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "CO2 fluxes over rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: CO"],
+          ["sub", "2"],
+          ["text", " fluxes over rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: a superscript in the title is carried onto it",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: The 10"
+        },
+        {
+          "text": "th",
+          "kinds": ["sup"]
+        },
+        {
+          "text": " storm, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "The 10th storm",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: The 10"],
+          ["sup", "th"],
+          ["text", " storm, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: code in the title is carried onto it",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: The "
+        },
+        {
+          "text": "PAMTRA",
+          "kinds": ["code"]
+        },
+        {
+          "text": " model, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "The PAMTRA model",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: The "],
+          ["code", "PAMTRA"],
+          ["text", " model, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: italic over the journal and bold over part of it: the partial bold is carried onto it",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, "
+        },
+        {
+          "text": "Journal of ",
+          "kinds": ["i"]
+        },
+        {
+          "text": "Clim",
+          "kinds": ["i", "b"]
+        },
+        {
+          "text": "ate",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of "],
+          ["b", "Clim", "i"],
+          ["i", "ate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "link: a title linked to its DOI is still the title",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: "
+        },
+        {
+          "text": "A study of rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": ", Journal of Climate, 34(2), 100-110."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "link: a title linked to another page keeps the link on the title",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: "
+        },
+        {
+          "text": "A study of rain",
+          "href": "https://example.org/paper"
+        },
+        {
+          "text": ", Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:link:https://example.org/paper"],
+        "segments": [
+          ["text", "Smith, J., 2021: "],
+          ["a", "A study of rain", "https://example.org/paper"],
+          ["text", ", "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "link: a DOI written out but linked elsewhere keeps the body",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://example.org/elsewhere"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["link-mismatch"],
+        "notes": ["residual:link:https://example.org/elsewhere"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", ". "],
+          [
+            "a",
+            "https://example.org/elsewhere",
+            "https://example.org/elsewhere"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "segmentation: a publisher sentence ends the title, never becomes it (the place left over is carried before the links)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: Rain Physics. Springer, Berlin"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "Rain Physics",
+          "publisher": "Springer",
+          "doi": "10.1000/rain",
+          "type": "book",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:Berlin"],
+        "segments": [
+          ["text", "Smith, J., 2021: "],
+          ["i", "Rain Physics"],
+          ["text", ", Springer, Berlin, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "dependent: an explicit year drops an extracted full date of another year",
+      "attrs": {
+        "id": "x",
+        "year": "2022"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J. (2021, March 12). A study of rain. Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2022",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "conflict",
+              "field": "year",
+              "resolved": true,
+              "detail": "2021"
+            },
+            {
+              "code": "dependent",
+              "field": "date",
+              "resolved": true,
+              "detail": "2021-03-12"
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2022: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "dependent: an explicit date sets the year",
+      "attrs": {
+        "id": "x",
+        "date": "2022-05-01"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2022",
+          "date": "2022-05-01",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "conflict",
+              "field": "year",
+              "resolved": true,
+              "detail": "2021"
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2022: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, 2022-05-01, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "dependent: an extracted year suffix belongs to the extracted year only",
+      "attrs": {
+        "id": "x",
+        "year": "2022"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021a: A study of rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2022",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "conflict",
+              "field": "year",
+              "resolved": true,
+              "detail": "2021"
+            },
+            {
+              "code": "dependent",
+              "field": "yearSuffix",
+              "resolved": true,
+              "detail": "a"
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2022: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "dependent: an explicit status keeps the extracted year",
+      "attrs": {
+        "id": "x",
+        "status": "in press"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "status": "in press",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", " (in press), 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), default props: text only",
+      "pair": "Battaglia (meteo), default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), default props: attributes and text",
+      "pair": "Battaglia (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "2021",
+        "pages": "1–31",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), default props: attributes only",
+      "pair": "Battaglia (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "2021",
+        "pages": "1–31",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), default props: some attributes, the rest from the text",
+      "pair": "Battaglia (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "year": "2022"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), non-default props: text only",
+      "pair": "Battaglia (meteo), non-default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), non-default props: attributes and text",
+      "pair": "Battaglia (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "2021",
+        "pages": "1–31",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), non-default props: attributes only",
+      "pair": "Battaglia (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "2021",
+        "pages": "1–31",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia (meteo), non-default props: some attributes, the rest from the text",
+      "pair": "Battaglia (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "year": "2022"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "2021",
+          "pages": "1–31",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 2021, 1–31."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), default props: text only",
+      "pair": "Battaglia with DOI (meteo), default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "https://doi.org/10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), default props: attributes and text",
+      "pair": "Battaglia with DOI (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "15",
+        "pages": "5381–5406",
+        "doi": "10.5194/amt-15-5381-2022",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "https://doi.org/10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), default props: attributes only",
+      "pair": "Battaglia with DOI (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "15",
+        "pages": "5381–5406",
+        "doi": "10.5194/amt-15-5381-2022",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "https://doi.org/10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), default props: some attributes, the rest from the text",
+      "pair": "Battaglia with DOI (meteo), default props",
+      "attrs": {
+        "id": "r",
+        "year": "2022",
+        "doi": "10.5194/amt-15-5381-2022"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, "
+          ],
+          ["i", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "https://doi.org/10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), non-default props: text only",
+      "pair": "Battaglia with DOI (meteo), non-default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "doi:10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), non-default props: attributes and text",
+      "pair": "Battaglia with DOI (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "15",
+        "pages": "5381–5406",
+        "doi": "10.5194/amt-15-5381-2022",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "doi:10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), non-default props: attributes only",
+      "pair": "Battaglia with DOI (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        "year": "2022",
+        "publication-title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "15",
+        "pages": "5381–5406",
+        "doi": "10.5194/amt-15-5381-2022",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "doi:10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Battaglia with DOI (meteo), non-default props: some attributes, the rest from the text",
+      "pair": "Battaglia with DOI (meteo), non-default props",
+      "attrs": {
+        "id": "r",
+        "year": "2022",
+        "doi": "10.5194/amt-15-5381-2022"
+      },
+      "pieces": [
+        {
+          "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 15, 5381–5406, https://doi.org/10.5194/amt-15-5381-2022."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+          "year": "2022",
+          "title": "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+          "containerTitle": "Atmospheric Measurement Techniques",
+          "volume": "15",
+          "pages": "5381–5406",
+          "doi": "10.5194/amt-15-5381-2022",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "A. Battaglia, P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, & A. Illingworth, 2022: “End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar”, "
+          ],
+          ["b", "Atmospheric Measurement Techniques"],
+          ["text", ", 15, 5381–5406, "],
+          [
+            "a",
+            "doi:10.5194/amt-15-5381-2022",
+            "https://doi.org/10.5194/amt-15-5381-2022"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), default props: text only",
+      "pair": "Kneifel (APA), default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Kneifel, S. and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, "
+          ],
+          ["i", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), default props: attributes and text",
+      "pair": "Kneifel (APA), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Kneifel, S.; Moisseev, D.",
+        "year": "2020",
+        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "77",
+        "issue": "10",
+        "pages": "3495–3508",
+        "doi": "10.1175/JAS-D-20-0007.1",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Kneifel, S. and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, "
+          ],
+          ["i", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), default props: attributes only",
+      "pair": "Kneifel (APA), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Kneifel, S.; Moisseev, D.",
+        "year": "2020",
+        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "77",
+        "issue": "10",
+        "pages": "3495–3508",
+        "doi": "10.1175/JAS-D-20-0007.1",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Kneifel, S. and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, "
+          ],
+          ["i", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), default props: some attributes, the rest from the text",
+      "pair": "Kneifel (APA), default props",
+      "attrs": {
+        "id": "r",
+        "year": "2020",
+        "doi": "10.1175/JAS-D-20-0007.1"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Kneifel, S. and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, "
+          ],
+          ["i", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), non-default props: text only",
+      "pair": "Kneifel (APA), non-default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "S. Kneifel & D. Moisseev, 2020: “Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations”, "
+          ],
+          ["b", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "doi:10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), non-default props: attributes and text",
+      "pair": "Kneifel (APA), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Kneifel, S.; Moisseev, D.",
+        "year": "2020",
+        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "77",
+        "issue": "10",
+        "pages": "3495–3508",
+        "doi": "10.1175/JAS-D-20-0007.1",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "S. Kneifel & D. Moisseev, 2020: “Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations”, "
+          ],
+          ["b", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "doi:10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), non-default props: attributes only",
+      "pair": "Kneifel (APA), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Kneifel, S.; Moisseev, D.",
+        "year": "2020",
+        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "77",
+        "issue": "10",
+        "pages": "3495–3508",
+        "doi": "10.1175/JAS-D-20-0007.1",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "S. Kneifel & D. Moisseev, 2020: “Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations”, "
+          ],
+          ["b", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "doi:10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Kneifel (APA), non-default props: some attributes, the rest from the text",
+      "pair": "Kneifel (APA), non-default props",
+      "attrs": {
+        "id": "r",
+        "year": "2020",
+        "doi": "10.1175/JAS-D-20-0007.1"
+      },
+      "pieces": [
+        {
+          "text": "Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508. https://doi.org/10.1175/JAS-D-20-0007.1"
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Kneifel, S.; Moisseev, D.",
+          "year": "2020",
+          "title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+          "containerTitle": "Journal of the Atmospheric Sciences",
+          "volume": "77",
+          "issue": "10",
+          "pages": "3495–3508",
+          "doi": "10.1175/JAS-D-20-0007.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "S. Kneifel & D. Moisseev, 2020: “Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations”, "
+          ],
+          ["b", "Journal of the Atmospheric Sciences"],
+          ["text", ", 77(10), 3495–3508, "],
+          [
+            "a",
+            "doi:10.1175/JAS-D-20-0007.1",
+            "https://doi.org/10.1175/JAS-D-20-0007.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), default props: text only",
+      "pair": "Grabowski (Vancouver), default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Grabowski, W. W. and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology, "
+          ],
+          ["i", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), default props: attributes and text",
+      "pair": "Grabowski (Vancouver), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "year": "2016",
+        "publication-title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+        "container-title": "J Atmos Sci",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-70",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Grabowski, W. W. and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology, "
+          ],
+          ["i", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), default props: attributes only",
+      "pair": "Grabowski (Vancouver), default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "year": "2016",
+        "publication-title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+        "container-title": "J Atmos Sci",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-70",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Grabowski, W. W. and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology, "
+          ],
+          ["i", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), default props: some attributes, the rest from the text",
+      "pair": "Grabowski (Vancouver), default props",
+      "attrs": {
+        "id": "r",
+        "year": "2016"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Grabowski, W. W. and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology, "
+          ],
+          ["i", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), non-default props: text only",
+      "pair": "Grabowski (Vancouver), non-default props",
+      "attrs": {
+        "id": "r"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "W. W. Grabowski & H. Morrison, 2016: “Untangling microphysical impacts on deep convection applying a novel modeling methodology”, "
+          ],
+          ["b", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), non-default props: attributes and text",
+      "pair": "Grabowski (Vancouver), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "year": "2016",
+        "publication-title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+        "container-title": "J Atmos Sci",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-70",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "W. W. Grabowski & H. Morrison, 2016: “Untangling microphysical impacts on deep convection applying a novel modeling methodology”, "
+          ],
+          ["b", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), non-default props: attributes only",
+      "pair": "Grabowski (Vancouver), non-default props",
+      "attrs": {
+        "id": "r",
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "year": "2016",
+        "publication-title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+        "container-title": "J Atmos Sci",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-70",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "W. W. Grabowski & H. Morrison, 2016: “Untangling microphysical impacts on deep convection applying a novel modeling methodology”, "
+          ],
+          ["b", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "equivalence: Grabowski (Vancouver), non-default props: some attributes, the rest from the text",
+      "pair": "Grabowski (Vancouver), non-default props",
+      "attrs": {
+        "id": "r",
+        "year": "2016"
+      },
+      "pieces": [
+        {
+          "text": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Grabowski, W. W.; Morrison, H.",
+          "year": "2016",
+          "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology",
+          "containerTitle": "J Atmos Sci",
+          "volume": "73",
+          "issue": "9",
+          "pages": "3749-70",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "W. W. Grabowski & H. Morrison, 2016: “Untangling microphysical impacts on deep convection applying a novel modeling methodology”, "
+          ],
+          ["b", "J Atmos Sci"],
+          ["text", ", 73(9), 3749-70."]
+        ]
+      }
+    },
+    {
+      "name": "ambiguity: a field two readings compete for keeps the body (never a misleading entry)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Teisseire, A., Seifert, P., and Radenz, M., 2023: Determination of particle shape using scanning cloud radar, EGUsphere, 2023, 1–26, "
+        },
+        {
+          "text": "https://doi.org/10.5194/egusphere-2022-1431",
+          "href": "https://doi.org/10.5194/egusphere-2022-1431"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Teisseire, A.; Seifert, P.; Radenz, M.",
+          "year": "2023",
+          "title": "Determination of particle shape using scanning cloud radar",
+          "pages": "1–26",
+          "doi": "10.5194/egusphere-2022-1431",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "pages": "extracted",
+            "doi": "extracted"
+          },
+          "issues": [
+            {
+              "code": "ambiguous",
+              "field": "containerTitle",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "manual",
+        "blockers": ["ambiguous:containerTitle"],
+        "notes": ["residual:EGUsphere"],
+        "segments": [
+          [
+            "text",
+            "Teisseire, A., P. Seifert, and M. Radenz, 2023: Determination of particle shape using scanning cloud radar, 1–26, EGUsphere, "
+          ],
+          [
+            "a",
+            "https://doi.org/10.5194/egusphere-2022-1431",
+            "https://doi.org/10.5194/egusphere-2022-1431"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "doi-style none: the DOI the body holds is hidden on purpose and never blocks",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "doiStyle": "none"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110."]
+        ]
+      }
+    },
+    {
+      "name": "doi-style none: a landing page beside the hidden DOI is still printed",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://example.org/data",
+          "href": "https://example.org/data"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "doiStyle": "none"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "url": "https://example.org/data",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "url": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://example.org/data", "https://example.org/data"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "residual: a third address is carried as a link, never as text",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, https://doi.org/10.1000/rain, https://example.org/a, https://example.org/b."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "url": "https://example.org/a",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "url": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:https://example.org/b"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", ", "],
+          ["a", "https://example.org/a", "https://example.org/a"],
+          ["text", ". "],
+          ["a", "https://example.org/b", "https://example.org/b"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "residual: a short DOI link is printed once",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2025: A study of rain, Atmos. Meas. Tech., 18, 3287–3304, "
+        },
+        {
+          "text": "doi:10/g9vgvc",
+          "href": "https://doi.org/10/g9vgvc"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2025",
+          "title": "A study of rain",
+          "containerTitle": "Atmos. Meas. Tech.",
+          "volume": "18",
+          "pages": "3287–3304",
+          "url": "https://doi.org/10/g9vgvc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "url": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2025: A study of rain, "],
+          ["i", "Atmos. Meas. Tech."],
+          ["text", ", 18, 3287–3304, "],
+          ["a", "https://doi.org/10/g9vgvc", "https://doi.org/10/g9vgvc"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: a subscript in an italic journal keeps both styles",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, "
+        },
+        {
+          "text": "Journal of CO",
+          "kinds": ["i"]
+        },
+        {
+          "text": "2",
+          "kinds": ["i", "sub"]
+        },
+        {
+          "text": " Research",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 34(2), 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of CO2 Research",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of CO"],
+          ["sub", "2", "i"],
+          ["i", " Research"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: a subscript is carried alike under non-default styles",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: CO"
+        },
+        {
+          "text": "2",
+          "kinds": ["sub"]
+        },
+        {
+          "text": " fluxes over rain, Journal of Climate, 34(2), 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "titleStyle": "quoted",
+        "containerStyle": "bold",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "CO2 fluxes over rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: “CO"],
+          ["sub", "2"],
+          ["text", " fluxes over rain”, "],
+          ["b", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "doi:10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: a superscript never marks the same digits elsewhere (the year)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: Storm number 2"
+        },
+        {
+          "text": "1",
+          "kinds": ["sup"]
+        },
+        {
+          "text": " at 2021 levels, Journal of Climate, 34(2), 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "Storm number 21 at 2021 levels",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: Storm number 2"],
+          ["sup", "1"],
+          ["text", " at 2021 levels, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: a subscript on both copies of a repeated formula marks both",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: CO"
+        },
+        {
+          "text": "2",
+          "kind": "sub"
+        },
+        {
+          "text": " uptake and CO"
+        },
+        {
+          "text": "2",
+          "kind": "sub"
+        },
+        {
+          "text": " release, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "CO2 uptake and CO2 release",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: CO"],
+          ["sub", "2"],
+          ["text", " uptake and CO"],
+          ["sub", "2"],
+          ["text", " release, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: a formula marked once and repeated plain keeps the body",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: CO"
+        },
+        {
+          "text": "2",
+          "kind": "sub"
+        },
+        {
+          "text": " uptake and CO2 release, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "CO2 uptake and CO2 release",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:sub"],
+        "segments": [
+          ["text", "Doe, J., 2020: CO2 uptake and CO2 release, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: repeated scientific notation marked on both copies marks both",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Rates of 10"
+        },
+        {
+          "text": "-3",
+          "kind": "sup"
+        },
+        {
+          "text": " and 10"
+        },
+        {
+          "text": "-3",
+          "kind": "sup"
+        },
+        {
+          "text": " per second, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Rates of 10-3 and 10-3 per second",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: Rates of 10"],
+          ["sup", "-3"],
+          ["text", " and 10"],
+          ["sup", "-3"],
+          ["text", " per second, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: a superscript on one of two identical powers keeps the body",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Rates of 10"
+        },
+        {
+          "text": "-3",
+          "kind": "sup"
+        },
+        {
+          "text": " and 10-3 per second, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Rates of 10-3 and 10-3 per second",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:sup"],
+        "segments": [
+          ["text", "Doe, J., 2020: Rates of 10-3 and 10-3 per second, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: two identical italic names inside a title are both marked",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Growth of "
+        },
+        {
+          "text": "Picea abies",
+          "kind": "i"
+        },
+        {
+          "text": " and "
+        },
+        {
+          "text": "Picea abies",
+          "kind": "i"
+        },
+        {
+          "text": " seedlings, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Growth of Picea abies and Picea abies seedlings",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: Growth of "],
+          ["i", "Picea abies"],
+          ["text", " and "],
+          ["i", "Picea abies"],
+          ["text", " seedlings, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: one of two identical names in italics keeps the body",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Growth of "
+        },
+        {
+          "text": "Picea abies",
+          "kind": "i"
+        },
+        {
+          "text": " and Picea abies seedlings, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Growth of Picea abies and Picea abies seedlings",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:i"],
+        "segments": [
+          [
+            "text",
+            "Doe, J., 2020: Growth of Picea abies and Picea abies seedlings, "
+          ],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "occurrence: a phrase linked once and repeated plain gets its link beside the entry",
+      "attrs": {
+        "id": "o"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of "
+        },
+        {
+          "text": "rain",
+          "href": "https://example.org/rain"
+        },
+        {
+          "text": " and rain, Journal of Climate, 34(2), 100-110."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain and rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:link:https://example.org/rain"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain and rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110. "],
+          ["a", "https://example.org/rain", "https://example.org/rain"],
+          ["text", "."]
+        ]
+      }
+    }
+  ]
+}

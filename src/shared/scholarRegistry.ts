@@ -2,10 +2,14 @@ import { owningBibliography, referenceNumber } from "./bibliographySettings";
 import { FIGURE_STATE_CHANGE_EVENT } from "./figureEvents";
 import { documentAnchor } from "./fragment";
 import {
+  isOwnReferenceNode,
   onExtractorReady,
+  parkedBodyHost,
   type ReferenceMetadata,
   readReferenceMetadata,
+  setParkedBodyObserver,
 } from "./referenceMetadata";
+import { subscribeRuntimeConfig } from "./runtimeConfigState";
 
 type Listener = () => void;
 
@@ -160,7 +164,25 @@ function markDirty(node: Node): void {
   }
 }
 
+/** A reference's own rendering (its generated entry, the authored body it
+ * parks while that shows) is not an edit of it. */
+function isOwnRecord(record: MutationRecord): boolean {
+  if (record.type === "childList") {
+    const nodes = [...record.addedNodes, ...record.removedNodes];
+    return nodes.length > 0 && nodes.every(isOwnReferenceNode);
+  }
+  return isOwnReferenceNode(record.target);
+}
+
 function isRelevantRecord(record: MutationRecord): boolean {
+  if (isOwnRecord(record)) return false;
+  // An edit of a body a reference parked while its generated entry shows:
+  // detached, yet still that reference's authored body.
+  const parkedHost = parkedBodyHost(record.target);
+  if (parkedHost) {
+    dirty.add(parkedHost);
+    return true;
+  }
   // A childList record's target is the parent whose children changed -
   // for content added to <body> that is an ancestor of every scholarly
   // element, so only the added/removed nodes themselves are judged.
@@ -232,6 +254,10 @@ const OBSERVED_ATTRIBUTES = [
   "pmid",
   "license",
   "keywords",
+  "status",
+  "number",
+  // A link destination inside a reference body is extraction input.
+  "href",
   "content-source",
   "author-style",
   "author-conjunction",
@@ -257,12 +283,24 @@ function ensureStarted(): void {
   if (observer || typeof document === "undefined") return;
   sync();
   observer = new MutationObserver(queueSyncIfRelevant);
-  observer.observe(document.documentElement, {
+  const options: MutationObserverInit = {
     subtree: true,
     childList: true,
     characterData: true,
     attributes: true,
     attributeFilter: OBSERVED_ATTRIBUTES,
+  };
+  observer.observe(document.documentElement, options);
+  // A parked body is detached from the document, so the document
+  // observer no longer sees it: observe its nodes directly.
+  setParkedBodyObserver((_host, nodes) => {
+    for (const node of nodes) observer?.observe(node, options);
+  });
+  // Site defaults (components.bibliography.*) reach standalone references
+  // and their citations: every resolved record is read again.
+  subscribeRuntimeConfig(() => {
+    metadataCache = new WeakMap();
+    queueSync();
   });
   document.addEventListener(FIGURE_STATE_CHANGE_EVENT, queueFigureNotify);
   // Metadata read before the extractor arrived lacks extracted fields.
@@ -270,6 +308,25 @@ function ensureStarted(): void {
     metadataCache = new WeakMap();
     queueSync();
   });
+}
+
+/**
+ * Runs a reference's own DOM writes (generated entry, branch switch) and
+ * drops the mutation records they cause, so rendering never reads as an
+ * edit: no re-extraction, no re-render loop. Records of genuine edits made
+ * in the same task are kept.
+ */
+export function withOwnReferenceMutations(
+  host: Element,
+  write: () => void,
+): void {
+  write();
+  if (!observer) return;
+  const records = observer.takeRecords();
+  const foreign = records.filter(
+    (record) => !(host.contains(record.target) && isOwnRecord(record)),
+  );
+  if (foreign.length > 0) queueSyncIfRelevant(foreign);
 }
 
 export function subscribeScholarRegistry(listener: Listener): () => void {

@@ -24,17 +24,16 @@ import {
   type AuthorConjunction,
   type AuthorStyle,
   type ContainerStyle,
+  type ContentDecision,
   type ContentSource,
   type DoiStyle,
+  decideReferenceContent,
   doiUrl,
-  explicitMetadata,
   formatCitation,
-  hasGeneratedReference,
   type ReferenceMetadata,
   type ReferencePresentation,
   referenceAuthoredBodyText,
   referenceSegments,
-  resolveReferenceContent,
   showReferenceBranch,
   type TitleStyle,
 } from "../../shared/referenceMetadata";
@@ -48,7 +47,9 @@ import {
   getReferenceNumber,
   referenceSnapshot,
   subscribeScholarRegistry,
+  withOwnReferenceMutations,
 } from "../../shared/scholarRegistry";
+import { addUrlBreaks } from "../../shared/urlBreaks";
 
 export type ReferenceProps = SchemaProps & {
   /** Stable native HTML id. Required for normal citation targeting. */
@@ -142,8 +143,15 @@ function useReferenceHostState(host: HTMLElement | undefined) {
         attributeFilter: [...BIBLIOGRAPHY_DATASET_ATTRIBUTES],
       });
     }
+    // Registry changes this observer cannot see: an edit of the body
+    // parked while the generated entry shows, and new site defaults
+    // (runtime config) for a standalone reference.
+    const unsubscribe = subscribeScholarRegistry(sync);
     sync();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      unsubscribe();
+    };
   }, [host, parentEl]);
   return state;
 }
@@ -227,6 +235,24 @@ const BacklinkIcon = () => (
   </Icon>
 );
 
+/** Unresolved findings, reconstruction blockers and notes (text carried
+ * over as written), `; `-separated. */
+const DIAGNOSTICS_ATTRIBUTE = "data-met-reference-diagnostics";
+
+function referenceDiagnostics(
+  metadata: ReferenceMetadata,
+  decision: ContentDecision,
+): string {
+  const items = new Set<string>();
+  for (const issue of metadata.issues ?? []) {
+    if (issue.resolved || issue.code === "authors-incomplete") continue;
+    items.add(issue.field ? `${issue.code}:${issue.field}` : issue.code);
+  }
+  for (const blocker of decision.blockers) items.add(blocker);
+  for (const note of decision.notes ?? []) items.add(note);
+  return [...items].join("; ");
+}
+
 /** Keep generated content in light DOM so the page's ordinary link styles apply. */
 const generatedEntryKeys = new WeakMap<Element, string>();
 
@@ -235,9 +261,9 @@ function syncGeneratedEntry(
   metadata: ReferenceMetadata,
   presentation: ReferencePresentation,
 ): void {
-  // Built from AUTHORED metadata only: extracted values never replace or
-  // re-word an entry.
-  const segments = referenceSegments(explicitMetadata(metadata), presentation);
+  // Built from the resolved record: explicit attributes and, where the
+  // body was analysed, the fields extracted from it.
+  const segments = referenceSegments(metadata, presentation);
   let entry = Array.from(host.children).find((child) =>
     child.hasAttribute("data-met-reference-generated"),
   );
@@ -257,16 +283,29 @@ function syncGeneratedEntry(
     } else if (segment.kind === "emphasis") {
       const node = document.createElement(segment.tag);
       node.textContent = segment.value;
-      content.append(node);
+      // Authored markup inside a styled field: <i><sub>2</sub></i>.
+      if (segment.outer) {
+        const outer = document.createElement(segment.outer);
+        outer.append(node);
+        content.append(outer);
+      } else content.append(node);
     } else {
       const link = document.createElement("a");
       link.className = "urlextern";
       link.href = segment.href;
       link.textContent = segment.value;
-      content.append(link);
+      // A link on a styled field's text: <i><a>Journal</a></i>.
+      if (segment.outer) {
+        const outer = document.createElement(segment.outer);
+        outer.append(link);
+        content.append(outer);
+      } else content.append(link);
     }
   }
   entry.replaceChildren(content);
+  // Break opportunities in long addresses, as prose links get them
+  // (urlBreaks.ts), so a DOI wraps cleanly on a narrow screen.
+  addUrlBreaks(entry);
   generatedEntryKeys.set(entry, key);
 }
 
@@ -318,34 +357,35 @@ export function Reference({
     titleStyle,
     doiStyle,
   });
-  const displayedContent = resolveReferenceContent(
-    presentation.contentSource,
-    hasBody,
-    hasGeneratedReference(metadata, presentation),
-  );
+  const decision = decideReferenceContent(metadata, presentation, hasBody);
+  const displayedContent = decision.content;
   useLayoutEffect(() => {
     if (!host) return;
-    if (displayedContent === "generated") {
-      syncGeneratedEntry(host, metadata, presentation);
-    }
-    showReferenceBranch(host, displayedContent);
+    // Our own branch swap is not an edit of the reference: the registry
+    // ignores it, so it never re-extracts or re-renders in a loop.
+    withOwnReferenceMutations(host, () => {
+      if (displayedContent === "generated") {
+        syncGeneratedEntry(host, metadata, presentation);
+      }
+      showReferenceBranch(host, displayedContent);
+    });
   });
+  const strict =
+    (host?.getAttribute("extract") ?? settings.extract) === "strict";
+  const diagnostics = strict ? referenceDiagnostics(metadata, decision) : "";
+  useLayoutEffect(() => {
+    if (!host) return;
+    // `extract="strict"`: what could not be read or reconstructed, as a
+    // quiet attribute an audit (or a maintainer's inspector) reads.
+    if (diagnostics) host.setAttribute(DIAGNOSTICS_ATTRIBUTE, diagnostics);
+    else host.removeAttribute(DIAGNOSTICS_ATTRIBUTE);
+  }, [host, diagnostics]);
   useEffect(() => {
-    if (!import.meta.env.DEV || !host || !metadata.extractIssues) return;
-    if (
-      settings.extract !== "strict" &&
-      host.getAttribute("extract") !== "strict"
-    )
-      return;
-    const errors = metadata.extractIssues.filter(
-      (issue) => issue !== "authors-incomplete" && issue !== "empty",
+    if (!import.meta.env.DEV || !diagnostics) return;
+    console.warn(
+      `<met-reference id="${metadata.id}">: extract="strict": ${diagnostics}. Explicit attributes correct or complete what extraction could not; uncertain fields stay unset.`,
     );
-    if (errors.length > 0) {
-      console.warn(
-        `<met-reference id="${metadata.id}">: extract="strict" could not read every field (${errors.join(", ")}); explicit attributes are used where given and uncertain fields stay unset.`,
-      );
-    }
-  }, [host, metadata.extractIssues, metadata.id, settings.extract]);
+  }, [diagnostics, metadata.id]);
   const citations = metadata.id ? getCitationElements(metadata.id) : [];
   const backlinkTarget =
     citations[backlinkIndex % Math.max(citations.length, 1)];

@@ -559,3 +559,68 @@ test.describe("scholarly references on touch", () => {
     await expect(card).toHaveAttribute("aria-hidden", "true");
   });
 });
+
+test.describe("references read from their authored text", () => {
+  const CHEN =
+    "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. Journal of Hydrometeorology, 22, 2617–2631, https://doi.org/10.1175/JHM-D-20-0299.1.";
+
+  const mount = (
+    page: import("@playwright/test").Page,
+    body: string,
+    attributes = "",
+  ) =>
+    page.evaluate(
+      ([text, attrs]) => {
+        const host = document.createElement("div");
+        host.id = "extraction-host";
+        host.innerHTML = `<met-bibliography extract="auto"><met-reference id="ref-read" ${attrs}><p>${text}</p></met-reference></met-bibliography>`;
+        document.body.append(host);
+      },
+      [body, attributes] as const,
+    );
+  const generated = (page: import("@playwright/test").Page) =>
+    page.locator("#ref-read [data-met-reference-generated]");
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/scholarly.html");
+    await page.locator("met-cite#cite-kotsche .met-scholar-link").waitFor();
+  });
+
+  test("an ordinary reference string becomes a formatted entry with an italic journal", async ({
+    page,
+  }) => {
+    await mount(page, CHEN);
+    await expect(generated(page)).toBeVisible();
+    await expect(generated(page).locator("em, i").first()).toHaveText(
+      "Journal of Hydrometeorology",
+    );
+    await expect(generated(page)).toContainText("22, 2617–2631");
+  });
+
+  test("an attribute edit re-resolves without re-reading the text, and the body edit re-reads it", async ({
+    page,
+  }) => {
+    await mount(page, CHEN);
+    await expect(generated(page)).toContainText("2021:");
+    await page.evaluate(() =>
+      document.querySelector("#ref-read")?.setAttribute("volume", "23"),
+    );
+    await expect(generated(page)).toContainText("23, 2617–2631");
+    await page.evaluate(() =>
+      document.querySelector("#ref-read")?.removeAttribute("volume"),
+    );
+    // Removing the correction restores the extracted value, never an empty field.
+    await expect(generated(page)).toContainText("22, 2617–2631");
+  });
+
+  test("a body the formatter would lose is kept as written", async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      `${CHEN.slice(0, -1)}. Data: <a href="https://example.org/data">archive</a>.`,
+    );
+    await expect(page.locator("#ref-read")).toContainText("archive");
+    await expect(generated(page)).toBeHidden();
+  });
+});

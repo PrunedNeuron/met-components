@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import fixtures from "../../tests/fixtures/bibliography/extract.json";
 import { exportReference, referenceToBibtex } from "./referenceExport";
 import type { ReferenceMetadata } from "./referenceMetadata";
+import { resolveFields } from "./referenceResolve";
 
 beforeAll(() => {
   // The parser is WASM; load it from disk instead of fetching it.
@@ -36,8 +37,9 @@ describe("referenceToBibtex (validated by a real BibTeX parser)", () => {
       if (record.doi) expect(entry?.fields.doi).toBe(record.doi);
       if (record.year) expect(entry?.fields.year).toBe(record.year);
       if (record.authors) {
+        // An incomplete list ends in BibTeX's own "and others".
         expect(entry?.fields.author).toHaveLength(
-          record.authors.split(";").length,
+          record.authors.split(";").length + (record.authorsIncomplete ? 1 : 0),
         );
       }
     },
@@ -89,7 +91,8 @@ describe("RIS and CSL-JSON", () => {
     ["paper-conference", "inproceedings", "paper-conference", "CPAPER"],
     ["Chapter", "incollection", "chapter", "CHAP"],
     ["webpage", "online", "webpage", "ELEC"],
-    ["preprint", "unpublished", "manuscript", "UNPB"],
+    ["preprint", "misc", "article", "UNPB"],
+    ["unpublished", "unpublished", "manuscript", "UNPB"],
     ["inproceedings", "inproceedings", "paper-conference", "CPAPER"],
   ])("type %s exports as @%s, CSL %s and RIS %s", (type, bib, csl, ris) => {
     const typed = { ...record, type };
@@ -119,5 +122,26 @@ describe("RIS and CSL-JSON", () => {
     });
     expect(item.issued).toEqual({ "date-parts": [[2022]] });
     expect(item.DOI).toBe(record.doi);
+  });
+});
+
+describe("exports agree with the resolved citation year", () => {
+  it("an explicit year correction drops a contradicting extracted date", () => {
+    const resolved = resolveFields({ id: "r", year: "2021" }, {
+      fields: {
+        authors: "Smith, J.",
+        year: "2019",
+        date: "2019-05-02",
+        title: "Rain",
+      },
+      issues: [],
+      residual: [],
+      evidence: {},
+    } as unknown as Parameters<typeof resolveFields>[1]) as ReferenceMetadata;
+    expect(resolved.date).toBeUndefined();
+    const csl = JSON.parse(exportReference(resolved, "csl"))[0];
+    expect(csl.issued["date-parts"][0][0]).toBe(2021);
+    expect(exportReference(resolved, "bibtex")).toContain("2021");
+    expect(exportReference(resolved, "bibtex")).not.toContain("2019");
   });
 });

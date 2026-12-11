@@ -4,20 +4,19 @@ import {
   buildCitationParts,
   citationPartsText,
   type DoiStyle,
+  decideReferenceContent,
   deriveAuthorShort,
   doiUrl,
   formatAuthors,
   formatCitation,
   formatReferenceFallback,
   GENERATED_REFERENCE_ATTRIBUTE,
-  hasGeneratedReference,
   joinAuthors,
   normalizeDoi,
   readReferenceMetadata,
   referenceAuthoredBodyText,
   referenceSegments,
   resolveDoiStyle,
-  resolveReferenceContent,
   showReferenceBranch,
 } from "./referenceMetadata";
 
@@ -245,24 +244,82 @@ describe("reference presentation", () => {
   });
 
   it("resolves unavailable sources and ignores server-generated nodes as authored text", () => {
-    expect(resolveReferenceContent("auto", true, true)).toBe("manual");
-    expect(resolveReferenceContent("manual", false, true)).toBe("generated");
-    expect(resolveReferenceContent("generated", true, true)).toBe("generated");
-    expect(resolveReferenceContent("generated", true, false)).toBe("manual");
-    expect(resolveReferenceContent("auto", false, false)).toBe("empty");
-    expect(hasGeneratedReference({ id: "x", title: "A title" })).toBe(true);
-    expect(hasGeneratedReference({ id: "x" })).toBe(false);
-    expect(hasGeneratedReference({ id: "x", issue: "10" })).toBe(false);
+    // The content table (decideReferenceContent): see the F1 matrix in
+    // the Reference docs and tests/fixtures/bibliography/content.json.
+    const complete = {
+      id: "x",
+      authors: "Doe, J.",
+      year: "2020",
+      title: "A title",
+      containerTitle: "A Journal",
+      volume: "1",
+    };
+    const analysed = { ...complete, analysis: { residual: [], spans: [] } };
+    const p = (contentSource: "auto" | "manual" | "generated") => ({
+      contentSource,
+    });
+    expect(
+      decideReferenceContent({ id: "x", title: "A title" }, p("manual"), false)
+        .content,
+    ).toBe("generated");
+    expect(
+      decideReferenceContent({ id: "x" }, p("generated"), false).content,
+    ).toBe("empty");
+    expect(decideReferenceContent(analysed, p("manual"), true).content).toBe(
+      "manual",
+    );
+    expect(decideReferenceContent(analysed, p("auto"), true).content).toBe(
+      "generated",
+    );
+    expect(decideReferenceContent(analysed, p("generated"), true).content).toBe(
+      "generated",
+    );
+    expect(decideReferenceContent(complete, p("auto"), true)).toEqual({
+      content: "manual",
+      blockers: ["not-analysed"],
+    });
+    // generated, body not analysed: trusted explicit metadata only when it
+    // meets the type's required profile - never a truncated entry.
+    expect(decideReferenceContent(complete, p("generated"), true).content).toBe(
+      "generated",
+    );
+    expect(
+      decideReferenceContent(
+        { id: "x", authors: "Doe, J.", year: "2020" },
+        p("generated"),
+        true,
+      ),
+    ).toEqual({
+      content: "manual",
+      blockers: ["missing:title", "missing:containerTitle|doi|url|publisher"],
+    });
+    const leftover = {
+      ...complete,
+      analysis: { residual: ["Some note"], spans: [] },
+    };
+    // The fields form an entry: it is constructed, the note is carried
+    // into it as written - a note, never a reason to keep the body.
+    expect(decideReferenceContent(leftover, p("generated"), true)).toEqual({
+      content: "generated",
+      blockers: [],
+      notes: ["residual:Some note"],
+    });
+    expect(decideReferenceContent(leftover, p("auto"), true)).toEqual({
+      content: "generated",
+      blockers: [],
+      notes: ["residual:Some note"],
+    });
+    expect(formatReferenceFallback(leftover)).toMatch(/ Some note\.$/u);
     const doiOnly = { id: "x", doi: "10.1/x" };
-    expect(hasGeneratedReference(doiOnly)).toBe(true);
-    expect(hasGeneratedReference(doiOnly, { doiStyle: "none" })).toBe(false);
+    expect(formatReferenceFallback(doiOnly)).not.toBe("");
+    expect(
+      decideReferenceContent(
+        doiOnly,
+        { contentSource: "auto", doiStyle: "none" },
+        false,
+      ).content,
+    ).toBe("empty");
     expect(formatReferenceFallback({ id: "x", issue: "10" })).toBe("");
-    expect(hasGeneratedReference({ id: "x", volume: "22", issue: "10" })).toBe(
-      true,
-    );
-    expect(hasGeneratedReference({ id: "x", url: "javascript:alert(1)" })).toBe(
-      false,
-    );
     expect(
       formatReferenceFallback({ id: "x", url: "javascript:alert(1)" }),
     ).toBe("");

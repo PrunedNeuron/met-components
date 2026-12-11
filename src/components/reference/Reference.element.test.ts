@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../bibliography/Bibliography.element";
 import "../cite/Cite.element";
 import "./Reference.element";
+import "../text/Text.element";
 
 afterEach(async () => {
   await act(async () => {
@@ -27,6 +28,11 @@ function mount(): { bibliography: HTMLElement; reference: HTMLElement } {
   reference.setAttribute("authors", "Kötsche, A.; Maahn, M.");
 
   reference.setAttribute("publication-title", "Snow microphysical processes");
+
+  reference.setAttribute(
+    "container-title",
+    "Atmospheric Chemistry and Physics",
+  );
 
   reference.setAttribute("doi", "10.5194/acp-26-3277-2026");
 
@@ -502,5 +508,207 @@ describe("<met-bibliography>/<met-reference>", () => {
         expect.stringContaining("@misc{"),
       ),
     );
+  });
+});
+
+describe("<met-reference> authored body while its generated entry shows", () => {
+  const CHEN =
+    "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. Journal of Hydrometeorology, 22, 2617–2631, ";
+  const DOI = "https://doi.org/10.1175/JHM-D-20-0299.1";
+  const GROB =
+    "Grabowski, W. W., 2014: Extracting microphysical impacts in large-eddy simulations of shallow convection. Journal of the Atmospheric Sciences, 71, 4493–4499, ";
+
+  async function mountRead(body: string | Node) {
+    const bibliography = document.createElement("met-bibliography");
+    bibliography.setAttribute("extract", "auto");
+    const reference = document.createElement("met-reference");
+    reference.id = "read";
+    if (typeof body === "string") reference.innerHTML = body;
+    else reference.append(body);
+    bibliography.append(reference);
+    await act(async () => document.body.append(bibliography));
+    return reference;
+  }
+  const generated = (reference: HTMLElement) =>
+    reference.querySelector("[data-met-reference-generated]");
+  /** Exactly one branch in the document: the generated entry or the body. */
+  const authoredInDocument = (reference: HTMLElement) =>
+    Array.from(reference.childNodes).filter(
+      (node) =>
+        !(
+          node instanceof Element &&
+          node.hasAttribute("data-met-reference-generated")
+        ) && /\S/u.test(node.textContent ?? ""),
+    );
+
+  it("reads a replacement body, never the stale parked one", async () => {
+    const reference = await mountRead(
+      `<p>${CHEN}<a href="${DOI}">${DOI}</a>.</p>`,
+    );
+    await waitFor(() =>
+      expect(generated(reference)).toHaveTextContent("Chen, J.-Y."),
+    );
+    expect(authoredInDocument(reference)).toHaveLength(0);
+    await act(async () => {
+      const replacement = document.createElement("p");
+      replacement.textContent = `${GROB}https://doi.org/10.1175/JAS-D-14-0231.1.`;
+      reference.append(replacement);
+    });
+    await waitFor(() =>
+      expect(generated(reference)).toHaveTextContent("Grabowski, W. W., 2014"),
+    );
+    expect(generated(reference)).not.toHaveTextContent("Chen");
+    expect(authoredInDocument(reference)).toHaveLength(0);
+  });
+
+  it("re-reads an edit made to the parked (detached) body", async () => {
+    const paragraph = document.createElement("p");
+    paragraph.innerHTML = `${CHEN}<a href="${DOI}">${DOI}</a>.`;
+    const reference = await mountRead(paragraph);
+    await waitFor(() =>
+      expect(generated(reference)).toHaveTextContent("22, 2617–2631"),
+    );
+    expect(paragraph.isConnected).toBe(false);
+    await act(async () => {
+      const text = paragraph.firstChild as Text;
+      text.data = text.data.replace("22, 2617", "23, 2617");
+    });
+    await waitFor(() =>
+      expect(generated(reference)).toHaveTextContent("23, 2617–2631"),
+    );
+    // A parked link's destination is extraction input too.
+    await act(async () =>
+      paragraph
+        .querySelector("a")
+        ?.setAttribute("href", "https://example.org/elsewhere"),
+    );
+    // The link's text is the DOI but it leads elsewhere (link-mismatch):
+    // which one is meant is the author's call, so the edited body returns.
+    await waitFor(() => expect(generated(reference)).toBeNull());
+    expect(reference.textContent).toContain("Assessing the benefits");
+    expect(
+      reference.querySelector('a[href="https://example.org/elsewhere"]'),
+    ).not.toBeNull();
+  });
+
+  it("follows a link destination edit and keeps one branch through manual and back", async () => {
+    const reference = await mountRead(
+      `<p>${CHEN}<a href="${DOI}">${DOI}</a>.</p>`,
+    );
+    await waitFor(() => expect(generated(reference)).not.toBeNull());
+    // Switch to manual: the parked body returns, alone.
+    await act(async () => reference.setAttribute("content-source", "manual"));
+    await waitFor(() => expect(generated(reference)).toBeNull());
+    expect(reference.textContent).toContain("Assessing the benefits");
+    const link = reference.querySelector("a") as HTMLAnchorElement;
+    await act(async () =>
+      link.setAttribute("href", "https://example.org/elsewhere"),
+    );
+    await act(async () =>
+      reference.setAttribute("content-source", "generated"),
+    );
+    // The DOI written out now leads elsewhere (link-mismatch): the body
+    // stays, still exactly one branch in the document.
+    await waitFor(() =>
+      expect(
+        reference.querySelector('a[href="https://example.org/elsewhere"]'),
+      ).not.toBeNull(),
+    );
+    expect(generated(reference)).toBeNull();
+    expect(reference.textContent).toContain("Assessing the benefits");
+  });
+});
+
+describe("<met-reference>: extracted and explicit fields render alike", () => {
+  const TEXT =
+    "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31.";
+  const render = async (attrs: Record<string, string>, body: string) => {
+    const bibliography = document.createElement("met-bibliography");
+    bibliography.setAttribute("extract", "auto");
+    bibliography.setAttribute("container-style", "bold");
+    const reference = document.createElement("met-reference");
+    reference.id = `r-${Object.keys(attrs).length}`;
+    for (const [name, value] of Object.entries(attrs))
+      reference.setAttribute(name, value);
+    reference.textContent = body;
+    bibliography.append(reference);
+    await act(async () => document.body.append(bibliography));
+    const entry = () =>
+      reference.querySelector("[data-met-reference-generated]");
+    await waitFor(() => expect(entry()?.querySelector("b")).not.toBeNull());
+    return entry()?.innerHTML;
+  };
+
+  it("constructs the same entry, with container-style, from text alone or from attributes", async () => {
+    const fromText = await render({}, TEXT);
+    const fromAttributes = await render(
+      {
+        authors:
+          "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
+        year: "2022",
+        "publication-title":
+          "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
+        "container-title": "Atmospheric Measurement Techniques",
+        volume: "2021",
+        pages: "1–31",
+        type: "article",
+      },
+      TEXT,
+    );
+    expect(fromText).toContain("<b>Atmospheric Measurement Techniques</b>");
+    expect(fromAttributes).toBe(fromText);
+  });
+});
+
+describe("<met-reference> outside a bibliography", () => {
+  it("follows site defaults (components.bibliography) applied after it rendered", async () => {
+    const { applyRuntimeConfig, __resetRuntimeConfigForTests } = await import(
+      "../../shared/runtimeConfigStore"
+    );
+    const reference = document.createElement("met-reference");
+    reference.id = "standalone";
+    reference.innerHTML =
+      "<p>Grabowski, W. W., 2014: Extracting microphysical impacts in large-eddy simulations of shallow convection. Journal of the Atmospheric Sciences, 71, 4493–4499, https://doi.org/10.1175/JAS-D-14-0231.1.</p>";
+    await act(async () => document.body.append(reference));
+    const generated = () =>
+      reference.querySelector("[data-met-reference-generated]");
+    // Extraction is off by default: the authored body shows.
+    expect(generated()).toBeNull();
+    try {
+      await act(async () =>
+        applyRuntimeConfig({
+          components: { bibliography: { extract: "auto" } },
+        }),
+      );
+      await waitFor(() =>
+        expect(generated()).toHaveTextContent(
+          "Grabowski, W. W., 2014: Extracting",
+        ),
+      );
+    } finally {
+      __resetRuntimeConfigForTests();
+    }
+  });
+});
+
+describe("a reference inside <met-text>", () => {
+  it("keeps the constructed entry when <met-text> adds URL breaks to its link", async () => {
+    document.body.innerHTML = `<met-text justify><met-bibliography extract="auto"><met-reference id="b">
+<p>Shrestha, P., S. Trömel, R. Evaristo and C. Simmer, 2022b: Evaluation of modelled summertime convective storms using polarimetric radar observations, Atmos. Chem. Phys., 22, 7593–7618, <a href="https://doi.org/10.5194/acp-22-7593-2022">https://doi.org/10.5194/acp-22-7593-2022</a>.</p>
+</met-reference></met-bibliography></met-text>`;
+    const reference = document.getElementById("b") as HTMLElement;
+    await waitFor(() =>
+      expect(
+        reference.querySelector("[data-met-reference-generated] i")
+          ?.textContent,
+      ).toBe("Atmos. Chem. Phys."),
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(
+      reference.querySelector("[data-met-reference-generated]"),
+    ).not.toBeNull();
+    expect(reference.textContent).not.toContain("Evaristo and C.");
   });
 });

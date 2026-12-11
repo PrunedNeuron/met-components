@@ -519,7 +519,7 @@ ${KOTSCHE}
       id: "extraction",
       title: "Metadata read from authored entries",
       description:
-        'With `extract="auto"`, entries written as text only still give their citations proper labels, previews, DOI actions and search-engine data: authors, year, title, journal, volume, issue, pages and DOI are read from the text. What the entry shows is unchanged, and an attribute you write always wins.',
+        'With `extract="auto"`, entries written as text only still give their citations proper labels, previews, DOI actions and search-engine data: authors, year, title, journal, volume, issue, pages and DOI are read from the text, and an attribute you write always wins. An entry that can be rebuilt without loss is shown formatted like a metadata entry; anything the formatter would drop (extra text, links, markup) keeps the authored text.',
       markup: `Specific attenuation improves rain estimates <met cite ref="chen-body">, and <met cite ref="grabowski-body" mode="narrative"> extend piggybacking to double-moment schemes.
 
 <met bibliography label="References" variant="legacy" extract="auto">

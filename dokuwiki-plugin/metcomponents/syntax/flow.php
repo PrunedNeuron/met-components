@@ -391,8 +391,8 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                     if (($enter[0] ?? null) === 'plugin' && is_array($enter[1][1] ?? null)
                         && ($enter[1][1]['name'] ?? null) === 'reference'
                         && ($enter[1][1]['state'] ?? null) === DOKU_LEXER_ENTER) {
-                        $body = metcomponents_component_manifest::plainTextFromCalls(array_slice($handler->calls, $start + 1));
-                        if ($body !== '') {
+                        $body = metcomponents_component_manifest::bodyPiecesFromCalls(array_slice($handler->calls, $start + 1));
+                        if ($body !== []) {
                             $handler->calls[$start][1][1]['referenceBody'] = $body;
                         }
                     }
@@ -659,9 +659,32 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             $referencePresentation = $data['name'] === 'reference'
                 ? metcomponents_component_manifest::referencePresentation($renderer, $parsedAttrs)
                 : null;
-            $generatedFallback = $referencePresentation !== null && $referencePresentation['contentSource'] === 'generated'
-                ? metcomponents_component_manifest::referenceFallbackHtml($parsedAttrs, $referencePresentation['authorStyle'], $referencePresentation['authorConjunction'], $referencePresentation)
-                : '';
+            // One resolved record (explicit > extracted) and one content
+            // decision, the same as the client's (referenceMetadata.ts
+            // decideReferenceContent()), so hydration never flips branches.
+            $generatedFallback = '';
+            $referenceRecord = null;
+            $extractedJson = '';
+            if ($referencePresentation !== null) {
+                // Instructions cached by an earlier plugin version carry
+                // the body as a plain string: still a body.
+                $pieces = match (true) {
+                    is_array($data['referenceBody'] ?? null) => $data['referenceBody'],
+                    is_string($data['referenceBody'] ?? null) && trim($data['referenceBody']) !== '' => [['text' => $data['referenceBody']]],
+                    default => null,
+                };
+                $resolution = metcomponents_component_manifest::resolveReference($parsedAttrs, $pieces, $referencePresentation['extract']);
+                $referenceRecord = $resolution['record'];
+                $extractedJson = metcomponents_component_manifest::extractedAttribute($resolution);
+                $shown = [];
+                $unplaced = [];
+                $html = metcomponents_component_manifest::referenceFallbackHtml($referenceRecord, $referencePresentation, $shown, $unplaced);
+                $hasBody = $pieces !== null && metcomponents_bibextract::bodyModel($pieces)['text'] !== '';
+                $decision = metcomponents_bibresolve::decideContent($referenceRecord, $referencePresentation['contentSource'], $hasBody, $html !== '', $shown, $unplaced);
+                if ($decision['content'] === 'generated') {
+                    $generatedFallback = $html;
+                }
+            }
             // The tab its `<met-tabs>` opens first, shown alone before the
             // upgrade - see annotateTabsPreviews().
             $initial = !empty($data['initial']) ? ' data-met-initial' : '';
@@ -670,22 +693,12 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             // assistive technology get them without any script.
             $section = self::sectionSemantics($renderer, $data['name'], $parsedAttrs);
             $generatedDisplay = $generatedFallback !== '' ? ' data-met-reference-display="generated"' : '';
-            // Extracted metadata travels separately from the authored
-            // attributes (provenance): the client uses it until the body
-            // changes, and inferred values never pose as authored ones.
-            if ($referencePresentation !== null && $referencePresentation['extract'] !== 'off'
-                && is_string($data['referenceBody'] ?? null)) {
-                $extracted = metcomponents_bibextract::supplement($parsedAttrs, $data['referenceBody']);
-                $json = json_encode(
-                    ['fields' => (object) array_combine(
-                        array_map(static fn(string $attribute): string => (string) array_search($attribute, metcomponents_bibextract::ATTRIBUTES, true), array_keys($extracted['fields'])),
-                        array_values($extracted['fields']),
-                    ), 'issues' => $extracted['issues']],
-                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-                );
-                if ($json !== false) {
-                    $generatedDisplay .= ' data-met-extracted="' . htmlspecialchars($json, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
-                }
+            // The raw extraction travels separately from the authored
+            // attributes (provenance), with the fingerprint of the body it
+            // was read from: the client re-resolves it against the current
+            // attributes, and re-extracts once the body changes.
+            if ($extractedJson !== '') {
+                $generatedDisplay .= ' data-met-extracted="' . htmlspecialchars($extractedJson, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
             }
             $renderer->doc .= '<' . $tag . $safeAttrs . $generatedDisplay . $initial . $section['attrs'] . '>' . $section['html'];
             if ($data['name'] === 'project-header') {
@@ -699,7 +712,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             if ($data['name'] === 'reference') {
                 // Where this reference's body starts, to tell at EXIT
                 // whether anything was authored - see referenceFallbackHtml().
-                self::$referenceBodies[] = [strlen($renderer->doc), $parsedAttrs, $referencePresentation, $generatedFallback];
+                self::$referenceBodies[] = [strlen($renderer->doc), $referenceRecord, $referencePresentation, $generatedFallback];
             }
             if ($data['name'] === 'text') {
                 // Where the content starts, to rewrite it at EXIT into its
@@ -755,15 +768,17 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         } elseif ($data['state'] === DOKU_LEXER_EXIT) {
             $tag = metcomponents_component_manifest::outputTag($data['name']);
             if ($data['name'] === 'reference' && self::$referenceBodies !== []) {
-                [$start, $attrs, $presentation, $fallback] = array_pop(self::$referenceBodies);
+                [$start, $record, $presentation, $fallback] = array_pop(self::$referenceBodies);
                 $hasBody = $start <= strlen($renderer->doc)
                     && trim(strip_tags(substr($renderer->doc, $start))) !== '';
                 // Keep authored markup intact. A named fallback slot is
                 // visible before upgrade and unassigned after upgrade.
-                if (!$hasBody || $presentation['contentSource'] === 'generated') {
-                    $renderer->doc .= $fallback !== ''
-                        ? $fallback
-                        : metcomponents_component_manifest::referenceFallbackHtml($attrs, $presentation['authorStyle'], $presentation['authorConjunction'], $presentation);
+                // Without an authored body the entry is generated from
+                // whatever metadata there is.
+                if ($fallback !== '') {
+                    $renderer->doc .= $fallback;
+                } elseif (!$hasBody) {
+                    $renderer->doc .= metcomponents_component_manifest::referenceFallbackHtml($record, $presentation);
                 }
             }
             if ($data['name'] === 'text' && self::$textBodies !== []) {

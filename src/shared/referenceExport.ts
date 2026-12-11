@@ -14,8 +14,11 @@ const splitNames = (value: string | undefined) =>
 const asciiFold = (value: string) =>
   value.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 
-/** BibTeX/CSL/RIS entry kinds for the `type` attribute (BibTeX names). */
-const TYPES: Record<string, { csl: string; ris: string }> = {
+/** BibTeX/CSL/RIS entry kinds for the `type` attribute (BibTeX names;
+ * `bibtex` where the BibTeX entry type differs from the key). */
+export const EXPORT_TYPES: Readonly<
+  Record<string, { csl: string; ris: string; bibtex?: string }>
+> = {
   article: { csl: "article-journal", ris: "JOUR" },
   inproceedings: { csl: "paper-conference", ris: "CPAPER" },
   conference: { csl: "paper-conference", ris: "CPAPER" },
@@ -30,6 +33,10 @@ const TYPES: Record<string, { csl: string; ris: string }> = {
   dataset: { csl: "dataset", ris: "DATA" },
   software: { csl: "software", ris: "COMP" },
   unpublished: { csl: "manuscript", ris: "UNPB" },
+  // A preprint (arXiv, EarthArXiv, ...): CSL's "article" is the
+  // unreviewed-article type; BibTeX has no preprint entry, so it is the
+  // conventional @misc with its eprint fields.
+  preprint: { csl: "article", ris: "UNPB", bibtex: "misc" },
   manual: { csl: "book", ris: "BOOK" },
   booklet: { csl: "pamphlet", ris: "PAMP" },
   proceedings: { csl: "book", ris: "CONF" },
@@ -52,7 +59,6 @@ const TYPE_ALIASES: Record<string, string> = {
   "post-weblog": "online",
   website: "online",
   manuscript: "unpublished",
-  preprint: "unpublished",
   pamphlet: "booklet",
   data: "dataset",
 };
@@ -95,13 +101,18 @@ function encodeVerbatim(value: string): string {
 }
 
 /** A name list: `Family, Given and ...`; an institution stays one
- * braced unit so it is never split into family/given. */
-function encodeNames(value: string | undefined): string | undefined {
+ * braced unit so it is never split into family/given. An incomplete list
+ * ends in BibTeX's own `and others`, never posing as complete. */
+function encodeNames(
+  value: string | undefined,
+  incomplete = false,
+): string | undefined {
   const names = splitNames(value).map((name) => {
     const parsed = parseAuthorName(name);
     if (parsed.literal) return `{${escapeText(parsed.literal)}}`;
     return escapeText(name);
   });
+  if (names.length && incomplete) names.push("others");
   return names.length ? names.join(" and ") : undefined;
 }
 
@@ -167,7 +178,7 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
   const type = entryType(metadata);
   const container = containerField(type);
   const fields: Array<[string, string | undefined]> = [
-    ["author", encodeNames(metadata.authors)],
+    ["author", encodeNames(metadata.authors, metadata.authorsIncomplete)],
     ["editor", encodeNames(metadata.editor)],
     // Double braces keep "C-band", "PAMTRA" and "Doppler" as written.
     ["title", metadata.title ? `{${escapeText(metadata.title)}}` : undefined],
@@ -177,7 +188,12 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
     ],
     ["year", metadata.year?.replace(/[a-z]$/i, "")],
     ["volume", metadata.volume && escapeText(metadata.volume)],
-    ["number", metadata.issue && escapeText(metadata.issue)],
+    // An article's issue, or a report's number.
+    [
+      "number",
+      (metadata.issue ?? metadata.number) &&
+        escapeText((metadata.issue ?? metadata.number) as string),
+    ],
     ["pages", metadata.pages && encodePages(metadata.pages)],
     ["publisher", metadata.publisher && escapeText(metadata.publisher)],
     ["isbn", metadata.isbn && escapeText(metadata.isbn)],
@@ -190,18 +206,25 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
     ["pmid", metadata.pmid && encodeVerbatim(metadata.pmid)],
     ["doi", metadata.doi && encodeVerbatim(metadata.doi)],
     ["url", metadata.url && encodeVerbatim(metadata.url)],
+    // "in press", "submitted": a publication status, never a year.
+    [
+      "pubstate",
+      !metadata.year && metadata.status
+        ? escapeText(metadata.status)
+        : undefined,
+    ],
   ];
   const rendered = fields
     .filter((field): field is [string, string] => Boolean(field[1]))
     .map(([name, value]) => `  ${name} = {${value}},`);
-  return `@${type}{${bibtexKey(metadata)}${rendered.length ? `,\n${rendered.join("\n")}\n` : "\n"}}`;
+  return `@${EXPORT_TYPES[type]?.bibtex ?? type}{${bibtexKey(metadata)}${rendered.length ? `,\n${rendered.join("\n")}\n` : "\n"}}`;
 }
 
 /* ---------- RIS ---------- */
 
 function referenceToRis(metadata: ReferenceMetadata): string {
   const type = entryType(metadata);
-  const lines: string[] = [`TY  - ${TYPES[type]?.ris ?? "GEN"}`];
+  const lines: string[] = [`TY  - ${EXPORT_TYPES[type]?.ris ?? "GEN"}`];
   const add = (tag: string, value: string | undefined) => {
     if (value) lines.push(`${tag}  - ${value.replace(/\s+/g, " ")}`);
   };
@@ -259,9 +282,12 @@ function cslNames(value: string | undefined): CslName[] | undefined {
 /** One CSL-JSON item (https://citeproc-js.readthedocs.io/en/latest/csl-json/markup.html). */
 function referenceToCsl(metadata: ReferenceMetadata): Record<string, unknown> {
   const type = entryType(metadata);
+  // CSL has no "and others" name: an incomplete list carries the names
+  // given only, and says so in a note (a literal "others" would print as
+  // an author).
   const item: Record<string, unknown> = {
     id: metadata.id,
-    type: TYPES[type]?.csl ?? "document",
+    type: EXPORT_TYPES[type]?.csl ?? "document",
     "citation-key": bibtexKey(metadata),
     author: cslNames(metadata.authors),
     editor: cslNames(metadata.editor),
@@ -280,6 +306,11 @@ function referenceToCsl(metadata: ReferenceMetadata): Record<string, unknown> {
     language: metadata.language,
     keyword: metadata.keywords,
     "year-suffix": metadata.yearSuffix,
+    number: metadata.number,
+    status: !metadata.year ? metadata.status : undefined,
+    note: metadata.authorsIncomplete
+      ? "Author list incomplete (et al.)"
+      : undefined,
   };
   const dateParts = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(
     metadata.date ?? metadata.year ?? "",

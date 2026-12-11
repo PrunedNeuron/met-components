@@ -1,17 +1,20 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
 import { tabsContract } from "../../../contracts/tabs.contract";
+import type { BodyPiece } from "../../../shared/referenceBody";
 import {
-  normalizeDoi,
-  type ReferencePresentation,
-  referenceSegments,
+  type ReferenceSegment,
   resolveAuthorConjunction,
   resolveAuthorStyle,
   resolveContainerStyle,
   resolveContentSource,
   resolveDoiStyle,
-  resolveReferenceContent,
   resolveTitleStyle,
 } from "../../../shared/referenceMetadata";
+import {
+  extractedPayload,
+  type PipelinePresentation,
+  referencePipeline,
+} from "../../../shared/referencePipeline";
 import { SLIDER_VARIANTS } from "../../slider/Slider";
 import { isTabIconName } from "../../tabs/tabIconNames";
 
@@ -37,7 +40,6 @@ import {
   parseLength,
 } from "../../../shared/imageDimensions";
 import { findDelimitedMath } from "../../../shared/mathDelimiters.mjs";
-import { supplementExtracted } from "../../../shared/referenceExtract";
 import { isSafeSrcset, isSafeUrl } from "../../../shared/urlSafety";
 import { compareSortKeys, extractSortKey } from "../../card-grid/sortCards";
 import { boolAttr, hsc, parseAttrs } from "./attrs";
@@ -1168,38 +1170,33 @@ class Compiler {
       }
       const owner =
         this.bibliographyPresentation[this.bibliographyPresentation.length - 1];
-      const source = resolveContentSource(
-        n.attrs["content-source"] ?? owner?.["content-source"],
-      );
-      const authorStyle = resolveAuthorStyle(
-        n.attrs["author-style"] ?? owner?.["author-style"],
-      );
-      const authorConjunction = resolveAuthorConjunction(
-        n.attrs["author-conjunction"] ?? owner?.["author-conjunction"],
-      );
-      const generated =
+      // component.php referencePresentation(): the reference, then its
+      // bibliography, then the built-in default (the docs have no site
+      // config); an invalid value falls through.
+      const pick = <T>(resolve: (value: unknown) => T, key: string): T => {
+        for (const value of [n.attrs[key], owner?.[key]])
+          if (value !== undefined && resolve(value) === value)
+            return value as T;
+        return resolve(undefined);
+      };
+      const reference =
         n.name === "reference"
-          ? referenceFallback(n.attrs, {
-              authorStyle,
-              authorConjunction,
-              containerStyle: resolveContainerStyle(
-                n.attrs["container-style"] ?? owner?.["container-style"],
+          ? referenceContent(inner, n.attrs, {
+              contentSource: pick(resolveContentSource, "content-source"),
+              authorStyle: pick(resolveAuthorStyle, "author-style"),
+              authorConjunction: pick(
+                resolveAuthorConjunction,
+                "author-conjunction",
               ),
-              titleStyle: resolveTitleStyle(
-                n.attrs["title-style"] ?? owner?.["title-style"],
-              ),
-              doiStyle: resolveDoiStyle(
-                n.attrs["doi-style"] ?? owner?.["doi-style"],
+              containerStyle: pick(resolveContainerStyle, "container-style"),
+              titleStyle: pick(resolveTitleStyle, "title-style"),
+              doiStyle: pick(resolveDoiStyle, "doi-style"),
+              extract: pick(
+                (value) => resolveExtractMode(value) ?? "off",
+                "extract",
               ),
             })
-          : [];
-      const useGenerated =
-        n.name === "reference" &&
-        resolveReferenceContent(
-          source,
-          hasText(inner),
-          generated.length > 0,
-        ) === "generated";
+          : undefined;
       // syntax/flow.php: <met text> renders as its semantic element
       // (component.php textElement()/semanticText()).
       const element = n.name === "text" ? textElement(n.attrs) : null;
@@ -1211,20 +1208,10 @@ class Compiler {
           tag,
           [
             ...safeAttrs(n.name, expandPreset(n.name, n.attrs)),
-            ...(n.name === "reference" &&
-            source === "generated" &&
-            generated.length > 0
-              ? ([["data-met-reference-display", "generated"]] as [
-                  string,
-                  string,
-                ][])
-              : []),
-            ...(n.name === "reference"
-              ? extractedAttr(n.attrs, owner?.extract, referenceBodyText(inner))
-              : []),
+            ...(reference?.attrs ?? []),
             ...(section?.attrs ?? []),
           ],
-          [...children, ...content, ...(useGenerated ? generated : [])],
+          [...children, ...content, ...(reference?.generated ?? [])],
         ),
       ];
     }
@@ -1413,44 +1400,78 @@ function nodesText(nodes: readonly HNode[]): string {
     .trim();
 }
 
-/** component.php plainTextFromCalls() over a reference's compiled body:
- * paragraphs are separated by a space, typographic quotes read as the
- * straight quotes DokuWiki's instructions carry. */
-function referenceBodyText(nodes: readonly HNode[]): string {
-  const walk = (list: readonly HNode[]): string =>
-    list
-      .map((n) =>
-        n.type === "text"
-          ? n.value
-          : n.type === "element"
-            ? n.tag === "p" || n.tag === "br"
-              ? ` ${walk(n.children)} `
-              : walk(n.children)
-            : "",
-      )
-      .join("");
-  return walk(nodes)
-    .replace(/[\u201c\u201d]/g, '"')
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+/** component.php bodyPiecesFromCalls() over a reference's compiled body:
+ * text as shown, link targets, and the semantic markup spans. */
+export function referenceBodyPieces(nodes: readonly HNode[]): BodyPiece[] {
+  const tags: Record<string, NonNullable<BodyPiece["kind"]>> = {
+    em: "i",
+    i: "i",
+    strong: "b",
+    b: "b",
+    sub: "sub",
+    sup: "sup",
+    code: "code",
+  };
+  const pieces: BodyPiece[] = [];
+  const walk = (
+    list: readonly HNode[],
+    href: string | undefined,
+    kinds: readonly NonNullable<BodyPiece["kind"]>[],
+  ) => {
+    for (const n of list) {
+      if (n.type === "text") {
+        if (n.value)
+          pieces.push({
+            text: n.value,
+            ...(href ? { href } : {}),
+            ...(kinds.length > 0 ? { kinds } : {}),
+          });
+      } else if (n.type === "element") {
+        if (n.tag === "p" || n.tag === "br") pieces.push({ text: " " });
+        const link =
+          n.tag === "a" && !href
+            ? (n.attrs.find(([name]) => name === "href")?.[1] ?? undefined)
+            : undefined;
+        const kind = tags[n.tag];
+        walk(
+          n.children,
+          href ?? link,
+          kind && !kinds.includes(kind) ? [...kinds, kind] : kinds,
+        );
+        if (n.tag === "p") pieces.push({ text: " " });
+      }
+    }
+  };
+  walk(nodes, undefined, []);
+  return pieces;
 }
 
-/** syntax/flow.php: a reference with extraction on carries the server's
- * extraction (`data-met-extracted`), fields keyed as the extractor names
- * them, only where no attribute was authored (bibextract.php supplement()). */
-function extractedAttr(
+/**
+ * syntax/flow.php for a reference: the resolved record (explicit >
+ * extracted), the raw extraction with its body fingerprint
+ * (`data-met-extracted`), and the content decision - generated entry or
+ * authored body (decideReferenceContent(), component.php decideContent()).
+ */
+function referenceContent(
+  inner: readonly HNode[],
   attrs: Record<string, string>,
-  ownerExtract: string | undefined,
-  body: string,
-): [string, string][] {
-  const mode = attrs.extract ?? ownerExtract;
-  const resolved =
-    mode === undefined ? "off" : (resolveExtractMode(mode) ?? "off");
-  if (resolved === "off" || body === "") return [];
-  return [
-    ["data-met-extracted", phpJsonEncode(supplementExtracted(attrs, body))],
-  ];
+  presentation: PipelinePresentation,
+): { attrs: [string, string][]; generated: HNode[] } {
+  const result = referencePipeline(
+    attrs,
+    referenceBodyPieces(inner),
+    presentation,
+  );
+  const out: [string, string][] = [];
+  const generated =
+    result.decision.content === "generated"
+      ? referenceFallback(result.segments)
+      : [];
+  if (generated.length > 0)
+    out.push(["data-met-reference-display", "generated"]);
+  const payload = extractedPayload(result);
+  if (payload) out.push(["data-met-extracted", phpJsonEncode(payload)]);
+  return { attrs: out, generated };
 }
 
 /** component.php semanticText(), over the compiled content nodes. */
@@ -1493,59 +1514,35 @@ function semanticText(
   return [el(element, [], trimNodes(inner))];
 }
 
-function hasText(nodes: readonly HNode[]): boolean {
-  return nodes.some((node) =>
-    node.type === "text"
-      ? node.value.trim() !== ""
-      : node.type === "element" && hasText(node.children),
-  );
-}
-
 /**
  * inc/component.php referenceFallbackHtml(): "Authors, Year: Title,
  * <i>Container</i>, Volume(Issue), Pages, https://doi.org/..." for a
  * reference with metadata. The shared formatter supplies the same parts as
  * the live component; this port only provides the server HTML structure.
  */
-function referenceFallback(
-  attrs: Record<string, string>,
-  presentation: ReferencePresentation,
-): HNode[] {
-  const clean = (key: string) =>
-    (attrs[key] ?? "").replace(/\s+/gu, " ").trim();
-  const optional = (key: string) => clean(key) || undefined;
-  const url = optional("url");
-  const segments = referenceSegments(
-    {
-      id: clean("id"),
-      authors: optional("authors"),
-      authorShort: optional("author-short"),
-      year: optional("year"),
-      yearSuffix: optional("year-suffix"),
-      title: optional("publication-title"),
-      containerTitle: optional("container-title"),
-      volume: optional("volume"),
-      issue: optional("issue"),
-      pages: optional("pages"),
-      doi: normalizeDoi(optional("doi")),
-      url: url && isSafeUrl(url, false) ? url : undefined,
-    },
-    presentation,
+/** A generated entry's link; on a styled field's text, inside its style. */
+function referenceLink(href: string, value: string, outer?: "i" | "b"): HNode {
+  const link = el(
+    "a",
+    [
+      ["class", "urlextern"],
+      ["href", href],
+    ],
+    [txt(value)],
   );
+  return outer ? el(outer, [], [link]) : link;
+}
+
+function referenceFallback(segments: readonly ReferenceSegment[]): HNode[] {
   if (segments.length === 0) return [];
   const children: HNode[] = segments.map((segment) =>
     segment.kind === "text"
       ? txt(segment.value)
       : segment.kind === "emphasis"
-        ? el(segment.tag, [], [txt(segment.value)])
-        : el(
-            "a",
-            [
-              ["class", "urlextern"],
-              ["href", segment.href],
-            ],
-            [txt(segment.value)],
-          ),
+        ? segment.outer
+          ? el(segment.outer, [], [el(segment.tag, [], [txt(segment.value)])])
+          : el(segment.tag, [], [txt(segment.value)])
+        : referenceLink(segment.href, segment.value, segment.outer),
   );
   return [
     el(

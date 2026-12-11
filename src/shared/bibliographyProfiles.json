@@ -1,0 +1,58 @@
+{
+  "$comment": "Versioned rules every reference needs at first paint: the rules version (part of every extraction fingerprint), the required fields per entry type and the presentation defaults. Kept apart from bibliographyRules.json (the extractor's lexicons and patterns, loaded lazily); scripts/generate-bib-rules.mjs merges both into the plugin's inc/bibrules.json.",
+  "version": 4,
+  "required": {
+    "$comment": "Fields a generated entry of each type needs to stand for the publication. `anyOf` lists alternatives (one suffices). A missing optional field is never an extraction failure.",
+    "article": {
+      "all": ["authors", "year|status", "title", "containerTitle"],
+      "anyOf": ["volume", "pages", "doi"]
+    },
+    "inproceedings": {
+      "all": ["authors", "year|status", "title", "containerTitle"]
+    },
+    "incollection": {
+      "all": ["authors", "year|status", "title", "containerTitle"]
+    },
+    "book": {
+      "all": ["authors", "year|status", "title"],
+      "anyOf": ["publisher", "isbn", "doi"]
+    },
+    "techreport": {
+      "all": ["authors", "year|status", "title"],
+      "anyOf": ["containerTitle", "publisher", "number", "doi", "url"]
+    },
+    "phdthesis": {
+      "all": ["authors", "year|status", "title"],
+      "anyOf": ["publisher", "doi", "url"]
+    },
+    "thesis": {
+      "all": ["authors", "year|status", "title"],
+      "anyOf": ["publisher", "doi", "url"]
+    },
+    "dataset": {
+      "all": ["authors", "year|status", "title"],
+      "anyOf": ["doi", "url"]
+    },
+    "software": {
+      "all": ["authors", "year|status", "title"],
+      "anyOf": ["doi", "url"]
+    },
+    "preprint": {
+      "all": ["authors", "year|status", "title"],
+      "anyOf": ["doi", "arxiv", "url", "containerTitle"]
+    },
+    "misc": {
+      "all": ["authors", "year|status", "title"],
+      "anyOf": ["containerTitle", "doi", "url", "publisher"]
+    }
+  },
+  "presentationDefaults": {
+    "contentSource": "generated",
+    "authorStyle": "meteo",
+    "authorConjunction": "and",
+    "containerStyle": "italic",
+    "titleStyle": "plain",
+    "doiStyle": "url",
+    "extract": "off"
+  }
+}

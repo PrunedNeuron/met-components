@@ -2824,20 +2824,46 @@ assertRenders('an authored heading-level wins and its children follow it', $nest
 assertRenders('a section after the nest falls back to its own default', $nested, '<h3 data-met-section-heading id="after">After</h3>');
 
 echo "\nbibliography: extraction, presentation, copy-safe branches\n";
+// Instructions cached by an earlier plugin version carry the body as a
+// plain string: it is still a body, so a manual reference keeps it.
+$legacy = p_get_instructions("<met reference id=\"legacy\" content-source=\"manual\" publication-title=\"Only a title\">\nAuthored legacy body text.\n</met>");
+foreach ($legacy as &$call) {
+    if (($call[0] ?? '') === 'plugin' && is_array($call[1][1]['referenceBody'] ?? null)) {
+        $call[1][1]['referenceBody'] = 'Authored legacy body text.';
+    }
+}
+unset($call);
+$legacyInfo = [];
+$html = p_render('xhtml', $legacy, $legacyInfo);
+assertHtml('a legacy string body (cached instructions) is still a body: manual keeps it, no generated stub', $html, [
+    'Authored legacy body text.',
+], ['data-met-reference-generated'], false);
+
 $chen = 'Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.';
 $html = renderWiki("<met bibliography variant=\"legacy\" extract=\"auto\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
-assertHtml('extract="auto" carries the extracted fields separately from the authored attributes', $html, [
-    'data-met-extracted="{&quot;fields&quot;:{',
+assertHtml('extract="auto": the raw extraction travels with the fingerprint of its body, apart from the authored attributes', $html, [
+    'data-met-extracted="{&quot;v&quot;:4,&quot;fp&quot;:&quot;',
     '&quot;year&quot;:&quot;2021&quot;',
     '&quot;doi&quot;:&quot;10.1175/JHM-D-20-0299.1&quot;',
     '&quot;containerTitle&quot;:&quot;Journal of Hydrometeorology&quot;',
-], [' year="2021"', 'data-met-reference-generated'], false);
+], [' year="2021"'], false);
+assertHtml('a reconstructable body becomes the formatted entry: the extracted journal is italicised', $html, [
+    'data-met-reference-display="generated"',
+    '<p data-met-reference-generated slot="met-generated">Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits',
+    '<i>Journal of Hydrometeorology</i>',
+], [], false);
+$html = renderWiki("<met bibliography variant=\"legacy\" extract=\"auto\" content-source=\"manual\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
+assertHtml('content-source="manual" keeps the authored body even when it reconstructs', $html, ['data-met-extracted='], ['data-met-reference-generated', 'data-met-reference-display'], false);
 $html = renderWiki("<met bibliography variant=\"legacy\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
-assertHtml('extraction is off by default', $html, ['Assessing the benefits'], ['data-met-extracted'], false);
+assertHtml('extraction is off by default, and an unanalysed body without metadata stays as written', $html, ['Assessing the benefits'], ['data-met-extracted', 'data-met-reference-generated'], false);
+$html = renderWiki("<met bibliography variant=\"legacy\">\n<met reference id=\"r1\" authors=\"Doe, J.\" year=\"2020\">\nDoe, J., 2020: A full entry, Some Journal, 1, 2-3.\n</met>\n</met>");
+assertHtml('generated (default), extraction off: partial explicit metadata never truncates an authored body', $html, ['A full entry'], ['data-met-reference-generated'], false);
 $html = renderWiki("<met bibliography extract=\"auto\">\n<met reference id=\"chen2021\" year=\"2020\" extract=\"off\">\n$chen\n</met>\n</met>");
 assertHtml('a reference-level extract="off" overrides its bibliography', $html, [' year="2020"'], ['data-met-extracted'], false);
 $html = renderWiki("<met bibliography extract=\"strict\">\n<met reference id=\"chen2021\" year=\"2020\">\n$chen\n</met>\n</met>");
-assertHtml('explicit metadata wins and a conflict is reported', $html, ['&quot;conflict:year&quot;'], ['&quot;year&quot;:&quot;2021&quot;'], false);
+assertHtml('an explicit attribute corrects its own field in the generated entry', $html, ['and C. Simmer, 2020: Assessing'], ['and C. Simmer, 2021: Assessing'], false);
+$html = renderWiki("<met bibliography extract=\"auto\">\n<met reference id=\"x\">\nSomething, somewhere, sometime: not a reference at all.\n</met>\n</met>");
+assertHtml('a body that cannot be reconstructed stays as written', $html, ['not a reference at all'], ['data-met-reference-generated'], false);
 $html = renderWiki('<met bibliography container-style="plain" title-style="quoted"><met reference id="r1" authors="Doe, J." year="2020" publication-title="A title" container-title="A Journal" volume="1" pages="2-3"></met></met>');
 assertHtml('container-style and title-style shape the generated entry', $html, ['Doe, J., 2020: “A title”, A Journal, 1, 2-3.'], ['<i>A Journal</i>'], false);
 $html = renderWiki('<met bibliography doi-style="label"><met reference id="r3" year="2020" doi="10.1/x"></met><met reference id="r4" year="2020" doi="10.1/y" doi-style="link"></met></met>');
@@ -2869,7 +2895,7 @@ if ($extractPath === null) {
             $actual = $result['fields'];
             ksort($expected);
             ksort($actual);
-            if ($expected !== $actual || $result['issues'] !== $case['issues']) {
+            if ($expected !== $actual || $result['issues'] !== $case['issues'] || $result['residual'] !== $case['residual']) {
                 $extractFailures++;
                 echo '  FAIL  extraction: ' . $case['name'] . "\n        got: " . json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
             }
@@ -2878,6 +2904,141 @@ if ($extractPath === null) {
         if ($extractFailures === 0) {
             echo '  PASS  all ' . count($extractCases['cases']) . " shared reference-extraction fixtures\n";
         }
+    }
+}
+
+// Shared body-model fixtures (tests/fixtures/bibliography/body.json), also
+// run by src/shared/referenceBody.test.ts over the same content as HTML:
+// DokuWiki markup must give the identical text, links and overlapping spans.
+echo "\nshared body-model fixtures\n";
+$bodyPath = $extractPath === null ? null : dirname($extractPath) . '/body.json';
+if ($bodyPath === null) {
+    echo "  SKIP  shared body-model fixtures (MET_GOLDEN_DIR not set)\n";
+} else {
+    $bodyCases = json_decode((string) @file_get_contents($bodyPath), true);
+    if (!is_array($bodyCases['cases'] ?? null)) {
+        $failures++;
+        echo "  FAIL  cannot read $bodyPath\n";
+    } else {
+        foreach ($bodyCases['cases'] as $case) {
+            $model = metcomponents_bibextract::bodyModel(metcomponents_component_manifest::bodyPiecesFromCalls(p_get_instructions($case['wiki'])));
+            if ($model === $case['expected']) {
+                echo '  PASS  ' . $case['name'] . "\n";
+            } else {
+                $failures++;
+                echo '  FAIL  ' . $case['name'] . "\n    expected " . json_encode($case['expected'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n    got      " . json_encode($model, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            }
+        }
+    }
+}
+
+// Shared end-to-end pipeline fixtures (tests/fixtures/bibliography/pipeline.json),
+// also run by src/shared/referencePipeline.test.ts: the resolved record, the
+// content decision and the generated entry must be identical.
+echo "\nshared reference-pipeline fixtures\n";
+$pipelinePath = $extractPath === null ? null : dirname($extractPath) . '/pipeline.json';
+if ($pipelinePath === null) {
+    echo "  SKIP  shared reference-pipeline fixtures (MET_GOLDEN_DIR not set)\n";
+} else {
+    $pipelineCases = json_decode((string) @file_get_contents($pipelinePath), true);
+    if (!is_array($pipelineCases['cases'] ?? null)) {
+        $failures++;
+        echo "  FAIL  cannot read $pipelinePath\n";
+    } else {
+        $pipelineFailures = 0;
+        $defaults = metcomponents_bibextract::rules()['presentationDefaults'];
+        foreach ($pipelineCases['cases'] as $case) {
+            $presentation = $case['presentation'] + $defaults;
+            $resolution = metcomponents_component_manifest::resolveReference($case['attrs'], $case['pieces'], $presentation['extract']);
+            $record = $resolution['record'];
+            $shown = [];
+            $unplaced = [];
+            $segments = metcomponents_component_manifest::referenceSegments($record, $presentation, $shown, $unplaced);
+            $hasBody = metcomponents_bibextract::bodyModel($case['pieces'])['text'] !== '';
+            $decision = metcomponents_bibresolve::decideContent($record, $presentation['contentSource'], $hasBody, $segments !== [], $shown, $unplaced);
+            $canonical = [];
+            foreach (array_merge(metcomponents_bibresolve::FIELDS, ['authorShort']) as $field) {
+                if (($record[$field] ?? '') !== '') {
+                    $canonical[$field] = $record[$field];
+                }
+            }
+            foreach (['authorsIncomplete', 'undated'] as $flag) {
+                if (!empty($record[$flag])) {
+                    $canonical[$flag] = true;
+                }
+            }
+            foreach (['provenance', 'issues'] as $key) {
+                if (isset($record[$key])) {
+                    $canonical[$key] = $record[$key];
+                }
+            }
+            $got = ['record' => $canonical, 'content' => $decision['content'], 'blockers' => $decision['blockers']];
+            if (isset($decision['notes'])) {
+                $got['notes'] = $decision['notes'];
+            }
+            $got['segments'] = $segments;
+            $sortKeys = static function ($value) use (&$sortKeys) {
+                if (!is_array($value)) {
+                    return $value;
+                }
+                if (!array_is_list($value)) {
+                    ksort($value);
+                }
+                return array_map($sortKeys, $value);
+            };
+            if ($sortKeys($got) !== $sortKeys($case['expected'])) {
+                $pipelineFailures++;
+                echo '  FAIL  pipeline: ' . $case['name'] . "\n        got:      " . json_encode($got, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                    . "\n        expected: " . json_encode($case['expected'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            }
+        }
+        $failures += $pipelineFailures;
+        if ($pipelineFailures === 0) {
+            echo '  PASS  all ' . count($pipelineCases['cases']) . " shared reference-pipeline fixtures\n";
+        }
+    }
+}
+
+// Parity sweep over the real-reference corpus (tests/fixtures/bibliography/
+// corpus.parity.json, recorded by tests/eval/corpusParity.test.ts): the
+// same body pieces must give the same fingerprint and extraction here.
+echo "\ncorpus parity (PHP and TypeScript extractors)\n";
+$parityPath = $extractPath === null ? null : dirname($extractPath) . '/corpus.parity.json';
+if ($parityPath === null) {
+    echo "  SKIP  corpus parity (MET_GOLDEN_DIR not set)\n";
+} else {
+    $parity = json_decode((string) @file_get_contents($parityPath), true);
+    if (!is_array($parity['records'] ?? null) || ($parity['version'] ?? null) !== metcomponents_bibextract::version()) {
+        $failures++;
+        echo "  FAIL  cannot read $parityPath, or it was recorded for another rules version\n";
+    } else {
+        $parityFailures = 0;
+        $sorted = static function ($value) use (&$sorted) {
+            if (!is_array($value)) {
+                return $value;
+            }
+            if (!array_is_list($value)) {
+                ksort($value);
+            }
+            return array_map($sorted, $value);
+        };
+        foreach ($parity['records'] as $record) {
+            $body = metcomponents_bibextract::bodyModel($record['pieces']);
+            $result = metcomponents_bibextract::extract($body);
+            $got = ['fp' => metcomponents_bibextract::fingerprint($body), 'fields' => $result['fields'], 'issues' => $result['issues'], 'residual' => $result['residual']];
+            $want = ['fp' => $record['fp'], 'fields' => $record['fields'], 'issues' => $record['issues'], 'residual' => $record['residual']];
+            if ($sorted($got) !== $sorted($want)) {
+                $parityFailures++;
+                if ($parityFailures <= 5) {
+                    echo '  FAIL  corpus parity: ' . $record['id'] . "\n        got:      " . json_encode($got, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                        . "\n        expected: " . json_encode($want, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+                }
+            }
+        }
+        $failures += $parityFailures;
+        echo $parityFailures === 0
+            ? '  PASS  all ' . count($parity['records']) . " corpus references extract identically\n"
+            : "  FAIL  $parityFailures corpus reference(s) differ\n";
     }
 }
 

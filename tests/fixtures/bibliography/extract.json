@@ -1,5 +1,5 @@
 {
-  "$comment": "Shared extraction fixtures: src/shared/referenceExtract.ts and dokuwiki-plugin/metcomponents/inc/bibextract.php must both produce exactly `fields` and `issues` for each `input`. Inputs are real references from the PROM/SPP2115 and RealPEP pages, plus deliberately malformed ones.",
+  "$comment": "Shared reference-extraction fixtures: src/shared/referenceExtract.ts (referenceExtract.test.ts) and dokuwiki-plugin/metcomponents/inc/bibextract.php (test-syntax.php) must both return exactly these fields, issues and residual for each input. Every expected value was reviewed by hand against the input; uncertain fields are expected to be absent (abstention), never guessed.",
   "cases": [
     {
       "name": "department convention (Chen 2021)",
@@ -12,9 +12,11 @@
         "issue": "10",
         "pages": "2617-2631",
         "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
-        "containerTitle": "Journal of Hydrometeorology"
+        "containerTitle": "Journal of Hydrometeorology",
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "serial 'and', en dash pages, no identifier",
@@ -26,9 +28,11 @@
         "issue": "8",
         "pages": "4591–4617",
         "title": "Development and validation of a supervised machine learning radar Doppler spectra peak-finding algorithm",
-        "containerTitle": "Atmospheric Measurement Techniques"
+        "containerTitle": "Atmospheric Measurement Techniques",
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "inverted co-authors, period-separated container, DOI label",
@@ -41,9 +45,11 @@
         "issue": "9",
         "pages": "3749-3770",
         "title": "Untangling microphysical impacts on deep convection applying a novel modeling methodology. Part II: Double-moment microphysics",
-        "containerTitle": "Journal of the Atmospheric Sciences"
+        "containerTitle": "Journal of the Atmospheric Sciences",
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "DOI with legitimate punctuation, abbreviated journal",
@@ -55,9 +61,11 @@
         "volume": "7",
         "pages": "197-204",
         "title": "Fixed and moving mixed analysis of radar data",
-        "containerTitle": "J. Atmos. Oceanic Technol."
+        "containerTitle": "J. Atmos. Oceanic Technol.",
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "article number, name particle",
@@ -69,9 +77,11 @@
         "volume": "49",
         "pages": "e2021GL096797",
         "title": "Ice microphysical processes in the dendritic growth layer",
-        "containerTitle": "Geophys. Res. Lett."
+        "containerTitle": "Geophys. Res. Lett.",
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "title containing commas and a colon",
@@ -83,9 +93,11 @@
         "issue": "4",
         "pages": "3277–3297",
         "title": "Snow, ice, and rain: processes in orographic turbulence",
-        "containerTitle": "Atmospheric Chemistry and Physics"
+        "containerTitle": "Atmospheric Chemistry and Physics",
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "APA-like convention",
@@ -97,9 +109,11 @@
         "volume": "245",
         "pages": "105–120",
         "title": "Radar meets lidar: A study",
-        "containerTitle": "Atmospheric Research"
+        "containerTitle": "Atmospheric Research",
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "year suffix and et al. (incomplete author list)",
@@ -107,14 +121,17 @@
       "fields": {
         "year": "2017",
         "yearSuffix": "a",
-        "authorShort": "Frech et al.",
+        "authors": "Frech, M.",
+        "authorsIncomplete": true,
         "volume": "34",
         "issue": "6",
         "pages": "1201-1218",
         "title": "Monitoring the data quality of the new polarimetric weather radar network",
-        "containerTitle": "Journal of Atmospheric and Oceanic Technology"
+        "containerTitle": "Journal of Atmospheric and Oceanic Technology",
+        "type": "article"
       },
-      "issues": ["authors-incomplete"]
+      "issues": ["authors-incomplete"],
+      "residual": []
     },
     {
       "name": "institutional author, report title only",
@@ -124,7 +141,8 @@
         "authors": "{World Meteorological Organization}",
         "title": "International Cloud Atlas: Manual on the Observation of Clouds and Other Meteors"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "technical report with editors: details stay unset",
@@ -132,27 +150,44 @@
       "fields": {
         "doi": "10.2172/1781024",
         "year": "2021",
-        "authors": "Feldman, D.; Aiken, A.; Boos, W."
+        "authors": "Feldman, D.; Aiken, A.; Boos, W.",
+        "type": "techreport"
       },
-      "issues": ["title-ambiguous"]
+      "issues": [
+        "ambiguous:title",
+        "ambiguous:containerTitle",
+        "ambiguous:number"
+      ],
+      "residual": [
+        "Surface Atmosphere Integrated Field Laboratory (SAIL) Science Plan. Ed. by R. Stafford",
+        "ARM user facility",
+        "DOE/SC-ARM-21-004"
+      ]
     },
     {
-      "name": "no year: nothing is guessed",
+      "name": "status instead of a year: the title is kept, unparseable authors are not guessed",
       "input": "Seifert, A., and colleagues, submitted: A manuscript in preparation.",
-      "fields": {},
-      "issues": ["year-not-found"]
+      "fields": {
+        "status": "submitted",
+        "title": "A manuscript in preparation"
+      },
+      "issues": ["authors-ambiguous"],
+      "residual": []
     },
     {
       "name": "unparseable authors keep the other fields",
       "input": "Seifert A, Blahak U, 2026: Title of a preprint, Weather and Forecasting, 41, 1-20.",
       "fields": {
         "year": "2026",
+        "authors": "Seifert, A.; Blahak, U.",
         "volume": "41",
         "pages": "1-20",
         "title": "Title of a preprint",
-        "containerTitle": "Weather and Forecasting"
+        "containerTitle": "Weather and Forecasting",
+        "type": "article"
       },
-      "issues": ["authors-ambiguous"]
+      "issues": [],
+      "residual": []
     },
     {
       "name": "URL but no DOI, scientific notation in title",
@@ -164,22 +199,26 @@
         "volume": "3",
         "pages": "1-9",
         "title": "Retrievals of Z_DR and K_DP at 10^3 m resolution",
-        "containerTitle": "Radar Notes"
+        "containerTitle": "Radar Notes",
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "bare article number after volume (Elsevier style)",
       "input": "Smith, J., 2020: Radar retrievals, Atmospheric Research, 245, 105120.",
       "fields": {
-        "authors": "Smith, J.",
         "year": "2020",
+        "authors": "Smith, J.",
+        "volume": "245",
+        "pages": "105120",
         "title": "Radar retrievals",
         "containerTitle": "Atmospheric Research",
-        "volume": "245",
-        "pages": "105120"
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "many capitalised words stay linear (no catastrophic backtracking)",
@@ -189,43 +228,496 @@
         "authors": "Smith, J.",
         "volume": "3",
         "issue": "2",
-        "pages": "1-5"
+        "pages": "1-5",
+        "title": "A study of things",
+        "containerTitle": "A AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB AB 1",
+        "type": "article"
       },
-      "issues": ["title-ambiguous"]
+      "issues": [],
+      "residual": []
     },
     {
       "name": "over-long body is not read",
       "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       "fields": {},
-      "issues": ["too-long"]
+      "issues": ["too-long"],
+      "residual": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ]
     },
     {
       "name": "SICI-style DOI with brackets and a semicolon (Carbone 1985)",
       "input": "Carbone, R. E., M. J. Carpenter, and C. D. Burghart, 1985: Doppler radar sampling limitations in convective storms. J. Atmos. Oceanic Technol., 2, 357–361, https://doi.org/10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2.",
       "fields": {
-        "containerTitle": "J. Atmos. Oceanic Technol.",
         "doi": "10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2",
-        "pages": "357–361",
-        "volume": "2",
         "year": "1985",
         "authors": "Carbone, R. E.; Carpenter, M. J.; Burghart, C. D.",
-        "title": "Doppler radar sampling limitations in convective storms"
+        "volume": "2",
+        "pages": "357–361",
+        "title": "Doppler radar sampling limitations in convective storms",
+        "containerTitle": "J. Atmos. Oceanic Technol.",
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
     },
     {
       "name": "percent-encoded DOI URL is stored decoded",
       "input": "Carbone, R. E., 1985: Doppler radar sampling limitations. J. Atmos. Oceanic Technol., 2, 357–361, https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2.",
       "fields": {
-        "containerTitle": "J. Atmos. Oceanic Technol.",
         "doi": "10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2",
-        "pages": "357–361",
-        "volume": "2",
         "year": "1985",
         "authors": "Carbone, R. E.",
-        "title": "Doppler radar sampling limitations"
+        "volume": "2",
+        "pages": "357–361",
+        "title": "Doppler radar sampling limitations",
+        "containerTitle": "J. Atmos. Oceanic Technol.",
+        "type": "article"
       },
-      "issues": []
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "Vancouver convention",
+      "input": "Smith J, Doe A. Radar meets lidar. Atmos Res. 2020;245(3):105-20.",
+      "fields": {
+        "authors": "Smith, J.; Doe, A.",
+        "year": "2020",
+        "volume": "245",
+        "issue": "3",
+        "pages": "105-20",
+        "title": "Radar meets lidar",
+        "containerTitle": "Atmos Res",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "book chapter with editors",
+      "input": "Ryzhkov, A., and D. Zrnić, 2019: Polarimetric microphysics. In: Bringi, V. N., and M. Thurai (Eds.), Radar Meteorology, Springer, 123-145.",
+      "fields": {
+        "year": "2019",
+        "authors": "Ryzhkov, A.; Zrnić, D.",
+        "title": "Polarimetric microphysics",
+        "editor": "Bringi, V. N.; Thurai, M.",
+        "containerTitle": "Radar Meteorology",
+        "publisher": "Springer",
+        "pages": "123-145",
+        "type": "incollection"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "doctoral thesis",
+      "input": "Trömel, S., 2008: Rainfall estimation with polarimetric radar. Ph.D. thesis, University of Bonn, 150 pp.",
+      "fields": {
+        "year": "2008",
+        "authors": "Trömel, S.",
+        "publisher": "University of Bonn",
+        "title": "Rainfall estimation with polarimetric radar",
+        "type": "phdthesis"
+      },
+      "issues": [],
+      "residual": ["Ph.D. thesis", "150 pp"]
+    },
+    {
+      "name": "arXiv preprint",
+      "input": "Doe, J., 2023: A preprint about clouds. arXiv:2301.01234.",
+      "fields": {
+        "arxiv": "2301.01234",
+        "year": "2023",
+        "authors": "Doe, J.",
+        "title": "A preprint about clouds",
+        "type": "preprint"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "arXiv identifier next to a journal is evidence, not the type",
+      "input": "Doe, J., 2023: Clouds again, Atmospheric Research, 290, 106789, arXiv:2301.01234.",
+      "fields": {
+        "arxiv": "2301.01234",
+        "year": "2023",
+        "authors": "Doe, J.",
+        "volume": "290",
+        "pages": "106789",
+        "title": "Clouds again",
+        "containerTitle": "Atmospheric Research",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "book with publisher and ISBN",
+      "input": "Bringi, V. N., and V. Chandrasekar, 2001: Polarimetric Doppler Weather Radar: Principles and Applications. Cambridge University Press, ISBN 978-0-521-62384-1.",
+      "fields": {
+        "isbn": "9780521623841",
+        "year": "2001",
+        "authors": "Bringi, V. N.; Chandrasekar, V.",
+        "publisher": "Cambridge University Press",
+        "title": "Polarimetric Doppler Weather Radar: Principles and Applications",
+        "type": "book"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "in press: status, not a year",
+      "input": "Doe, J., in press: A forthcoming study, Atmospheric Research.",
+      "fields": {
+        "status": "in press",
+        "authors": "Doe, J.",
+        "title": "A forthcoming study",
+        "containerTitle": "Atmospheric Research"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "undated",
+      "input": "Deutscher Wetterdienst, n.d.: Radar products overview.",
+      "fields": {
+        "undated": true,
+        "authors": "{Deutscher Wetterdienst}",
+        "title": "Radar products overview"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "dataset",
+      "input": "Doe, J., 2021: Radar observations at JOYCE [Data set]. Zenodo. https://doi.org/10.5281/zenodo.1234567",
+      "fields": {
+        "doi": "10.5281/zenodo.1234567",
+        "year": "2021",
+        "authors": "Doe, J.",
+        "title": "Radar observations at JOYCE",
+        "containerTitle": "Zenodo",
+        "type": "dataset"
+      },
+      "issues": [],
+      "residual": ["[Data set]"]
+    },
+    {
+      "name": "a cue word inside the title does not set the type",
+      "input": "Doe, J., 2020: A dataset of radar spectra, Earth System Science Data, 12, 1-20.",
+      "fields": {
+        "year": "2020",
+        "authors": "Doe, J.",
+        "volume": "12",
+        "pages": "1-20",
+        "title": "A dataset of radar spectra",
+        "containerTitle": "Earth System Science Data",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "APA with full date",
+      "input": "Doe, J. (2021, March 12). Radar notes. Weather Blog. https://example.org/radar",
+      "fields": {
+        "url": "https://example.org/radar",
+        "year": "2021",
+        "date": "2021-03-12",
+        "authors": "Doe, J.",
+        "title": "Radar notes",
+        "containerTitle": "Weather Blog"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "et al. without a comma",
+      "input": "Frech, M. et al., 2017: Monitoring radar data quality, Journal of Atmospheric and Oceanic Technology, 34(6), 1201-1218.",
+      "fields": {
+        "year": "2017",
+        "authors": "Frech, M.",
+        "authorsIncomplete": true,
+        "volume": "34",
+        "issue": "6",
+        "pages": "1201-1218",
+        "title": "Monitoring radar data quality",
+        "containerTitle": "Journal of Atmospheric and Oceanic Technology",
+        "type": "article"
+      },
+      "issues": ["authors-incomplete"],
+      "residual": []
+    },
+    {
+      "name": "Vancouver with compact initials",
+      "input": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection. J Atmos Sci. 2016;73(9):3749-70.",
+      "fields": {
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "year": "2016",
+        "title": "Untangling microphysical impacts on deep convection",
+        "containerTitle": "J Atmos Sci",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-70",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "Vancouver, compact initials last",
+      "input": "Smith J, Doe AB. Radar meets lidar. Atmos Res. 2020;245(3):105-20.",
+      "fields": {
+        "authors": "Smith, J.; Doe, A. B.",
+        "year": "2020",
+        "title": "Radar meets lidar",
+        "containerTitle": "Atmos Res",
+        "volume": "245",
+        "issue": "3",
+        "pages": "105-20",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "status after an abbreviated journal and a comma",
+      "input": "Doe, J., 2022: Ice processes. Atmos. Chem. Phys., in press.",
+      "fields": {
+        "authors": "Doe, J.",
+        "year": "2022",
+        "status": "in press",
+        "title": "Ice processes",
+        "containerTitle": "Atmos. Chem. Phys."
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "technical report kind is left over, not the title",
+      "input": "Doe, J., A. Roe, 2023: Riming in orographic clouds (RIMO). Technical report, Example Laboratory, TN, United States.",
+      "fields": {
+        "year": "2023",
+        "authors": "Doe, J.; Roe, A.",
+        "title": "Riming in orographic clouds (RIMO)",
+        "containerTitle": "Example Laboratory",
+        "type": "techreport"
+      },
+      "issues": [],
+      "residual": ["Technical report", "TN", "United States"]
+    },
+    {
+      "name": "volume.issue range after In:",
+      "input": "Doe, J., 2005: A cloud scheme. Part 1: Model description, In: Meteorology and Atmospheric Physics 92.1–2, 45–66.",
+      "fields": {
+        "year": "2005",
+        "authors": "Doe, J.",
+        "pages": "45–66",
+        "title": "A cloud scheme. Part 1: Model description",
+        "volume": "92",
+        "issue": "1–2",
+        "containerTitle": "Meteorology and Atmospheric Physics",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "volume.issue with a parenthesised year",
+      "input": "Doe, J., 2025: Radar augmentation, In: Atmospheric Measurement Techniques 18.19 (2025), pp. 5177–5198.",
+      "fields": {
+        "year": "2025",
+        "authors": "Doe, J.",
+        "pages": "5177–5198",
+        "title": "Radar augmentation",
+        "volume": "18",
+        "issue": "19",
+        "containerTitle": "Atmospheric Measurement Techniques",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "DOI broken at its hyphens by line wrapping",
+      "input": "Doe, J., 2005: A cloud scheme, Meteorology and Atmospheric Physics, 92, 45–66, 10.1007/s00703- 005- 0112- 4.",
+      "fields": {
+        "doi": "10.1007/s00703-005-0112-4",
+        "year": "2005",
+        "authors": "Doe, J.",
+        "volume": "92",
+        "pages": "45–66",
+        "title": "A cloud scheme",
+        "containerTitle": "Meteorology and Atmospheric Physics",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "acronym after an abbreviation (Proc. SPIE)",
+      "input": "Doe, J., 2013: LACROS: a remote sensing station, Proc. SPIE 8890, Remote Sensing of Clouds XVIII, 889002.",
+      "fields": {
+        "year": "2013",
+        "authors": "Doe, J.",
+        "pages": "889002",
+        "title": "LACROS: a remote sensing station",
+        "containerTitle": "Proc. SPIE 8890, Remote Sensing of Clouds XVIII",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "six-digit article number is pages, not volume",
+      "input": "Doe, J., 2019: Hail in a bin scheme. Journal of Geophysical Research: Atmospheres, 124, 140721.",
+      "fields": {
+        "year": "2019",
+        "authors": "Doe, J.",
+        "volume": "124",
+        "pages": "140721",
+        "title": "Hail in a bin scheme",
+        "containerTitle": "Journal of Geophysical Research: Atmospheres",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "ambiguous container keeps its text as residual",
+      "input": "Doe, J., 2023: Cloud particle shape from scanning radar, EGUsphere, 2023, 1–26.",
+      "fields": {
+        "year": "2023",
+        "authors": "Doe, J.",
+        "pages": "1–26",
+        "title": "Cloud particle shape from scanning radar"
+      },
+      "issues": ["ambiguous:containerTitle"],
+      "residual": ["EGUsphere"]
+    },
+    {
+      "name": "extractor rule: a repeated year after the volume is skipped",
+      "input": "Doe, J., 2022: Doppler spectra from a birdbath scan, Atmos. Meas. Tech. 15, 2022.",
+      "fields": {
+        "year": "2022",
+        "authors": "Doe, J.",
+        "volume": "15",
+        "title": "Doppler spectra from a birdbath scan",
+        "containerTitle": "Atmos. Meas. Tech.",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "extractor rule: a licence and a following note are left over",
+      "input": "Doe, J., 2024: RainPy Python package (following Doe et al. 2022), MIT license, https://example.org/rainpy.",
+      "fields": {
+        "url": "https://example.org/rainpy",
+        "year": "2024",
+        "authors": "Doe, J.",
+        "title": "RainPy Python package"
+      },
+      "issues": [],
+      "residual": ["MIT license", "(following Doe et al. 2022)"]
+    },
+    {
+      "name": "extractor rule: an In conference sentence is not taken as the container",
+      "input": "Doe, J., 2024: Profiling snow with birdbath scans. In 12th European Conference on Radar in Meteorology and Hydrology. Book of Abstracts, https://doi.org/10.5281/zenodo.1.",
+      "fields": {
+        "doi": "10.5281/zenodo.1",
+        "year": "2024",
+        "authors": "Doe, J.",
+        "title": "Profiling snow with birdbath scans"
+      },
+      "issues": ["ambiguous:containerTitle"],
+      "residual": [
+        "Book of Abstracts",
+        "12th European Conference on Radar in Meteorology and Hydrology"
+      ]
+    },
+    {
+      "name": "extractor rule: a meeting abstract code is left over, not taken as the title",
+      "input": "Doe, J., and others, 2021: Aerosol changes during the lockdown; EGU21-13134, https://example.org/egu21.",
+      "fields": {
+        "url": "https://example.org/egu21",
+        "year": "2021",
+        "authors": "Doe, J.",
+        "authorsIncomplete": true
+      },
+      "issues": ["authors-incomplete", "ambiguous:title"],
+      "residual": ["EGU21-13134", "Aerosol changes during the lockdown"]
+    },
+    {
+      "name": "extractor rule: a date range is not taken as a container",
+      "input": "Doe, J., 2023: Cloud radar, gothic (colorado), SAIL campaign second winter (15.11.2022 - 05.06.2023), https://doi.org/10.5439/2229846.",
+      "fields": {
+        "doi": "10.5439/2229846",
+        "year": "2023",
+        "authors": "Doe, J."
+      },
+      "issues": ["ambiguous:title", "ambiguous:containerTitle"],
+      "residual": [
+        "SAIL campaign second winter (15.11.2022 - 05.06.2023)",
+        "Cloud radar",
+        "gothic (colorado)"
+      ]
+    },
+    {
+      "name": "extractor rule: a rev. note is left over beside the journal",
+      "input": "Doe, J., 2024: Sampling errors in snowfall estimates, EGUsph. (rev. TC), 1–23, https://doi.org/10.5194/egusphere-2024-1917.",
+      "fields": {
+        "doi": "10.5194/egusphere-2024-1917",
+        "year": "2024",
+        "authors": "Doe, J.",
+        "pages": "1–23",
+        "title": "Sampling errors in snowfall estimates",
+        "containerTitle": "EGUsph",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": ["(rev. TC)"]
+    },
+    {
+      "name": "extractor rule: a year-led society name is not taken as a publisher",
+      "input": "Doe, J., 2018: A low-cost radar concept, Radar Conference (RadarConf), 2018 IEEE, https://doi.org/10.1109/RADAR.2018.8378786.",
+      "fields": {
+        "doi": "10.1109/RADAR.2018.8378786",
+        "year": "2018",
+        "authors": "Doe, J.",
+        "title": "A low-cost radar concept",
+        "containerTitle": "Radar Conference (RadarConf)",
+        "type": "inproceedings"
+      },
+      "issues": [],
+      "residual": ["2018 IEEE"]
+    },
+    {
+      "name": "extractor rule: a status destination is left over once",
+      "input": "Doe, J., 2025: Snow processes in orographic turbulence, EGUsphere (submitted to ACP).",
+      "fields": {
+        "year": "2025",
+        "authors": "Doe, J.",
+        "title": "Snow processes in orographic turbulence",
+        "status": "submitted",
+        "containerTitle": "EGUsphere",
+        "type": "preprint"
+      },
+      "issues": [],
+      "residual": ["to ACP"]
+    },
+    {
+      "name": "extractor rule: an issuing body after a title competes for the publisher",
+      "input": "ITU, 2016: Recommendation ITU-R P.676-11: Attenuation by atmospheric gases, International Telecommunication Union.",
+      "fields": {
+        "year": "2016",
+        "authors": "{ITU}"
+      },
+      "issues": ["ambiguous:title", "ambiguous:publisher"],
+      "residual": [
+        "Recommendation ITU-R P.676-11: Attenuation by atmospheric gases",
+        "International Telecommunication Union"
+      ]
     }
   ]
 }

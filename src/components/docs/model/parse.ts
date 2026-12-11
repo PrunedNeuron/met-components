@@ -218,6 +218,12 @@ const EXTERNAL_LINK = new RegExp(
   `^\\[\\[\\s*((?:${SCHEMES}):\\/\\/[^|\\]]*?)\\s*(?:\\|([^\\]]*))?\\]\\]$`,
   "i",
 );
+// DokuWiki's externallink pattern: letters, digits and its "gunk" and
+// punctuation characters, without trailing punctuation.
+const BARE_LINK = new RegExp(
+  `^(?:${SCHEMES}):\\/\\/[\\w/#~:.?+=&%@!\\-\\[\\]]+?(?=[.:?\\-;,]*(?:[^\\w/#~:.?+=&%@!\\-\\[\\]]|$))`,
+  "iu",
+);
 const BARE_URL = new RegExp(`^(?:(?:${SCHEMES}):\\/\\/|www?\\.|ftp?\\.)`, "i");
 const SMILEY_PATTERN = new RegExp(
   `^(?:${rules.smileys
@@ -324,6 +330,15 @@ function parseInlineRun(
       }
     }
 
+    const bare = prevIsWord ? null : BARE_LINK.exec(rest);
+    if (bare) {
+      // DokuWiki links a bare address itself (externallink mode), leaving
+      // trailing punctuation as text.
+      flush();
+      current().push({ type: "link", href: bare[0], bare: true });
+      i += bare[0].length;
+      continue;
+    }
     if (!prevIsWord && BARE_URL.test(rest)) {
       return {
         ok: false,

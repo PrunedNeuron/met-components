@@ -29,6 +29,7 @@ import {
   resolveTitleStyle,
   type TitleStyle,
 } from "./referenceMetadata";
+import { getRuntimeConfigOverride } from "./runtimeConfigState";
 
 const BIBLIOGRAPHY_VARIANTS = ["plain", "soft", "legacy", "cards"] as const;
 export type BibliographyVariant = (typeof BIBLIOGRAPHY_VARIANTS)[number];
@@ -188,6 +189,49 @@ export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
   inBibliography: false,
 };
 
+/** The first value a resolver accepts as it is (an invalid value at one
+ * level falls through to the next, as on the server). */
+function firstValid<T>(
+  resolve: (value: unknown) => T,
+  ...values: unknown[]
+): T | undefined {
+  for (const value of values)
+    if (value !== undefined && value !== null && resolve(value) === value)
+      return value as T;
+  return undefined;
+}
+
+/**
+ * Settings of a reference outside any bibliography: the site's runtime
+ * defaults for `components.bibliography` (the same level the server reads
+ * from conf/metcomponents.json), else the built-in ones.
+ */
+function standaloneReferenceSettings(): ReferenceSettings {
+  const site = getRuntimeConfigOverride()?.components?.bibliography as
+    | Record<string, unknown>
+    | undefined;
+  if (!site) return STANDALONE_REFERENCE_SETTINGS;
+  const base = STANDALONE_REFERENCE_SETTINGS;
+  return {
+    ...base,
+    contentSource:
+      firstValid(resolveContentSource, site.contentSource) ??
+      base.contentSource,
+    authorStyle:
+      firstValid(resolveAuthorStyle, site.authorStyle) ?? base.authorStyle,
+    authorConjunction:
+      firstValid(resolveAuthorConjunction, site.authorConjunction) ??
+      base.authorConjunction,
+    containerStyle:
+      firstValid(resolveContainerStyle, site.containerStyle) ??
+      base.containerStyle,
+    titleStyle:
+      firstValid(resolveTitleStyle, site.titleStyle) ?? base.titleStyle,
+    doiStyle: firstValid(resolveDoiStyle, site.doiStyle) ?? base.doiStyle,
+    extract: resolveExtractMode(site.extract) ?? base.extract,
+  };
+}
+
 /** A reference's explicit presentation values take precedence over its owner. */
 export function resolveReferencePresentation(
   settings: ReferenceSettings,
@@ -208,20 +252,22 @@ export function resolveReferencePresentation(
   doiStyle: DoiStyle;
 } {
   return {
-    doiStyle: resolveDoiStyle(explicit.doiStyle ?? settings.doiStyle),
-    containerStyle: resolveContainerStyle(
-      explicit.containerStyle ?? settings.containerStyle,
-    ),
-    titleStyle: resolveTitleStyle(explicit.titleStyle ?? settings.titleStyle),
-    contentSource: resolveContentSource(
-      explicit.contentSource ?? settings.contentSource,
-    ),
-    authorStyle: resolveAuthorStyle(
-      explicit.authorStyle ?? settings.authorStyle,
-    ),
-    authorConjunction: resolveAuthorConjunction(
-      explicit.authorConjunction ?? settings.authorConjunction,
-    ),
+    doiStyle:
+      firstValid(resolveDoiStyle, explicit.doiStyle) ?? settings.doiStyle,
+    containerStyle:
+      firstValid(resolveContainerStyle, explicit.containerStyle) ??
+      settings.containerStyle,
+    titleStyle:
+      firstValid(resolveTitleStyle, explicit.titleStyle) ?? settings.titleStyle,
+    contentSource:
+      firstValid(resolveContentSource, explicit.contentSource) ??
+      settings.contentSource,
+    authorStyle:
+      firstValid(resolveAuthorStyle, explicit.authorStyle) ??
+      settings.authorStyle,
+    authorConjunction:
+      firstValid(resolveAuthorConjunction, explicit.authorConjunction) ??
+      settings.authorConjunction,
   };
 }
 
@@ -263,7 +309,7 @@ export function bibliographyCitationStyle(
 
 export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
   const parent = owningBibliography(host);
-  if (!parent) return STANDALONE_REFERENCE_SETTINGS;
+  if (!parent) return standaloneReferenceSettings();
   const data = parent.dataset;
   const variant = isVariant(data[BIBLIOGRAPHY_DATASET.variant])
     ? (data[BIBLIOGRAPHY_DATASET.variant] as BibliographyVariant)

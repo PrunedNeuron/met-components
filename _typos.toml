@@ -12,6 +12,9 @@ extend-exclude = [
   "tests/fixtures/",
   "tests/browser/fixtures/",
   "src/components/docs/generated/",
+  # Bibliographic lexicons: journal abbreviations ("Comput.", "Oceanogr.").
+  "src/shared/bibliographyRules.json",
+  "dokuwiki-plugin/metcomponents/inc/bibrules.json",
 ]
 
 [default]

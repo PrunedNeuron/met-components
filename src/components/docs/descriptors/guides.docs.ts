@@ -325,6 +325,190 @@ export const GUIDE_EXAMPLES: Record<string, DocExample[]> = {
   width="420">`,
     },
   ],
+  "bibliography-system": [
+    {
+      id: "three-ways",
+      title: "Three ways to write a reference",
+      description:
+        'The first entry is metadata only: the server writes it. The second is plain text with `extract="auto"`: its fields are read from the text and, because nothing would be lost, it is shown formatted. The third is text with one correcting attribute: `volume` fixes the typo, and the rest is still read from the text.',
+      markup: `As shown by <met cite ref="grabowski-2014">, <met cite ref="chen-2021"> and <met cite ref="frech-2017">.
+
+<met bibliography label="References" extract="auto">
+<met reference id="grabowski-2014" authors="Grabowski, W. W." year="2014" publication-title="Extracting microphysical impacts in large-eddy simulations of shallow convection" container-title="Journal of the Atmospheric Sciences" volume="71" pages="4493–4499" doi="10.1175/JAS-D-14-0231.1">
+</met>
+<met reference id="chen-2021">
+Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. Journal of Hydrometeorology, 22, 2617–2631, [[https://doi.org/10.1175/JHM-D-20-0299.1]].
+</met>
+<met reference id="frech-2017" volume="34">
+Frech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. Journal of Atmospheric and Oceanic Technology, 3, 599–615, [[https://doi.org/10.1175/JTECH-D-16-0076.1]].
+</met>
+</met>`,
+    },
+    {
+      id: "kept-bodies",
+      title: "What carries over, and what keeps the text",
+      description:
+        "The first three entries are constructed from the fields read from their text, with `container-style` applied: a note no field holds (`residual`) is carried in before the links, the PMID is printed beside the DOI, and the subscript stays on H₂O. The last keeps its text: italics inside a journal already set in italics would not show (`markup:i`).",
+      markup: `<met bibliography label="References" extract="auto" variant="plain">
+<met reference id="kneifel-2020">
+Kneifel, S., and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. J. Atmos. Sci., 77, 3495–3508. Data available on request from the first author.
+</met>
+<met reference id="shima-2009">
+Shima, S., K. Kusano, A. Kawano, T. Sugiyama, and S. Kawahara, 2009: The super-droplet method for the numerical simulation of clouds and precipitation. Q. J. R. Meteorol. Soc., 135, 1307–1320, [[https://doi.org/10.1002/qj.441]], PMID: 19000000.
+</met>
+<met reference id="smith-2020">
+Smith, J., 2020: Measuring H<sub>2</sub>O vapour with radar. Atmos. Meas. Tech., 13, 1–10.
+</met>
+<met reference id="frech-italic">
+Frech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. //J. Atmos.// Oceanic Technol., 34, 599–615.
+</met>
+</met>`,
+    },
+    {
+      id: "manual",
+      title: "Always the authored text",
+      description:
+        '`content-source="manual"` shows the body even when it could be generated. Extraction still runs, so the citation label comes from the text.',
+      markup: `As in <met cite ref="chen-manual">.
+
+<met bibliography label="References" extract="auto" content-source="manual">
+<met reference id="chen-manual">
+Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. //Journal of Hydrometeorology//, 22, 2617–2631.
+</met>
+</met>`,
+    },
+    {
+      id: "conventions",
+      title: "Citation conventions it reads",
+      description:
+        "Department/AMS style (`Authors, Year: Title. Journal, Volume, Pages`), APA (`(Year).`), Harvard (`Year.` after the authors) and Vancouver (`Surname Initials, ...`, `Year;Volume(Issue):Pages`). Each entry is read into the same fields and generated in the bibliography's one style.",
+      markup: `<met bibliography label="One style for every convention" extract="auto" variant="plain">
+<met reference id="conv-ams">
+Frech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. Journal of Atmospheric and Oceanic Technology, 34, 599–615.
+</met>
+<met reference id="conv-apa">
+Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508.
+</met>
+<met reference id="conv-harvard">
+Grabowski, W.W. and Morrison, H., 2016. Untangling microphysical impacts on deep convection applying a novel modeling methodology. Journal of the Atmospheric Sciences, 73(9), pp.3749–3770.
+</met>
+<met reference id="conv-vancouver">
+Smith J, Doe AB. Radar meets lidar. Atmos Res. 2020;245(3):105-20.
+</met>
+</met>`,
+    },
+    {
+      id: "entry-types",
+      title: "Entry types inferred from the text",
+      description:
+        'The type decides how the entry is formatted, cited and exported. The chapter (`In: Editors (Eds.), Book`), the book (publisher and ISBN) and the preprint (arXiv identifier) are generated. The thesis and the dataset are typed too (`phdthesis`, `dataset`, visible in their exports), but keep their text: a generated entry would drop the words "Ph.D. thesis" and "[Data set]".',
+      markup: `<met bibliography label="Types" extract="auto" variant="plain" exports="bibtex ris csl" actions="always">
+<met reference id="type-chapter">
+Ryzhkov, A., and D. Zrnić, 2019: Polarimetric microphysics. In: Bringi, V. N., and M. Thurai (Eds.), Radar Meteorology, Springer, 123-145.
+</met>
+<met reference id="type-book">
+Bringi, V. N., and V. Chandrasekar, 2001: Polarimetric Doppler Weather Radar: Principles and Applications. Cambridge University Press, ISBN 978-0-521-62384-1.
+</met>
+<met reference id="type-preprint">
+Ockenfuß, P., and S. Kneifel, 2024: Riming from ground-based radar spectra. arXiv:2401.01234.
+</met>
+<met reference id="type-thesis">
+Trömel, S., 2008: Rainfall estimation with polarimetric radar. Ph.D. thesis, University of Bonn, 150 pp.
+</met>
+<met reference id="type-dataset">
+Maahn, M., V. Ettrichrätz, and I. Steinke, 2024: VISSS raw data from SAIL at Gothic [Data set]. Zenodo. [[https://doi.org/10.5281/zenodo.1234567]]
+</met>
+</met>`,
+    },
+    {
+      id: "statuses",
+      title: "Unpublished work: statuses",
+      description:
+        "`in press`, `submitted`, `accepted`, `in review` and `in preparation` are read as a status. A work with a status but no year is cited with the status (`Seifert et al., submitted`).",
+      markup: `Squall lines <met cite ref="seifert-sub">, riming <met cite ref="vonterzi-press">.
+
+<met bibliography label="References" extract="auto" variant="plain">
+<met reference id="seifert-sub">
+Seifert, A., F. Jakub, C. Siewert, L. von Terzi, and S. Kneifel: Lagrangian particle simulations of an idealized deep convective squall line, submitted to Tellus.
+</met>
+<met reference id="vonterzi-press">
+von Terzi, L., J. Dias Neto, D. Ori, A. Myagkov, and S. Kneifel, 2022: Ice microphysical processes in the dendritic growth layer. Atmos. Chem. Phys., in press.
+</met>
+</met>`,
+    },
+    {
+      id: "doi-link",
+      title: "A DOI read from a link",
+      description:
+        'A DOI is found in the text or in a link target, even when the link text is just "doi". A descriptive link text stays part of the entry.',
+      markup: `<met bibliography label="References" extract="auto" variant="plain">
+<met reference id="doi-link">
+Grabowski, W. W., 2015: Untangling microphysical impacts on deep convection applying a novel modeling methodology. Journal of the Atmospheric Sciences, 72, 2446–2464, [[https://doi.org/10.1175/JAS-D-14-0307.1|doi]].
+</met>
+</met>`,
+    },
+    {
+      id: "year-correction",
+      title: "Correcting the year",
+      description:
+        '`year="2020"` overrides the year in the text, and the entry, the citation label and the exports all use 2020.',
+      markup: `CR-SIM <met cite ref="oue-2020">.
+
+<met bibliography label="References" extract="auto" variant="plain" exports="bibtex csl" actions="always">
+<met reference id="oue-2020" year="2020">
+Oue, M., A. Tatarevic, P. Kollias, D. Wang, K. Yu, and A. M. Vogelmann, 2021: The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3. Geosci. Model Dev., 13, 1975–1998.
+</met>
+</met>`,
+    },
+    {
+      id: "author-styles",
+      title: "Author styles",
+      description:
+        "`author-style` sets how generated entries print names: `meteo` (default, first author inverted), `surname-first`, `initials-first` and `full-name`.",
+      markup: `<met bibliography label="Author styles" variant="plain" numbered="false">
+<met reference id="as-meteo" author-style="meteo" authors="Kneifel, Stefan; Moisseev, Dmitri; von Terzi, Leonie" year="2020" publication-title="Riming statistics" container-title="J. Atmos. Sci." volume="77">
+</met>
+<met reference id="as-surname" author-style="surname-first" authors="Kneifel, Stefan; Moisseev, Dmitri; von Terzi, Leonie" year="2020" publication-title="Riming statistics" container-title="J. Atmos. Sci." volume="77">
+</met>
+<met reference id="as-initials" author-style="initials-first" authors="Kneifel, Stefan; Moisseev, Dmitri; von Terzi, Leonie" year="2020" publication-title="Riming statistics" container-title="J. Atmos. Sci." volume="77">
+</met>
+<met reference id="as-full" author-style="full-name" authors="Kneifel, Stefan; Moisseev, Dmitri; von Terzi, Leonie" year="2020" publication-title="Riming statistics" container-title="J. Atmos. Sci." volume="77">
+</met>
+</met>`,
+    },
+    {
+      id: "author-conjunctions",
+      title: "Joining the last author",
+      description:
+        "`author-conjunction`: `and` (default), `ampersand` or `none`.",
+      markup: `<met bibliography label="Conjunctions" variant="plain" numbered="false">
+<met reference id="ac-and" author-conjunction="and" authors="Frech, M.; Hagen, M.; Mammen, T." year="2017" publication-title="Radar calibration" container-title="J. Atmos. Oceanic Technol." volume="34">
+</met>
+<met reference id="ac-amp" author-conjunction="ampersand" authors="Frech, M.; Hagen, M.; Mammen, T." year="2017" publication-title="Radar calibration" container-title="J. Atmos. Oceanic Technol." volume="34">
+</met>
+<met reference id="ac-none" author-conjunction="none" authors="Frech, M.; Hagen, M.; Mammen, T." year="2017" publication-title="Radar calibration" container-title="J. Atmos. Oceanic Technol." volume="34">
+</met>
+</met>`,
+    },
+    {
+      id: "author-short",
+      title: "Citation labels from the author list",
+      description:
+        'Without `author-short`, labels are derived from `authors`: one author by surname, two joined with "and", three or more as "et al.". `author-short` replaces the derived label.',
+      markup: `One <met cite ref="label-1">, two <met cite ref="label-2">, three <met cite ref="label-3">, custom <met cite ref="label-4">.
+
+<met bibliography label="References" variant="plain">
+<met reference id="label-1" authors="Grabowski, W. W." year="2014" publication-title="Shallow convection">
+</met>
+<met reference id="label-2" authors="Grabowski, W. W.; Morrison, H." year="2016" publication-title="Deep convection">
+</met>
+<met reference id="label-3" authors="Frech, M.; Hagen, M.; Mammen, T." year="2017" publication-title="Radar calibration">
+</met>
+<met reference id="label-4" authors="Frech, M.; Hubbert, J." author-short="DWD" year="2020" publication-title="Network calibration">
+</met>
+</met>`,
+    },
+  ],
   "case-studies": [
     {
       id: "corsipp-riming-and-secondary-ice-production",

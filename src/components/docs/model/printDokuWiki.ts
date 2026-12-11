@@ -178,6 +178,7 @@ class Printer {
         return `${open}${this.inlines(inline.children)}${close}`;
       }
       case "link":
+        if (inline.bare) return inline.href;
         return inline.label !== undefined
           ? `[[${inline.href}|${inline.label}]]`
           : `[[${inline.href}]]`;

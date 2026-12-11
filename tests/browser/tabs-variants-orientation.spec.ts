@@ -752,9 +752,11 @@ test("a tab switch during a height glide lands on the new panel's height", async
   await page.evaluate(() => {
     document.body.insertAdjacentHTML(
       "afterbegin",
-      `<met-tabs id="glide2" transition="slide"><met-tab id="h-short" label="Short"><p>One line.</p></met-tab><met-tab id="h-tall" label="Tall"><p style="block-size: 400px">Tall.</p></met-tab><met-tab id="h-mid" label="Mid"><p style="block-size: 150px">Mid.</p></met-tab></met-tabs>`,
+      `<met-tabs id="glide2" transition="slide" style="--met-tabs-height-duration: 10s"><met-tab id="h-short" label="Short"><p>One line.</p></met-tab><met-tab id="h-tall" label="Tall"><p style="block-size: 400px">Tall.</p></met-tab><met-tab id="h-mid" label="Mid"><p style="block-size: 150px">Mid.</p></met-tab></met-tabs>`,
     );
   });
+  // A long glide: the test checks where the interrupted glide lands, and
+  // the default 320 ms can finish between two clicks on a slow runner.
   const tabs = page.locator("met-tabs#glide2");
   await expect(tabs).toHaveAttribute("data-enhanced", /.*/);
   await tabs.getByRole("tab", { name: "Tall" }).click();
