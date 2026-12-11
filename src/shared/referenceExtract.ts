@@ -126,6 +126,9 @@ const SOFTWARE = pattern("software");
 const PREPRINT = pattern("preprint");
 const CONFERENCE = pattern("conference");
 const BRACKET_NOTE = pattern("bracketNote");
+const SHORT_NAME = /^\p{Lu}[\p{L}-]*(?: \p{Lu}[\p{L}-]*){0,2}\.?$/u;
+const REPORT_KIND =
+  /^(?:(?:technical|scientific|internal|final|project)\s+)?report$/iu;
 
 const PARTICLES = new Set(rules.particles);
 const SUFFIXES = new Set(rules.suffixes);
@@ -581,7 +584,8 @@ function splitParts(text: string): Part[] {
         /^\p{Lu}\p{Ll}{0,7}\.$/u.test(lastWord) &&
         (isAbbreviation(lastWord) ||
           /^\p{Lu}\p{Ll}{0,7}\.$/u.test(previousWord)) &&
-        /^\p{Lu}\p{Ll}*\.?$/u.test(nextWord);
+        // "Proc. SPIE": an acronym continues the name too.
+        /^\p{Lu}[\p{Lu}\p{Ll}]*\.?$/u.test(nextWord);
       const locatorLabel =
         /^(?:pp?|Vol|vol|No|no|Nr|Bd|Art|S|ed|eds|Eds|Ed)\.$/u.test(lastWord);
       // "Ph.D. thesis", "e.g. rain": a dotted abbreviation before a
@@ -734,7 +738,13 @@ function classifyDetails(
       locator = true;
     } else if (/^\d{4}$/u.test(text) && text === year && !fields.volume) {
       // The year repeated before the locators ("..., 2019; 124: 14072-14101").
-    } else if (BARE_NUMBER.test(text) && !fields.volume && !fields.pages) {
+    } else if (
+      BARE_NUMBER.test(text) &&
+      text.length <= 4 &&
+      !fields.volume &&
+      !fields.pages
+    ) {
+      // Volumes run to four digits; "889002" is an article number.
       fields.volume = text;
       locator = true;
     } else if (
@@ -864,6 +874,14 @@ function scoreCandidate(
     // "Rain Physics. Springer" | "Berlin": a publisher sentence ends the
     // work's title, it does not continue it.
     if (publisherLike(part.text)) score += EVIDENCE.titleAbsorbsPublisher;
+    // "... Applications. LMU Munich": a short proper name as its own
+    // sentence names who published the work, not more of its title.
+    if (
+      part.sep === "." &&
+      SHORT_NAME.test(part.text) &&
+      (/\p{Lu}{2,}/u.test(part.text) || hasInstitutionWord(part.text))
+    )
+      score += EVIDENCE.titleAbsorbsPublisher;
   }
   const fields: ExtractedFields = { ...details.fields };
   fields.title = stripPeriod(joinParts(titleParts));
@@ -916,8 +934,13 @@ function scoreCandidate(
     container = containerName(container.replace(/^In:?\s+/u, ""));
     // "Journal of Applied Meteorology 60 (8)", "Nature 597", "Geosci.
     // Model Dev. 15.1": the locators after the name (never a year).
+    // "Atmos. Meas. Tech. 18.19 (2025)": the year repeated after them.
+    if (year)
+      container = container.replace(new RegExp(`\\s*\\(${year}\\)$`, "u"), "");
     const trailing =
-      /^(.*\D)\s+(\d{1,4})(?:\s*\(([\w-]+)\)|\.(\d{1,3}))?$/u.exec(container);
+      /^(.*\D)\s+(\d{1,4})(?:\s*\(([\w-]+)\)|\.(\d{1,3}(?:[–-]\d{1,3})?))?$/u.exec(
+        container,
+      );
     if (
       trailing &&
       !fields.volume &&
@@ -1012,14 +1035,29 @@ function parseTail(
   );
   if (inIndex > 0) return parseChapter(parts, inIndex, convention);
 
+  // "Title. Technical report, Institution": the kind of work, written as
+  // its own sentence - neither the title's end nor a container.
+  const kind: string[] = [];
+  const segmented = parts.filter((part, index) => {
+    if (index === 0 || !REPORT_KIND.test(part.text.replace(/\.$/u, "")))
+      return true;
+    kind.push(part.text);
+    return false;
+  });
   const candidates: Candidate[] = [];
-  for (let t = 0; t < parts.length; t += 1) {
-    for (let c = t; c < parts.length; c += 1) {
-      const candidate = scoreCandidate(parts, t, c, convention, year);
+  for (let t = 0; t < segmented.length; t += 1) {
+    for (let c = t; c < segmented.length; c += 1) {
+      const candidate = scoreCandidate(segmented, t, c, convention, year);
       if (candidate) candidates.push({ ...candidate, cut: [t, c] });
     }
   }
-  return decide(candidates);
+  const result = decide(candidates);
+  if (kind.length === 0) return result;
+  return {
+    ...result,
+    residual: [...kind, ...result.residual],
+    cues: [...result.cues, "report"],
+  };
 }
 
 function decide(candidates: Candidate[]): TailResult {
@@ -1032,9 +1070,13 @@ function decide(candidates: Candidate[]): TailResult {
   const winner = competitors.find((c) => c.score === best) as Candidate;
   const fields: ExtractedFields = { ...winner.fields };
   const issues: string[] = [];
+  const residual = [...winner.residual];
   for (const key of SEGMENT_FIELDS) {
     const values = new Set(competitors.map((c) => c.fields[key] ?? ""));
     if (values.size > 1) {
+      // The field is left unset, but its text stays on the page.
+      const text = winner.fields[key];
+      if (typeof text === "string" && text !== "") residual.push(text);
       delete fields[key];
       issues.push(`ambiguous:${key}`);
     }
@@ -1042,7 +1084,7 @@ function decide(candidates: Candidate[]): TailResult {
   return {
     ranked: [...candidates].sort((a, b) => b.score - a.score).slice(0, 5),
     fields,
-    residual: winner.residual,
+    residual,
     issues,
     cues: winner.cues,
   };
@@ -1157,7 +1199,8 @@ function removeRanges(chars: string[], ranges: Range[]): string {
 }
 
 /** One spelling of an address: the DOI it names, else the URL without
- * protocol, `www.` or trailing punctuation. */
+ * protocol, `www.` or trailing punctuation. A short DOI ("doi:10/g9vgvc")
+ * and its doi.org address are one spelling. */
 function addressKey(value: string): string {
   const doi = DOI.exec(value)?.[1];
   if (doi) return `doi:${normalizeDoi(trimIdentifier(doi))?.toLowerCase()}`;
@@ -1166,6 +1209,8 @@ function addressKey(value: string): string {
     .toLowerCase()
     .replace(/^https?:\/\//u, "")
     .replace(/^www\./u, "")
+    .replace(/^(?:dx\.)?doi\.org\//u, "doi:")
+    .replace(/^doi:\s*/u, "doi:")
     .replace(/[/.,;]+$/u, "");
 }
 
@@ -1210,7 +1255,14 @@ function liftIdentifiers(
     // text: it is the title, not an identifier.
     if (labelIsAddress) ranges.push([link.start, link.end]);
   }
+  // "10.1007/s00703- 005- 0112- 4": a DOI broken at its hyphens by line
+  // wrapping is one identifier.
   let text = removeRanges(chars, ranges);
+  let joined = text;
+  do {
+    text = joined;
+    joined = text.replace(/(\b10\.\d{4,9}\/\S*-)\s+(?=\d)/u, "$1");
+  } while (joined !== text);
   const lift = (re: RegExp, take: (m: RegExpExecArray) => boolean) => {
     const m = re.exec(text);
     if (m && take(m)) {

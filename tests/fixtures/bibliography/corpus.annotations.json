@@ -621,6 +621,346 @@
       "verified": {
         "containerTitle": "J. Atmos. Sci."
       }
+    },
+    "spp2115:projects/fragile.txt#ref-seifert-squall-line": {
+      "verified": {
+        "containerTitle": "Tellus"
+      },
+      "note": "The text says \"Submitted to Tellus\"; the page attribute names the preprint server (arXiv).",
+      "tokenDiff": {
+        "dropped": ["to"],
+        "added": []
+      }
+    },
+    "spp2115:testing/projects/fragile.txt#ref-seifert-squall-line": {
+      "verified": {
+        "containerTitle": "Tellus"
+      },
+      "note": "The text says \"Submitted to Tellus\"; the page attribute names the preprint server (arXiv).",
+      "tokenDiff": {
+        "dropped": ["to"],
+        "added": []
+      }
+    },
+    "spp2115:projects/pomodori.txt#ref-pomodori-2025-heske-2025": {
+      "known": "The source text is garbled (\"2020: ... radars, 2025: ...\"); the first year it states is read. The page's year attribute wins there."
+    },
+    "spp2115:excursions/university_of_helsinki_research_stay.txt#ref-kneifel-2020": {
+      "tokenDiff": {
+        "dropped": [
+          "10",
+          "77",
+          "ametsoc",
+          "atsc",
+          "jasd200007",
+          "journals",
+          "journals",
+          "org",
+          "view",
+          "xml"
+        ],
+        "added": []
+      }
+    },
+    "spp2115:excursions/university_of_helsinki_research_stay.txt#ref-moisseev-2017": {
+      "tokenDiff": {
+        "dropped": [
+          "10",
+          "1002",
+          "2016jd026272",
+          "abs",
+          "agupubs",
+          "com",
+          "onlinelibrary",
+          "wiley"
+        ],
+        "added": []
+      }
+    },
+    "spp2115:projects/corsipp.txt#ref-corsipp-2026-schimmel-2020": {
+      "tokenDiff": {
+        "dropped": ["2020"],
+        "added": []
+      }
+    },
+    "spp2115:projects/corsipp.txt#ref-corsipp-2025-kalesse-2023a": {
+      "verified": {
+        "year": "2023"
+      }
+    },
+    "spp2115:projects/corsipp.txt#ref-corsipp-2025-maahn-2024-raw-data": {
+      "tokenDiff": {
+        "dropped": ["2278627", "gov", "osti", "purl", "servlets", "www"],
+        "added": []
+      }
+    },
+    "spp2115:projects/corsipp.txt#ref-corsipp-2024-maahn-2024b": {
+      "verified": {
+        "year": "2024"
+      }
+    },
+    "spp2115:projects/fragile.txt#ref-dda-aggregates-2025": {
+      "verified": {
+        "title": "Microwave scattering database of snowflake aggregates for the publication \"On the geometry of aggregate snowflakes\" (v1)"
+      }
+    },
+    "spp2115:projects/hydrocolumn.txt#ref-2021-campello-2013": {
+      "tokenDiff": {
+        "dropped": ["vol"],
+        "added": []
+      }
+    },
+    "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2024-seifert-beheng-2005": {
+      "tokenDiff": {
+        "dropped": ["005", "0112", "10", "1007", "4", "s00703"],
+        "added": []
+      }
+    },
+    "spp2115:projects/picnicc.txt#ref-picnicc-2022-teisseire-2023": {
+      "tokenDiff": {
+        "dropped": ["2023"],
+        "added": []
+      }
+    },
+    "spp2115:projects/picnicc.txt#ref-picnicc-2020-buhl-2013": {
+      "verified": {
+        "containerTitle": "Proc. SPIE 8890, Remote Sensing of Clouds and the Atmosphere XVIII, and Optics in Atmospheric Propagation and Adaptive Systems XVI"
+      }
+    },
+    "spp2115:projects/polarcap.txt#ref-polarcap-2025-omanovic-2024": {
+      "verified": {
+        "containerTitle": "Atmos. Chem. Phys."
+      }
+    },
+    "spp2115:projects/polarcap.txt#ref-polarcap-2025-marcolli-2016": {
+      "verified": {
+        "containerTitle": "Atmos. Chem. Phys."
+      }
+    },
+    "spp2115:projects/polarcap.txt#ref-polarcap-2025-demott-1995": {
+      "verified": {
+        "containerTitle": "Atmos. Res."
+      }
+    },
+    "spp2115:projects/polarimetric_phased_array_radar.txt#ref-wrad-2021-turso-2020": {
+      "verified": {
+        "authors": "Turso, S.; Salzburg, C. G.; Vizcarro, M.; Bertuch, T."
+      },
+      "tokenDiff": {
+        "dropped": ["pp"],
+        "added": []
+      }
+    },
+    "spp2115:projects/polarimetric_phased_array_radar.txt#ref-wrad-2020-vizcarro-2019": {
+      "verified": {
+        "authors": "Vizcarro, M.; Turso, S.; Salzburg, C. G.; Bertuch, T.",
+        "containerTitle": "20th International Radar Symposium (IRS)"
+      },
+      "tokenDiff": {
+        "dropped": ["2019", "pp"],
+        "added": []
+      }
+    },
+    "spp2115:projects/pomodori.txt#ref-pomodori-2024-frech-2017": {
+      "verified": {
+        "containerTitle": "J. Atmos. Oceanic Technol."
+      },
+      "tokenDiff": {
+        "dropped": [
+          "0076",
+          "1",
+          "16",
+          "3",
+          "34",
+          "ametsoc",
+          "atot",
+          "d",
+          "journals",
+          "journals",
+          "jtech",
+          "org",
+          "view",
+          "xml"
+        ],
+        "added": []
+      }
+    },
+    "spp2115:projects/pomodori.txt#ref-pomodori-2024-kneifel-2020": {
+      "verified": {
+        "containerTitle": "J. Atmos. Sci."
+      },
+      "tokenDiff": {
+        "dropped": [
+          "10",
+          "77",
+          "ametsoc",
+          "atsc",
+          "jasd200007",
+          "journals",
+          "journals",
+          "org",
+          "view",
+          "xml"
+        ],
+        "added": []
+      }
+    },
+    "spp2115:testing/corsipp.txt#ref-2026-schimmel-2020": {
+      "tokenDiff": {
+        "dropped": ["2020"],
+        "added": []
+      }
+    },
+    "spp2115:testing/corsipp.txt#ref-2025-kotsche-2025a": {
+      "verified": {
+        "year": "2025",
+        "containerTitle": "Atmos. Meas. Tech."
+      }
+    },
+    "spp2115:testing/corsipp.txt#ref-2025-kotsche-2025b": {
+      "verified": {
+        "year": "2025"
+      },
+      "tokenDiff": {
+        "dropped": [],
+        "added": ["submitted"]
+      }
+    },
+    "spp2115:testing/corsipp.txt#ref-2025-maahn-2024": {
+      "tokenDiff": {
+        "dropped": ["2278627", "gov", "osti", "purl", "servlets", "www"],
+        "added": []
+      }
+    },
+    "spp2115:testing/corsipp.txt#ref-2025-maahn-ettrichraetz-2025": {
+      "tokenDiff": {
+        "dropped": ["10", "1594", "981222", "de", "pangaea", "pangaea"],
+        "added": []
+      }
+    },
+    "spp2115:testing/corsipp.txt#ref-2025-maherndl-2025": {
+      "verified": {
+        "containerTitle": "Atmos. Meas. Tech."
+      }
+    },
+    "spp2115:testing/corsipp.txt#ref-2025-ohneiser-2025-inp": {
+      "tokenDiff": {
+        "dropped": [
+          "2025",
+          "2025",
+          "3675",
+          "copernicus",
+          "egusphere",
+          "egusphere",
+          "org",
+          "preprints"
+        ],
+        "added": ["review"]
+      }
+    },
+    "spp2115:testing/projects/corsipp.txt#ref-corsipp-2026-schimmel-2020": {
+      "tokenDiff": {
+        "dropped": ["2020"],
+        "added": [
+          "agu",
+          "anage",
+          "com",
+          "fm20",
+          "html",
+          "m",
+          "session105898",
+          "studio",
+          "webprogram"
+        ]
+      }
+    },
+    "spp2115:testing/projects/corsipp.txt#ref-corsipp-2025-kalesse-2023a": {
+      "verified": {
+        "year": "2023"
+      }
+    },
+    "spp2115:testing/projects/corsipp.txt#ref-corsipp-2025-maahn-2024-raw-data": {
+      "tokenDiff": {
+        "dropped": ["2278627", "gov", "osti", "purl", "servlets", "www"],
+        "added": []
+      }
+    },
+    "spp2115:testing/projects/corsipp.txt#ref-corsipp-2024-maahn-2024b": {
+      "verified": {
+        "year": "2024"
+      }
+    },
+    "spp2115:testing/projects/fragile.txt#ref-dda-aggregates-2025": {
+      "verified": {
+        "title": "Microwave scattering database of snowflake aggregates for the publication \"On the geometry of aggregate snowflakes\" (v1)"
+      }
+    },
+    "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2025-heske-2025": {
+      "tokenDiff": {
+        "dropped": [
+          "18",
+          "2025",
+          "2025",
+          "5177",
+          "amt",
+          "articles",
+          "copernicus",
+          "org",
+          "pp"
+        ],
+        "added": []
+      }
+    },
+    "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2023-shpund-2019": {
+      "verified": {
+        "authors": "Shpund, J.; Khain, A.; Lynn, B.; Fan, J.; Han, B.; Ryzhkov, A."
+      },
+      "tokenDiff": {
+        "dropped": ["2019"],
+        "added": []
+      }
+    },
+    "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2021-shpund-2019": {
+      "verified": {
+        "authors": "Shpund, J.; Khain, A.; Lynn, B.; Fan, J.; Han, B.; Ryzhkov, A."
+      },
+      "tokenDiff": {
+        "dropped": ["2019"],
+        "added": []
+      }
+    },
+    "realpep:projects/hydro.txt#ref-2023-saadi-2023b": {
+      "verified": {
+        "year": "2023",
+        "containerTitle": "J. Hydrometeorol"
+      }
+    },
+    "realpep:projects/infrastructure.txt#ref-2025-reinoso-rondinel-2022": {
+      "tokenDiff": {
+        "dropped": ["9689956", "document", "ieee", "ieeexplore", "org"],
+        "added": []
+      }
+    },
+    "realpep:projects/infrastructure.txt#ref-2023-reinoso-rondinel-2022": {
+      "tokenDiff": {
+        "dropped": ["9689956", "document", "ieee", "ieeexplore", "org"],
+        "added": []
+      }
+    },
+    "realpep:projects/qpn.txt#ref-2023-evaristo-2021": {
+      "tokenDiff": {
+        "dropped": ["2021"],
+        "added": []
+      }
+    },
+    "realpep:projects/qpn.txt#ref-2023-reinoso-rondinel-2021": {
+      "verified": {
+        "authors": "Reinoso-Rondinel, R.; Evaristo, R.; Schmidt, M.; Crijnen, F.; Trömel, S."
+      },
+      "tokenDiff": {
+        "dropped": ["2021"],
+        "added": []
+      }
     }
   }
 }

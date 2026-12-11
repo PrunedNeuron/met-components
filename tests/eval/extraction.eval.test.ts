@@ -407,8 +407,10 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       const r = regen[half];
       // A kept body shown styled in place still carries its blockers: it
       // is kept, not regenerated.
-      if (bare.content === "generated" && bare.blockers.length === 0) {
+      // Every constructed entry is judged, with or without text appended.
+      if (bare.content === "generated") {
         r.generated += 1;
+        if (bare.blockers.length > 0) r.withLeftovers += 1;
         const judged = judge(entry, annotation, body, bare);
         // A reviewed error stays an error; a fixed one must drop its note.
         const verdict: Verdict = annotation.known
@@ -419,6 +421,9 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
           r.correct += 1;
           // Same fields, same entry: the fields read from the text, given
           // as attributes instead, render exactly what the text rendered.
+          // (Text no field holds has no attribute to carry it, so an entry
+          // with leftovers is compared on its fields only, by judge().)
+          if (bare.blockers.length > 0) continue;
           const attrs: Record<string, string> = { id: entry.id };
           for (const [field, value] of Object.entries(bare.record))
             if (typeof value === "string" && ATTRIBUTE_OF[field])
@@ -443,10 +448,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
           );
         }
       } else {
-        // Constructed, with the text no field holds appended; or kept
-        // because the fields do not form an entry.
-        if (bare.content === "generated") r.withLeftovers += 1;
-        else r.kept += 1;
+        r.kept += 1;
         for (const b of bare.blockers) {
           const k = b.replace(/:.*$/u, "");
           blockers[k] = (blockers[k] ?? 0) + 1;

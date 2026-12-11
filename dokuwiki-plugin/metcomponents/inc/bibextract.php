@@ -682,7 +682,8 @@ final class metcomponents_bibextract
                 $previousWord = count($words) >= 2 ? $words[count($words) - 2] : '';
                 $inAbbreviatedName = preg_match('/^\p{Lu}\p{Ll}{0,7}\.$/u', $lastWord) === 1
                     && (self::isAbbreviation($lastWord) || preg_match('/^\p{Lu}\p{Ll}{0,7}\.$/u', $previousWord) === 1)
-                    && preg_match('/^\p{Lu}\p{Ll}*\.?$/u', $nextWord) === 1;
+                    // "Proc. SPIE": an acronym continues the name too.
+                    && preg_match('/^\p{Lu}[\p{Lu}\p{Ll}]*\.?$/u', $nextWord) === 1;
                 $locatorLabel = preg_match('/^(?:pp?|Vol|vol|No|no|Nr|Bd|Art|S|ed|eds|Eds|Ed)\.$/u', $lastWord) === 1;
                 // "Ph.D. thesis", "e.g. rain": a dotted abbreviation before
                 // a lowercase word ends no sentence.
@@ -810,7 +811,8 @@ final class metcomponents_bibextract
                 $locator = true;
             } elseif (preg_match('/^\d{4}$/u', $text) === 1 && $text === $year && !isset($fields['volume'])) {
                 // The year repeated before the locators ("..., 2019; 124: 14072-14101").
-            } elseif (self::test('bareNumber', $text) && !isset($fields['volume']) && !isset($fields['pages'])) {
+            } elseif (self::test('bareNumber', $text) && strlen($text) <= 4 && !isset($fields['volume']) && !isset($fields['pages'])) {
+                // Volumes run to four digits; "889002" is an article number.
                 $fields['volume'] = $text;
                 $locator = true;
             } elseif ((self::test('bareNumber', $text) || self::test('articleNumber', $text)) && !isset($fields['pages'])) {
@@ -925,6 +927,12 @@ final class metcomponents_bibextract
             if (self::publisherLike($part['text'])) {
                 $score += $evidence['titleAbsorbsPublisher'];
             }
+            // "... Applications. LMU Munich": a short proper name as its own
+            // sentence names who published the work, not more of its title.
+            if ($part['sep'] === '.' && preg_match('/^\p{Lu}[\p{L}-]*(?: \p{Lu}[\p{L}-]*){0,2}\.?$/u', $part['text']) === 1
+                && (preg_match('/\p{Lu}{2,}/u', $part['text']) === 1 || self::hasInstitutionWord($part['text']))) {
+                $score += $evidence['titleAbsorbsPublisher'];
+            }
         }
         $fields = $details['fields'];
         $fields['title'] = self::stripPeriod(self::joinParts($titleParts));
@@ -967,7 +975,11 @@ final class metcomponents_bibextract
             $container = self::containerName(preg_replace('/^In:?\s+/u', '', $container) ?? $container);
             // "Journal of Applied Meteorology 60 (8)", "Nature 597", "Geosci.
             // Model Dev. 15.1": the locators after the name (never a year).
-            if (preg_match('/^(.*\D)\s+(\d{1,4})(?:\s*\(([\w-]+)\)|\.(\d{1,3}))?$/u', $container, $trailing) === 1 && !isset($fields['volume']) && preg_match('/^(?:19|20)\d\d$/', $trailing[2]) !== 1) {
+            // "Atmos. Meas. Tech. 18.19 (2025)": the year repeated after them.
+            if ($year !== null && $year !== '') {
+                $container = preg_replace('/\s*\(' . preg_quote($year, '/') . '\)$/u', '', $container) ?? $container;
+            }
+            if (preg_match('/^(.*\D)\s+(\d{1,4})(?:\s*\(([\w-]+)\)|\.(\d{1,3}(?:[–-]\d{1,3})?))?$/u', $container, $trailing) === 1 && !isset($fields['volume']) && preg_match('/^(?:19|20)\d\d$/', $trailing[2]) !== 1) {
                 $container = $trailing[1];
                 $fields['volume'] = $trailing[2];
                 $issue = ($trailing[3] ?? '') !== '' ? $trailing[3] : ($trailing[4] ?? '');
@@ -1030,17 +1042,33 @@ final class metcomponents_bibextract
                 return self::parseChapter($parts, $i);
             }
         }
+        // "Title. Technical report, Institution": the kind of work, written
+        // as its own sentence - neither the title's end nor a container.
+        $kind = [];
+        $segmented = [];
+        foreach ($parts as $i => $p) {
+            if ($i > 0 && preg_match('/^(?:(?:technical|scientific|internal|final|project)\s+)?report$/iu', preg_replace('/\.$/u', '', $p['text']) ?? '') === 1) {
+                $kind[] = $p['text'];
+            } else {
+                $segmented[] = $p;
+            }
+        }
         $candidates = [];
-        $n = count($parts);
+        $n = count($segmented);
         for ($t = 0; $t < $n; $t++) {
             for ($c = $t; $c < $n; $c++) {
-                $candidate = self::scoreCandidate($parts, $t, $c, $convention, $year);
+                $candidate = self::scoreCandidate($segmented, $t, $c, $convention, $year);
                 if ($candidate !== null) {
                     $candidates[] = $candidate;
                 }
             }
         }
-        return self::decide($candidates);
+        $result = self::decide($candidates);
+        if ($kind !== []) {
+            $result['residual'] = array_merge($kind, $result['residual']);
+            $result['cues'][] = 'report';
+        }
+        return $result;
     }
 
     private static function decide(array $candidates): array
@@ -1060,14 +1088,20 @@ final class metcomponents_bibextract
         }
         $fields = $winner['fields'];
         $issues = [];
+        $residual = $winner['residual'];
         foreach (self::SEGMENT_FIELDS as $key) {
             $values = array_unique(array_map(static fn(array $c): string => (string) ($c['fields'][$key] ?? ''), $competitors));
             if (count($values) > 1) {
+                // The field is left unset, but its text stays on the page.
+                $text = $winner['fields'][$key] ?? null;
+                if (is_string($text) && $text !== '') {
+                    $residual[] = $text;
+                }
                 unset($fields[$key]);
                 $issues[] = 'ambiguous:' . $key;
             }
         }
-        return ['fields' => $fields, 'residual' => $winner['residual'], 'issues' => $issues, 'cues' => $winner['cues']];
+        return ['fields' => $fields, 'residual' => $residual, 'issues' => $issues, 'cues' => $winner['cues']];
     }
 
     private static function parseChapter(array $parts, int $inIndex): array
@@ -1179,6 +1213,8 @@ final class metcomponents_bibextract
         $key = mb_strtolower(trim($value), 'UTF-8');
         $key = preg_replace('~^https?://~u', '', $key) ?? $key;
         $key = preg_replace('~^www\.~u', '', $key) ?? $key;
+        $key = preg_replace('~^(?:dx\.)?doi\.org/~u', 'doi:', $key) ?? $key;
+        $key = preg_replace('~^doi:\s*~u', 'doi:', $key) ?? $key;
         return preg_replace('~[/.,;]+$~u', '', $key) ?? $key;
     }
 
@@ -1231,7 +1267,13 @@ final class metcomponents_bibextract
                 $kept[] = $c;
             }
         }
+        // "10.1007/s00703- 005- 0112- 4": a DOI broken at its hyphens by line
+        // wrapping is one identifier.
         $text = implode('', $kept);
+        do {
+            $before = $text;
+            $text = preg_replace('/(\b10\.\d{4,9}\/\S*-)\s+(?=\d)/u', '$1', $text, 1) ?? $text;
+        } while ($text !== $before);
         $lift = static function (string $key, callable $take) use (&$text): void {
             if (self::test($key, $text, $m)) {
                 $raw = $m[0];

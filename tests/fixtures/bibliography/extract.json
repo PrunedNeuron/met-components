@@ -158,7 +158,11 @@
         "ambiguous:containerTitle",
         "ambiguous:number"
       ],
-      "residual": []
+      "residual": [
+        "Surface Atmosphere Integrated Field Laboratory (SAIL) Science Plan. Ed. by R. Stafford",
+        "ARM user facility",
+        "DOE/SC-ARM-21-004"
+      ]
     },
     {
       "name": "status instead of a year: the title is kept, unparseable authors are not guessed",
@@ -488,6 +492,108 @@
       },
       "issues": [],
       "residual": []
+    },
+    {
+      "name": "technical report kind is left over, not the title",
+      "input": "Doe, J., A. Roe, 2023: Riming in orographic clouds (RIMO). Technical report, Example Laboratory, TN, United States.",
+      "fields": {
+        "year": "2023",
+        "authors": "Doe, J.; Roe, A.",
+        "title": "Riming in orographic clouds (RIMO)",
+        "containerTitle": "Example Laboratory",
+        "type": "techreport"
+      },
+      "issues": [],
+      "residual": ["Technical report", "TN", "United States"]
+    },
+    {
+      "name": "volume.issue range after In:",
+      "input": "Doe, J., 2005: A cloud scheme. Part 1: Model description, In: Meteorology and Atmospheric Physics 92.1–2, 45–66.",
+      "fields": {
+        "year": "2005",
+        "authors": "Doe, J.",
+        "pages": "45–66",
+        "title": "A cloud scheme. Part 1: Model description",
+        "volume": "92",
+        "issue": "1–2",
+        "containerTitle": "Meteorology and Atmospheric Physics",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "volume.issue with a parenthesised year",
+      "input": "Doe, J., 2025: Radar augmentation, In: Atmospheric Measurement Techniques 18.19 (2025), pp. 5177–5198.",
+      "fields": {
+        "year": "2025",
+        "authors": "Doe, J.",
+        "pages": "5177–5198",
+        "title": "Radar augmentation",
+        "volume": "18",
+        "issue": "19",
+        "containerTitle": "Atmospheric Measurement Techniques",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "DOI broken at its hyphens by line wrapping",
+      "input": "Doe, J., 2005: A cloud scheme, Meteorology and Atmospheric Physics, 92, 45–66, 10.1007/s00703- 005- 0112- 4.",
+      "fields": {
+        "doi": "10.1007/s00703-005-0112-4",
+        "year": "2005",
+        "authors": "Doe, J.",
+        "volume": "92",
+        "pages": "45–66",
+        "title": "A cloud scheme",
+        "containerTitle": "Meteorology and Atmospheric Physics",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "acronym after an abbreviation (Proc. SPIE)",
+      "input": "Doe, J., 2013: LACROS: a remote sensing station, Proc. SPIE 8890, Remote Sensing of Clouds XVIII, 889002.",
+      "fields": {
+        "year": "2013",
+        "authors": "Doe, J.",
+        "pages": "889002",
+        "title": "LACROS: a remote sensing station",
+        "containerTitle": "Proc. SPIE 8890, Remote Sensing of Clouds XVIII",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "six-digit article number is pages, not volume",
+      "input": "Doe, J., 2019: Hail in a bin scheme. Journal of Geophysical Research: Atmospheres, 124, 140721.",
+      "fields": {
+        "year": "2019",
+        "authors": "Doe, J.",
+        "volume": "124",
+        "pages": "140721",
+        "title": "Hail in a bin scheme",
+        "containerTitle": "Journal of Geophysical Research: Atmospheres",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "ambiguous container keeps its text as residual",
+      "input": "Doe, J., 2023: Cloud particle shape from scanning radar, EGUsphere, 2023, 1–26.",
+      "fields": {
+        "year": "2023",
+        "authors": "Doe, J.",
+        "pages": "1–26",
+        "title": "Cloud particle shape from scanning radar"
+      },
+      "issues": ["ambiguous:containerTitle"],
+      "residual": ["EGUsphere"]
     }
   ]
 }

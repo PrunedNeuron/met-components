@@ -1029,7 +1029,11 @@
         "ambiguous:containerTitle",
         "ambiguous:number"
       ],
-      "residual": []
+      "residual": [
+        "Surface Atmosphere Integrated Field Laboratory (SAIL) Science Plan. Ed. by R. Stafford",
+        "ARM user facility",
+        "DOE/SC-ARM-21-004"
+      ]
     },
     {
       "id": "spp2115:invited_scientists/chandra.txt#ref-chandrasekar-1990",
@@ -1347,7 +1351,7 @@
         "title": "Ice particle characterization with the VISSS - a case study and statistical results from several field campaigns"
       },
       "issues": ["ambiguous:containerTitle"],
-      "residual": []
+      "residual": ["AGU Fall Meeting Abstracts"]
     },
     {
       "id": "spp2115:projects/corsipp.txt#ref-corsipp-2025-kalesse-2023a",
@@ -1367,12 +1371,12 @@
         "year": "2023",
         "yearSuffix": "a",
         "authors": "Kalesse-Los, H.; Maahn, M.; Ettrichratz, V.; Kotsche, A.",
-        "title": "Characterization of Orography-Influenced Riming and Secondary Ice Production and Their Effects on Precipitation Rates Using Radar Polarimetry and Doppler Spectra (CORSIPP-SAIL). Technical report",
+        "title": "Characterization of Orography-Influenced Riming and Secondary Ice Production and Their Effects on Precipitation Rates Using Radar Polarimetry and Doppler Spectra (CORSIPP-SAIL)",
         "containerTitle": "Oak Ridge National Laboratory (ORNL)",
-        "type": "article"
+        "type": "techreport"
       },
       "issues": [],
-      "residual": ["TN", "United States"]
+      "residual": ["Technical report", "TN", "United States"]
     },
     {
       "id": "spp2115:projects/corsipp.txt#ref-corsipp-2025-kalesse-2023b",
@@ -2122,8 +2126,8 @@
         "doi": "10.57970/cgtek-fen77",
         "year": "2025",
         "authors": "von Terzi, L.",
-        "title": "Level 0 data for: A Microwave Scattering Database of Oriented Ice and Snow Particles: Supporting Habit-Dependent Growth Models and Radar Applications. LMU Munich",
-        "containerTitle": "Faculty of Physics",
+        "title": "Level 0 data for: A Microwave Scattering Database of Oriented Ice and Snow Particles: Supporting Habit-Dependent Growth Models and Radar Applications",
+        "containerTitle": "LMU Munich, Faculty of Physics",
         "type": "dataset"
       },
       "issues": [],
@@ -2740,11 +2744,13 @@
         "authors": "Seifert, A.; Beheng, K. D.",
         "pages": "45–66",
         "title": "A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description",
-        "containerTitle": "Meteorology and Atmospheric Physics 92.1–2",
+        "volume": "92",
+        "issue": "1–2",
+        "containerTitle": "Meteorology and Atmospheric Physics",
         "type": "article"
       },
       "issues": [],
-      "residual": ["doi:10.1007/s00703-", "005- 0112- 4"]
+      "residual": []
     },
     {
       "id": "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2024-seifert-2008",
@@ -2909,7 +2915,12 @@
         "ambiguous:containerTitle",
         "ambiguous:volume"
       ],
-      "residual": ["Consortium for Small Scale Modeling (COSMO)"]
+      "residual": [
+        "Consortium for Small Scale Modeling (COSMO)",
+        "RADAR_MIE_LM and RADAR_MIELIB - Calculation of Radar Reflectivity from Model Output",
+        "COSMO Technical Report",
+        "28"
+      ]
     },
     {
       "id": "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2021-besic-2018",
@@ -3580,7 +3591,7 @@
         "title": "Determination of the vertical distribution of in-cloud particle shape using SLDR mode 35-GHz scanning cloud radar"
       },
       "issues": ["ambiguous:containerTitle"],
-      "residual": []
+      "residual": ["EGUsphere"]
     },
     {
       "id": "spp2115:projects/picnicc.txt#ref-picnicc-2022-vogl-2022",
@@ -3701,17 +3712,13 @@
         "doi": "10.1117/12.2030911",
         "year": "2013",
         "authors": "Bühl, J.; Seifert, P.; Wandinger, U.; Baars, H.; Kanitz, T.; Schmidt, J.; Myagkov, A.; Engelmann, R.; Skupin, A.; Heese, B.; Klepel, A.; Althausen, D.; Ansmann, A.",
-        "publisher": "SPIE 8890",
-        "volume": "889002",
+        "pages": "889002",
         "title": "LACROS: the Leipzig Aerosol and Cloud Remote Observations System",
-        "containerTitle": "Proc.",
+        "containerTitle": "Proc. SPIE 8890, Remote Sensing of Clouds and the Atmosphere XVIII, and Optics in Atmospheric Propagation and Adaptive Systems XVI",
         "type": "article"
       },
       "issues": [],
-      "residual": [
-        "Remote Sensing of Clouds and the Atmosphere XVIII",
-        "and Optics in Atmospheric Propagation and Adaptive Systems XVI"
-      ]
+      "residual": []
     },
     {
       "id": "spp2115:projects/picnicc.txt#ref-picnicc-2020-kanitz-2011",
@@ -3839,7 +3846,10 @@
         "pages": "45-66"
       },
       "issues": ["ambiguous:title", "ambiguous:containerTitle"],
-      "residual": []
+      "residual": [
+        "A two-moment cloud microphysics parameterization for mixed-phase clouds",
+        "Part 1: Model description Meteorol. Atmos. Phys."
+      ]
     },
     {
       "id": "spp2115:projects/polarcap.txt#ref-polarcap-2026-henneberger-2023",
@@ -4108,7 +4118,8 @@
         "2101 Constitution Avenue",
         "NW Washington",
         "DC 20418 USA",
-        "364 pp"
+        "364 pp",
+        "181"
       ]
     },
     {
@@ -4253,7 +4264,11 @@
         "title": "A Novel Antenna Concept for Weather Applications Based on a Cylindrical Parabolic Reflector"
       },
       "issues": ["ambiguous:containerTitle", "ambiguous:publisher"],
-      "residual": ["Florence", "Italy"]
+      "residual": [
+        "Florence",
+        "Italy",
+        "2020 IEEE Radar Conference (RadarConf20)"
+      ]
     },
     {
       "id": "spp2115:projects/polarimetric_phased_array_radar.txt#ref-wrad-2020-zrnic-2011",
@@ -4386,7 +4401,11 @@
         "title": "Exploring the untapped potential of operational weather radars for vertical profiling of precipitation and clouds"
       },
       "issues": ["ambiguous:containerTitle"],
-      "residual": ["Soc.", "accepted with minor revisions"]
+      "residual": [
+        "Soc.",
+        "accepted with minor revisions",
+        "Bull. Amer. Meteor."
+      ]
     },
     {
       "id": "spp2115:projects/pomodori.txt#ref-pomodori-2025-gergely-2022",
@@ -4433,7 +4452,12 @@
         "authors": "Gergely, M.; Ockenfuß, P.; Kneifel, S.; Frech, M."
       },
       "issues": ["ambiguous:title", "ambiguous:containerTitle"],
-      "residual": ["Rome", "Italy"]
+      "residual": [
+        "Rome",
+        "Italy",
+        "Postprocessing methods to characterize multimodal precipitation in Doppler spectra from DWD's C-band radar birdbath scan, 12th European conference on RADar in meteorology and hydrology (ERAD 2024) – Book of Extended Abstracts, L. Baldini, M. Montopoli, E. Adirosi, A. Bracci, F. Napolitano, and N. Pierdicca",
+        "Eds., Citta Universitaria Sapienza University of Rome"
+      ]
     },
     {
       "id": "spp2115:projects/pomodori.txt#ref-pomodori-2025-gergely-2024-pybathspectra",
@@ -4669,7 +4693,9 @@
         "University of Bonn",
         "Germany",
         "oral presentation",
-        "Book of Abstracts"
+        "Book of Abstracts",
+        "Melting Layer and Riming Detection from Vertically Pointing C-band Radar Observations",
+        "PrePEP - Conference: Precipitation Processes – Estimation and Prediction"
       ]
     },
     {
@@ -5013,7 +5039,7 @@
         "title": "Ice particle characterization with the VISSS - a case study and statistical results from several field campaigns"
       },
       "issues": ["ambiguous:containerTitle"],
-      "residual": ["Abstr."]
+      "residual": ["Abstr.", "AGU Fall Meet."]
     },
     {
       "id": "spp2115:testing/corsipp.txt#ref-2025-kalesse-los-2023a",
@@ -5035,7 +5061,12 @@
         "authors": "Kalesse-Los, H.; Maahn, M.; Ettrichratz, V.; Kotsche, A."
       },
       "issues": ["ambiguous:title", "ambiguous:containerTitle"],
-      "residual": ["TN", "United States"]
+      "residual": [
+        "TN",
+        "United States",
+        "Characterization of Orography-Influenced Riming and Secondary Ice Production and Their Effects on Precipitation Rates Using Radar Polarimetry and Doppler Spectra (CORSIPP-SAIL), Tech. rep",
+        "Oak Ridge National Laboratory (ORNL)"
+      ]
     },
     {
       "id": "spp2115:testing/corsipp.txt#ref-2025-kalesse-los-radar",
@@ -5064,6 +5095,7 @@
       ],
       "fp": "161f839d",
       "fields": {
+        "url": "https://doi.org/10/g94nvk",
         "year": "2025",
         "yearSuffix": "a",
         "authors": "Kötsche, A.; Myagkov, A.; von Terzi, L.; Maahn, M.; Ettrichrätz, V.; Vogl, T.; Ryzhkov, A.; Bukovcic, P.; Ori, D.; Kalesse-Los, H.",
@@ -5074,7 +5106,7 @@
         "type": "article"
       },
       "issues": [],
-      "residual": ["link:https://doi.org/10/g94nvk", "doi:10/g94nvk"]
+      "residual": []
     },
     {
       "id": "spp2115:testing/corsipp.txt#ref-2025-kotsche-2025b",
@@ -5262,6 +5294,7 @@
       ],
       "fp": "090180f7",
       "fields": {
+        "url": "https://doi.org/10/g9vgvc",
         "year": "2025",
         "authors": "Maherndl, N.; Battaglia, A.; Kötsche, A.; Maahn, M.",
         "volume": "18",
@@ -5271,7 +5304,7 @@
         "type": "article"
       },
       "issues": [],
-      "residual": ["link:https://doi.org/10/g9vgvc", "doi:10/g9vgvc"]
+      "residual": []
     },
     {
       "id": "spp2115:testing/corsipp.txt#ref-2025-ohneiser-2025-inp",
@@ -5315,6 +5348,7 @@
       ],
       "fp": "3e082c40",
       "fields": {
+        "url": "https://doi.org/10/g9qnrf",
         "year": "2025",
         "authors": "Ohneiser, K.; Seifert, P.; Schimmel, W.; Senf, F.; Gaudek, T.; Radenz, M.; Teisseire, A.; Ettrichrätz, V.; Vogl, T.; Maherndl, N.; Pfeifer, N.; Henneberger, J.; Miller, A. J.; Omanovic, N.; Fuchs, C.; Zhang, H.; Ramelli, F.; Spirig, R.; Kötsche, A.; Kalesse-Los, H.; Maahn, M.; Corden, H.; Berne, A.; Hajipour, M.; Griesche, H.; Hofer, J.; Engelmann, R.; Skupin, A.; Ansmann, A.; Baars, H.",
         "pages": "1–38",
@@ -5323,7 +5357,7 @@
         "type": "article"
       },
       "issues": [],
-      "residual": ["link:https://doi.org/10/g9qnrf", "doi:10/g9qnrf"]
+      "residual": []
     },
     {
       "id": "spp2115:testing/corsipp.txt#ref-2024-illingworth-2018",
@@ -5992,7 +6026,7 @@
         "title": "Ice particle characterization with the VISSS - a case study and statistical results from several field campaigns"
       },
       "issues": ["ambiguous:containerTitle"],
-      "residual": []
+      "residual": ["AGU Fall Meeting Abstracts"]
     },
     {
       "id": "spp2115:testing/projects/corsipp.txt#ref-corsipp-2025-kalesse-2023a",
@@ -6012,12 +6046,12 @@
         "year": "2023",
         "yearSuffix": "a",
         "authors": "Kalesse-Los, H.; Maahn, M.; Ettrichratz, V.; Kotsche, A.",
-        "title": "Characterization of Orography-Influenced Riming and Secondary Ice Production and Their Effects on Precipitation Rates Using Radar Polarimetry and Doppler Spectra (CORSIPP-SAIL). Technical report",
+        "title": "Characterization of Orography-Influenced Riming and Secondary Ice Production and Their Effects on Precipitation Rates Using Radar Polarimetry and Doppler Spectra (CORSIPP-SAIL)",
         "containerTitle": "Oak Ridge National Laboratory (ORNL)",
-        "type": "article"
+        "type": "techreport"
       },
       "issues": [],
-      "residual": ["TN", "United States"]
+      "residual": ["Technical report", "TN", "United States"]
     },
     {
       "id": "spp2115:testing/projects/corsipp.txt#ref-corsipp-2025-kalesse-2023b",
@@ -6767,8 +6801,8 @@
         "doi": "10.57970/cgtek-fen77",
         "year": "2025",
         "authors": "von Terzi, L.",
-        "title": "Level 0 data for: A Microwave Scattering Database of Oriented Ice and Snow Particles: Supporting Habit-Dependent Growth Models and Radar Applications. LMU Munich",
-        "containerTitle": "Faculty of Physics",
+        "title": "Level 0 data for: A Microwave Scattering Database of Oriented Ice and Snow Particles: Supporting Habit-Dependent Growth Models and Radar Applications",
+        "containerTitle": "LMU Munich, Faculty of Physics",
         "type": "dataset"
       },
       "issues": [],
@@ -6892,7 +6926,9 @@
         "authors": "Heske, C.; Ewald, F.; Groß, S.",
         "pages": "5177–5198",
         "title": "Augmenting the German weather radar network with vertically pointing cloud radars: implications of resolution and attenuation",
-        "containerTitle": "Atmospheric Measurement Techniques 18.19 (2025)",
+        "volume": "18",
+        "issue": "19",
+        "containerTitle": "Atmospheric Measurement Techniques",
         "type": "article"
       },
       "issues": [],
@@ -7257,7 +7293,13 @@
         "ambiguous:containerTitle",
         "ambiguous:volume"
       ],
-      "residual": ["3 (2012): 655-671", "accessed Mar 31"]
+      "residual": [
+        "3 (2012): 655-671",
+        "accessed Mar 31",
+        "Radar Scattering from Ice Aggregates Using the Horizontally Aligned Oblate Spheroid Approximation",
+        "Journal of Applied Meteorology and Climatology",
+        "51"
+      ]
     },
     {
       "id": "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2023-leinonen-2014",
@@ -7280,7 +7322,10 @@
         "pages": "1655–1660"
       },
       "issues": ["ambiguous:title", "ambiguous:containerTitle"],
-      "residual": []
+      "residual": [
+        "High-level interface to T-matrix scattering calculations: architecture, capabilities and limitations",
+        "Opt. Express"
+      ]
     },
     {
       "id": "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2023-morrison-milbrandt-2015",
@@ -7305,7 +7350,13 @@
         "ambiguous:containerTitle",
         "ambiguous:volume"
       ],
-      "residual": ["1 (2015): 287-311", "accessed Jul 8"]
+      "residual": [
+        "1 (2015): 287-311",
+        "accessed Jul 8",
+        "Parameterization of Cloud Microphysics Based on the Prediction of Bulk Ice Particle Properties. Part I: Scheme Description and Idealized Tests\"",
+        "Journal of the Atmospheric Sciences",
+        "72"
+      ]
     },
     {
       "id": "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2023-oue-2020",
@@ -7381,7 +7432,13 @@
         "ambiguous:containerTitle",
         "ambiguous:volume"
       ],
-      "residual": ["12 (2008): 5095-5115", "accessed Jul 8"]
+      "residual": [
+        "12 (2008): 5095-5115",
+        "accessed Jul 8",
+        "Explicit Forecasts of Winter Precipitation Using an Improved Bulk Microphysics Scheme. Part II: Implementation of a New Snow Parameterization",
+        "Monthly Weather Review",
+        "136"
+      ]
     },
     {
       "id": "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2023-yang-2000",
@@ -7483,7 +7540,13 @@
         "ambiguous:containerTitle",
         "ambiguous:volume"
       ],
-      "residual": ["3 (2012): 655-671", "accessed Mar 31"]
+      "residual": [
+        "3 (2012): 655-671",
+        "accessed Mar 31",
+        "Radar Scattering from Ice Aggregates Using the Horizontally Aligned Oblate Spheroid Approximation",
+        "Journal of Applied Meteorology and Climatology",
+        "51"
+      ]
     },
     {
       "id": "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2021-leinonen-2014",
@@ -7506,7 +7569,10 @@
         "pages": "1655–1660"
       },
       "issues": ["ambiguous:title", "ambiguous:containerTitle"],
-      "residual": []
+      "residual": [
+        "High-level interface to T-matrix scattering calculations: architecture, capabilities and limitations",
+        "Opt. Express"
+      ]
     },
     {
       "id": "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2021-morrison-milbrandt-2015",
@@ -7530,7 +7596,13 @@
         "ambiguous:containerTitle",
         "ambiguous:volume"
       ],
-      "residual": ["1 (2015): 287-311", "accessed Jul 8"]
+      "residual": [
+        "1 (2015): 287-311",
+        "accessed Jul 8",
+        "Parameterization of Cloud Microphysics Based on the Prediction of Bulk Ice Particle Properties. Part I: Scheme Description and Idealized Tests\"",
+        "Journal of the Atmospheric Sciences",
+        "72"
+      ]
     },
     {
       "id": "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2021-oue-2020",
@@ -7604,7 +7676,13 @@
         "ambiguous:containerTitle",
         "ambiguous:volume"
       ],
-      "residual": ["12 (2008): 5095-5115", "accessed Jul 8"]
+      "residual": [
+        "12 (2008): 5095-5115",
+        "accessed Jul 8",
+        "Explicit Forecasts of Winter Precipitation Using an Improved Bulk Microphysics Scheme. Part II: Implementation of a New Snow Parameterization",
+        "Monthly Weather Review",
+        "136"
+      ]
     },
     {
       "id": "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2021-yang-2000",
@@ -8932,7 +9010,10 @@
         "pages": "1670-1691"
       },
       "issues": ["ambiguous:title", "ambiguous:containerTitle"],
-      "residual": []
+      "residual": [
+        "Nationwide Radar-Based Precipitation Nowcasting – A localization filtering approach and its Application for Germany. IEE J. Select. Topics Appl. Earth observation. and Remote Sensing",
+        "(15)"
+      ]
     },
     {
       "id": "realpep:projects/qpn.txt#ref-2023-reinoso-rondinel-2021",
@@ -8977,7 +9058,10 @@
         "pages": "2617-2631"
       },
       "issues": ["ambiguous:title", "ambiguous:containerTitle"],
-      "residual": []
+      "residual": [
+        "Assessing the Benefits of Specific Attenuation for Quantitative precipitation Estimation with a C-band Radar Network",
+        "J. of hydrometeor., (22)(10)"
+      ]
     },
     {
       "id": "realpep:projects/qpn.txt#ref-2023-preusker-2021",
