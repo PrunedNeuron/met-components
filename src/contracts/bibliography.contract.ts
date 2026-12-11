@@ -28,7 +28,7 @@ export const bibliographyContract =
         inheritable: false,
         security: "plain-text",
         description:
-          'The bibliography\'s accessible name, and its visible heading when `heading-level` is set. Optional: without it the name is taken from the page heading directly above the bibliography (e.g. `== References ==`), or is "References".',
+          'The bibliography\'s accessible name, and its visible heading when `heading-level` is set ("References" by default; no heading is shown unless `heading-level` is set). Optional: without it the accessible name is taken from the page heading directly above the bibliography (e.g. `== References ==`), or is "References".',
       },
       variant: {
         attribute: "variant",
@@ -140,7 +140,7 @@ export const bibliographyContract =
         attribute: "density",
         kind: "enum",
         values: ["compact", "comfortable"],
-        default: "compact",
+        default: "comfortable",
         configurableDefault: true,
         inheritable: false,
         security: "none",
@@ -303,12 +303,12 @@ export const bibliographyContract =
         attribute: "extract",
         kind: "enum",
         values: ["off", "auto", "strict"],
-        default: "off",
+        default: "auto",
         configurableDefault: true,
         inheritable: false,
         security: "none",
         description:
-          "Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off` (default): attributes only. `auto`: confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.",
+          "Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off`: attributes only. `auto` (default): confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.",
       },
       exports: {
         attribute: "exports",

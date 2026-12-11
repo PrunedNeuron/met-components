@@ -568,6 +568,6 @@
     "containerStyle": "italic",
     "titleStyle": "plain",
     "doiStyle": "url",
-    "extract": "off"
+    "extract": "auto"
   }
 }

@@ -84,7 +84,7 @@ describe("<met-bibliography> settings writes", () => {
       document.body.append(el);
     });
     await waitFor(() =>
-      expect(el.dataset.metBibliographyDensity).toBe("compact"),
+      expect(el.dataset.metBibliographyDensity).toBe("comfortable"),
     );
 
     const changed: string[] = [];
@@ -93,10 +93,10 @@ describe("<met-bibliography> settings writes", () => {
     });
     observer.observe(el, { attributes: true });
     await act(async () => {
-      el.setAttribute("density", "comfortable");
+      el.setAttribute("density", "compact");
     });
     await waitFor(() =>
-      expect(el.dataset.metBibliographyDensity).toBe("comfortable"),
+      expect(el.dataset.metBibliographyDensity).toBe("compact"),
     );
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));

@@ -80,7 +80,8 @@ export type BibliographyProps = SchemaProps & {
   /** Two columns on wide containers. */
   columns?: "1" | "2";
   /**
-   * Renders `label` as a visible heading at this level, or not at all
+   * Renders `label` (default "References") as a visible heading at this
+   * level, or not at all
    * (`"none"`, the default) - the common case on a real wiki page, which
    * already provides its own heading (e.g. `=== References ===`) directly
    * above the component. `label` still names the section accessibly
@@ -100,7 +101,7 @@ export type BibliographyProps = SchemaProps & {
   titleStyle?: TitleStyle;
   /** How a DOI is written in generated entries (`url` by default). */
   doiStyle?: DoiStyle;
-  /** Metadata extraction from authored entries (`off` by default). */
+  /** Metadata extraction from authored entries (`auto` by default). */
   extract?: ExtractMode;
   /** Copyable record formats: "bibtex", "ris", "csl" or "none". */
   exports?: string;
@@ -232,7 +233,7 @@ export function Bibliography(
     numbered = true,
     actions = "auto",
     backlinks = true,
-    density = "compact",
+    density = "comfortable",
     dividers = "auto",
     columns = "1",
     headingLevel = "none",
@@ -240,7 +241,7 @@ export function Bibliography(
     containerStyle = "italic",
     titleStyle = "plain",
     doiStyle = "url",
-    extract = "off",
+    extract = "auto",
     exports = "bibtex",
     container,
   } = props;
@@ -266,7 +267,7 @@ export function Bibliography(
     setPageHeading(precedingHeadingText(host));
   }, [host, label]);
   const accessibleName = label || pageHeading || "References";
-  const showHeading = Boolean(label) && headingLevel !== "none";
+  const showHeading = headingLevel !== "none";
   const HeadingTag = showHeading
     ? (`h${headingLevel}` as "h2" | "h3" | "h4" | "h5" | "h6")
     : undefined;
@@ -356,7 +357,7 @@ export function Bibliography(
           className="met-bibliography__heading"
           part="heading"
         >
-          {label}
+          {label || "References"}
         </HeadingTag>
       ) : null}
       {/* An ordered list whenever the entries are numbered, so assistive

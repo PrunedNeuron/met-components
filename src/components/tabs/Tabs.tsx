@@ -517,7 +517,7 @@ export function Tabs({
   scrollActive = true,
   align = "start",
   size = "md",
-  sticky: stickyProp = "auto",
+  sticky: stickyProp = "always",
   stickyVariant = "frosted",
   scrollOnChange = "auto",
   divider = true,

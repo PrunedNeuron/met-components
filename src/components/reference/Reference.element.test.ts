@@ -17,6 +17,9 @@ function mount(): { bibliography: HTMLElement; reference: HTMLElement } {
   const bibliography = document.createElement("met-bibliography");
 
   bibliography.setAttribute("label", "References");
+  // The placeholder body below is not a real citation: keep extraction
+  // off so these tests see attributes-only generated entries.
+  bibliography.setAttribute("extract", "off");
 
   const reference = document.createElement("met-reference");
   reference.id = "ref-kotsche-2026";

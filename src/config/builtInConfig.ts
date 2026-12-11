@@ -247,7 +247,7 @@ export const tabsDefaults: TabsDefaults = {
   scrollActive: true,
   align: "start",
   size: "md",
-  sticky: "auto",
+  sticky: "always",
   stickyVariant: "frosted",
   scrollOnChange: "auto",
   divider: true,
@@ -273,7 +273,7 @@ export const bibliographyDefaults: BibliographyDefaults = {
   numbered: true,
   actions: "auto",
   backlinks: true,
-  density: "compact",
+  density: "comfortable",
   dividers: "auto",
   columns: "1",
   headingLevel: "none",
@@ -281,7 +281,7 @@ export const bibliographyDefaults: BibliographyDefaults = {
   containerStyle: "italic",
   titleStyle: "plain",
   doiStyle: "url",
-  extract: "off",
+  extract: "auto",
   exports: "bibtex",
 };
 

@@ -163,7 +163,7 @@ export type ReferenceSettings = {
   containerStyle: ContainerStyle;
   titleStyle: TitleStyle;
   doiStyle: DoiStyle;
-  /** Metadata extraction from the authored body; `off` unless configured. */
+  /** Metadata extraction from the authored body; `auto` unless configured. */
   extract: ExtractMode;
   /** The record formats the actions offer to copy (`bibtex` by default). */
   exports: readonly ExportFormatSetting[];
@@ -184,7 +184,7 @@ export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
   containerStyle: "italic",
   titleStyle: "plain",
   doiStyle: "url",
-  extract: "off",
+  extract: "auto",
   exports: ["bibtex"],
   inBibliography: false,
 };
