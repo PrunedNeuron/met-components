@@ -1,0 +1,154 @@
+/* The Reference lab (ReferenceLab.tsx); builder.css supplies the tokens. */
+.mrl {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--mcb-border);
+  border-radius: 8px;
+  background: var(--mcb-panel);
+  color: var(--mcb-text);
+}
+.mrl-inputs {
+  display: grid;
+  gap: 0.75rem;
+}
+.mrl-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+.mrl-text,
+.mrl-attrs {
+  font: 0.875rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 0.5rem;
+  border: 1px solid var(--mcb-border-strong);
+  border-radius: 6px;
+  background: var(--mcb-bg);
+  color: var(--mcb-text);
+  width: 100%;
+  box-sizing: border-box;
+}
+.mrl-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.5rem;
+}
+.mrl-setting {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.8125rem;
+}
+.mrl-section h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+}
+.mrl-body {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin: 0 0 0.5rem;
+}
+.mrl-body mark {
+  background: var(--mcb-warn-soft);
+  color: inherit;
+  outline: 1px solid var(--mcb-warn);
+  border-radius: 2px;
+}
+.mrl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.mrl-table th,
+.mrl-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--mcb-border);
+}
+.mrl-ok,
+.mrl-kept,
+.mrl-error {
+  margin: 0 0 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+.mrl-ok {
+  background: var(--mcb-accent-soft);
+}
+.mrl-kept {
+  background: var(--mcb-warn-soft);
+}
+.mrl-error {
+  background: var(--mcb-danger-soft);
+}
+.mrl-cites {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.875rem;
+}
+.mrl-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+.mrl-tabs [aria-selected="true"] {
+  background: var(--mcb-accent-soft);
+}
+.mrl-code {
+  margin: 0;
+  padding: 0.75rem;
+  max-height: 18rem;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--mcb-bg);
+  border: 1px solid var(--mcb-border);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Guide diagrams (BibliographyDiagrams.tsx). */
+.mbd-flow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.5rem;
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+.mbd-step {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--mcb-border, #d0d7de);
+  border-left: 3px solid var(--mcb-accent, #0969da);
+  border-radius: 6px;
+  background: var(--mcb-panel, #f6f8fa);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.mbd-step strong {
+  font-size: 0.875rem;
+}
+.mbd-decision {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+.mbd-decision th,
+.mbd-decision td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--mcb-border, #d0d7de);
+}
+.mbd-decision thead th {
+  background: var(--mcb-panel, #f6f8fa);
+}
+.mbd-decision tbody th {
+  font-weight: 600;
+  width: 40%;
+}

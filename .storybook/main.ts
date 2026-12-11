@@ -45,6 +45,7 @@ const config: StorybookConfig = {
           "Cards and math: what changed",
           "Foundations",
           "Recipes",
+          "Bibliography system",
           "Images and performance",
           "Case Studies",
         ],

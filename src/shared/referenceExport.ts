@@ -16,7 +16,9 @@ const asciiFold = (value: string) =>
 
 /** BibTeX/CSL/RIS entry kinds for the `type` attribute (BibTeX names;
  * `bibtex` where the BibTeX entry type differs from the key). */
-const TYPES: Record<string, { csl: string; ris: string; bibtex?: string }> = {
+export const EXPORT_TYPES: Readonly<
+  Record<string, { csl: string; ris: string; bibtex?: string }>
+> = {
   article: { csl: "article-journal", ris: "JOUR" },
   inproceedings: { csl: "paper-conference", ris: "CPAPER" },
   conference: { csl: "paper-conference", ris: "CPAPER" },
@@ -215,14 +217,14 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
   const rendered = fields
     .filter((field): field is [string, string] => Boolean(field[1]))
     .map(([name, value]) => `  ${name} = {${value}},`);
-  return `@${TYPES[type]?.bibtex ?? type}{${bibtexKey(metadata)}${rendered.length ? `,\n${rendered.join("\n")}\n` : "\n"}}`;
+  return `@${EXPORT_TYPES[type]?.bibtex ?? type}{${bibtexKey(metadata)}${rendered.length ? `,\n${rendered.join("\n")}\n` : "\n"}}`;
 }
 
 /* ---------- RIS ---------- */
 
 function referenceToRis(metadata: ReferenceMetadata): string {
   const type = entryType(metadata);
-  const lines: string[] = [`TY  - ${TYPES[type]?.ris ?? "GEN"}`];
+  const lines: string[] = [`TY  - ${EXPORT_TYPES[type]?.ris ?? "GEN"}`];
   const add = (tag: string, value: string | undefined) => {
     if (value) lines.push(`${tag}  - ${value.replace(/\s+/g, " ")}`);
   };
@@ -285,7 +287,7 @@ function referenceToCsl(metadata: ReferenceMetadata): Record<string, unknown> {
   // an author).
   const item: Record<string, unknown> = {
     id: metadata.id,
-    type: TYPES[type]?.csl ?? "document",
+    type: EXPORT_TYPES[type]?.csl ?? "document",
     "citation-key": bibtexKey(metadata),
     author: cslNames(metadata.authors),
     editor: cslNames(metadata.editor),

@@ -1402,7 +1402,7 @@ function nodesText(nodes: readonly HNode[]): string {
 
 /** component.php bodyPiecesFromCalls() over a reference's compiled body:
  * text as shown, link targets, and the semantic markup spans. */
-function referenceBodyPieces(nodes: readonly HNode[]): BodyPiece[] {
+export function referenceBodyPieces(nodes: readonly HNode[]): BodyPiece[] {
   const tags: Record<string, NonNullable<BodyPiece["kind"]>> = {
     em: "i",
     i: "i",

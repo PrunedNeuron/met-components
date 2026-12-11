@@ -1086,6 +1086,9 @@ final class metcomponents_bibextract
         }
         $container = self::containerName($bookParts[0]['text']);
         $details = self::classifyDetails(array_slice($bookParts, 1));
+        // Key order as in referenceExtract.ts (the container before the
+        // details): data-met-extracted must be byte-identical.
+        $fields['containerTitle'] = $container;
         $fields = array_merge($fields, $details['fields'], ['containerTitle' => $container]);
         $residual = array_merge($residual, $details['residual']);
         return ['fields' => $fields, 'residual' => $residual, 'issues' => $issues, 'cues' => array_merge(['chapter'], $details['cues'])];
