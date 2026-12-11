@@ -354,7 +354,7 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
     ),
     titleStyle: resolveTitleStyle(data[BIBLIOGRAPHY_DATASET.titleStyle]),
     doiStyle: resolveDoiStyle(data[BIBLIOGRAPHY_DATASET.doiStyle]),
-    extract: resolveExtractMode(data[BIBLIOGRAPHY_DATASET.extract]) ?? "off",
+    extract: resolveExtractMode(data[BIBLIOGRAPHY_DATASET.extract]) ?? "auto",
     exports: resolveExports(data[BIBLIOGRAPHY_DATASET.exports]),
     inBibliography: host.parentElement === parent,
   };

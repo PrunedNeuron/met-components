@@ -675,19 +675,20 @@ describe("<met-reference> outside a bibliography", () => {
     await act(async () => document.body.append(reference));
     const generated = () =>
       reference.querySelector("[data-met-reference-generated]");
-    // Extraction is off by default: the authored body shows.
-    expect(generated()).toBeNull();
+    // Extraction is auto by default: the formatted entry shows.
+    await waitFor(() =>
+      expect(generated()).toHaveTextContent(
+        "Grabowski, W. W., 2014: Extracting",
+      ),
+    );
     try {
       await act(async () =>
         applyRuntimeConfig({
-          components: { bibliography: { extract: "auto" } },
+          components: { bibliography: { extract: "off" } },
         }),
       );
-      await waitFor(() =>
-        expect(generated()).toHaveTextContent(
-          "Grabowski, W. W., 2014: Extracting",
-        ),
-      );
+      // A site that turns extraction off gets the authored body back.
+      await waitFor(() => expect(generated()).toBeNull());
     } finally {
       __resetRuntimeConfigForTests();
     }

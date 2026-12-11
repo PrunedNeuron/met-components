@@ -492,7 +492,7 @@ function referenceExtractMode(element: Element): ExtractMode {
           | undefined
       )?.extract,
     ) ??
-    "off"
+    "auto"
   );
 }
 
