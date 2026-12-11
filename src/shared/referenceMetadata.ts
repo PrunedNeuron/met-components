@@ -19,6 +19,7 @@ import {
   reconstructionBlockers,
   resolveFields,
 } from "./referenceResolve";
+import { styledBodySegments } from "./referenceStyledBody";
 import { getRuntimeConfigOverride } from "./runtimeConfigState";
 import { isSafeUrl } from "./urlSafety";
 
@@ -243,6 +244,9 @@ export type ContentDecision = {
   content: ResolvedReferenceContent;
   /** Why an authored body was kept instead of a generated entry. */
   blockers: string[];
+  /** A kept body, styled in place (styledBodySegments()): shown in the
+   * generated entry's place, so the presentation still applies. */
+  segments?: ReferenceSegment[];
 };
 
 /**
@@ -278,10 +282,16 @@ export function decideReferenceContent(
   if (metadata.analysis) {
     const blockers = reconstructionBlockers(metadata, shown);
     if (!renderable) blockers.push("empty-entry");
-    return {
-      content: blockers.length === 0 ? "generated" : "manual",
-      blockers,
-    };
+    if (blockers.length === 0) return { content: "generated", blockers };
+    // Kept, but not left unstyled: the fields located in the body take
+    // the presentation in place, the rest stays as written.
+    const body = metadata.analysis.body;
+    const styled = body
+      ? styledBodySegments(body, metadata, presentation)
+      : null;
+    return styled
+      ? { content: "generated", blockers, segments: styled }
+      : { content: "manual", blockers };
   }
   if (presentation.contentSource === "auto")
     return { content: "manual", blockers: ["not-analysed"] };
@@ -394,6 +404,7 @@ export function resolveReferenceRecord(
     ...(extraction.evidence.typeBasis
       ? { typeBasis: extraction.evidence.typeBasis }
       : {}),
+    body,
   };
   return resolved;
 }

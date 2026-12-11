@@ -28,6 +28,12 @@ describe("Reference lab", () => {
     if (preset.label.startsWith("Kept: ")) {
       const family = /\((\w+)\)/u.exec(preset.label)?.[1];
       expect(families).toContain(family);
+      // Kept, but styled in place: the journal is still italic, unless the
+      // body holds formatting a styled copy cannot carry.
+      if (family !== "markup")
+        expect(result.segments).toContainEqual(
+          expect.objectContaining({ kind: "emphasis", tag: "i" }),
+        );
     } else {
       expect(result.decision).toEqual({ content: "generated", blockers: [] });
     }

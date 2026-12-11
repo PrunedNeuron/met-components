@@ -679,9 +679,12 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 $shown = [];
                 $html = metcomponents_component_manifest::referenceFallbackHtml($referenceRecord, $referencePresentation, $shown);
                 $hasBody = $pieces !== null && metcomponents_bibextract::bodyModel($pieces)['text'] !== '';
-                $decision = metcomponents_bibresolve::decideContent($referenceRecord, $referencePresentation['contentSource'], $hasBody, $html !== '', $shown);
+                $decision = metcomponents_bibresolve::decideContent($referenceRecord, $referencePresentation['contentSource'], $hasBody, $html !== '', $shown, $referencePresentation);
                 if ($decision['content'] === 'generated') {
-                    $generatedFallback = $html;
+                    // A kept body is shown styled in place.
+                    $generatedFallback = isset($decision['segments'])
+                        ? metcomponents_component_manifest::segmentsHtml($decision['segments'])
+                        : $html;
                 }
             }
             // The tab its `<met-tabs>` opens first, shown alone before the

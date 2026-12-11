@@ -2251,8 +2251,122 @@ final class metcomponents_component_manifest
      */
     public static function referenceFallbackHtml(array $record, array $presentation = [], ?array &$shown = null): string
     {
+        return self::segmentsHtml(self::referenceSegments($record, $presentation, $shown));
+    }
+
+    /**
+     * referenceStyledBody.ts styledBodySegments(): a kept body with the
+     * located title and journal styled as the generated entry styles them;
+     * null when that changes nothing or the body holds structure segments
+     * cannot carry.
+     */
+    public static function styledBodySegments(array $body, array $record, array $presentation = []): ?array
+    {
+        $chars = preg_split('//u', (string) $body['text'], -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $n = count($chars);
+        if ($n === 0) {
+            return null;
+        }
+        $tags = array_fill(0, $n, '');
+        $linkAt = array_fill(0, $n, -1);
+        foreach ($body['links'] as $index => $link) {
+            for ($k = $link['start']; $k < $link['end']; $k++) {
+                $linkAt[$k] = $index;
+            }
+        }
+        foreach ($body['spans'] as $span) {
+            if ($span['kind'] !== 'i' && $span['kind'] !== 'b') {
+                return null;
+            }
+            for ($k = $span['start']; $k < $span['end']; $k++) {
+                if ($linkAt[$k] !== -1 || ($tags[$k] !== '' && $tags[$k] !== $span['kind'])) {
+                    return null;
+                }
+                $tags[$k] = $span['kind'];
+            }
+        }
+        $locate = static function (string $value, int $from) use ($chars, $n): ?array {
+            $needle = preg_split('//u', trim(preg_replace('/\s+/u', ' ', $value) ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $m = count($needle);
+            if ($m === 0) {
+                return null;
+            }
+            for ($start = $from; $start + $m <= $n; $start++) {
+                if (array_slice($chars, $start, $m) === $needle) {
+                    return [$start, $start + $m];
+                }
+            }
+            return null;
+        };
+        $containerStyle = $presentation['containerStyle'] ?? 'italic';
+        $titleStyle = ($record['type'] ?? '') === 'book' ? $containerStyle : ($presentation['titleStyle'] ?? 'plain');
+        $quotes = ["\u{201C}", "\u{201D}", '"', "\u{2018}", "\u{2019}", "'"];
+        $opens = [];
+        $closes = [];
+        $changed = false;
+        $apply = static function (array $range, string $style) use (&$tags, &$opens, &$closes, &$changed, $linkAt, $chars, $quotes): void {
+            [$start, $end] = $range;
+            for ($k = $start; $k < $end; $k++) {
+                if ($linkAt[$k] !== -1) {
+                    return;
+                }
+            }
+            $tag = $style === 'italic' ? 'i' : ($style === 'bold' ? 'b' : '');
+            for ($k = $start; $k < $end; $k++) {
+                $changed = $changed || $tags[$k] !== $tag;
+                $tags[$k] = $tag;
+            }
+            $quoted = in_array($chars[$start - 1] ?? '', $quotes, true) || in_array($chars[$end] ?? '', $quotes, true);
+            if ($style === 'quoted' && !$quoted) {
+                $changed = true;
+                $opens[$start] = "\u{201C}";
+                $closes[$end - 1] = "\u{201D}";
+            }
+        };
+        $title = $locate(preg_replace('/\.+$/u', '', (string) ($record['title'] ?? '')) ?? '', 0);
+        if ($title !== null) {
+            $apply($title, $titleStyle);
+        }
+        $container = $locate((string) ($record['containerTitle'] ?? ''), $title[1] ?? 0);
+        if ($container !== null) {
+            $apply($container, $containerStyle);
+        }
+        if (!$changed) {
+            return null;
+        }
+        $segments = [];
+        $k = 0;
+        while ($k < $n) {
+            if ($linkAt[$k] !== -1) {
+                $range = $body['links'][$linkAt[$k]];
+                $segments[] = ['a', implode('', array_slice($chars, $range['start'], $range['end'] - $range['start'])), $range['href']];
+                $k = $range['end'];
+                continue;
+            }
+            $tag = $tags[$k];
+            $value = '';
+            while ($k < $n && $linkAt[$k] === -1 && $tags[$k] === $tag) {
+                $value .= ($opens[$k] ?? '') . $chars[$k] . ($closes[$k] ?? '');
+                $k++;
+            }
+            $last = count($segments) - 1;
+            if ($tag === '') {
+                if ($last >= 0 && $segments[$last][0] === 'text') {
+                    $segments[$last][1] .= $value;
+                } else {
+                    $segments[] = ['text', $value];
+                }
+            } else {
+                $segments[] = [$tag, $value];
+            }
+        }
+        return $segments;
+    }
+
+    /** Entry segments as server HTML; empty when there are none. */
+    public static function segmentsHtml(array $segments): string
+    {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $segments = self::referenceSegments($record, $presentation, $shown);
         if ($segments === []) {
             return '';
         }

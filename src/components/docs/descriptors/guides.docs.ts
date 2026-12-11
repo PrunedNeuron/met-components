@@ -348,7 +348,7 @@ Frech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of
       id: "kept-bodies",
       title: "When the authored text is kept",
       description:
-        "Each entry here is read, but a generated entry would lose something, so the text stays as written: a note no field holds (`residual`), a PMID the entry does not print (`unshown:pmid`), a subscript (`markup:sub`), and italics on only part of the journal (`markup:i`). Citations, previews and exports still use the extracted fields.",
+        "Each entry here is read, but a generated entry would lose something, so the text is kept: a note no field holds (`residual`), a PMID the entry does not print (`unshown:pmid`), a subscript (`markup:sub`), and italics on only part of the journal (`markup:i`). The journal is still styled by `container-style` in place; the rest stays as written. The subscript entry is shown exactly as authored, since a styled copy could not carry it. Citations, previews and exports still use the extracted fields.",
       markup: `<met bibliography label="Kept as written" extract="auto" variant="plain">
 <met reference id="kneifel-2020">
 Kneifel, S., and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. J. Atmos. Sci., 77, 3495–3508. Data available on request from the first author.

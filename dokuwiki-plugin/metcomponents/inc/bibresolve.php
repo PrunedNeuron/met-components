@@ -273,7 +273,7 @@ final class metcomponents_bibresolve
             'text' => implode('', array_slice($chars, $s['start'], $s['end'] - $s['start'])),
         ], $body['spans']);
         $bodyFields = array_values(array_filter(self::FIELDS, static fn(string $f): bool => is_string($extraction['fields'][$f] ?? null) && $extraction['fields'][$f] !== ''));
-        $analysis = ['residual' => $extraction['residual'], 'bodyFields' => $bodyFields, 'spans' => $spans];
+        $analysis = ['residual' => $extraction['residual'], 'bodyFields' => $bodyFields, 'spans' => $spans, 'body' => $body];
         if (isset($extraction['evidence']['typeBasis'])) {
             $analysis['typeBasis'] = $extraction['evidence']['typeBasis'];
         }
@@ -285,7 +285,7 @@ final class metcomponents_bibresolve
      * 'generated'|'manual'|'empty', 'blockers' => [...]]. $renderable is
      * whether the record yields any entry segment.
      */
-    public static function decideContent(array $record, string $contentSource, bool $hasBody, bool $renderable, array $shown = []): array
+    public static function decideContent(array $record, string $contentSource, bool $hasBody, bool $renderable, array $shown = [], array $presentation = []): array
     {
         if (!$hasBody) {
             return ['content' => $renderable ? 'generated' : 'empty', 'blockers' => []];
@@ -295,6 +295,20 @@ final class metcomponents_bibresolve
         }
         if (isset($record['analysis'])) {
             $blockers = self::reconstructionBlockers($record, $shown);
+            if (!$renderable) {
+                $blockers[] = 'empty-entry';
+            }
+            if ($blockers === []) {
+                return ['content' => 'generated', 'blockers' => []];
+            }
+            // Kept, but not left unstyled: the fields located in the body
+            // take the presentation in place (referenceStyledBody.ts).
+            $styled = isset($record['analysis']['body'])
+                ? metcomponents_component_manifest::styledBodySegments($record['analysis']['body'], $record, $presentation)
+                : null;
+            return $styled !== null
+                ? ['content' => 'generated', 'blockers' => $blockers, 'segments' => $styled]
+                : ['content' => 'manual', 'blockers' => $blockers];
         } elseif ($contentSource === 'auto') {
             return ['content' => 'manual', 'blockers' => ['not-analysed']];
         } else {

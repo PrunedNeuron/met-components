@@ -22,7 +22,7 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
     label: "residual:<text>",
     trigger:
       "Text the extractor could not place in any field, such as a note, a second sentence or a conference name it did not recognise.",
-    fix: "Keep the body (the text is shown as written), remove the extra wording, or move it into an attribute the entry shows.",
+    fix: "Keep the body (the text is shown as written, its journal and title still styled), remove the extra wording, or move it into an attribute the entry shows.",
   },
   unshown: {
     label: "unshown:<field>",
@@ -34,7 +34,7 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
     label: "markup:<i|b|sub|sup|code>",
     trigger:
       "Formatting the generated entry would not reproduce: italics or bold on part of a name, subscripts (H₂O), superscripts or code.",
-    fix: "Keep the body. Italics on the whole journal (or a book's title) and a bold volume are reproduced and do not block.",
+    fix: "Keep the body. Italics on the whole journal (or a book's title) and a bold volume are reproduced and do not block. A body with subscripts, superscripts or code is shown exactly as authored, without in-place styling.",
   },
   missing: {
     label: "missing:<field>",

@@ -581,8 +581,19 @@ describe("<met-reference> authored body while its generated entry shows", () => 
         .querySelector("a")
         ?.setAttribute("href", "https://example.org/elsewhere"),
     );
-    await waitFor(() => expect(generated(reference)).toBeNull());
-    expect(reference.textContent).toContain("Assessing the benefits");
+    // Not rebuildable without losing it: the body is kept as written,
+    // with its journal still styled in place, and the edited link kept.
+    await waitFor(() =>
+      expect(
+        generated(reference)?.querySelector(
+          'a[href="https://example.org/elsewhere"]',
+        ),
+      ).not.toBeNull(),
+    );
+    expect(generated(reference)?.querySelector("i")).toHaveTextContent(
+      "Journal of Hydrometeorology",
+    );
+    expect(generated(reference)).toHaveTextContent("Assessing the benefits");
   });
 
   it("follows a link destination edit and keeps one branch through manual and back", async () => {
@@ -602,9 +613,19 @@ describe("<met-reference> authored body while its generated entry shows", () => 
       reference.setAttribute("content-source", "generated"),
     );
     // The edited destination is not the DOI any more: nothing can rebuild
-    // the entry without losing it, so the authored body stays.
-    await waitFor(() => expect(generated(reference)).toBeNull());
-    expect(authoredInDocument(reference)).toHaveLength(1);
+    // the entry without losing it, so the authored body is shown as written,
+    // styled in place - still exactly one branch in the document.
+    await waitFor(() =>
+      expect(
+        generated(reference)?.querySelector(
+          'a[href="https://example.org/elsewhere"]',
+        ),
+      ).not.toBeNull(),
+    );
+    expect(generated(reference)?.querySelector("i")).toHaveTextContent(
+      "Journal of Hydrometeorology",
+    );
+    expect(authoredInDocument(reference)).toHaveLength(0);
   });
 });
 

@@ -380,7 +380,9 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       // (On the real pages, explicit attributes - expanded journal names,
       // completed author lists - win by design and are not judged here.)
       const r = regen[half];
-      if (bare.content === "generated") {
+      // A kept body shown styled in place still carries its blockers: it
+      // is kept, not regenerated.
+      if (bare.content === "generated" && bare.blockers.length === 0) {
         r.generated += 1;
         const judged = judge(entry, annotation, body, bare);
         // A reviewed error stays an error; a fixed one must drop its note.
@@ -406,7 +408,10 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
           blockers[k] = (blockers[k] ?? 0) + 1;
         }
         // Unnecessary: what extraction found would have reproduced the body.
-        if (tokens(plain(bare.segments)) === tokens(body)) r.unnecessary += 1;
+        const formatted = referenceCoverage(
+          bare.record as ReferenceMetadata,
+        ).segments.map((segment) => segment.value);
+        if (tokens(formatted.join("")) === tokens(body)) r.unnecessary += 1;
       }
     }
 

@@ -391,12 +391,18 @@ function LabReport({
     <>
       <section className="mrl-section" aria-label="Decision">
         <h4>Decision</h4>
-        <p className={generated ? "mrl-ok" : "mrl-kept"}>
-          {generated
+        <p
+          className={
+            generated && decision.blockers.length === 0 ? "mrl-ok" : "mrl-kept"
+          }
+        >
+          {generated && decision.blockers.length === 0
             ? "Shown as a generated entry: the text was read completely and nothing would be lost."
-            : decision.content === "manual" && decision.blockers.length === 0
-              ? 'Shown as authored (content-source="manual").'
-              : "The authored text is shown, because:"}
+            : generated
+              ? "The authored text is kept, with its journal and title styled in place, because a generated entry would lose:"
+              : decision.content === "manual" && decision.blockers.length === 0
+                ? 'Shown as authored (content-source="manual").'
+                : "The authored text is shown exactly as written, because:"}
         </p>
         {decision.blockers.length > 0 && (
           <table className="mrl-table">

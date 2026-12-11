@@ -32,6 +32,7 @@ import {
   formatCitation,
   type ReferenceMetadata,
   type ReferencePresentation,
+  type ReferenceSegment,
   referenceAuthoredBodyText,
   referenceSegments,
   showReferenceBranch,
@@ -257,10 +258,12 @@ function syncGeneratedEntry(
   host: HTMLElement,
   metadata: ReferenceMetadata,
   presentation: ReferencePresentation,
+  styledBody?: ReferenceSegment[],
 ): void {
   // Built from the resolved record: explicit attributes and, where the
-  // body was analysed, the fields extracted from it.
-  const segments = referenceSegments(metadata, presentation);
+  // body was analysed, the fields extracted from it - or a kept body,
+  // styled in place.
+  const segments = styledBody ?? referenceSegments(metadata, presentation);
   let entry = Array.from(host.children).find((child) =>
     child.hasAttribute("data-met-reference-generated"),
   );
@@ -349,7 +352,7 @@ export function Reference({
     // ignores it, so it never re-extracts or re-renders in a loop.
     withOwnReferenceMutations(host, () => {
       if (displayedContent === "generated") {
-        syncGeneratedEntry(host, metadata, presentation);
+        syncGeneratedEntry(host, metadata, presentation, decision.segments);
       }
       showReferenceBranch(host, displayedContent);
     });

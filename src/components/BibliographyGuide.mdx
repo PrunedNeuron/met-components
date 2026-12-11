@@ -126,17 +126,20 @@ the entry.
 
 ## Formatted entry or authored text?
 
-`content-source` decides what a reader sees. The rule behind every value
-is the same: **a formatted entry never replaces the authored text if
-anything would be lost.**
+`content-source` decides what a reader sees. Two rules hold for every
+value: **a formatted entry never replaces the authored text if anything
+would be lost**, and **the presentation props apply either way**. When the
+text is kept, the journal and title found in it are still styled by
+`container-style` and `title-style`; only the parts no field holds stay
+exactly as written.
 
 <ContentDecisionDiagram />
 
 <SpecTable
   head={["content-source", "No body", "Body, extraction on", "Body, extraction off"]}
   rows={[
-    ["`generated` (default)", "formatted from attributes", "formatted when the text was read completely and can be rebuilt; otherwise the text", "formatted when the attributes complete the entry type; otherwise the text"],
-    ["`auto`", "formatted from attributes", "formatted when the text can be rebuilt; otherwise the text", "the text"],
+    ["`generated` (default)", "formatted from attributes", "formatted when the text was read completely and can be rebuilt; otherwise the text, with its journal and title styled in place", "formatted when the attributes complete the entry type; otherwise the text"],
+    ["`auto`", "formatted from attributes", "formatted when the text can be rebuilt; otherwise the text, with its journal and title styled in place", "the text"],
     ["`manual`", "formatted from attributes", "the text", "the text"],
   ]}
 />
@@ -144,6 +147,17 @@ anything would be lost.**
 ### When the text is kept
 
 <Example of="bibliography-system/kept-bodies" />
+
+A kept text is not left unstyled. Extraction knows where the journal and
+the title are, so they take the same styling a formatted entry would give
+them, and everything else, such as notes, identifiers, links and your own
+emphasis, stays as you wrote it. In the example, the note, the PMID and
+the partly italic journal are kept, and the journals are in italics; the
+entry with a subscript is shown exactly as authored.
+
+Only a text with subscripts, superscripts, code, bold-italic or emphasis
+inside a link is shown exactly as authored, because the styled copy could
+not carry that formatting.
 
 Every reason the text is kept has a name, shown in the
 [Reference lab](#try-it-the-reference-lab) and in diagnostics:
@@ -272,10 +286,14 @@ corrects that field only.
 and the bibliography. The nearest value wins, and `off` on a reference
 disables it for that entry. Use `strict` to see what was read.
 
-**My journal is not in italics.** With the default
-`content-source="generated"`, an entry written as text is formatted only if
-it can be rebuilt. Set `extract="auto"`, or give the reference its
-attributes. `container-style` sets italic, plain or bold.
+**My journal is not in italics.** Turn extraction on (`extract="auto"`):
+without it, a text-only reference is shown exactly as written, because
+nothing is known about which part is the journal. With extraction on, the
+journal is styled by `container-style` (italic, plain or bold) whether the
+entry is formatted or the text is kept. If it still is not styled, the
+journal was not found in the text, or the text contains subscripts,
+superscripts or code; use `strict` or the
+[Reference lab](#try-it-the-reference-lab) to see which.
 
 **A citation shows `?` or the wrong label.** The `ref` must match the
 reference `id` exactly. Labels come from `author-short`, else from

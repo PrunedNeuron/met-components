@@ -35,8 +35,8 @@ authored body only when nothing would be lost:
 <SpecTable
   head={["content-source", "No body", "Body, extraction on", "Body, extraction off"]}
   rows={[
-    ["`generated` (default)", "metadata entry", "formatted when the text was read completely and can be rebuilt; otherwise the body, with a diagnostic", "formatted when the attributes complete the entry type (journal article: authors, year, title, journal); otherwise the body"],
-    ["`auto`", "metadata entry", "formatted when the text can be rebuilt; otherwise the body", "the body"],
+    ["`generated` (default)", "metadata entry", "formatted when the text was read completely and can be rebuilt; otherwise the body, with its journal and title styled in place", "formatted when the attributes complete the entry type (journal article: authors, year, title, journal); otherwise the body"],
+    ["`auto`", "metadata entry", "formatted when the text can be rebuilt; otherwise the body, with its journal and title styled in place", "the body"],
     ["`manual`", "metadata entry", "the body", "the body"],
   ]}
 />

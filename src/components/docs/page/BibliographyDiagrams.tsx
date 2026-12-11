@@ -112,7 +112,7 @@ export function ContentDecisionDiagram() {
       question:
         "Was every part of the text read, with no ambiguity, and does the entry show every field, link and formatting the text had?",
       yes: "the generated entry",
-      no: "the authored body, with the reasons (blockers) in diagnostics",
+      no: "the authored body, with its journal and title styled in place (exactly as written if it holds sub/superscripts or code); the reasons (blockers) are in diagnostics",
     },
   ];
   return (
