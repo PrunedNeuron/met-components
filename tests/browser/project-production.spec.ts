@@ -109,7 +109,7 @@ test("long bare-URL links get invisible break opportunities; link text and href 
 });
 
 test.describe("project sections", () => {
-  test("references: a plain list and a <met-bibliography> are styled identically", async ({
+  test("references: a plain list and a <met-bibliography> share typography and indent", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -182,7 +182,10 @@ test.describe("project sections", () => {
 
     expect(list).not.toBeNull();
     expect(list?.textAlign).toBe("start");
-    expect(bib).toEqual(list);
+    // Same typography, indent and top as the plain list; only the entry
+    // gap differs, because bibliographies default to density="comfortable".
+    expect({ ...bib, gap: undefined }).toEqual({ ...list, gap: undefined });
+    expect(bib?.gap ?? 0).toBeGreaterThan(list?.gap ?? 0);
   });
 
   test("header is never justified, even inside a justified project", async ({
