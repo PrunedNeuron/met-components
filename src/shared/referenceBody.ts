@@ -136,6 +136,19 @@ export function domBodyPieces(nodes: Iterable<Node>): BodyPiece[] {
   ) => {
     if (node.nodeType === Node.TEXT_NODE) {
       const text = node.textContent ?? "";
+      // Adjacent text under the same link and formatting is one piece: a
+      // <wbr> break opportunity (urlBreaks.ts) or a split text node must
+      // not change what the body says.
+      const last = pieces.at(-1);
+      if (
+        text &&
+        last &&
+        last.href === href &&
+        (last.kinds ?? []).join() === kinds.join()
+      ) {
+        last.text += text;
+        return;
+      }
       if (text)
         pieces.push({
           text,

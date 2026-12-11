@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../bibliography/Bibliography.element";
 import "../cite/Cite.element";
 import "./Reference.element";
+import "../text/Text.element";
 
 afterEach(async () => {
   await act(async () => {
@@ -687,5 +688,27 @@ describe("<met-reference> outside a bibliography", () => {
     } finally {
       __resetRuntimeConfigForTests();
     }
+  });
+});
+
+describe("a reference inside <met-text>", () => {
+  it("keeps the constructed entry when <met-text> adds URL breaks to its link", async () => {
+    document.body.innerHTML = `<met-text justify><met-bibliography extract="auto"><met-reference id="b">
+<p>Shrestha, P., S. Trömel, R. Evaristo and C. Simmer, 2022b: Evaluation of modelled summertime convective storms using polarimetric radar observations, Atmos. Chem. Phys., 22, 7593–7618, <a href="https://doi.org/10.5194/acp-22-7593-2022">https://doi.org/10.5194/acp-22-7593-2022</a>.</p>
+</met-reference></met-bibliography></met-text>`;
+    const reference = document.getElementById("b") as HTMLElement;
+    await waitFor(() =>
+      expect(
+        reference.querySelector("[data-met-reference-generated] i")
+          ?.textContent,
+      ).toBe("Atmos. Chem. Phys."),
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(
+      reference.querySelector("[data-met-reference-generated]"),
+    ).not.toBeNull();
+    expect(reference.textContent).not.toContain("Evaristo and C.");
   });
 });

@@ -49,6 +49,7 @@ import {
   subscribeScholarRegistry,
   withOwnReferenceMutations,
 } from "../../shared/scholarRegistry";
+import { addUrlBreaks } from "../../shared/urlBreaks";
 
 export type ReferenceProps = SchemaProps & {
   /** Stable native HTML id. Required for normal citation targeting. */
@@ -302,6 +303,9 @@ function syncGeneratedEntry(
     }
   }
   entry.replaceChildren(content);
+  // Break opportunities in long addresses, as prose links get them
+  // (urlBreaks.ts), so a DOI wraps cleanly on a narrow screen.
+  addUrlBreaks(entry);
   generatedEntryKeys.set(entry, key);
 }
 
