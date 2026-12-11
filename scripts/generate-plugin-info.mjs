@@ -54,11 +54,8 @@ export function generatePluginInfo(pkg, date) {
   if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
     throw new Error("package metadata must be an object");
   }
-  if (
-    !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(
-      text(pkg.version, "version"),
-    )
-  ) {
+  const version = text(pkg.version, "version");
+  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
     throw new Error("version must be stable MAJOR.MINOR.PATCH");
   }
   const base = text(pkg.dokuwiki?.base, "dokuwiki.base");
@@ -85,7 +82,10 @@ export function generatePluginInfo(pkg, date) {
     author: text(pkg.author?.name, "author.name"),
     email,
     date: validateDate(date),
-    name: text(pkg.dokuwiki?.name, "dokuwiki.name"),
+    // DokuWiki identifies a plugin by `base` only; `name` is the title the
+    // extension manager and plugin lists show, so the release version goes
+    // there, where admins see it at a glance.
+    name: `${text(pkg.dokuwiki?.name, "dokuwiki.name")} v${version}`,
     desc: text(pkg.description, "description"),
     url: homepage,
   };

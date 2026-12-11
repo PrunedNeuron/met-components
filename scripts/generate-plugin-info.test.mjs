@@ -17,7 +17,7 @@ const pkg = {
 describe("plugin release metadata", () => {
   it("renders only supported fields in stable order with one final newline", () => {
     expect(generatePluginInfo(pkg, "2024-02-29")).toBe(
-      "base   metcomponents\nauthor Example Author\nemail  author@example.org\ndate   2024-02-29\nname   Example Components\ndesc   Example components\nurl    https://example.org/components\n",
+      "base   metcomponents\nauthor Example Author\nemail  author@example.org\ndate   2024-02-29\nname   Example Components v0.1.2\ndesc   Example components\nurl    https://example.org/components\n",
     );
   });
 
@@ -26,9 +26,13 @@ describe("plugin release metadata", () => {
     const before = JSON.stringify(pkg);
     expect(checkPluginInfo(pkg, committed)).toBe("2000-01-01");
     expect(JSON.stringify(pkg)).toBe(before);
-    expect(generatePluginInfo({ ...pkg, version: "0.1.3" }, "2000-01-01")).toBe(
-      committed,
-    );
+    // The version is part of the title, so a new version needs regenerating.
+    expect(
+      generatePluginInfo({ ...pkg, version: "0.1.3" }, "2000-01-01"),
+    ).toContain("name   Example Components v0.1.3\n");
+    expect(() =>
+      checkPluginInfo({ ...pkg, version: "0.1.3" }, committed),
+    ).toThrow();
   });
 
   it.each([
