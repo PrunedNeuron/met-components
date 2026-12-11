@@ -258,6 +258,8 @@ function isFamily(token: string): boolean {
   if (!FAMILY_WORD.test(last.replace(/^(?:d|l|dell)['’]/u, ""))) return false;
   // A bare initial is never a family name ("Doe A" is Vancouver's "Doe, A.").
   if (INITIAL_WORD.test(last)) return false;
+  // Nor are compact initials ("Doe AB" is Vancouver's "Doe, A. B.").
+  if (COMPACT_INITIALS.test(last)) return false;
   return words.every(
     (word) =>
       PARTICLES.has(word) ||
@@ -398,7 +400,9 @@ export function parseAuthorRun(run: string): AuthorParse {
     const token = clean(raw)
       .replace(/^(?:and|&|und)\s+/u, "")
       // "William D. Hall." - a sentence period after a family name.
-      .replace(/(\p{Ll}{2,})\.$/u, "$1");
+      .replace(/(\p{Ll}{2,})\.$/u, "$1")
+      // "Grabowski WW.": a sentence period after Vancouver initials.
+      .replace(/(\s\p{Lu}{2,3})\.$/u, "$1");
     // "Trömel, S., ..., M. Frech": an elided list is an incomplete one.
     if (token === "..." || token === "\u2026") {
       incomplete = true;
@@ -752,6 +756,10 @@ function classifyDetails(
       kept = false;
     } else if (hit(STATUS_NOTE) && !fields.status) {
       fields.status = statusName(m?.[1] as string);
+      // "Atmos. Chem. Phys., in press": a bare status stands where the
+      // locators would, so it ends the container as they do ("submitted
+      // to Tellus" names the container itself).
+      locator = !m?.[2];
       if (m?.[2] && !fields.containerTitle)
         fields.containerTitle = clean(m?.[2]);
     } else if (THESIS.test(text)) {

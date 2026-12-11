@@ -393,7 +393,7 @@ Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvect
 Grabowski, W.W. and Morrison, H., 2016. Untangling microphysical impacts on deep convection applying a novel modeling methodology. Journal of the Atmospheric Sciences, 73(9), pp.3749–3770.
 </met>
 <met reference id="conv-vancouver">
-Smith J, Doe A. Radar meets lidar. Atmos Res. 2020;245(3):105-20.
+Smith J, Doe AB. Radar meets lidar. Atmos Res. 2020;245(3):105-20.
 </met>
 </met>`,
     },
@@ -432,7 +432,7 @@ Maahn, M., V. Ettrichrätz, and I. Steinke, 2024: VISSS raw data from SAIL at Go
 Seifert, A., F. Jakub, C. Siewert, L. von Terzi, and S. Kneifel: Lagrangian particle simulations of an idealized deep convective squall line, submitted to Tellus.
 </met>
 <met reference id="vonterzi-press">
-von Terzi, L., J. Dias Neto, D. Ori, A. Myagkov, and S. Kneifel, 2022: Ice microphysical processes in the dendritic growth layer. Atmos. Chem. Phys. (in press).
+von Terzi, L., J. Dias Neto, D. Ori, A. Myagkov, and S. Kneifel, 2022: Ice microphysical processes in the dendritic growth layer. Atmos. Chem. Phys., in press.
 </met>
 </met>`,
     },

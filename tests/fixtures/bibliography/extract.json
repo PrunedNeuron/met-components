@@ -443,6 +443,51 @@
       },
       "issues": ["authors-incomplete"],
       "residual": []
+    },
+    {
+      "name": "Vancouver with compact initials",
+      "input": "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection. J Atmos Sci. 2016;73(9):3749-70.",
+      "fields": {
+        "authors": "Grabowski, W. W.; Morrison, H.",
+        "year": "2016",
+        "title": "Untangling microphysical impacts on deep convection",
+        "containerTitle": "J Atmos Sci",
+        "volume": "73",
+        "issue": "9",
+        "pages": "3749-70",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "Vancouver, compact initials last",
+      "input": "Smith J, Doe AB. Radar meets lidar. Atmos Res. 2020;245(3):105-20.",
+      "fields": {
+        "authors": "Smith, J.; Doe, A. B.",
+        "year": "2020",
+        "title": "Radar meets lidar",
+        "containerTitle": "Atmos Res",
+        "volume": "245",
+        "issue": "3",
+        "pages": "105-20",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "status after an abbreviated journal and a comma",
+      "input": "Doe, J., 2022: Ice processes. Atmos. Chem. Phys., in press.",
+      "fields": {
+        "authors": "Doe, J.",
+        "year": "2022",
+        "status": "in press",
+        "title": "Ice processes",
+        "containerTitle": "Atmos. Chem. Phys."
+      },
+      "issues": [],
+      "residual": []
     }
   ]
 }

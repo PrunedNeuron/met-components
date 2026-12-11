@@ -2450,10 +2450,12 @@
         "doi": "10.5194/acp-2021-346",
         "year": "2021",
         "status": "in review",
-        "title": "Overview: Fusion of Radar Polarimetry and Numerical Atmospheric Modelling Towards an Improved Understanding of Cloud and Precipitation Processes"
+        "title": "Overview: Fusion of Radar Polarimetry and Numerical Atmospheric Modelling Towards an Improved Understanding of Cloud and Precipitation Processes",
+        "containerTitle": "Atmos. Chem. Phys. Discuss.",
+        "type": "article"
       },
-      "issues": ["authors-ambiguous", "ambiguous:containerTitle"],
-      "residual": ["Discuss."]
+      "issues": ["authors-ambiguous"],
+      "residual": []
     },
     {
       "id": "spp2115:projects/hydrocolumn.txt#ref-2021-voigt-2021",

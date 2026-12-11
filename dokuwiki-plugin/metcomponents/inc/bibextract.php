@@ -363,6 +363,10 @@ final class metcomponents_bibextract
         if (self::isInitialWord($words[count($words) - 1])) {
             return false;
         }
+        // Nor are compact initials ("Doe AB" is Vancouver's "Doe, A. B.").
+        if (self::test('compactInitials', $words[count($words) - 1])) {
+            return false;
+        }
         foreach ($words as $word) {
             if (!self::inList('particles', $word) && !self::test('familyWord', $strip($word))) {
                 return false;
@@ -506,6 +510,8 @@ final class metcomponents_bibextract
             $token = self::clean($raw);
             $token = preg_replace('/^(?:and|&|und)\s+/u', '', $token) ?? $token;
             $token = preg_replace('/(\p{Ll}{2,})\.$/u', '$1', $token) ?? $token;
+            // "Grabowski WW.": a sentence period after Vancouver initials.
+            $token = preg_replace('/(\s\p{Lu}{2,3})\.$/u', '$1', $token) ?? $token;
             if ($token === '...' || $token === "\u{2026}") {
                 $incomplete = true;
                 continue;
@@ -825,6 +831,10 @@ final class metcomponents_bibextract
                 $kept = false;
             } elseif (preg_match(self::STATUS_NOTE, $text, $m) === 1 && !isset($fields['status'])) {
                 $fields['status'] = self::statusName($m[1]);
+                // "Atmos. Chem. Phys., in press": a bare status stands where the
+                // locators would, so it ends the container as they do ("submitted
+                // to Tellus" names the container itself).
+                $locator = ($m[2] ?? '') === '';
                 if (($m[2] ?? '') !== '' && !isset($fields['containerTitle'])) {
                     $fields['containerTitle'] = self::clean($m[2]);
                 }

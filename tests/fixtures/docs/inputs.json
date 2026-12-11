@@ -119,7 +119,7 @@
   },
   {
     "id": "example:bibliography-system:conventions",
-    "markup": "<met bibliography label=\"One style for every convention\" extract=\"auto\" variant=\"plain\">\n<met reference id=\"conv-ams\">\nFrech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. Journal of Atmospheric and Oceanic Technology, 34, 599–615.\n</met>\n<met reference id=\"conv-apa\">\nKneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508.\n</met>\n<met reference id=\"conv-harvard\">\nGrabowski, W.W. and Morrison, H., 2016. Untangling microphysical impacts on deep convection applying a novel modeling methodology. Journal of the Atmospheric Sciences, 73(9), pp.3749–3770.\n</met>\n<met reference id=\"conv-vancouver\">\nSmith J, Doe A. Radar meets lidar. Atmos Res. 2020;245(3):105-20.\n</met>\n</met>"
+    "markup": "<met bibliography label=\"One style for every convention\" extract=\"auto\" variant=\"plain\">\n<met reference id=\"conv-ams\">\nFrech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. Journal of Atmospheric and Oceanic Technology, 34, 599–615.\n</met>\n<met reference id=\"conv-apa\">\nKneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495–3508.\n</met>\n<met reference id=\"conv-harvard\">\nGrabowski, W.W. and Morrison, H., 2016. Untangling microphysical impacts on deep convection applying a novel modeling methodology. Journal of the Atmospheric Sciences, 73(9), pp.3749–3770.\n</met>\n<met reference id=\"conv-vancouver\">\nSmith J, Doe AB. Radar meets lidar. Atmos Res. 2020;245(3):105-20.\n</met>\n</met>"
   },
   {
     "id": "example:bibliography-system:doi-link",
@@ -139,7 +139,7 @@
   },
   {
     "id": "example:bibliography-system:statuses",
-    "markup": "Squall lines <met cite ref=\"seifert-sub\">, riming <met cite ref=\"vonterzi-press\">.\n\n<met bibliography label=\"References\" extract=\"auto\" variant=\"plain\">\n<met reference id=\"seifert-sub\">\nSeifert, A., F. Jakub, C. Siewert, L. von Terzi, and S. Kneifel: Lagrangian particle simulations of an idealized deep convective squall line, submitted to Tellus.\n</met>\n<met reference id=\"vonterzi-press\">\nvon Terzi, L., J. Dias Neto, D. Ori, A. Myagkov, and S. Kneifel, 2022: Ice microphysical processes in the dendritic growth layer. Atmos. Chem. Phys. (in press).\n</met>\n</met>"
+    "markup": "Squall lines <met cite ref=\"seifert-sub\">, riming <met cite ref=\"vonterzi-press\">.\n\n<met bibliography label=\"References\" extract=\"auto\" variant=\"plain\">\n<met reference id=\"seifert-sub\">\nSeifert, A., F. Jakub, C. Siewert, L. von Terzi, and S. Kneifel: Lagrangian particle simulations of an idealized deep convective squall line, submitted to Tellus.\n</met>\n<met reference id=\"vonterzi-press\">\nvon Terzi, L., J. Dias Neto, D. Ori, A. Myagkov, and S. Kneifel, 2022: Ice microphysical processes in the dendritic growth layer. Atmos. Chem. Phys., in press.\n</met>\n</met>"
   },
   {
     "id": "example:bibliography-system:three-ways",

@@ -79,7 +79,7 @@ export const LAB_PRESETS: readonly LabPreset[] = [
   },
   {
     label: "Vancouver",
-    text: "Frech M, Hagen M, Mammen T. Monitoring the absolute calibration of a polarimetric weather radar. J Atmos Ocean Technol. 2017;34(3):599-615.",
+    text: "Grabowski WW, Morrison H. Untangling microphysical impacts on deep convection applying a novel modeling methodology. J Atmos Sci. 2016;73(9):3749-70.",
   },
   {
     label: "Italic journal and a DOI link",
