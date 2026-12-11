@@ -2478,12 +2478,13 @@
         "url": "https://meetingorganizer.copernicus.org/EGU21/session/40818",
         "year": "2021",
         "authors": "Voigt, C.",
-        "authorsIncomplete": true,
-        "title": "Aerosol and Cloud Changes during the Corona Lockdown in 2020 - First highlights from the BLUESKY campaign",
-        "containerTitle": "EGU21-13134"
+        "authorsIncomplete": true
       },
-      "issues": ["authors-incomplete"],
-      "residual": []
+      "issues": ["authors-incomplete", "ambiguous:title"],
+      "residual": [
+        "EGU21-13134",
+        "Aerosol and Cloud Changes during the Corona Lockdown in 2020 - First highlights from the BLUESKY campaign"
+      ]
     },
     {
       "id": "spp2115:projects/life_cycle_of_convective_storms.txt#ref-2021-grabowski-morrison-2016",
@@ -4235,13 +4236,12 @@
         "doi": "10.1109/RADAR.2018.8378786",
         "year": "2018",
         "authors": "Turso, S.; Bertuch, T.; Stanko, S.; Knott, P.; Trömel, S.; Simmer, C.",
-        "publisher": "2018 IEEE",
         "title": "A Low-Cost Mechanically-Steered Weather Radar Concept",
         "containerTitle": "Radar Conference (RadarConf)",
         "type": "inproceedings"
       },
       "issues": [],
-      "residual": []
+      "residual": ["2018 IEEE"]
     },
     {
       "id": "spp2115:projects/polarimetric_phased_array_radar.txt#ref-wrad-2021-turso-2020",
@@ -4261,14 +4261,12 @@
         "year": "2020",
         "authors": "Turso, S.; Salzburg, C. G.; Vizcarro, M.; Bertuch, T.",
         "pages": "1-4",
-        "title": "A Novel Antenna Concept for Weather Applications Based on a Cylindrical Parabolic Reflector"
+        "title": "A Novel Antenna Concept for Weather Applications Based on a Cylindrical Parabolic Reflector",
+        "containerTitle": "2020 IEEE Radar Conference (RadarConf20)",
+        "type": "inproceedings"
       },
-      "issues": ["ambiguous:containerTitle", "ambiguous:publisher"],
-      "residual": [
-        "Florence",
-        "Italy",
-        "2020 IEEE Radar Conference (RadarConf20)"
-      ]
+      "issues": [],
+      "residual": ["Florence", "Italy"]
     },
     {
       "id": "spp2115:projects/polarimetric_phased_array_radar.txt#ref-wrad-2020-zrnic-2011",
@@ -4425,7 +4423,6 @@
         "year": "2022",
         "authors": "Gergely, M.; Schaper, M.; Toussaint, M.; Frech, M.",
         "volume": "15",
-        "pages": "2022",
         "title": "Doppler spectra from DWD's operational C-band radar birdbath scan: sampling strategy, spectral postprocessing, and multimodal analysis for the retrieval of precipitation processes",
         "containerTitle": "Atmos. Meas. Tech.",
         "type": "article"
@@ -4476,11 +4473,10 @@
         "url": "https://github.com/birdbathDWD/PyBathSpectra",
         "year": "2024",
         "authors": "Gergely, M.",
-        "title": "PyBathSpectra Python package (following Gergely et al. 2022, 2024)",
-        "containerTitle": "MIT license"
+        "title": "PyBathSpectra Python package"
       },
       "issues": [],
-      "residual": []
+      "residual": ["MIT license", "(following Gergely et al. 2022, 2024)"]
     },
     {
       "id": "spp2115:projects/pomodori.txt#ref-pomodori-2025-gergely-2025-hail",
@@ -4517,11 +4513,10 @@
         "url": "https://github.com/birdbathDWD/PyBathHail",
         "year": "2025",
         "authors": "Gergely, M.",
-        "title": "PyBathHail Python package (following Gergely et al. 2025)",
-        "containerTitle": "MIT license"
+        "title": "PyBathHail Python package"
       },
       "issues": [],
-      "residual": []
+      "residual": ["MIT license", "(following Gergely et al. 2025)"]
     },
     {
       "id": "spp2115:projects/pomodori.txt#ref-pomodori-2025-heske-2025",
@@ -4662,8 +4657,8 @@
         "doi": "10.5281/ZENODO.14099624",
         "year": "2024",
         "authors": "Ockenfuß, P.; Kneifel, S.; Gergely, M.; Frech, M.",
-        "title": "Potential for Profiling of Snow and Precipitation with Operational C-Band Birdbath Scans. In 12th European conference on RADar in meteorology and hydrology",
-        "containerTitle": "Book of Abstracts",
+        "title": "Potential for Profiling of Snow and Precipitation with Operational C-Band Birdbath Scans",
+        "containerTitle": "12th European conference on RADar in meteorology and hydrology. Book of Abstracts",
         "type": "inproceedings"
       },
       "issues": [],
@@ -5126,7 +5121,7 @@
         "type": "preprint"
       },
       "issues": [],
-      "residual": ["(submitted to ACP)"]
+      "residual": ["to ACP"]
     },
     {
       "id": "spp2115:testing/corsipp.txt#ref-2025-kotsche-2025",
@@ -5335,7 +5330,7 @@
         "type": "preprint"
       },
       "issues": [],
-      "residual": ["(in review for ACP)"]
+      "residual": ["for ACP"]
     },
     {
       "id": "spp2115:testing/corsipp.txt#ref-2025-ohneiser-2025-seeder",
@@ -5399,13 +5394,14 @@
       "fields": {
         "doi": "10.5439/2229846",
         "year": "2023",
-        "authors": "Kalesse-Los, H.; Maahn, M.; Kötsche, A.; Ettrichrätz, V.; Steinke, I.",
-        "title": "Leipzig university W-band cloud radar, gothic (colorado)",
-        "containerTitle": "SAIL campaign second winter (15.11.2022 - 05.06.2023)",
-        "type": "article"
+        "authors": "Kalesse-Los, H.; Maahn, M.; Kötsche, A.; Ettrichrätz, V.; Steinke, I."
       },
-      "issues": [],
-      "residual": []
+      "issues": ["ambiguous:title", "ambiguous:containerTitle"],
+      "residual": [
+        "SAIL campaign second winter (15.11.2022 - 05.06.2023)",
+        "Leipzig university W-band cloud radar",
+        "gothic (colorado)"
+      ]
     },
     {
       "id": "spp2115:testing/corsipp.txt#ref-2024-kuechler-2017",
@@ -5572,12 +5568,12 @@
         "year": "2024",
         "authors": "Scarsi, F. E.; Battaglia, A.; Maahn, M.; Lhermitte, S.",
         "pages": "1–23",
-        "title": "How to reduce sampling errors in spaceborne cloud radar-based snowfall estimates, EGUsph",
-        "containerTitle": "(rev. TC)",
+        "title": "How to reduce sampling errors in spaceborne cloud radar-based snowfall estimates",
+        "containerTitle": "EGUsph",
         "type": "article"
       },
       "issues": [],
-      "residual": []
+      "residual": ["(rev. TC)"]
     },
     {
       "id": "spp2115:testing/corsipp.txt#ref-2024-vogl-2011",
@@ -7816,14 +7812,12 @@
         }
       ],
       "fp": "04105e4b",
-      "fields": {
-        "year": "2016",
-        "authors": "{ITU}",
-        "title": "Recommendation ITU-R P.676-11: Attenuation by atmospheric gases",
-        "containerTitle": "International Telecommunication Union"
-      },
-      "issues": [],
-      "residual": []
+      "fields": { "year": "2016", "authors": "{ITU}" },
+      "issues": ["ambiguous:title", "ambiguous:publisher"],
+      "residual": [
+        "Recommendation ITU-R P.676-11: Attenuation by atmospheric gases",
+        "International Telecommunication Union"
+      ]
     },
     {
       "id": "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2019-kneifel-2011",
@@ -9011,8 +9005,8 @@
       },
       "issues": ["ambiguous:title", "ambiguous:containerTitle"],
       "residual": [
-        "Nationwide Radar-Based Precipitation Nowcasting – A localization filtering approach and its Application for Germany. IEE J. Select. Topics Appl. Earth observation. and Remote Sensing",
-        "(15)"
+        "Nationwide Radar-Based Precipitation Nowcasting – A localization filtering approach and its Application for Germany. IEE J. Select. Topics Appl. Earth observation",
+        "and Remote Sensing, (15)"
       ]
     },
     {

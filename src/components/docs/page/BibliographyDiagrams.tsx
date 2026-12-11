@@ -110,9 +110,9 @@ export function ContentDecisionDiagram() {
     },
     {
       question:
-        "Do the fields - attributes first, the rest read from the text - include everything the entry type requires?",
-      yes: "the entry constructed from the fields, with every presentation prop; text no field holds follows it",
-      no: "the authored body, with what is missing in diagnostics",
+        "Do the fields - attributes first, the rest read from the text - include everything the entry type requires, with nothing ambiguous and nothing the entry could not carry?",
+      yes: "the entry constructed from the fields, with every presentation prop; text no field holds, links and markup carried into it",
+      no: "the authored body, with the reasons in diagnostics",
     },
   ];
   return (

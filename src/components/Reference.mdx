@@ -36,7 +36,7 @@ presentation prop applies when it is constructed:
 <SpecTable
   head={["content-source", "No body", "Body, extraction on", "Body, extraction off"]}
   rows={[
-    ["`generated` (default)", "metadata entry", "constructed from the fields (attributes first, the rest read from the text) when they form an entry; text no field holds follows it; otherwise the body", "constructed when the attributes complete the entry type (journal article: authors, year, title, journal); otherwise the body"],
+    ["`generated` (default)", "metadata entry", "constructed from the fields (attributes first, the rest read from the text) when they form an entry that misstates and loses nothing; text no field holds is carried into it; otherwise the body", "constructed when the attributes complete the entry type (journal article: authors, year, title, journal); otherwise the body"],
     ["`auto`", "metadata entry", "as `generated`", "the body"],
     ["`manual`", "metadata entry", "the body", "the body"],
   ]}

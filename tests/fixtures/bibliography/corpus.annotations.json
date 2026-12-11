@@ -64,7 +64,8 @@
     },
     "realpep:projects/infrastructure.txt#ref-2025-wang-2022": {
       "verified": {
-        "authors": "Wang, Y."
+        "authors": "Wang, Y.",
+        "arxiv": "2103.09504"
       },
       "tokenDiff": {
         "dropped": ["abs", "org"],
@@ -73,7 +74,8 @@
     },
     "realpep:projects/qpf.txt#ref-2023-blanke-2023": {
       "verified": {
-        "containerTitle": "Atmospheric Measurement Techniques"
+        "containerTitle": "Atmospheric Measurement Techniques",
+        "status": "submitted"
       },
       "note": "the body names the journal it was submitted to; the attribute names the preprint server",
       "tokenDiff": {
@@ -150,6 +152,9 @@
       "tokenDiff": {
         "dropped": ["to"],
         "added": []
+      },
+      "verified": {
+        "status": "submitted"
       }
     },
     "spp2115:invited_scientists/chandra.txt#ref-chandrasekar-1990": {
@@ -164,7 +169,9 @@
     "spp2115:projects/corsipp.txt#ref-corsipp-2025-kotsche-2025a": {
       "verified": {
         "year": "2025",
-        "containerTitle": "Atmos. Meas. Tech."
+        "containerTitle": "Atmos. Meas. Tech.",
+        "status": "accepted",
+        "url": "https://doi.org/10/g94nvk"
       }
     },
     "spp2115:projects/corsipp.txt#ref-corsipp-2025-maahn-2024a": {
@@ -188,7 +195,7 @@
       }
     },
     "spp2115:projects/hydrocolumn.txt#ref-2021-voigt-2021": {
-      "known": "an abstract number \"EGU21-13134\" read as the container"
+      "note": "kept as written: two readings compete for a field (formerly a misread entry)"
     },
     "spp2115:projects/hydrocolumn.txt#ref-2023-frech-2017": {
       "verified": {
@@ -289,12 +296,18 @@
       "tokenDiff": {
         "dropped": ["for"],
         "added": []
+      },
+      "verified": {
+        "status": "in preparation"
       }
     },
     "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2021-pejcic-2021": {
       "tokenDiff": {
         "dropped": ["pp"],
         "added": []
+      },
+      "verified": {
+        "publisher": "IEEE"
       }
     },
     "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2024-kumjian-2014": {
@@ -413,26 +426,25 @@
       }
     },
     "spp2115:projects/pomodori.txt#ref-pomodori-2025-gergely-2022": {
-      "known": "a repeated year \"2022\" read as pages"
-    },
-    "spp2115:projects/pomodori.txt#ref-pomodori-2025-gergely-2024-pybathspectra": {
-      "known": "title keeps the parenthetical note \"(following Gergely et al. ...)\""
+      "verified": {
+        "containerTitle": "Atmos. Meas. Tech."
+      },
+      "tokenDiff": {
+        "dropped": ["2022"],
+        "added": []
+      },
+      "note": "the year repeated after the volume is the year, not pages"
     },
     "spp2115:projects/pomodori.txt#ref-pomodori-2025-gergely-2025-hail": {
       "verified": {
-        "containerTitle": "J. Atmos. Oceanic Technol."
+        "containerTitle": "J. Atmos. Oceanic Technol.",
+        "status": "submitted"
       }
-    },
-    "spp2115:projects/pomodori.txt#ref-pomodori-2025-gergely-2025-pybathhail": {
-      "known": "title keeps the parenthetical note \"(following Gergely et al. ...)\""
     },
     "spp2115:projects/pomodori.txt#ref-pomodori-2025-kneifel-2020": {
       "verified": {
         "containerTitle": "J. Atmos. Sci."
       }
-    },
-    "spp2115:projects/pomodori.txt#ref-pomodori-2025-ockenfuss-2024-erad": {
-      "known": "title absorbs the \". In <conference>\" container"
     },
     "spp2115:projects/pomodori.txt#ref-pomodori-2025-ockenfuss-2025-riming-events": {
       "verified": {
@@ -446,7 +458,7 @@
       }
     },
     "spp2115:testing/corsipp.txt#ref-2024-kalesse-los-2023": {
-      "known": "title cut at a comma; the campaign clause becomes the container"
+      "note": "kept as written: two readings compete for a field (formerly a misread entry)"
     },
     "spp2115:testing/corsipp.txt#ref-2024-kuechler-2017": {
       "verified": {
@@ -479,7 +491,10 @@
       }
     },
     "spp2115:testing/corsipp.txt#ref-2024-scarsi-2024": {
-      "known": "title absorbs \", EGUsph\""
+      "verified": {
+        "containerTitle": "EGUsph"
+      },
+      "note": "\"EGUsph.\" abbreviates EGUsphere; \"(rev. TC)\", in review at The Cryosphere, is carried over as written"
     },
     "spp2115:testing/corsipp.txt#ref-2024-vogl-2011": {
       "verified": {
@@ -497,7 +512,10 @@
       }
     },
     "spp2115:testing/corsipp.txt#ref-2026-battaglia-2022": {
-      "known": "a preprint year \"2021\" read as the volume"
+      "verified": {
+        "volume": "2021"
+      },
+      "note": "the same reference's attributes on the project pages give volume 2021"
     },
     "spp2115:testing/excursions/epfl_research_stay_audrey.txt#ref-ferrone-2021": {
       "verified": {
@@ -512,7 +530,9 @@
     "spp2115:testing/projects/corsipp.txt#ref-corsipp-2025-kotsche-2025a": {
       "verified": {
         "year": "2025",
-        "containerTitle": "Atmos. Meas. Tech."
+        "containerTitle": "Atmos. Meas. Tech.",
+        "status": "accepted",
+        "url": "https://doi.org/10/g94nvk"
       }
     },
     "spp2115:testing/projects/corsipp.txt#ref-corsipp-2025-maahn-2024a": {
@@ -531,7 +551,7 @@
       }
     },
     "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2019-itu-2016": {
-      "known": "the publisher read as the container"
+      "note": "kept as written: two readings compete for a field (formerly a misread entry)"
     },
     "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2019-morrison-2009": {
       "tokenDiff": {
@@ -624,7 +644,8 @@
     },
     "spp2115:projects/fragile.txt#ref-seifert-squall-line": {
       "verified": {
-        "containerTitle": "Tellus"
+        "containerTitle": "Tellus",
+        "status": "submitted"
       },
       "note": "The text says \"Submitted to Tellus\"; the page attribute names the preprint server (arXiv).",
       "tokenDiff": {
@@ -634,7 +655,8 @@
     },
     "spp2115:testing/projects/fragile.txt#ref-seifert-squall-line": {
       "verified": {
-        "containerTitle": "Tellus"
+        "containerTitle": "Tellus",
+        "status": "submitted"
       },
       "note": "The text says \"Submitted to Tellus\"; the page attribute names the preprint server (arXiv).",
       "tokenDiff": {
@@ -645,38 +667,6 @@
     "spp2115:projects/pomodori.txt#ref-pomodori-2025-heske-2025": {
       "known": "The source text is garbled (\"2020: ... radars, 2025: ...\"); the first year it states is read. The page's year attribute wins there."
     },
-    "spp2115:excursions/university_of_helsinki_research_stay.txt#ref-kneifel-2020": {
-      "tokenDiff": {
-        "dropped": [
-          "10",
-          "77",
-          "ametsoc",
-          "atsc",
-          "jasd200007",
-          "journals",
-          "journals",
-          "org",
-          "view",
-          "xml"
-        ],
-        "added": []
-      }
-    },
-    "spp2115:excursions/university_of_helsinki_research_stay.txt#ref-moisseev-2017": {
-      "tokenDiff": {
-        "dropped": [
-          "10",
-          "1002",
-          "2016jd026272",
-          "abs",
-          "agupubs",
-          "com",
-          "onlinelibrary",
-          "wiley"
-        ],
-        "added": []
-      }
-    },
     "spp2115:projects/corsipp.txt#ref-corsipp-2026-schimmel-2020": {
       "tokenDiff": {
         "dropped": ["2020"],
@@ -686,12 +676,6 @@
     "spp2115:projects/corsipp.txt#ref-corsipp-2025-kalesse-2023a": {
       "verified": {
         "year": "2023"
-      }
-    },
-    "spp2115:projects/corsipp.txt#ref-corsipp-2025-maahn-2024-raw-data": {
-      "tokenDiff": {
-        "dropped": ["2278627", "gov", "osti", "purl", "servlets", "www"],
-        "added": []
       }
     },
     "spp2115:projects/corsipp.txt#ref-corsipp-2024-maahn-2024b": {
@@ -708,6 +692,10 @@
       "tokenDiff": {
         "dropped": ["vol"],
         "added": []
+      },
+      "verified": {
+        "publisher": "Springer",
+        "editor": "Pei, J.; Tseng, V. S.; Cao, L.; Motoda, H.; Xu, G."
       }
     },
     "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2024-seifert-beheng-2005": {
@@ -764,45 +752,11 @@
     "spp2115:projects/pomodori.txt#ref-pomodori-2024-frech-2017": {
       "verified": {
         "containerTitle": "J. Atmos. Oceanic Technol."
-      },
-      "tokenDiff": {
-        "dropped": [
-          "0076",
-          "1",
-          "16",
-          "3",
-          "34",
-          "ametsoc",
-          "atot",
-          "d",
-          "journals",
-          "journals",
-          "jtech",
-          "org",
-          "view",
-          "xml"
-        ],
-        "added": []
       }
     },
     "spp2115:projects/pomodori.txt#ref-pomodori-2024-kneifel-2020": {
       "verified": {
         "containerTitle": "J. Atmos. Sci."
-      },
-      "tokenDiff": {
-        "dropped": [
-          "10",
-          "77",
-          "ametsoc",
-          "atsc",
-          "jasd200007",
-          "journals",
-          "journals",
-          "org",
-          "view",
-          "xml"
-        ],
-        "added": []
       }
     },
     "spp2115:testing/corsipp.txt#ref-2026-schimmel-2020": {
@@ -814,48 +768,21 @@
     "spp2115:testing/corsipp.txt#ref-2025-kotsche-2025a": {
       "verified": {
         "year": "2025",
-        "containerTitle": "Atmos. Meas. Tech."
+        "containerTitle": "Atmos. Meas. Tech.",
+        "status": "accepted",
+        "url": "https://doi.org/10/g94nvk"
       }
     },
     "spp2115:testing/corsipp.txt#ref-2025-kotsche-2025b": {
       "verified": {
-        "year": "2025"
-      },
-      "tokenDiff": {
-        "dropped": [],
-        "added": ["submitted"]
-      }
-    },
-    "spp2115:testing/corsipp.txt#ref-2025-maahn-2024": {
-      "tokenDiff": {
-        "dropped": ["2278627", "gov", "osti", "purl", "servlets", "www"],
-        "added": []
-      }
-    },
-    "spp2115:testing/corsipp.txt#ref-2025-maahn-ettrichraetz-2025": {
-      "tokenDiff": {
-        "dropped": ["10", "1594", "981222", "de", "pangaea", "pangaea"],
-        "added": []
+        "year": "2025",
+        "status": "submitted"
       }
     },
     "spp2115:testing/corsipp.txt#ref-2025-maherndl-2025": {
       "verified": {
-        "containerTitle": "Atmos. Meas. Tech."
-      }
-    },
-    "spp2115:testing/corsipp.txt#ref-2025-ohneiser-2025-inp": {
-      "tokenDiff": {
-        "dropped": [
-          "2025",
-          "2025",
-          "3675",
-          "copernicus",
-          "egusphere",
-          "egusphere",
-          "org",
-          "preprints"
-        ],
-        "added": ["review"]
+        "containerTitle": "Atmos. Meas. Tech.",
+        "url": "https://doi.org/10/g9vgvc"
       }
     },
     "spp2115:testing/projects/corsipp.txt#ref-corsipp-2026-schimmel-2020": {
@@ -879,12 +806,6 @@
         "year": "2023"
       }
     },
-    "spp2115:testing/projects/corsipp.txt#ref-corsipp-2025-maahn-2024-raw-data": {
-      "tokenDiff": {
-        "dropped": ["2278627", "gov", "osti", "purl", "servlets", "www"],
-        "added": []
-      }
-    },
     "spp2115:testing/projects/corsipp.txt#ref-corsipp-2024-maahn-2024b": {
       "verified": {
         "year": "2024"
@@ -897,17 +818,7 @@
     },
     "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2025-heske-2025": {
       "tokenDiff": {
-        "dropped": [
-          "18",
-          "2025",
-          "2025",
-          "5177",
-          "amt",
-          "articles",
-          "copernicus",
-          "org",
-          "pp"
-        ],
+        "dropped": ["2025", "pp"],
         "added": []
       }
     },
@@ -935,18 +846,6 @@
         "containerTitle": "J. Hydrometeorol"
       }
     },
-    "realpep:projects/infrastructure.txt#ref-2025-reinoso-rondinel-2022": {
-      "tokenDiff": {
-        "dropped": ["9689956", "document", "ieee", "ieeexplore", "org"],
-        "added": []
-      }
-    },
-    "realpep:projects/infrastructure.txt#ref-2023-reinoso-rondinel-2022": {
-      "tokenDiff": {
-        "dropped": ["9689956", "document", "ieee", "ieeexplore", "org"],
-        "added": []
-      }
-    },
     "realpep:projects/qpn.txt#ref-2023-evaristo-2021": {
       "tokenDiff": {
         "dropped": ["2021"],
@@ -960,6 +859,26 @@
       "tokenDiff": {
         "dropped": ["2021"],
         "added": []
+      }
+    },
+    "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2021-evaristo-2009": {
+      "verified": {
+        "publisher": "University of Versailles"
+      }
+    },
+    "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2020-snyder-2013": {
+      "verified": {
+        "publisher": "University of Oklahoma"
+      }
+    },
+    "spp2115:testing/corsipp.txt#ref-2025-ohneiser-2025-inp": {
+      "verified": {
+        "status": "in review"
+      }
+    },
+    "spp2115:testing/corsipp.txt#ref-2025-ohneiser-2025-seeder": {
+      "verified": {
+        "url": "https://doi.org/10/g9qnrf"
       }
     }
   }

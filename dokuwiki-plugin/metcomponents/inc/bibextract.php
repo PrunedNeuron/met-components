@@ -809,8 +809,12 @@ final class metcomponents_bibextract
             } elseif (self::pagesRange($text) !== null && !isset($fields['pages'])) {
                 $fields['pages'] = self::pagesRange($text);
                 $locator = true;
-            } elseif (preg_match('/^\d{4}$/u', $text) === 1 && $text === $year && !isset($fields['volume'])) {
-                // The year repeated before the locators ("..., 2019; 124: 14072-14101").
+            } elseif (preg_match('/^\d{4}$/u', $text) === 1 && $text === $year) {
+                // The year repeated among the locators: never pages or a
+                // volume (referenceExtract.ts).
+            } elseif (preg_match('/\blicen[cs]e\b/iu', $text) === 1) {
+                // "MIT license": how software is licensed.
+                $kept = false;
             } elseif (self::test('bareNumber', $text) && strlen($text) <= 4 && !isset($fields['volume']) && !isset($fields['pages'])) {
                 // Volumes run to four digits; "889002" is an article number.
                 $fields['volume'] = $text;
@@ -827,8 +831,6 @@ final class metcomponents_bibextract
             } elseif (self::test('reportCode', $text) && !isset($fields['number'])) {
                 $fields['number'] = $text;
                 $result['cues'][] = 'report';
-            } elseif (preg_match('/^\d{4}$/u', $text) === 1 && $text === $year) {
-                // The year repeated after the locators.
             } elseif (preg_match(self::pattern('eventDate'), $text) === 1 || preg_match(self::PRESENTATION, $text) === 1) {
                 $kept = false;
             } elseif (preg_match(self::STATUS_NOTE, $text, $m) === 1 && !isset($fields['status'])) {
@@ -846,7 +848,8 @@ final class metcomponents_bibextract
             } elseif (self::test('bracketNote', $text)) {
                 $result['cues'][] = 'note';
                 $kept = false;
-            } elseif (self::publisherLike($text) && !isset($fields['publisher'])) {
+            } elseif (self::publisherLike($text) && !isset($fields['publisher']) && preg_match('/^(?:19|20)\d\d\s/u', $text) !== 1) {
+                // ("2018 IEEE" names a conference's year and society.)
                 $fields['publisher'] = $text;
             } else {
                 $result['unrecognised']++;
@@ -933,6 +936,10 @@ final class metcomponents_bibextract
                 && (preg_match('/\p{Lu}{2,}/u', $part['text']) === 1 || self::hasInstitutionWord($part['text']))) {
                 $score += $evidence['titleAbsorbsPublisher'];
             }
+            // A sentence opening with "In" names where the work appeared.
+            if ($part['sep'] === '.' && preg_match('/^In:?\s+\S/u', $part['text']) === 1) {
+                $score += $evidence['titleAbsorbsPublisher'];
+            }
         }
         $fields = $details['fields'];
         $fields['title'] = self::stripPeriod(self::joinParts($titleParts));
@@ -940,24 +947,27 @@ final class metcomponents_bibextract
         $cues = $details['cues'];
         // A trailing bracketed note ("[Data set]") describes the work; it
         // is not part of its title.
-        if (preg_match('/^(.*\S)\s+(\[[^[\]]+\])$/u', $fields['title'], $titleNote) === 1) {
+        // So does a trailing note on where it comes from ("(following ...)").
+        if (preg_match('/^(.*\S)\s+(\[[^[\]]+\]|\((?:following|see|cf\.|based on|after)\s[^()]*\))$/iu', $fields['title'], $titleNote) === 1) {
             $fields['title'] = $titleNote[1];
             $residual[] = $titleNote[2];
             $cues[] = 'note';
         }
         if ($containerParts !== []) {
             $container = self::joinParts($containerParts);
-            if (preg_match('/^(.*\S)\s+(\[[^[\]]+\])$/u', $container, $note) === 1) {
+            // So is a review note ("EGUsph. (rev. TC)").
+            if (preg_match('/^(.*\S)\s+(\[[^[\]]+\]|\((?:rev|subm|acc)\.\s[^()]+\))$/u', $container, $note) === 1) {
                 $container = $note[1];
                 $residual[] = $note[2];
                 $cues[] = 'note';
             }
-            if (preg_match('/^(.*\S)\s+\((in press|forthcoming|accepted|submitted|in review|under review)(?:\s+(?:to|for|in)\s+[^()]+)?\)$/iu', $container, $status) === 1) {
+            if (preg_match('/^(.*\S)\s+\((in press|forthcoming|accepted|submitted|in review|under review)(\s+(?:to|for|in)\s+[^()]+)?\)$/iu', $container, $status) === 1) {
                 $container = $status[1];
                 $fields['status'] ??= self::statusName($status[2]);
-                $rest = substr($status[0], strlen($status[1]));
-                if (preg_match('/\s(?:to|for|in)\s/u', $rest) === 1) {
-                    $residual[] = trim($rest);
+                // The destination ("to ACP") is left over, the status is a
+                // field - never both (referenceExtract.ts).
+                if (($status[3] ?? '') !== '') {
+                    $residual[] = trim($status[3]);
                 }
             }
             if (preg_match(self::STATUS_NOTE, $container, $statusNote) === 1 && ($statusNote[2] ?? '') !== '') {
@@ -990,9 +1000,30 @@ final class metcomponents_bibextract
             if ($introduced && !self::containerWordsIn($container)) {
                 $cues[] = 'chapter';
             }
-            // A thesis statement is never the name of a container.
-            if (self::test('thesis', $container)) {
+            // A thesis statement is never the name of a container, nor is a
+            // licence, a bare parenthetical or a span holding a full date.
+            if (self::test('thesis', $container) || preg_match('/\blicen[cs]e\b/iu', $container) === 1
+                || preg_match('/^\([^()]*\)$/u', $container) === 1 || preg_match('/\b\d{1,2}\.\d{1,2}\.\d{4}\b/u', $container) === 1) {
                 return null;
+            }
+            // "EGU21-13134": an abstract or report code, left over as written.
+            if (preg_match('/^\p{Lu}{2,}\d*[-–]\d+$/u', $container) === 1) {
+                $residual[] = $container;
+                if (($fields['title'] ?? '') === '') {
+                    return null;
+                }
+                return ['score' => $score + $evidence['titleEmptyContainer'], 'fields' => $fields, 'residual' => $residual, 'cues' => $cues];
+            }
+            // "International Telecommunication Union" with no locators: the
+            // body that issued the work, not a container.
+            if (preg_match('/\b(?:Union|Organi[sz]ation|Agency|Commission|Association|Administration|Council)$/u', $container) === 1
+                && !self::containerWordsIn($container) && !isset($fields['volume']) && !isset($fields['issue']) && !isset($fields['pages'])
+                && !isset($fields['publisher']) && !$introduced && !in_array('report', $cues, true)) {
+                $fields['publisher'] = $container;
+                if (($fields['title'] ?? '') === '') {
+                    return null;
+                }
+                return ['score' => $score, 'fields' => $fields, 'residual' => $residual, 'cues' => $cues];
             }
             $score += self::containerEvidence($container);
             // "Cambridge University Press" names a publisher, not a container.

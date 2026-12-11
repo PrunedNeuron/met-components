@@ -346,9 +346,9 @@ Frech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of
     },
     {
       id: "kept-bodies",
-      title: "Text no field holds",
+      title: "What carries over, and what keeps the text",
       description:
-        "Each entry is constructed from the fields read from its text, with `container-style` applied. A note no field holds (`residual`) follows the entry as written; a PMID the entry does not print (`unshown:pmid`) stays in the exports; a subscript (`markup:sub`) or italics on only part of the journal (`markup:i`) are reported in strict diagnostics.",
+        "The first three entries are constructed from the fields read from their text, with `container-style` applied: a note no field holds (`residual`) is carried in before the links, the PMID is printed beside the DOI, and the subscript stays on H₂O. The last keeps its text: italics inside a journal already set in italics would not show (`markup:i`).",
       markup: `<met bibliography label="References" extract="auto" variant="plain">
 <met reference id="kneifel-2020">
 Kneifel, S., and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. J. Atmos. Sci., 77, 3495–3508. Data available on request from the first author.

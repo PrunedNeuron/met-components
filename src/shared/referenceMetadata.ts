@@ -10,6 +10,7 @@ import {
 } from "./referenceBody";
 import type { ExtractionResult, extractReference } from "./referenceExtract";
 import {
+  fold,
   missingRequired,
   profileType,
   RESOLVED_FIELDS,
@@ -243,6 +244,10 @@ export type ContentDecision = {
   content: ResolvedReferenceContent;
   /** Why an authored body was kept instead of a generated entry. */
   blockers: string[];
+  /** What a generated entry carries over beyond its fields: text no field
+   * holds, appended as written (`residual:*`). Diagnostics, never a
+   * reason to keep the body. */
+  notes?: string[];
 };
 
 /**
@@ -269,7 +274,7 @@ export function decideReferenceContent(
   presentation: ReferencePresentation & { contentSource: ContentSource },
   hasBody: boolean,
 ): ContentDecision {
-  const { segments, shown } = referenceCoverage(metadata, presentation);
+  const { segments, shown, unplaced } = referenceEntry(metadata, presentation);
   const renderable = segments.length > 0;
   if (!hasBody)
     return { content: renderable ? "generated" : "empty", blockers: [] };
@@ -277,13 +282,19 @@ export function decideReferenceContent(
     return { content: "manual", blockers: [] };
   if (metadata.analysis) {
     // The entry is constructed from the fields, extracted or explicit
-    // alike, whenever they form one; what extraction could not place is
-    // reported (strict) and appended as text, never a reason to keep the
-    // body (referenceSegments()).
-    const blockers = reconstructionBlockers(metadata, shown);
+    // alike, unless that would misstate or lose something of the body
+    // (blockers). Text no field holds is carried over as written (notes).
+    const { blockers, notes } = reconstructionBlockers(
+      metadata,
+      shown,
+      unplaced,
+    );
     if (!renderable) blockers.push("empty-entry");
-    const forms = renderable && missingRequired(metadata).length === 0;
-    return { content: forms ? "generated" : "manual", blockers };
+    return {
+      content: blockers.length === 0 ? "generated" : "manual",
+      blockers,
+      ...(notes.length > 0 ? { notes } : {}),
+    };
   }
   if (presentation.contentSource === "auto")
     return { content: "manual", blockers: ["not-analysed"] };
@@ -372,6 +383,25 @@ const readExplicitMetadata = (element: HTMLElement, bodyText?: string) =>
     bodyText,
   );
 
+/** A stretch of the body with the letters and digits directly around it,
+ * which locate it in the entry's text (placeInEntry()). */
+function located(
+  body: BodyModel,
+  start: number,
+  end: number,
+): { text: string; before?: string; after?: string } {
+  const before = /[\p{L}\p{N}]*$/u.exec(bodySlice(body, 0, start))?.[0] ?? "";
+  const after =
+    /^[\p{L}\p{N}]*/u.exec(
+      bodySlice(body, end, Number.POSITIVE_INFINITY),
+    )?.[0] ?? "";
+  return {
+    text: bodySlice(body, start, end),
+    ...(before ? { before } : {}),
+    ...(after ? { after } : {}),
+  };
+}
+
 /**
  * The resolved record of an analysed body: explicit attributes win,
  * extraction fills the gaps, and the analysis (residual, markup) is kept
@@ -391,7 +421,11 @@ export function resolveReferenceRecord(
     }),
     spans: body.spans.map((span) => ({
       ...span,
-      text: bodySlice(body, span.start, span.end),
+      ...located(body, span.start, span.end),
+    })),
+    links: body.links.map((link) => ({
+      href: link.href,
+      ...located(body, link.start, link.end),
     })),
     ...(extraction.evidence.typeBasis
       ? { typeBasis: extraction.evidence.typeBasis }
@@ -1164,50 +1198,242 @@ export type ReferencePresentation = {
  */
 export type ReferenceSegment =
   | { kind: "text"; value: string }
-  | { kind: "emphasis"; tag: "i" | "b"; value: string }
-  | { kind: "link"; value: string; href: string };
+  | {
+      kind: "emphasis";
+      tag: "i" | "b" | "sub" | "sup" | "code";
+      value: string;
+      /** The field's own style around authored markup inside it. */
+      outer?: "i" | "b";
+    }
+  | {
+      kind: "link";
+      value: string;
+      href: string;
+      /** The field's own style around a link on its text. */
+      outer?: "i" | "b";
+    };
 
 export function referenceSegments(
   metadata: ReferenceMetadata,
   presentation: ReferencePresentation = {},
 ): ReferenceSegment[] {
-  const segments = referenceCoverage(metadata, presentation).segments;
-  if (segments.length === 0) return segments;
-  // What extraction could not place in any field is never dropped: it
-  // follows the constructed entry as written, a left-over link or second
-  // DOI as a link (component.php referenceSegments() mirrors this).
+  return referenceEntry(metadata, presentation).segments;
+}
+
+/**
+ * The entry as shown: the formatted fields (referenceCoverage()), then
+ * what extraction could not place in any field, as written - text, and a
+ * left-over link or second DOI as a link - and the body's markup carried
+ * onto the text it marks. `unplaced` lists markup that could not be
+ * located there (a reason to keep the body). component.php
+ * referenceSegments() mirrors this.
+ */
+function referenceEntry(
+  metadata: ReferenceMetadata,
+  presentation: ReferencePresentation = {},
+): { segments: ReferenceSegment[]; shown: Set<string>; unplaced: string[] } {
+  const { segments, shown } = referenceCoverage(metadata, presentation);
+  if (segments.length === 0) return { segments, shown, unplaced: [] };
   const text = (value: string) => {
     const last = segments[segments.length - 1];
     if (last?.kind === "text") last.value += value;
     else segments.push({ kind: "text", value });
   };
-  for (const raw of metadata.analysis?.residual ?? []) {
-    const part = raw.trim();
-    if (!part) continue;
-    const link = /^link:(.+)$/u.exec(part)?.[1];
-    const doi = /^doi:(.+)$/u.exec(part)?.[1];
-    if (link && isSafeUrl(link, false)) {
-      text(" ");
-      segments.push({ kind: "link", value: displayUrl(link), href: link });
-      text(".");
-    } else if (doi) {
-      text(" ");
-      segments.push({
-        kind: "link",
-        value: doiDisplayUrl(doi),
-        href: doiUrl(doi),
-      });
-      text(".");
-    } else text(` ${/[.!?]$/u.test(part) ? part : `${part}.`}`);
+  const hrefs = new Set(
+    segments.flatMap((segment) =>
+      segment.kind === "link" ? [segment.href] : [],
+    ),
+  );
+  // Text no field holds goes before the entry's links (where it stood
+  // in the body: a place after a publisher, a report kind), a left-over
+  // link or second DOI after them; nothing is written twice.
+  const seen = new Set<string>();
+  // Text an attribute already states (an explicit volume the extractor
+  // left over) is in the entry once.
+  for (const field of RESOLVED_FIELDS) {
+    const value = metadata[field];
+    if (typeof value === "string" && field !== "type") seen.add(fold(value));
   }
-  return segments;
+  const words: string[] = [];
+  const links: ReferenceSegment[] = [];
+  for (const raw of metadata.analysis?.residual ?? []) {
+    const part = raw.replace(/\s+/gu, " ").trim();
+    if (!part || seen.has(fold(part))) continue;
+    seen.add(fold(part));
+    // A bare address left in the text is a link too.
+    const link =
+      /^(?:link|url):(.+)$/u.exec(part)?.[1] ??
+      /^https?:\/\/\S+$/u.exec(part)?.[0]?.replace(/[.,;]+$/u, "");
+    const doi = /^doi:(.+)$/u.exec(part)?.[1];
+    const href = link ?? (doi ? doiUrl(doi) : undefined);
+    if (href && (link ? isSafeUrl(link, false) : true)) {
+      if (hrefs.has(href)) continue;
+      hrefs.add(href);
+      // A link on text the entry shows (a title linked to its page) stays
+      // on that text.
+      const label = link
+        ? metadata.analysis?.links?.find(
+            (candidate) =>
+              candidate.href === link &&
+              !/^(?:https?:\/\/|www\.|doi:|10\.\d)/iu.test(
+                candidate.text.trim(),
+              ),
+          )
+        : undefined;
+      if (
+        label &&
+        placeInEntry(
+          segments,
+          label.text.replace(/\s+/gu, " ").trim(),
+          label.before ?? "",
+          label.after ?? "",
+          (value, outer) => ({
+            kind: "link",
+            value,
+            href: link as string,
+            ...(outer ? { outer } : {}),
+          }),
+        )
+      )
+        continue;
+      links.push({
+        kind: "link",
+        value: link ? displayUrl(link) : doiDisplayUrl(doi as string),
+        href,
+      });
+    } else words.push(part);
+  }
+  const firstLink = segments.findIndex((segment) => segment.kind === "link");
+  const lead = segments[firstLink - 1];
+  const joined = words.map((word) => word.replace(/\.$/u, "")).join(", ");
+  const last = segments[segments.length - 1];
+  if (words.length > 0 && lead?.kind === "text" && lead.value.endsWith(", ")) {
+    lead.value += `${joined}, `;
+  } else if (
+    words.length > 0 &&
+    firstLink < 0 &&
+    last?.kind === "text" &&
+    // The entry's closing period, not an abbreviation's ("Phys.").
+    /(?:[)\d]|\p{Ll}{3,})\.$/u.test(last.value)
+  ) {
+    last.value = `${last.value.slice(0, -1)}, ${joined}.`;
+  } else {
+    for (const word of words)
+      text(` ${/[.!?]$/u.test(word) ? word : `${word}.`}`);
+  }
+  for (const link of links) {
+    text(" ");
+    segments.push(link);
+    text(".");
+  }
+  const unplaced = placeMarkup(segments, metadata);
+  return { segments, shown, unplaced };
+}
+
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+
+/**
+ * Wraps a stretch of the entry's text in place: `marked`, found with the
+ * letters and digits around it (`before`, `after` - so "2" in "CO2" never
+ * marks a year) in a text or field segment, becomes `make(value, outer)`
+ * (outer: the field's own style). False when it has no place.
+ */
+function placeInEntry(
+  segments: ReferenceSegment[],
+  marked: string,
+  before: string,
+  after: string,
+  make: (value: string, outer?: "i" | "b") => ReferenceSegment | undefined,
+): boolean {
+  const needle = before + marked + after;
+  for (let k = 0; k < segments.length; k += 1) {
+    const segment = segments[k] as ReferenceSegment;
+    if (segment.kind === "link") continue;
+    if (
+      segment.kind === "emphasis" &&
+      (segment.outer || (segment.tag !== "i" && segment.tag !== "b"))
+    )
+      continue;
+    const value = segment.value;
+    let at = value.indexOf(needle);
+    while (at >= 0) {
+      const left = value[at - 1] ?? "";
+      const right = value[at + needle.length] ?? "";
+      if (!WORD_CHAR.test(left) && !WORD_CHAR.test(right)) break;
+      at = value.indexOf(needle, at + 1);
+    }
+    if (at < 0) continue;
+    const outer =
+      segment.kind === "emphasis" ? (segment.tag as "i" | "b") : undefined;
+    const piece = make(marked, outer);
+    if (!piece) continue;
+    const start = at + before.length;
+    const end = start + marked.length;
+    const pieces: ReferenceSegment[] = [];
+    if (start > 0) pieces.push({ ...segment, value: value.slice(0, start) });
+    pieces.push(piece);
+    if (end < value.length)
+      pieces.push({ ...segment, value: value.slice(end) });
+    segments.splice(k, 1, ...pieces);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Carries the body's markup onto the entry, in place (placeInEntry()).
+ * Emphasis over a whole field is presentation, which the field's style
+ * decides (title-style, container-style), not content; emphasis inside
+ * text of the same style would not show. Returns `markup:<kind>` for
+ * each span with no place.
+ */
+function placeMarkup(
+  segments: ReferenceSegment[],
+  metadata: ReferenceMetadata,
+): string[] {
+  const unplaced: string[] = [];
+  const whole = new Set(
+    [
+      metadata.title?.replace(/\.+$/u, ""),
+      metadata.containerTitle,
+      metadata.volume,
+      metadata.publisher,
+    ]
+      .filter((value): value is string => Boolean(value))
+      .map(fold),
+  );
+  for (const span of metadata.analysis?.spans ?? []) {
+    const marked = span.text.replace(/\s+/gu, " ").trim();
+    if (!marked) continue;
+    if ((span.kind === "i" || span.kind === "b") && whole.has(fold(marked)))
+      continue;
+    const placed = placeInEntry(
+      segments,
+      marked,
+      span.before ?? "",
+      span.after ?? "",
+      (value, outer) =>
+        outer === span.kind
+          ? undefined
+          : {
+              kind: "emphasis",
+              tag: span.kind,
+              value,
+              ...(outer ? { outer } : {}),
+            },
+    );
+    if (!placed) unplaced.push(`markup:${span.kind}`);
+  }
+  return unplaced;
 }
 
 /**
  * The generated entry and the record fields it shows (component.php
  * referenceSegments()'s `$shown`). Reconstruction compares this with the
- * fields the authored body held, so a field the formatter leaves out
- * (a PMID, a full date, an arXiv id beside a DOI) keeps the body.
+ * fields the authored body held: every recognised field has a place in
+ * the entry (a PMID, a full date, an arXiv id or landing page beside a
+ * DOI, an issue without a volume), so one the formatter cannot show (an
+ * unsafe URL) keeps the body.
  */
 export function referenceCoverage(
   metadata: ReferenceMetadata,
@@ -1253,7 +1479,8 @@ export function referenceCoverage(
     if (metadata.yearSuffix) shown.add("yearSuffix");
   }
   if (metadata.status) shown.add("status");
-  // A date shows only as its year: one with a month or day is not shown.
+  // A date that is only a year is the year shown (a fuller one follows
+  // the details).
   if (metadata.date && metadata.date === metadata.year) shown.add("date");
 
   const title = metadata.title?.replace(/\.+$/u, "");
@@ -1311,17 +1538,51 @@ export function referenceCoverage(
     shown.add("volume");
     if (metadata.issue) shown.add("issue");
   }
+  // An issue without a volume, or a number outside a report: still a
+  // locator of the work the entry names, written as such.
+  const located = Boolean(title || container);
+  if (metadata.issue && !metadata.volume && located) {
+    details.push(`no. ${metadata.issue}`);
+    shown.add("issue");
+  }
+  if (metadata.number && type !== "techreport" && located) {
+    details.push(`No. ${metadata.number}`);
+    shown.add("number");
+  }
   if (metadata.pages) {
     details.push(metadata.pages.replace(/\.+$/u, ""));
     shown.add("pages");
   }
-  if (metadata.publisher && type !== "article") {
+  if (metadata.editor && type !== "incollection") {
+    const editors = formatAuthors(
+      metadata.editor,
+      authorStyle === "meteo" ? "initials-first" : authorStyle,
+      conjunction,
+    );
+    if (editors) {
+      details.push(
+        `${editors} (${splitAuthors(metadata.editor).length > 1 ? "Eds." : "Ed."})`,
+      );
+      shown.add("editor");
+    }
+  }
+  if (metadata.publisher) {
     details.push(metadata.publisher);
     shown.add("publisher");
   }
-  if (type === "book" && metadata.isbn) {
+  // A date with a month or day: the year leads the entry, the full date
+  // follows the details.
+  if (metadata.date && metadata.date !== metadata.year) {
+    details.push(metadata.date);
+    shown.add("date");
+  }
+  if (metadata.isbn) {
     details.push(`ISBN ${metadata.isbn}`);
     shown.add("isbn");
+  }
+  if (metadata.issn) {
+    details.push(`ISSN ${metadata.issn}`);
+    shown.add("issn");
   }
   if (details.length > 0)
     push({ kind: "text", value: details.join(", ") }, ", ");
@@ -1363,6 +1624,42 @@ export function referenceCoverage(
       ", ",
     );
     shown.add("arxiv");
+  }
+  // Further identifiers beside the main one: a landing page beside a DOI,
+  // an arXiv id beside either, a PubMed id.
+  if (doi && metadata.url && isSafeUrl(metadata.url, false)) {
+    push(
+      { kind: "link", value: displayUrl(metadata.url), href: metadata.url },
+      ", ",
+    );
+    shown.add("url");
+  }
+  if (
+    (doi || shown.has("url")) &&
+    !shown.has("arxiv") &&
+    metadata.arxiv &&
+    /^[\w./-]+$/u.test(metadata.arxiv)
+  ) {
+    push(
+      {
+        kind: "link",
+        value: `arXiv:${metadata.arxiv}`,
+        href: `https://arxiv.org/abs/${metadata.arxiv}`,
+      },
+      ", ",
+    );
+    shown.add("arxiv");
+  }
+  if (metadata.pmid && /^\d+$/u.test(metadata.pmid)) {
+    push(
+      {
+        kind: "link",
+        value: `PMID: ${metadata.pmid}`,
+        href: `https://pubmed.ncbi.nlm.nih.gov/${metadata.pmid}/`,
+      },
+      ", ",
+    );
+    shown.add("pmid");
   }
   const last = segments[segments.length - 1];
   if (last && !/[.!?]$/u.test(last.value)) {

@@ -594,6 +594,130 @@
       },
       "issues": ["ambiguous:containerTitle"],
       "residual": ["EGUsphere"]
+    },
+    {
+      "name": "extractor rule: a repeated year after the volume is skipped",
+      "input": "Doe, J., 2022: Doppler spectra from a birdbath scan, Atmos. Meas. Tech. 15, 2022.",
+      "fields": {
+        "year": "2022",
+        "authors": "Doe, J.",
+        "volume": "15",
+        "title": "Doppler spectra from a birdbath scan",
+        "containerTitle": "Atmos. Meas. Tech.",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "extractor rule: a licence and a following note are left over",
+      "input": "Doe, J., 2024: RainPy Python package (following Doe et al. 2022), MIT license, https://example.org/rainpy.",
+      "fields": {
+        "url": "https://example.org/rainpy",
+        "year": "2024",
+        "authors": "Doe, J.",
+        "title": "RainPy Python package"
+      },
+      "issues": [],
+      "residual": ["MIT license", "(following Doe et al. 2022)"]
+    },
+    {
+      "name": "extractor rule: an In conference sentence is not taken as the container",
+      "input": "Doe, J., 2024: Profiling snow with birdbath scans. In 12th European Conference on Radar in Meteorology and Hydrology. Book of Abstracts, https://doi.org/10.5281/zenodo.1.",
+      "fields": {
+        "doi": "10.5281/zenodo.1",
+        "year": "2024",
+        "authors": "Doe, J.",
+        "title": "Profiling snow with birdbath scans"
+      },
+      "issues": ["ambiguous:containerTitle"],
+      "residual": [
+        "Book of Abstracts",
+        "12th European Conference on Radar in Meteorology and Hydrology"
+      ]
+    },
+    {
+      "name": "extractor rule: a meeting abstract code is left over, not taken as the title",
+      "input": "Doe, J., and others, 2021: Aerosol changes during the lockdown; EGU21-13134, https://example.org/egu21.",
+      "fields": {
+        "url": "https://example.org/egu21",
+        "year": "2021",
+        "authors": "Doe, J.",
+        "authorsIncomplete": true
+      },
+      "issues": ["authors-incomplete", "ambiguous:title"],
+      "residual": ["EGU21-13134", "Aerosol changes during the lockdown"]
+    },
+    {
+      "name": "extractor rule: a date range is not taken as a container",
+      "input": "Doe, J., 2023: Cloud radar, gothic (colorado), SAIL campaign second winter (15.11.2022 - 05.06.2023), https://doi.org/10.5439/2229846.",
+      "fields": {
+        "doi": "10.5439/2229846",
+        "year": "2023",
+        "authors": "Doe, J."
+      },
+      "issues": ["ambiguous:title", "ambiguous:containerTitle"],
+      "residual": [
+        "SAIL campaign second winter (15.11.2022 - 05.06.2023)",
+        "Cloud radar",
+        "gothic (colorado)"
+      ]
+    },
+    {
+      "name": "extractor rule: a rev. note is left over beside the journal",
+      "input": "Doe, J., 2024: Sampling errors in snowfall estimates, EGUsph. (rev. TC), 1–23, https://doi.org/10.5194/egusphere-2024-1917.",
+      "fields": {
+        "doi": "10.5194/egusphere-2024-1917",
+        "year": "2024",
+        "authors": "Doe, J.",
+        "pages": "1–23",
+        "title": "Sampling errors in snowfall estimates",
+        "containerTitle": "EGUsph",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": ["(rev. TC)"]
+    },
+    {
+      "name": "extractor rule: a year-led society name is not taken as a publisher",
+      "input": "Doe, J., 2018: A low-cost radar concept, Radar Conference (RadarConf), 2018 IEEE, https://doi.org/10.1109/RADAR.2018.8378786.",
+      "fields": {
+        "doi": "10.1109/RADAR.2018.8378786",
+        "year": "2018",
+        "authors": "Doe, J.",
+        "title": "A low-cost radar concept",
+        "containerTitle": "Radar Conference (RadarConf)",
+        "type": "inproceedings"
+      },
+      "issues": [],
+      "residual": ["2018 IEEE"]
+    },
+    {
+      "name": "extractor rule: a status destination is left over once",
+      "input": "Doe, J., 2025: Snow processes in orographic turbulence, EGUsphere (submitted to ACP).",
+      "fields": {
+        "year": "2025",
+        "authors": "Doe, J.",
+        "title": "Snow processes in orographic turbulence",
+        "status": "submitted",
+        "containerTitle": "EGUsphere",
+        "type": "preprint"
+      },
+      "issues": [],
+      "residual": ["to ACP"]
+    },
+    {
+      "name": "extractor rule: an issuing body after a title competes for the publisher",
+      "input": "ITU, 2016: Recommendation ITU-R P.676-11: Attenuation by atmospheric gases, International Telecommunication Union.",
+      "fields": {
+        "year": "2016",
+        "authors": "{ITU}"
+      },
+      "issues": ["ambiguous:title", "ambiguous:publisher"],
+      "residual": [
+        "Recommendation ITU-R P.676-11: Attenuation by atmospheric gases",
+        "International Telecommunication Union"
+      ]
     }
   ]
 }

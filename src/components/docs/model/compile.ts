@@ -1520,21 +1520,29 @@ function semanticText(
  * reference with metadata. The shared formatter supplies the same parts as
  * the live component; this port only provides the server HTML structure.
  */
+/** A generated entry's link; on a styled field's text, inside its style. */
+function referenceLink(href: string, value: string, outer?: "i" | "b"): HNode {
+  const link = el(
+    "a",
+    [
+      ["class", "urlextern"],
+      ["href", href],
+    ],
+    [txt(value)],
+  );
+  return outer ? el(outer, [], [link]) : link;
+}
+
 function referenceFallback(segments: readonly ReferenceSegment[]): HNode[] {
   if (segments.length === 0) return [];
   const children: HNode[] = segments.map((segment) =>
     segment.kind === "text"
       ? txt(segment.value)
       : segment.kind === "emphasis"
-        ? el(segment.tag, [], [txt(segment.value)])
-        : el(
-            "a",
-            [
-              ["class", "urlextern"],
-              ["href", segment.href],
-            ],
-            [txt(segment.value)],
-          ),
+        ? segment.outer
+          ? el(segment.outer, [], [el(segment.tag, [], [txt(segment.value)])])
+          : el(segment.tag, [], [txt(segment.value)])
+        : referenceLink(segment.href, segment.value, segment.outer),
   );
   return [
     el(

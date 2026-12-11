@@ -61,8 +61,16 @@ export type ReferenceAnalysis = {
   residual: string[];
   /** Fields the body itself held (whatever the attributes say). */
   bodyFields?: ResolvedField[];
-  /** Semantic markup in the authored body. */
-  spans: Array<BodySpan & { text: string }>;
+  /** Semantic markup in the authored body, with the letters and digits
+   * directly around it (where it sits in a word: "CO" + "2"). */
+  spans: Array<BodySpan & { text: string; before?: string; after?: string }>;
+  /** The authored body's links, with their labels located the same way. */
+  links?: Array<{
+    href: string;
+    text: string;
+    before?: string;
+    after?: string;
+  }>;
   /** Why the type was inferred, if it was. */
   typeBasis?: string;
 };
@@ -88,7 +96,7 @@ function issueField(code: string): ResolvedField | undefined {
   return undefined;
 }
 
-const fold = (value: string) =>
+export const fold = (value: string) =>
   value
     .normalize("NFKC")
     .toLowerCase()
@@ -339,47 +347,74 @@ export function missingRequired(record: ResolvableRecord): string[] {
 const unresolvedIssues = (record: ResolvableRecord) =>
   (record.issues ?? []).filter((issue) => !issue.resolved);
 
+/** One spelling of an address: without protocol, `www.` or trailing
+ * punctuation, a DOI in any of its written forms as `doi:<doi>`. */
+function addressOf(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//u, "")
+    .replace(/^www\./u, "")
+    .replace(/^(?:dx\.)?doi\.org\//u, "doi:")
+    .replace(/^doi:\s*/u, "doi:")
+    .replace(/^(10\.\d)/u, "doi:$1")
+    .replace(/[/.,;]+$/u, "");
+}
+
 /**
- * Why a generated entry would not faithfully stand for the authored body
- * (empty when it would). Only meaningful when the body was analysed.
+ * Why a generated entry would not faithfully stand for the authored body,
+ * and what it carries over instead. Only meaningful when the body was
+ * analysed.
+ * - `blockers` keep the body: a required field is missing, an unresolved
+ *   ambiguity or conflict touches a field (the entry could state it
+ *   wrongly), a field the body held has no place in the entry, or markup
+ *   could not be located in the text the entry shows (`unplaced`, from
+ *   referenceEntry()).
+ * - `notes` are recoverable: text no field holds, appended to the entry
+ *   as written (`residual:*`).
  */
 export function reconstructionBlockers(
   record: ResolvableRecord,
   shown: ReadonlySet<string>,
-): string[] {
-  const blockers: string[] = [];
+  unplaced: readonly string[] = [],
+): { blockers: string[]; notes: string[] } {
   const analysis = record.analysis;
-  if (!analysis) return ["not-analysed"];
+  if (!analysis) return { blockers: ["not-analysed"], notes: [] };
+  const blockers: string[] = [];
   for (const missing of missingRequired(record))
     blockers.push(`missing:${missing}`);
   for (const issue of unresolvedIssues(record)) {
     if (issue.code === "authors-incomplete") continue;
     blockers.push(issue.field ? `${issue.code}:${issue.field}` : issue.code);
   }
-  for (const part of analysis.residual) blockers.push(`residual:${part}`);
-  // Every field the body held must be in the entry the formatter writes
+  // Every field the body held is in the entry the formatter writes
   // (referenceCoverage()); `type` is never printed, only implied.
+  // A field an explicit attribute superseded (an extracted date of
+  // another year than the explicit one) is corrected, not lost.
+  const superseded = new Set(
+    (record.issues ?? [])
+      .filter((issue) => issue.resolved && issue.field)
+      .map((issue) => issue.field),
+  );
   for (const field of analysis.bodyFields ?? []) {
-    if (field !== "type" && !shown.has(field))
-      blockers.push(`unshown:${field}`);
+    if (field === "type" || shown.has(field)) continue;
+    if (!record[field] && superseded.has(field)) continue;
+    blockers.push(`unshown:${field}`);
   }
-  for (const span of analysis.spans) {
-    if (span.kind === "i" || span.kind === "b") {
-      // Emphasis the generated entry reproduces: the container's (or a
-      // book's title) and a bold volume.
-      const text = fold(span.text);
-      const container = fold(record.containerTitle ?? "");
-      const title = fold(record.title ?? "");
-      if (
-        text &&
-        // The whole container: emphasis on part of it would be lost.
-        (container === text ||
-          text === fold(record.volume ?? "") ||
-          (title === text && !record.containerTitle))
-      )
-        continue;
-    }
-    blockers.push(`markup:${span.kind}`);
+  // A link whose label is an address naming somewhere else ("https://
+  // doi.org/10.1/x" linked to another page): which one is meant is the
+  // author's call, never the entry's.
+  for (const link of analysis.links ?? []) {
+    const label = link.text.trim();
+    if (
+      /^(?:https?:\/\/|www\.|doi:\s*10\.|10\.\d)/iu.test(label) &&
+      addressOf(label) !== addressOf(link.href)
+    )
+      blockers.push("link-mismatch");
   }
-  return blockers;
+  blockers.push(...unplaced);
+  const notes = analysis.residual
+    .filter((part) => part.trim() !== "")
+    .map((part) => `residual:${part}`);
+  return { blockers, notes };
 }

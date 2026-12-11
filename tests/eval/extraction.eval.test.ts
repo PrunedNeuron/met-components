@@ -209,6 +209,8 @@ const ATTRIBUTE_OF: Record<string, string> = {
   date: "date",
   arxiv: "arxiv",
   isbn: "isbn",
+  issn: "issn",
+  pmid: "pmid",
 };
 
 /** The display order of fields in a generated entry. */
@@ -222,6 +224,60 @@ const ORDER = [
   "pages",
   "doi",
 ] as const;
+
+/** Every field a generated entry can show and is judged on. */
+const JUDGED = [
+  ...ORDER,
+  "status",
+  "date",
+  "number",
+  "publisher",
+  "editor",
+  "url",
+  "arxiv",
+  "isbn",
+  "issn",
+  "pmid",
+] as const;
+
+/** One spelling of an address (a DOI in any written form as `doi:`). */
+const address = (href: string) => {
+  const doi = /\b(10\.\d{4,9}\/\S+|10\/[a-z0-9]+)$/iu.exec(
+    decodeURIComponent(href).replace(/[.,;]+$/u, ""),
+  )?.[1];
+  if (doi && /doi/iu.test(href)) return `doi:${doi.toLowerCase()}`;
+  return href
+    .toLowerCase()
+    .replace(/^https?:\/\//u, "")
+    .replace(/^www\./u, "")
+    .replace(/[/.,;]+$/u, "");
+};
+
+/**
+ * What of the body's markup and links the entry lost: a subscript,
+ * superscript or code span not carried onto the same text, a link whose
+ * destination the entry does not lead to.
+ */
+function lostMarkupOrLinks(
+  pieces: ReturnType<typeof wikiPieces>,
+  segments: unknown[][],
+): string[] {
+  const lost: string[] = [];
+  const hrefs = new Set(
+    segments.filter((s) => s[0] === "a").map((s) => address(String(s[2]))),
+  );
+  for (const piece of pieces) {
+    const text = piece.text.trim();
+    for (const kind of piece.kinds ?? []) {
+      if (kind !== "sub" && kind !== "sup" && kind !== "code") continue;
+      if (!segments.some((s) => s[0] === kind && String(s[1]).includes(text)))
+        lost.push(`markup:${kind} ${JSON.stringify(text)}`);
+    }
+    if (piece.href && !hrefs.has(address(piece.href)))
+      lost.push(`link ${piece.href}`);
+  }
+  return lost;
+}
 
 /** The ground truth for a field: hand review, else a checkable attribute. */
 function truthOf(
@@ -255,13 +311,14 @@ function judge(
   annotation: Annotation,
   body: string,
   bare: ReturnType<typeof canonicalPipeline>,
+  pieces: ReturnType<typeof wikiPieces>,
 ): Verdict {
   const record = bare.record as Record<string, string> & {
     authorsIncomplete?: boolean;
   };
   const { shown } = referenceCoverage(record as ReferenceMetadata, {});
   const missing: string[] = [];
-  for (const field of ORDER) {
+  for (const field of JUDGED) {
     if (!shown.has(field) || !record[field]) continue;
     const truth = truthOf(field, entry, annotation, body);
     if (truth === undefined) {
@@ -293,12 +350,22 @@ function judge(
       return { kind: "incorrect", why: `${field} out of order or absent` };
     at = found + 1;
   }
+  // (4) The body's subscripts, superscripts, code and links are carried.
+  const lost = lostMarkupOrLinks(pieces, bare.segments as unknown[][]);
+  if (lost.length > 0)
+    return { kind: "incorrect", why: `lost ${lost.join(", ")}` };
   const diff = tokenDiff(body, plain(bare.segments));
   if (diff.dropped.length + diff.added.length > 0) {
     const reviewed = annotation.tokenDiff;
     if (!reviewed) missing.push(`tokens ${JSON.stringify(diff)}`);
     else if (JSON.stringify(reviewed) !== JSON.stringify(diff))
       return { kind: "incorrect", why: `tokens ${JSON.stringify(diff)}` };
+  } else if (annotation.tokenDiff) {
+    // A reviewed difference the entry no longer has: the review is stale.
+    return {
+      kind: "incorrect",
+      why: "stale tokenDiff: the entry now keeps every token",
+    };
   }
   return missing.length
     ? { kind: "review", why: `no ground truth: ${missing.join(", ")}` }
@@ -410,8 +477,8 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       // Every constructed entry is judged, with or without text appended.
       if (bare.content === "generated") {
         r.generated += 1;
-        if (bare.blockers.length > 0) r.withLeftovers += 1;
-        const judged = judge(entry, annotation, body, bare);
+        if ((bare.notes ?? []).length > 0) r.withLeftovers += 1;
+        const judged = judge(entry, annotation, body, bare, pieces);
         // A reviewed error stays an error; a fixed one must drop its note.
         const verdict: Verdict = annotation.known
           ? { kind: "incorrect", why: `known: ${annotation.known}` }
@@ -420,10 +487,9 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         if (verdict.kind === "correct") {
           r.correct += 1;
           // Same fields, same entry: the fields read from the text, given
-          // as attributes instead, render exactly what the text rendered.
-          // (Text no field holds has no attribute to carry it, so an entry
-          // with leftovers is compared on its fields only, by judge().)
-          if (bare.blockers.length > 0) continue;
+          // as attributes instead, render exactly the structured part of
+          // what the text rendered (text no field holds, and markup on it,
+          // have no attribute to carry them).
           const attrs: Record<string, string> = { id: entry.id };
           for (const [field, value] of Object.entries(bare.record))
             if (typeof value === "string" && ATTRIBUTE_OF[field])
@@ -432,9 +498,19 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
           if (bare.record.authorsIncomplete && attrs.authors)
             attrs.authors += "; others";
           const fromAttributes = canonicalPipeline(attrs, [], {});
+          const structured = referenceCoverage(
+            bare.record as ReferenceMetadata,
+            {},
+          ).segments.map((segment) =>
+            segment.kind === "text"
+              ? ["text", segment.value]
+              : segment.kind === "emphasis"
+                ? [segment.tag, segment.value]
+                : ["a", segment.value, segment.href],
+          );
           if (
             JSON.stringify(fromAttributes.segments) !==
-            JSON.stringify(bare.segments)
+            JSON.stringify(structured)
           )
             inequivalent.push(id);
         } else if (verdict.kind === "incorrect") {

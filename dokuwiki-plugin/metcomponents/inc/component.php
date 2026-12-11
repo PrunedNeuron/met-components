@@ -2094,8 +2094,9 @@ final class metcomponents_component_manifest
      *
      * @return list<array{0: string, 1: string, 2?: string}>
      */
-    public static function referenceSegments(array $record, array $presentation = [], ?array &$shown = null): array
+    public static function referenceSegments(array $record, array $presentation = [], ?array &$shown = null, ?array &$unplaced = null): array
     {
+        $unplaced = [];
         // The record fields the entry shows (referenceMetadata.ts
         // referenceCoverage()): reconstruction keeps an authored body
         // that held a field missing from this list.
@@ -2140,7 +2141,8 @@ final class metcomponents_component_manifest
         if ($get('status') !== '') {
             $shown[] = 'status';
         }
-        // A date shows only as its year: one with a month or day is not shown.
+        // A date that is only a year is the year shown (a fuller one
+        // follows the details).
         if ($get('date') !== '' && $get('date') === $get('year')) {
             $shown[] = 'date';
         }
@@ -2187,17 +2189,47 @@ final class metcomponents_component_manifest
                 $shown[] = 'issue';
             }
         }
+        // An issue without a volume, or a number outside a report: still a
+        // locator, written as such.
+        // ... of the work the entry names.
+        $located = $title !== '' || $container !== '';
+        if ($get('issue') !== '' && $get('volume') === '' && $located) {
+            $details[] = 'no. ' . $get('issue');
+            $shown[] = 'issue';
+        }
+        if ($get('number') !== '' && $type !== 'techreport' && $located) {
+            $details[] = 'No. ' . $get('number');
+            $shown[] = 'number';
+        }
         if ($get('pages') !== '') {
             $details[] = preg_replace('/\.+$/u', '', $get('pages')) ?? '';
             $shown[] = 'pages';
         }
-        if ($get('publisher') !== '' && $type !== 'article') {
+        if ($get('editor') !== '' && $type !== 'incollection') {
+            $editors = self::formatReferenceAuthors($get('editor'), $authorStyle === 'meteo' ? 'initials-first' : $authorStyle, $conjunction);
+            if ($editors !== '') {
+                $count = count(array_filter(array_map('trim', explode(';', $get('editor'))), 'strlen'));
+                $details[] = $editors . ' (' . ($count > 1 ? 'Eds.' : 'Ed.') . ')';
+                $shown[] = 'editor';
+            }
+        }
+        if ($get('publisher') !== '') {
             $details[] = $get('publisher');
             $shown[] = 'publisher';
         }
-        if ($type === 'book' && $get('isbn') !== '') {
+        // A date with a month or day: the year leads the entry, the full
+        // date follows the details.
+        if ($get('date') !== '' && $get('date') !== $get('year')) {
+            $details[] = $get('date');
+            $shown[] = 'date';
+        }
+        if ($get('isbn') !== '') {
             $details[] = 'ISBN ' . $get('isbn');
             $shown[] = 'isbn';
+        }
+        if ($get('issn') !== '') {
+            $details[] = 'ISSN ' . $get('issn');
+            $shown[] = 'issn';
         }
         if ($details !== []) {
             $push(['text', implode(', ', $details)], ', ');
@@ -2229,6 +2261,21 @@ final class metcomponents_component_manifest
             $push(['a', 'arXiv:' . $arxiv, 'https://arxiv.org/abs/' . $arxiv], ', ');
             $shown[] = 'arxiv';
         }
+        // Further identifiers beside the main one: a landing page beside a
+        // DOI, an arXiv id beside either, a PubMed id.
+        if ($doi !== '' && $url !== '' && self::isSafeUrl($url, false)) {
+            $push(['a', metcomponents_doi::displayLink($url), $url], ', ');
+            $shown[] = 'url';
+        }
+        if (($doi !== '' || in_array('url', $shown, true)) && $arxiv !== '' && preg_match('~^[\w./-]+$~u', $arxiv) === 1 && !in_array('arxiv', $shown, true)) {
+            $push(['a', 'arXiv:' . $arxiv, 'https://arxiv.org/abs/' . $arxiv], ', ');
+            $shown[] = 'arxiv';
+        }
+        $pmid = $get('pmid');
+        if ($pmid !== '' && preg_match('/^\d+$/u', $pmid) === 1) {
+            $push(['a', 'PMID: ' . $pmid, 'https://pubmed.ncbi.nlm.nih.gov/' . $pmid . '/'], ', ');
+            $shown[] = 'pmid';
+        }
         if ($segments !== [] && preg_match('/[.!?]$/u', $segments[count($segments) - 1][1]) !== 1) {
             $segments[] = ['text', '.'];
         }
@@ -2254,25 +2301,167 @@ final class metcomponents_component_manifest
                 $merged[] = ['text', $value];
             }
         };
-        foreach ($record['analysis']['residual'] ?? [] as $raw) {
-            $part = trim((string) $raw);
-            if ($part === '') {
-                continue;
-            }
-            if (str_starts_with($part, 'link:') && self::isSafeUrl(substr($part, 5), false)) {
-                $text(' ');
-                $merged[] = ['a', metcomponents_doi::displayLink(substr($part, 5)), substr($part, 5)];
-                $text('.');
-            } elseif (str_starts_with($part, 'doi:') && strlen($part) > 4) {
-                $doi = substr($part, 4);
-                $text(' ');
-                $merged[] = ['a', metcomponents_doi::displayUrl($doi), metcomponents_doi::url($doi)];
-                $text('.');
-            } else {
-                $text(' ' . (preg_match('/[.!?]$/u', $part) === 1 ? $part : $part . '.'));
+        $hrefs = [];
+        foreach ($merged as $segment) {
+            if ($segment[0] === 'a') {
+                $hrefs[$segment[2]] = true;
             }
         }
+        // Text no field holds goes before the entry's links, a left-over
+        // link or second DOI after them; nothing is written twice
+        // (referenceMetadata.ts referenceEntry()).
+        $seen = [];
+        // Text an attribute already states is in the entry once.
+        foreach (metcomponents_bibresolve::FIELDS as $field) {
+            if ($field !== 'type' && is_string($record[$field] ?? null) && $record[$field] !== '') {
+                $seen[metcomponents_bibresolve::fold($record[$field])] = true;
+            }
+        }
+        $words = [];
+        $links = [];
+        foreach ($record['analysis']['residual'] ?? [] as $raw) {
+            $part = trim(preg_replace('/\s+/u', ' ', (string) $raw) ?? '');
+            if ($part === '' || isset($seen[metcomponents_bibresolve::fold($part)])) {
+                continue;
+            }
+            $seen[metcomponents_bibresolve::fold($part)] = true;
+            // A bare address left in the text is a link too.
+            $link = preg_match('/^(?:link|url):(.+)$/u', $part, $m) === 1 ? $m[1]
+                : (preg_match('~^https?://\S+$~u', $part) === 1 ? (preg_replace('/[.,;]+$/u', '', $part) ?? $part) : null);
+            $doi = $link === null && preg_match('/^doi:(.+)$/u', $part, $m) === 1 ? $m[1] : null;
+            $href = $link ?? ($doi !== null ? metcomponents_doi::url($doi) : null);
+            if ($href !== null && ($link === null || self::isSafeUrl($link, false))) {
+                if (isset($hrefs[$href])) {
+                    continue;
+                }
+                $hrefs[$href] = true;
+                // A link on text the entry shows (a title linked to its
+                // page) stays on that text.
+                if ($link !== null) {
+                    foreach ($record['analysis']['links'] ?? [] as $label) {
+                        if ($label['href'] !== $link || preg_match('~^(?:https?://|www\.|doi:|10\.\d)~iu', trim((string) $label['text'])) === 1) {
+                            continue;
+                        }
+                        if (self::placeInEntry($merged, trim(preg_replace('/\s+/u', ' ', (string) $label['text']) ?? ''), (string) ($label['before'] ?? ''), (string) ($label['after'] ?? ''),
+                            static fn(string $value, ?string $outer): array => $outer !== null ? ['a', $value, $link, $outer] : ['a', $value, $link])) {
+                            continue 2;
+                        }
+                        break;
+                    }
+                }
+                $links[] = ['a', $link !== null ? metcomponents_doi::displayLink($link) : metcomponents_doi::displayUrl($doi), $href];
+            } else {
+                $words[] = $part;
+            }
+        }
+        $firstLink = -1;
+        foreach ($merged as $k => $segment) {
+            if ($segment[0] === 'a') {
+                $firstLink = $k;
+                break;
+            }
+        }
+        $joined = implode(', ', array_map(static fn(string $w): string => preg_replace('/\.$/u', '', $w) ?? $w, $words));
+        $lastIndex = count($merged) - 1;
+        if ($words !== [] && $firstLink > 0 && $merged[$firstLink - 1][0] === 'text' && str_ends_with($merged[$firstLink - 1][1], ', ')) {
+            $merged[$firstLink - 1][1] .= $joined . ', ';
+        } elseif ($words !== [] && $firstLink < 0 && $merged[$lastIndex][0] === 'text' && preg_match('/(?:[)\d]|\p{Ll}{3,})\.$/u', $merged[$lastIndex][1]) === 1) {
+            // The entry's closing period, not an abbreviation's.
+            $merged[$lastIndex][1] = substr($merged[$lastIndex][1], 0, -1) . ', ' . $joined . '.';
+        } else {
+            foreach ($words as $word) {
+                $text(' ' . (preg_match('/[.!?]$/u', $word) === 1 ? $word : $word . '.'));
+            }
+        }
+        foreach ($links as $segment) {
+            $text(' ');
+            $merged[] = $segment;
+            $text('.');
+        }
+        $unplaced = self::placeMarkup($merged, $record);
         return $merged;
+    }
+
+    /**
+     * referenceMetadata.ts placeInEntry(): wraps a stretch of the entry's
+     * text in place - $marked, found with the letters and digits around
+     * it in a text or field segment, becomes $make($value, $outer). False
+     * when it has no place.
+     */
+    private static function placeInEntry(array &$segments, string $marked, string $before, string $after, callable $make): bool
+    {
+        $needle = $before . $marked . $after;
+        foreach ($segments as $k => $segment) {
+            $kind = $segment[0];
+            if ($kind === 'a' || ($kind !== 'text' && $kind !== 'i' && $kind !== 'b') || isset($segment[2])) {
+                continue;
+            }
+            $value = $segment[1];
+            $offset = 0;
+            $at = false;
+            while (($found = strpos($value, $needle, $offset)) !== false) {
+                $left = $found > 0 ? mb_substr(substr($value, 0, $found), -1, 1, 'UTF-8') : '';
+                $right = mb_substr(substr($value, $found + strlen($needle)), 0, 1, 'UTF-8');
+                if (preg_match('/[\p{L}\p{N}]/u', $left) !== 1 && preg_match('/[\p{L}\p{N}]/u', $right) !== 1) {
+                    $at = $found;
+                    break;
+                }
+                $offset = $found + 1;
+            }
+            if ($at === false) {
+                continue;
+            }
+            $piece = $make($marked, $kind === 'text' ? null : $kind);
+            if ($piece === null) {
+                continue;
+            }
+            $start = $at + strlen($before);
+            $end = $start + strlen($marked);
+            $pieces = [];
+            if ($start > 0) {
+                $pieces[] = [$kind, substr($value, 0, $start)];
+            }
+            $pieces[] = $piece;
+            if ($end < strlen($value)) {
+                $pieces[] = [$kind, substr($value, $end)];
+            }
+            array_splice($segments, $k, 1, $pieces);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * referenceMetadata.ts placeMarkup(): carries the body's markup onto
+     * the entry, in place; emphasis over a whole field is presentation
+     * (the field's style decides), emphasis inside text of the same style
+     * would not show. Returns `markup:<kind>` for each span with no place.
+     */
+    private static function placeMarkup(array &$segments, array $record): array
+    {
+        $unplaced = [];
+        $whole = [];
+        foreach ([preg_replace('/\.+$/u', '', (string) ($record['title'] ?? '')), $record['containerTitle'] ?? '', $record['volume'] ?? '', $record['publisher'] ?? ''] as $value) {
+            if ((string) $value !== '') {
+                $whole[metcomponents_bibresolve::fold((string) $value)] = true;
+            }
+        }
+        foreach ($record['analysis']['spans'] ?? [] as $span) {
+            $marked = trim(preg_replace('/\s+/u', ' ', (string) $span['text']) ?? '');
+            if ($marked === '') {
+                continue;
+            }
+            if (($span['kind'] === 'i' || $span['kind'] === 'b') && isset($whole[metcomponents_bibresolve::fold($marked)])) {
+                continue;
+            }
+            $kind = $span['kind'];
+            $placed = self::placeInEntry($segments, $marked, (string) ($span['before'] ?? ''), (string) ($span['after'] ?? ''),
+                static fn(string $value, ?string $outer): ?array => $outer === $kind ? null : ($outer !== null ? [$kind, $value, $outer] : [$kind, $value]));
+            if (!$placed) {
+                $unplaced[] = 'markup:' . $kind;
+            }
+        }
+        return $unplaced;
     }
 
     /**
@@ -2280,10 +2469,10 @@ final class metcomponents_component_manifest
      * client's generated slot before upgrade). Empty when there is nothing
      * to show.
      */
-    public static function referenceFallbackHtml(array $record, array $presentation = [], ?array &$shown = null): string
+    public static function referenceFallbackHtml(array $record, array $presentation = [], ?array &$shown = null, ?array &$unplaced = null): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $segments = self::referenceSegments($record, $presentation, $shown);
+        $segments = self::referenceSegments($record, $presentation, $shown, $unplaced);
         if ($segments === []) {
             return '';
         }
@@ -2292,8 +2481,13 @@ final class metcomponents_component_manifest
             [$kind, $value] = $segment;
             $html .= match ($kind) {
                 'text' => $escape($value),
-                'a' => '<a class="urlextern" href="' . $escape($segment[2] ?? $value) . '">' . $escape($value) . '</a>',
-                default => '<' . $kind . '>' . $escape($value) . '</' . $kind . '>',
+                'a' => isset($segment[3])
+                    ? '<' . $segment[3] . '><a class="urlextern" href="' . $escape($segment[2] ?? $value) . '">' . $escape($value) . '</a></' . $segment[3] . '>'
+                    : '<a class="urlextern" href="' . $escape($segment[2] ?? $value) . '">' . $escape($value) . '</a>',
+                // Authored markup inside a styled field: <i><sub>2</sub></i>.
+                default => isset($segment[2])
+                    ? '<' . $segment[2] . '><' . $kind . '>' . $escape($value) . '</' . $kind . '></' . $segment[2] . '>'
+                    : '<' . $kind . '>' . $escape($value) . '</' . $kind . '>',
             };
         }
         return '<p data-met-reference-generated slot="met-generated">' . $html . '</p>';

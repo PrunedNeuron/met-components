@@ -1,6 +1,7 @@
 /**
  * The reasons a reference keeps its authored body instead of a generated
- * entry (decideReferenceContent() `blockers`), documented once. The
+ * entry (decideReferenceContent() `blockers`), and the notes a generated
+ * entry carries (`notes`: `residual:*`), documented once. The
  * Storybook guide's table and the Reference lab read this list, and
  * referenceBlockers.test.ts fails if the pipeline can emit a reason that
  * is not here.
@@ -21,20 +22,26 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
   residual: {
     label: "residual:<text>",
     trigger:
-      "Text the extractor could not place in any field, such as a note, a second sentence or a conference name it did not recognise.",
-    fix: "Nothing is lost: the text follows the constructed entry as written. Remove it, or move it into an attribute, if it should not be shown.",
+      "Text the extractor could not place in any field, such as a note, a place after a publisher or a conference name it did not recognise. A note, not a blocker: the entry is still constructed.",
+    fix: "Nothing is lost: the text is carried into the constructed entry as written, before its links (a left-over link after them, or on the text it was on). Remove it, or move it into an attribute, if it should not be shown.",
   },
   unshown: {
     label: "unshown:<field>",
     trigger:
-      "The text holds a field the generated entry does not print, such as a PMID, an ISSN, an ISBN outside a book, a full date, an arXiv id beside a DOI or an issue without a volume.",
-    fix: "Nothing to fix: the field stays in the exports and structured data, as it would as an attribute.",
+      "The text holds a field the generated entry cannot print, such as a URL that is not safe to link. Recognised fields (PMID, ISSN, ISBN, a full date, an arXiv id or landing page beside a DOI, an issue without a volume) are printed and never block.",
+    fix: "Correct the field, or keep the body as written.",
   },
   markup: {
     label: "markup:<i|b|sub|sup|code>",
     trigger:
-      "Formatting the generated entry would not reproduce: italics or bold on part of a name, subscripts (H₂O), superscripts or code.",
-    fix: 'The constructed entry applies the presentation props instead. Italics on the whole journal (or a book\'s title) and a bold volume are reproduced; to keep other formatting exactly, set `content-source="manual"`.',
+      "Formatting in the text that the constructed entry cannot carry: it is not on text the entry shows, or it is emphasis inside text the entry already sets in that style. Subscripts, superscripts, code and emphasis on part of a field are carried onto the entry; emphasis over a whole field is presentation, decided by `title-style` and `container-style`.",
+    fix: 'Move the formatting onto the field text, or set `content-source="manual"` to keep the body exactly.',
+  },
+  "link-mismatch": {
+    label: "link-mismatch",
+    trigger:
+      "A link whose text is an address (a DOI or URL) leads somewhere else, so the entry cannot tell which one is meant.",
+    fix: "Correct the link or its text.",
   },
   missing: {
     label: "missing:<field>",

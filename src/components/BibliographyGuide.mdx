@@ -146,19 +146,37 @@ field not given is read from the text when extraction is on.
 />
 
 "Form an entry" means the type's required fields are present (journal
-article: authors, a year or status, a title, and a journal, DOI or URL).
+article: authors, a year or status, a title, and a journal, DOI or URL),
+and that an entry built from them would neither misstate nor lose part of
+the text: no unresolved ambiguity or conflict touches a field, every field
+read from the text has a place in the entry, and the text's markup and
+links can be carried onto it.
 
-### Text no field holds
+### What carries over, and what keeps the text
 
 <Example of="bibliography-system/kept-bodies" />
 
-Nothing in the text is dropped. Wording extraction could not place in any
-field, such as a note or a place, follows the constructed entry as written,
-and a link no field holds follows it as a link. Fields the entry does not
-print (a PMID, an ISSN, a full date) stay in the exports and the
-structured data, as they do for attributes.
+Nothing in the text is dropped:
 
-Everything extraction could not use has a name, shown in the
+- Every recognised field is printed, whether read from the text or set as
+  an attribute: a PMID, an ISSN or ISBN, a full date, an arXiv id or a
+  landing page beside a DOI, an issue without a volume.
+- Wording no field holds, such as a note or a place, is carried into the
+  entry as written, before its links (a `residual` note, not a blocker).
+  A left-over link follows the entry's links; a link on text the entry
+  shows (a title linked to its page) stays on that text.
+- Subscripts, superscripts, code and emphasis on part of a field are
+  carried onto the same text in the entry. Emphasis over a whole field is
+  presentation: `title-style` and `container-style` decide it.
+
+The text is shown as written when an entry would misstate or lose part of
+it: a required field is missing, two readings compete for a field
+(`ambiguous`), a link's text names another address than it leads to
+(`link-mismatch`), or markup has no visible place in the entry (italics
+inside a journal already set in italics). Explicit choices still apply:
+`doi-style="none"` hides a DOI the text holds without keeping the text.
+
+Every reason and note has a name, shown in the
 [Reference lab](#try-it-the-reference-lab) and in diagnostics:
 
 <BlockerTable />
@@ -235,10 +253,10 @@ Site-wide defaults go in the runtime configuration (on DokuWiki,
 
 ## Diagnostics (`strict`)
 
-With `extract="strict"`, a reference that keeps its text, or holds a field
-that could not be read with certainty, gets a
-`data-met-reference-diagnostics` attribute in the browser. It lists the
-reasons, using the names in the [table above](#when-the-text-is-kept). In
+With `extract="strict"`, a reference that keeps its text, carries text no
+field holds, or holds a field that could not be read with certainty, gets
+a `data-met-reference-diagnostics` attribute in the browser. It lists the
+reasons and notes, using the names in the [table above](#what-carries-over-and-what-keeps-the-text). In
 development builds the console logs it too. A conflict an attribute
 settles is not an error, and neither is a missing optional field; neither
 is reported. Use the [Reference lab](#try-it-the-reference-lab) to see
@@ -274,9 +292,10 @@ pretending to be complete.
 
 **My entry is not formatted.** Open the
 [Reference lab](#try-it-the-reference-lab), paste the text and read the
-reasons. Most often, the text has extra wording (`residual`), a field the
-entry does not print (`unshown`), or partial italics (`markup:i`). Each
-reason has its fix in the [table above](#when-the-text-is-kept).
+reasons. Most often, a required field is missing (`missing`), two readings
+compete for a field (`ambiguous`), or the text has italics inside an
+italic journal (`markup:i`). Each reason has its fix in the
+[table above](#what-carries-over-and-what-keeps-the-text).
 
 **The year (or a field) is wrong.** Set the attribute: `year="2020"`. It
 corrects that field only.

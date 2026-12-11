@@ -677,9 +677,10 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 $referenceRecord = $resolution['record'];
                 $extractedJson = metcomponents_component_manifest::extractedAttribute($resolution);
                 $shown = [];
-                $html = metcomponents_component_manifest::referenceFallbackHtml($referenceRecord, $referencePresentation, $shown);
+                $unplaced = [];
+                $html = metcomponents_component_manifest::referenceFallbackHtml($referenceRecord, $referencePresentation, $shown, $unplaced);
                 $hasBody = $pieces !== null && metcomponents_bibextract::bodyModel($pieces)['text'] !== '';
-                $decision = metcomponents_bibresolve::decideContent($referenceRecord, $referencePresentation['contentSource'], $hasBody, $html !== '', $shown);
+                $decision = metcomponents_bibresolve::decideContent($referenceRecord, $referencePresentation['contentSource'], $hasBody, $html !== '', $shown, $unplaced);
                 if ($decision['content'] === 'generated') {
                     $generatedFallback = $html;
                 }

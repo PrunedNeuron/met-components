@@ -234,7 +234,8 @@ const BacklinkIcon = () => (
   </Icon>
 );
 
-/** Unresolved findings and reconstruction blockers, `; `-separated. */
+/** Unresolved findings, reconstruction blockers and notes (text carried
+ * over as written), `; `-separated. */
 const DIAGNOSTICS_ATTRIBUTE = "data-met-reference-diagnostics";
 
 function referenceDiagnostics(
@@ -247,6 +248,7 @@ function referenceDiagnostics(
     items.add(issue.field ? `${issue.code}:${issue.field}` : issue.code);
   }
   for (const blocker of decision.blockers) items.add(blocker);
+  for (const note of decision.notes ?? []) items.add(note);
   return [...items].join("; ");
 }
 
@@ -280,13 +282,23 @@ function syncGeneratedEntry(
     } else if (segment.kind === "emphasis") {
       const node = document.createElement(segment.tag);
       node.textContent = segment.value;
-      content.append(node);
+      // Authored markup inside a styled field: <i><sub>2</sub></i>.
+      if (segment.outer) {
+        const outer = document.createElement(segment.outer);
+        outer.append(node);
+        content.append(outer);
+      } else content.append(node);
     } else {
       const link = document.createElement("a");
       link.className = "urlextern";
       link.href = segment.href;
       link.textContent = segment.value;
-      content.append(link);
+      // A link on a styled field's text: <i><a>Journal</a></i>.
+      if (segment.outer) {
+        const outer = document.createElement(segment.outer);
+        outer.append(link);
+        content.append(outer);
+      } else content.append(link);
     }
   }
   entry.replaceChildren(content);

@@ -2952,9 +2952,10 @@ if ($pipelinePath === null) {
             $resolution = metcomponents_component_manifest::resolveReference($case['attrs'], $case['pieces'], $presentation['extract']);
             $record = $resolution['record'];
             $shown = [];
-            $segments = metcomponents_component_manifest::referenceSegments($record, $presentation, $shown);
+            $unplaced = [];
+            $segments = metcomponents_component_manifest::referenceSegments($record, $presentation, $shown, $unplaced);
             $hasBody = metcomponents_bibextract::bodyModel($case['pieces'])['text'] !== '';
-            $decision = metcomponents_bibresolve::decideContent($record, $presentation['contentSource'], $hasBody, $segments !== [], $shown);
+            $decision = metcomponents_bibresolve::decideContent($record, $presentation['contentSource'], $hasBody, $segments !== [], $shown, $unplaced);
             $canonical = [];
             foreach (array_merge(metcomponents_bibresolve::FIELDS, ['authorShort']) as $field) {
                 if (($record[$field] ?? '') !== '') {
@@ -2971,7 +2972,11 @@ if ($pipelinePath === null) {
                     $canonical[$key] = $record[$key];
                 }
             }
-            $got = ['record' => $canonical, 'content' => $decision['content'], 'blockers' => $decision['blockers'], 'segments' => $segments];
+            $got = ['record' => $canonical, 'content' => $decision['content'], 'blockers' => $decision['blockers']];
+            if (isset($decision['notes'])) {
+                $got['notes'] = $decision['notes'];
+            }
+            $got['segments'] = $segments;
             $sortKeys = static function ($value) use (&$sortKeys) {
                 if (!is_array($value)) {
                     return $value;

@@ -38,7 +38,7 @@ final class metcomponents_bibresolve
         ][$code] ?? null;
     }
 
-    private static function fold(string $value): string
+    public static function fold(string $value): string
     {
         if (class_exists('Normalizer')) {
             $value = Normalizer::normalize($value, Normalizer::FORM_KC) ?: $value;
@@ -225,12 +225,17 @@ final class metcomponents_bibresolve
         return array_values(array_filter($record['issues'] ?? [], static fn(array $i): bool => !$i['resolved']));
     }
 
-    /** referenceResolve.ts reconstructionBlockers(). */
-    public static function reconstructionBlockers(array $record, array $shown): array
+    /**
+     * referenceResolve.ts reconstructionBlockers(): ['blockers' => what
+     * keeps the body, 'notes' => what a generated entry carries over
+     * (text no field holds)]. $unplaced: markup referenceSegments() could
+     * not locate in the entry.
+     */
+    public static function reconstructionBlockers(array $record, array $shown, array $unplaced = []): array
     {
         $analysis = $record['analysis'] ?? null;
         if ($analysis === null) {
-            return ['not-analysed'];
+            return ['blockers' => ['not-analysed'], 'notes' => []];
         }
         $blockers = array_map(static fn(string $m): string => 'missing:' . $m, self::missingRequired($record));
         foreach (self::unresolvedIssues($record) as $issue) {
@@ -239,41 +244,74 @@ final class metcomponents_bibresolve
             }
             $blockers[] = isset($issue['field']) ? $issue['code'] . ':' . $issue['field'] : $issue['code'];
         }
-        foreach ($analysis['residual'] as $part) {
-            $blockers[] = 'residual:' . $part;
+        // Every field the body held is in the entry the formatter writes
+        // (component.php referenceSegments() $shown); `type` is never
+        // printed, only implied.
+        // A field an explicit attribute superseded is corrected, not lost.
+        $superseded = [];
+        foreach ($record['issues'] ?? [] as $issue) {
+            if (!empty($issue['resolved']) && isset($issue['field'])) {
+                $superseded[$issue['field']] = true;
+            }
         }
-        // Every field the body held must be in the entry the formatter
-        // writes (component.php referenceSegments() $shown); `type` is
-        // never printed, only implied.
         foreach ($analysis['bodyFields'] ?? [] as $field) {
-            if ($field !== 'type' && !in_array($field, $shown, true)) {
-                $blockers[] = 'unshown:' . $field;
+            if ($field === 'type' || in_array($field, $shown, true)) {
+                continue;
+            }
+            if ((string) ($record[$field] ?? '') === '' && isset($superseded[$field])) {
+                continue;
+            }
+            $blockers[] = 'unshown:' . $field;
+        }
+        // A link whose label is an address naming somewhere else: which
+        // one is meant is the author's call (referenceResolve.ts).
+        $addressOf = static function (string $value): string {
+            $key = mb_strtolower(trim($value), 'UTF-8');
+            foreach (['~^https?://~u' => '', '~^www\.~u' => '', '~^(?:dx\.)?doi\.org/~u' => 'doi:', '~^doi:\s*~u' => 'doi:', '~^(10\.\d)~u' => 'doi:$1', '~[/.,;]+$~u' => ''] as $pattern => $replacement) {
+                $key = preg_replace($pattern, $replacement, $key) ?? $key;
+            }
+            return $key;
+        };
+        foreach ($analysis['links'] ?? [] as $link) {
+            $label = trim((string) $link['text']);
+            if (preg_match('~^(?:https?://|www\.|doi:\s*10\.|10\.\d)~iu', $label) === 1 && $addressOf($label) !== $addressOf((string) $link['href'])) {
+                $blockers[] = 'link-mismatch';
             }
         }
-        foreach ($analysis['spans'] as $span) {
-            if ($span['kind'] === 'i' || $span['kind'] === 'b') {
-                $text = self::fold($span['text']);
-                $container = self::fold((string) ($record['containerTitle'] ?? ''));
-                $title = self::fold((string) ($record['title'] ?? ''));
-                if ($text !== '' && ($container === $text || $text === self::fold((string) ($record['volume'] ?? ''))
-                    || ($title === $text && ($record['containerTitle'] ?? '') === ''))) {
-                    continue;
-                }
-            }
-            $blockers[] = 'markup:' . $span['kind'];
+        foreach ($unplaced as $marker) {
+            $blockers[] = $marker;
         }
-        return $blockers;
+        $notes = [];
+        foreach ($analysis['residual'] as $part) {
+            if (trim((string) $part) !== '') {
+                $notes[] = 'residual:' . $part;
+            }
+        }
+        return ['blockers' => $blockers, 'notes' => $notes];
     }
 
     /** The analysis kept on a resolved record (referenceMetadata.ts). */
     public static function analysis(array $body, array $extraction): array
     {
         $chars = preg_split('//u', $body['text'], -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $spans = array_map(static fn(array $s): array => $s + [
-            'text' => implode('', array_slice($chars, $s['start'], $s['end'] - $s['start'])),
-        ], $body['spans']);
+        // The letters and digits directly around a span or link locate it
+        // in the entry's text (component.php placeInEntry()).
+        $located = static function (int $start, int $end) use ($chars): array {
+            $out = ['text' => implode('', array_slice($chars, $start, $end - $start))];
+            preg_match('/[\p{L}\p{N}]*$/u', implode('', array_slice($chars, 0, $start)), $before);
+            preg_match('/^[\p{L}\p{N}]*/u', implode('', array_slice($chars, $end)), $after);
+            if (($before[0] ?? '') !== '') {
+                $out['before'] = $before[0];
+            }
+            if (($after[0] ?? '') !== '') {
+                $out['after'] = $after[0];
+            }
+            return $out;
+        };
+        $spans = array_map(static fn(array $s): array => $s + $located($s['start'], $s['end']), $body['spans']);
+        $links = array_map(static fn(array $l): array => ['href' => $l['href']] + $located($l['start'], $l['end']), $body['links']);
         $bodyFields = array_values(array_filter(self::FIELDS, static fn(string $f): bool => is_string($extraction['fields'][$f] ?? null) && $extraction['fields'][$f] !== ''));
-        $analysis = ['residual' => $extraction['residual'], 'bodyFields' => $bodyFields, 'spans' => $spans];
+        $analysis = ['residual' => $extraction['residual'], 'bodyFields' => $bodyFields, 'spans' => $spans, 'links' => $links];
         if (isset($extraction['evidence']['typeBasis'])) {
             $analysis['typeBasis'] = $extraction['evidence']['typeBasis'];
         }
@@ -285,7 +323,7 @@ final class metcomponents_bibresolve
      * 'generated'|'manual'|'empty', 'blockers' => [...]]. $renderable is
      * whether the record yields any entry segment.
      */
-    public static function decideContent(array $record, string $contentSource, bool $hasBody, bool $renderable, array $shown = []): array
+    public static function decideContent(array $record, string $contentSource, bool $hasBody, bool $renderable, array $shown = [], array $unplaced = []): array
     {
         if (!$hasBody) {
             return ['content' => $renderable ? 'generated' : 'empty', 'blockers' => []];
@@ -295,12 +333,18 @@ final class metcomponents_bibresolve
         }
         if (isset($record['analysis'])) {
             // Constructed from the fields, extracted or explicit alike,
-            // whenever they form an entry (referenceMetadata.ts).
-            $blockers = self::reconstructionBlockers($record, $shown);
+            // unless that would misstate or lose something of the body
+            // (referenceMetadata.ts).
+            $found = self::reconstructionBlockers($record, $shown, $unplaced);
+            $blockers = $found['blockers'];
             if (!$renderable) {
                 $blockers[] = 'empty-entry';
             }
-            return ['content' => $renderable && self::missingRequired($record) === [] ? 'generated' : 'manual', 'blockers' => $blockers];
+            $decision = ['content' => $blockers === [] ? 'generated' : 'manual', 'blockers' => $blockers];
+            if ($found['notes'] !== []) {
+                $decision['notes'] = $found['notes'];
+            }
+            return $decision;
         } elseif ($contentSource === 'auto') {
             return ['content' => 'manual', 'blockers' => ['not-analysed']];
         } else {

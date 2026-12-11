@@ -94,16 +94,24 @@ export const LAB_PRESETS: readonly LabPreset[] = [
     text: "Seifert, A., F. Jakub, C. Siewert, L. von Terzi, and S. Kneifel, 2026: Lagrangian particle simulations of an idealized deep convective squall line, submitted to Tellus.",
   },
   {
-    label: "Left over: extra wording (residual)",
+    label: "Carried over: extra wording (residual)",
     text: "Kneifel, S., and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. J. Atmos. Sci., 77, 3495–3508. Data available on request from the first author.",
   },
   {
-    label: "Left over: a PMID the entry does not print (unshown)",
+    label: "Printed: a PMID beside a DOI",
     text: "Shima, S., K. Kusano, A. Kawano, T. Sugiyama, and S. Kawahara, 2009: The super-droplet method for the numerical simulation of clouds and precipitation. Q. J. R. Meteorol. Soc., 135, 1307–1320, https://doi.org/10.1002/qj.441, PMID: 19000000.",
   },
   {
-    label: "Left over: a subscript (markup)",
+    label: "Carried over: a subscript",
     text: "Smith, J., 2020: Measuring H<sub>2</sub>O vapour with radar. Atmos. Meas. Tech., 13, 1–10.",
+  },
+  {
+    label: "Kept: a DOI linked to another page (link-mismatch)",
+    text: "Grabowski, W. W., 2014: Extracting microphysical impacts in large-eddy simulations of shallow convection. //Journal of the Atmospheric Sciences//, 71, 4493–4499, [[https://example.org/elsewhere|https://doi.org/10.1175/JAS-D-14-0231.1]].",
+  },
+  {
+    label: "Kept: two readings of the journal (ambiguous)",
+    text: "Teisseire, A., Seifert, P., and Radenz, M., 2023: Determination of particle shape using scanning cloud radar, EGUsphere, 2023, 1–26, https://doi.org/10.5194/egusphere-2022-1431.",
   },
   {
     label: "Corrected by an attribute",
@@ -392,15 +400,15 @@ function LabReport({
       <section className="mrl-section" aria-label="Decision">
         <h4>Decision</h4>
         <p className={generated ? "mrl-ok" : "mrl-kept"}>
-          {generated && decision.blockers.length === 0
+          {generated && !decision.notes?.length
             ? "Constructed from the fields: everything in the text was used."
             : generated
-              ? "Constructed from the fields. Not everything in the text was used (text no field holds follows the entry):"
+              ? "Constructed from the fields. Text no field holds is carried into the entry as written:"
               : decision.content === "manual" && decision.blockers.length === 0
                 ? 'Shown as authored (content-source="manual").'
-                : "The authored text is shown as written: the fields do not form an entry, because:"}
+                : "The authored text is shown as written: an entry built from the fields would misstate or lose part of it, because:"}
         </p>
-        {decision.blockers.length > 0 && (
+        {[...decision.blockers, ...(decision.notes ?? [])].length > 0 && (
           <table className="mrl-table">
             <thead>
               <tr>
@@ -410,18 +418,20 @@ function LabReport({
               </tr>
             </thead>
             <tbody>
-              {decision.blockers.map((blocker) => {
-                const doc = blockerDoc(blocker);
-                return (
-                  <tr key={blocker}>
-                    <td>
-                      <code>{blocker}</code>
-                    </td>
-                    <td>{doc?.trigger ?? "-"}</td>
-                    <td>{doc?.fix ?? "-"}</td>
-                  </tr>
-                );
-              })}
+              {[...decision.blockers, ...(decision.notes ?? [])].map(
+                (blocker) => {
+                  const doc = blockerDoc(blocker);
+                  return (
+                    <tr key={blocker}>
+                      <td>
+                        <code>{blocker}</code>
+                      </td>
+                      <td>{doc?.trigger ?? "-"}</td>
+                      <td>{doc?.fix ?? "-"}</td>
+                    </tr>
+                  );
+                },
+              )}
             </tbody>
           </table>
         )}

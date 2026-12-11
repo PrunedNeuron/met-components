@@ -45,12 +45,17 @@ export function canonicalPipeline(
     record,
     content: result.decision.content,
     blockers: result.decision.blockers,
+    ...(result.decision.notes ? { notes: result.decision.notes } : {}),
     segments: result.segments.map((segment) =>
       segment.kind === "text"
         ? ["text", segment.value]
         : segment.kind === "emphasis"
-          ? [segment.tag, segment.value]
-          : ["a", segment.value, segment.href],
+          ? segment.outer
+            ? [segment.tag, segment.value, segment.outer]
+            : [segment.tag, segment.value]
+          : segment.outer
+            ? ["a", segment.value, segment.href, segment.outer]
+            : ["a", segment.value, segment.href],
     ),
   };
 }

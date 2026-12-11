@@ -736,8 +736,12 @@ function classifyDetails(
     } else if (pagesRange(text) && !fields.pages) {
       fields.pages = pagesRange(text);
       locator = true;
-    } else if (/^\d{4}$/u.test(text) && text === year && !fields.volume) {
-      // The year repeated before the locators ("..., 2019; 124: 14072-14101").
+    } else if (/^\d{4}$/u.test(text) && text === year) {
+      // The year repeated among the locators ("..., 2019; 124: 14072-14101",
+      // "Atmos. Meas. Tech. 15, 2022"): never pages or a volume.
+    } else if (/\blicen[cs]e\b/iu.test(text)) {
+      // "MIT license": how software is licensed, not where it appeared.
+      kept = false;
     } else if (
       BARE_NUMBER.test(text) &&
       text.length <= 4 &&
@@ -760,8 +764,6 @@ function classifyDetails(
     } else if (REPORT_CODE.test(text) && !fields.number) {
       fields.number = text;
       result.cues.push("report");
-    } else if (/^\d{4}$/u.test(text) && text === year) {
-      // The year repeated after the locators ("..., 4229–4251, 2020").
     } else if (EVENT_DATE.test(text) || PRESENTATION.test(text)) {
       kept = false;
     } else if (hit(STATUS_NOTE) && !fields.status) {
@@ -778,7 +780,13 @@ function classifyDetails(
     } else if (BRACKET_NOTE.test(text)) {
       result.cues.push("note");
       kept = false;
-    } else if (publisherLike(text) && !fields.publisher) {
+    } else if (
+      publisherLike(text) &&
+      !fields.publisher &&
+      // "2018 IEEE": the year and society of a conference's name, not
+      // who published it.
+      !/^(?:19|20)\d\d\s/u.test(text)
+    ) {
       fields.publisher = text;
     } else {
       result.unrecognised += 1;
@@ -840,6 +848,10 @@ function containerEvidence(container: string): number {
   return score;
 }
 
+/** A standards or governing body named as issuer ("... Union"). */
+const ISSUING_BODY =
+  /\b(?:Union|Organi[sz]ation|Agency|Commission|Association|Administration|Council)$/u;
+
 type Candidate = {
   score: number;
   /** Where the title and container end (part indices), for `explain`. */
@@ -882,13 +894,22 @@ function scoreCandidate(
       (/\p{Lu}{2,}/u.test(part.text) || hasInstitutionWord(part.text))
     )
       score += EVIDENCE.titleAbsorbsPublisher;
+    // "... Scans. In 12th European conference ...": a sentence opening
+    // with "In" names where the work appeared.
+    if (part.sep === "." && /^In:?\s+\S/u.test(part.text))
+      score += EVIDENCE.titleAbsorbsPublisher;
   }
   const fields: ExtractedFields = { ...details.fields };
   fields.title = stripPeriod(joinParts(titleParts));
   const residual = [...details.residual];
   // A trailing bracketed note ("[Data set]") describes the work; it is
   // not part of its title.
-  const titleNote = /^(.*\S)\s+(\[[^[\]]+\])$/u.exec(fields.title);
+  // So does a trailing note on where it comes from ("(following Gergely
+  // et al. 2022)").
+  const titleNote =
+    /^(.*\S)\s+(\[[^[\]]+\]|\((?:following|see|cf\.|based on|after)\s[^()]*\))$/iu.exec(
+      fields.title,
+    );
   if (titleNote) {
     fields.title = titleNote[1] as string;
     residual.push(titleNote[2] as string);
@@ -897,24 +918,27 @@ function scoreCandidate(
   if (containerParts.length > 0) {
     let container = joinParts(containerParts);
     // A trailing bracketed note ("[preprint, in review]") is not the name.
-    const note = /^(.*\S)\s+(\[[^[\]]+\])$/u.exec(container);
+    // So is a review note ("EGUsph. (rev. TC)").
+    const note =
+      /^(.*\S)\s+(\[[^[\]]+\]|\((?:rev|subm|acc)\.\s[^()]+\))$/u.exec(
+        container,
+      );
     if (note) {
       container = note[1] as string;
       residual.push(note[2] as string);
       details.cues.push("note");
     }
     const status =
-      /^(.*\S)\s+\((in press|forthcoming|accepted|submitted|in review|under review)(?:\s+(?:to|for|in)\s+[^()]+)?\)$/iu.exec(
+      /^(.*\S)\s+\((in press|forthcoming|accepted|submitted|in review|under review)(\s+(?:to|for|in)\s+[^()]+)?\)$/iu.exec(
         container,
       );
     if (status) {
       container = status[1] as string;
       fields.status ??= statusName(status[2] as string);
-      // "(submitted to ACP)": where it goes next is not this container.
-      if (
-        /\s(?:to|for|in)\s/u.test(status[0].slice((status[1] as string).length))
-      )
-        residual.push(status[0].slice((status[1] as string).length).trim());
+      // "(submitted to ACP)": where it goes next is not this container;
+      // the status is a field, the destination ("to ACP") is left over -
+      // never both, so nothing is written twice.
+      if (status[3]) residual.push((status[3] as string).trim());
     }
     const statusNote = STATUS_NOTE.exec(container);
     if (statusNote?.[2]) {
@@ -953,8 +977,44 @@ function scoreCandidate(
     }
     if (introduced && !containerWordsIn(container))
       details.cues.push("chapter");
-    // A thesis statement is never the name of a container.
-    if (THESIS.test(container)) return undefined;
+    // A thesis statement is never the name of a container, nor is a
+    // licence, a bare parenthetical ("(rev. TC)") or a span holding a
+    // full date ("SAIL campaign (15.11.2022 - 05.06.2023)").
+    if (
+      THESIS.test(container) ||
+      /\blicen[cs]e\b/iu.test(container) ||
+      /^\([^()]*\)$/u.test(container) ||
+      /\b\d{1,2}\.\d{1,2}\.\d{4}\b/u.test(container)
+    )
+      return undefined;
+    // "EGU21-13134": an abstract or report code, not a name - left over
+    // as written rather than shown as the container.
+    if (/^\p{Lu}{2,}\d*[-–]\d+$/u.test(container)) {
+      residual.push(container);
+      if (!fields.title) return undefined;
+      return {
+        score: score + EVIDENCE.titleEmptyContainer,
+        fields,
+        residual,
+        cues: details.cues,
+      };
+    }
+    // "International Telecommunication Union" with no locators: the body
+    // that issued the work, not a container it appeared in.
+    if (
+      ISSUING_BODY.test(container) &&
+      !containerWordsIn(container) &&
+      !fields.volume &&
+      !fields.issue &&
+      !fields.pages &&
+      !fields.publisher &&
+      !introduced &&
+      !details.cues.includes("report")
+    ) {
+      fields.publisher = container;
+      if (!fields.title) return undefined;
+      return { score, fields, residual, cues: details.cues };
+    }
     score += containerEvidence(container);
     // "Cambridge University Press" names a publisher, not a container.
     if (publisherLike(container)) score += EVIDENCE.containerPublisherLexicon;

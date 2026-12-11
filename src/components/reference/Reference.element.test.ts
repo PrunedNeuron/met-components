@@ -581,19 +581,13 @@ describe("<met-reference> authored body while its generated entry shows", () => 
         .querySelector("a")
         ?.setAttribute("href", "https://example.org/elsewhere"),
     );
-    // The entry is still constructed from the fields; the link no field
-    // holds now follows it, so nothing is lost.
-    await waitFor(() =>
-      expect(
-        generated(reference)?.querySelector(
-          'a[href="https://example.org/elsewhere"]',
-        ),
-      ).not.toBeNull(),
-    );
-    expect(generated(reference)?.querySelector("i")).toHaveTextContent(
-      "Journal of Hydrometeorology",
-    );
-    expect(generated(reference)).toHaveTextContent("Assessing the benefits");
+    // The link's text is the DOI but it leads elsewhere (link-mismatch):
+    // which one is meant is the author's call, so the edited body returns.
+    await waitFor(() => expect(generated(reference)).toBeNull());
+    expect(reference.textContent).toContain("Assessing the benefits");
+    expect(
+      reference.querySelector('a[href="https://example.org/elsewhere"]'),
+    ).not.toBeNull();
   });
 
   it("follows a link destination edit and keeps one branch through manual and back", async () => {
@@ -612,20 +606,15 @@ describe("<met-reference> authored body while its generated entry shows", () => 
     await act(async () =>
       reference.setAttribute("content-source", "generated"),
     );
-    // The edited destination is not the DOI any more: the entry is still
-    // constructed from the fields, the link no field holds follows it -
-    // still exactly one branch in the document.
+    // The DOI written out now leads elsewhere (link-mismatch): the body
+    // stays, still exactly one branch in the document.
     await waitFor(() =>
       expect(
-        generated(reference)?.querySelector(
-          'a[href="https://example.org/elsewhere"]',
-        ),
+        reference.querySelector('a[href="https://example.org/elsewhere"]'),
       ).not.toBeNull(),
     );
-    expect(generated(reference)?.querySelector("i")).toHaveTextContent(
-      "Journal of Hydrometeorology",
-    );
-    expect(authoredInDocument(reference)).toHaveLength(0);
+    expect(generated(reference)).toBeNull();
+    expect(reference.textContent).toContain("Assessing the benefits");
   });
 });
 

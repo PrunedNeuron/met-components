@@ -297,15 +297,17 @@ describe("reference presentation", () => {
       ...complete,
       analysis: { residual: ["Some note"], spans: [] },
     };
-    // The fields form an entry: it is constructed, the note is reported
-    // (and appended to the entry), never a reason to keep the body.
+    // The fields form an entry: it is constructed, the note is carried
+    // into it as written - a note, never a reason to keep the body.
     expect(decideReferenceContent(leftover, p("generated"), true)).toEqual({
       content: "generated",
-      blockers: ["residual:Some note"],
+      blockers: [],
+      notes: ["residual:Some note"],
     });
     expect(decideReferenceContent(leftover, p("auto"), true)).toEqual({
       content: "generated",
-      blockers: ["residual:Some note"],
+      blockers: [],
+      notes: ["residual:Some note"],
     });
     expect(formatReferenceFallback(leftover)).toMatch(/ Some note\.$/u);
     const doiOnly = { id: "x", doi: "10.1/x" };

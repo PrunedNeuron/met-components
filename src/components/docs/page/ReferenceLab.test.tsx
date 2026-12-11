@@ -25,17 +25,29 @@ describe("Reference lab", () => {
     );
     expect(fields.length).toBeGreaterThan(3);
     const families = result.decision.blockers.map((b) => b.split(":")[0]);
-    if (preset.label.startsWith("Left over: ")) {
-      const family = /\((\w+)\)/u.exec(preset.label)?.[1];
+    const family = /\(([\w-]+)\)$/u.exec(preset.label)?.[1];
+    if (preset.label.startsWith("Kept: ")) {
+      // An entry from the fields would misstate the text: kept as written.
+      expect(result.decision.content).toBe("manual");
       expect(families).toContain(family);
-      // Still constructed from the fields, with the props applied.
-      expect(result.decision.content).toBe("generated");
-      expect(result.segments).toContainEqual(
-        expect.objectContaining({ kind: "emphasis", tag: "i" }),
-      );
     } else {
-      expect(result.decision).toEqual({ content: "generated", blockers: [] });
+      // Constructed from the fields, with the props applied; text no
+      // field holds is a note, never a blocker.
+      expect(result.decision.content).toBe("generated");
+      expect(result.decision.blockers).toEqual([]);
+      if (family === "residual")
+        expect(
+          (result.decision.notes ?? []).map((n) => n.split(":")[0]),
+        ).toContain(family);
     }
+    if (preset.label === "Carried over: a subscript")
+      expect(result.segments).toContainEqual(
+        expect.objectContaining({ kind: "emphasis", tag: "sub", value: "2" }),
+      );
+    if (preset.label === "Printed: a PMID beside a DOI")
+      expect(result.segments).toContainEqual(
+        expect.objectContaining({ kind: "link", value: "PMID: 19000000" }),
+      );
   });
 
   it("lets an attribute win over the text", () => {
