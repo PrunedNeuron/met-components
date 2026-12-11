@@ -509,3 +509,132 @@ describe("<met-bibliography>/<met-reference>", () => {
     );
   });
 });
+
+describe("<met-reference> authored body while its generated entry shows", () => {
+  const CHEN =
+    "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. Journal of Hydrometeorology, 22, 2617–2631, ";
+  const DOI = "https://doi.org/10.1175/JHM-D-20-0299.1";
+  const GROB =
+    "Grabowski, W. W., 2014: Extracting microphysical impacts in large-eddy simulations of shallow convection. Journal of the Atmospheric Sciences, 71, 4493–4499, ";
+
+  async function mountRead(body: string | Node) {
+    const bibliography = document.createElement("met-bibliography");
+    bibliography.setAttribute("extract", "auto");
+    const reference = document.createElement("met-reference");
+    reference.id = "read";
+    if (typeof body === "string") reference.innerHTML = body;
+    else reference.append(body);
+    bibliography.append(reference);
+    await act(async () => document.body.append(bibliography));
+    return reference;
+  }
+  const generated = (reference: HTMLElement) =>
+    reference.querySelector("[data-met-reference-generated]");
+  /** Exactly one branch in the document: the generated entry or the body. */
+  const authoredInDocument = (reference: HTMLElement) =>
+    Array.from(reference.childNodes).filter(
+      (node) =>
+        !(
+          node instanceof Element &&
+          node.hasAttribute("data-met-reference-generated")
+        ) && /\S/u.test(node.textContent ?? ""),
+    );
+
+  it("reads a replacement body, never the stale parked one", async () => {
+    const reference = await mountRead(
+      `<p>${CHEN}<a href="${DOI}">${DOI}</a>.</p>`,
+    );
+    await waitFor(() =>
+      expect(generated(reference)).toHaveTextContent("Chen, J.-Y."),
+    );
+    expect(authoredInDocument(reference)).toHaveLength(0);
+    await act(async () => {
+      const replacement = document.createElement("p");
+      replacement.textContent = `${GROB}https://doi.org/10.1175/JAS-D-14-0231.1.`;
+      reference.append(replacement);
+    });
+    await waitFor(() =>
+      expect(generated(reference)).toHaveTextContent("Grabowski, W. W., 2014"),
+    );
+    expect(generated(reference)).not.toHaveTextContent("Chen");
+    expect(authoredInDocument(reference)).toHaveLength(0);
+  });
+
+  it("re-reads an edit made to the parked (detached) body", async () => {
+    const paragraph = document.createElement("p");
+    paragraph.innerHTML = `${CHEN}<a href="${DOI}">${DOI}</a>.`;
+    const reference = await mountRead(paragraph);
+    await waitFor(() =>
+      expect(generated(reference)).toHaveTextContent("22, 2617–2631"),
+    );
+    expect(paragraph.isConnected).toBe(false);
+    await act(async () => {
+      const text = paragraph.firstChild as Text;
+      text.data = text.data.replace("22, 2617", "23, 2617");
+    });
+    await waitFor(() =>
+      expect(generated(reference)).toHaveTextContent("23, 2617–2631"),
+    );
+    // A parked link's destination is extraction input too.
+    await act(async () =>
+      paragraph
+        .querySelector("a")
+        ?.setAttribute("href", "https://example.org/elsewhere"),
+    );
+    await waitFor(() => expect(generated(reference)).toBeNull());
+    expect(reference.textContent).toContain("Assessing the benefits");
+  });
+
+  it("follows a link destination edit and keeps one branch through manual and back", async () => {
+    const reference = await mountRead(
+      `<p>${CHEN}<a href="${DOI}">${DOI}</a>.</p>`,
+    );
+    await waitFor(() => expect(generated(reference)).not.toBeNull());
+    // Switch to manual: the parked body returns, alone.
+    await act(async () => reference.setAttribute("content-source", "manual"));
+    await waitFor(() => expect(generated(reference)).toBeNull());
+    expect(reference.textContent).toContain("Assessing the benefits");
+    const link = reference.querySelector("a") as HTMLAnchorElement;
+    await act(async () =>
+      link.setAttribute("href", "https://example.org/elsewhere"),
+    );
+    await act(async () =>
+      reference.setAttribute("content-source", "generated"),
+    );
+    // The edited destination is not the DOI any more: nothing can rebuild
+    // the entry without losing it, so the authored body stays.
+    await waitFor(() => expect(generated(reference)).toBeNull());
+    expect(authoredInDocument(reference)).toHaveLength(1);
+  });
+});
+
+describe("<met-reference> outside a bibliography", () => {
+  it("follows site defaults (components.bibliography) applied after it rendered", async () => {
+    const { applyRuntimeConfig, __resetRuntimeConfigForTests } = await import(
+      "../../shared/runtimeConfigStore"
+    );
+    const reference = document.createElement("met-reference");
+    reference.id = "standalone";
+    reference.innerHTML =
+      "<p>Grabowski, W. W., 2014: Extracting microphysical impacts in large-eddy simulations of shallow convection. Journal of the Atmospheric Sciences, 71, 4493–4499, https://doi.org/10.1175/JAS-D-14-0231.1.</p>";
+    await act(async () => document.body.append(reference));
+    const generated = () =>
+      reference.querySelector("[data-met-reference-generated]");
+    // Extraction is off by default: the authored body shows.
+    expect(generated()).toBeNull();
+    try {
+      await act(async () =>
+        applyRuntimeConfig({
+          components: { bibliography: { extract: "auto" } },
+        }),
+      );
+      await waitFor(() =>
+        expect(generated()).toHaveTextContent(
+          "Grabowski, W. W., 2014: Extracting",
+        ),
+      );
+    } finally {
+      __resetRuntimeConfigForTests();
+    }
+  });
+});

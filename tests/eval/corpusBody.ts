@@ -15,11 +15,11 @@ export function wikiPieces(markup: string): BodyPiece[] {
     if (index > last) pieces.push({ text: markup.slice(last, index) });
     if (m[1] !== undefined) {
       pieces.push({ text: (m[2] ?? m[1]).trim() || m[1], href: m[1].trim() });
-    } else if (m[3] !== undefined) pieces.push({ text: m[3], kind: "i" });
-    else if (m[4] !== undefined) pieces.push({ text: m[4], kind: "b" });
-    else if (m[5] !== undefined) pieces.push({ text: m[5], kind: "sub" });
-    else if (m[6] !== undefined) pieces.push({ text: m[6], kind: "sup" });
-    else if (m[7] !== undefined) pieces.push({ text: m[7], kind: "code" });
+    } else if (m[3] !== undefined) pieces.push({ text: m[3], kinds: ["i"] });
+    else if (m[4] !== undefined) pieces.push({ text: m[4], kinds: ["b"] });
+    else if (m[5] !== undefined) pieces.push({ text: m[5], kinds: ["sub"] });
+    else if (m[6] !== undefined) pieces.push({ text: m[6], kinds: ["sup"] });
+    else if (m[7] !== undefined) pieces.push({ text: m[7], kinds: ["code"] });
     else if (m[8] !== undefined) pieces.push({ text: m[8], href: m[8] });
     last = index + m[0].length;
   }

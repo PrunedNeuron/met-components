@@ -12,6 +12,7 @@ import type { ExtractionResult, extractReference } from "./referenceExtract";
 import {
   missingRequired,
   profileType,
+  RESOLVED_FIELDS,
   type ReferenceAnalysis,
   type ReferenceIssue,
   type ResolvedField,
@@ -140,18 +141,51 @@ export function isOwnReferenceNode(node: Node): boolean {
   return Boolean(element?.closest(`[${GENERATED_REFERENCE_ATTRIBUTE}]`));
 }
 
-/** The authored body, wherever it currently is. */
-function authoredBodyNodes(element: Element): Node[] {
-  return (
-    parkedBodies.get(element) ??
-    Array.from(element.childNodes).filter(
-      (node) =>
-        !(
-          node instanceof Element &&
-          node.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE)
-        ),
-    )
+/** Authored nodes in the document (anything but the generated entry). */
+const liveAuthoredNodes = (element: Element) =>
+  Array.from(element.childNodes).filter(
+    (node) =>
+      !(
+        node instanceof Element &&
+        node.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE)
+      ),
   );
+
+/** Whether nodes carry content (a lone comment or blank text does not). */
+const hasContent = (nodes: readonly Node[]) =>
+  nodes.some(
+    (node) =>
+      node.nodeType !== Node.COMMENT_NODE &&
+      (node.nodeType !== Node.TEXT_NODE || /\S/u.test(node.textContent ?? "")),
+  );
+
+/**
+ * The authored body, wherever it currently is. Authored content in the
+ * document wins over a parked body: while the generated entry shows, the
+ * authored body is parked, so content that appears in the document is a
+ * replacement written from outside (live edit, script) and supersedes it.
+ */
+function authoredBodyNodes(element: Element): Node[] {
+  const live = liveAuthoredNodes(element);
+  if (hasContent(live)) return live;
+  return parkedBodies.get(element) ?? live;
+}
+
+/** Called with a reference's parked body, so edits made to the detached
+ * nodes still reach the registry (scholarRegistry.ts observes them). */
+let parkedBodyObserver: ((host: Element, nodes: Node[]) => void) | undefined;
+export function setParkedBodyObserver(
+  observe: (host: Element, nodes: Node[]) => void,
+): void {
+  parkedBodyObserver = observe;
+}
+
+/** The reference whose parked body holds `node`, if any. */
+const parkedHosts = new WeakMap<Node, Element>();
+export function parkedBodyHost(node: Node): Element | undefined {
+  for (let current: Node | null = node; current; current = current.parentNode)
+    if (parkedHosts.has(current)) return parkedHosts.get(current);
+  return undefined;
 }
 
 /**
@@ -177,7 +211,7 @@ export function showReferenceBranch(
           node.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE)
         ),
     );
-    if (authored.length === 0) return;
+    if (!hasContent(authored)) return;
     for (const node of authored) {
       movedByBranch.add(node);
       node.remove();
@@ -186,12 +220,18 @@ export function showReferenceBranch(
     // authored nodes in the document are a replacement body written from
     // outside (live edit, script): it supersedes the parked one.
     parkedBodies.set(element, authored);
+    for (const node of authored) parkedHosts.set(node, element);
+    parkedBodyObserver?.(element, authored);
     return;
   }
   for (const node of generated) node.remove();
   const parked = parkedBodies.get(element);
   if (parked) {
     parkedBodies.delete(element);
+    for (const node of parked) parkedHosts.delete(node);
+    // A replacement body is already in the document: the parked one is
+    // superseded, never shown beside it.
+    if (hasContent(liveAuthoredNodes(element))) return;
     for (const node of parked) movedByBranch.add(node);
     element.prepend(...parked);
   }
@@ -229,13 +269,14 @@ export function decideReferenceContent(
   presentation: ReferencePresentation & { contentSource: ContentSource },
   hasBody: boolean,
 ): ContentDecision {
-  const renderable = referenceSegments(metadata, presentation).length > 0;
+  const { segments, shown } = referenceCoverage(metadata, presentation);
+  const renderable = segments.length > 0;
   if (!hasBody)
     return { content: renderable ? "generated" : "empty", blockers: [] };
   if (presentation.contentSource === "manual")
     return { content: "manual", blockers: [] };
   if (metadata.analysis) {
-    const blockers = reconstructionBlockers(metadata);
+    const blockers = reconstructionBlockers(metadata, shown);
     if (!renderable) blockers.push("empty-entry");
     return {
       content: blockers.length === 0 ? "generated" : "manual",
@@ -342,6 +383,10 @@ export function resolveReferenceRecord(
   const resolved = resolveFields(explicit, extraction);
   resolved.analysis = {
     residual: extraction.residual,
+    bodyFields: RESOLVED_FIELDS.filter((field) => {
+      const value = (extraction.fields as Record<string, unknown>)[field];
+      return typeof value === "string" && value !== "";
+    }),
     spans: body.spans.map((span) => ({
       ...span,
       text: bodySlice(body, span.start, span.end),
@@ -1124,6 +1169,20 @@ export function referenceSegments(
   metadata: ReferenceMetadata,
   presentation: ReferencePresentation = {},
 ): ReferenceSegment[] {
+  return referenceCoverage(metadata, presentation).segments;
+}
+
+/**
+ * The generated entry and the record fields it shows (component.php
+ * referenceSegments()'s `$shown`). Reconstruction compares this with the
+ * fields the authored body held, so a field the formatter leaves out
+ * (a PMID, a full date, an arXiv id beside a DOI) keeps the body.
+ */
+export function referenceCoverage(
+  metadata: ReferenceMetadata,
+  presentation: ReferencePresentation = {},
+): { segments: ReferenceSegment[]; shown: Set<string> } {
+  const shown = new Set<string>();
   const type = profileType(metadata.type);
   const authorStyle = presentation.authorStyle ?? "meteo";
   const conjunction = presentation.authorConjunction ?? "and";
@@ -1154,13 +1213,24 @@ export function referenceSegments(
       conjunction,
       metadata.authorsIncomplete,
     ) ?? metadata.authorShort;
-  const lead = [authors, yearLabel(metadata)].filter(Boolean).join(", ");
+  const year = yearLabel(metadata);
+  const lead = [authors, year].filter(Boolean).join(", ");
   if (lead) push({ kind: "text", value: lead }, "");
+  if (authors && metadata.authors) shown.add("authors");
+  if (metadata.year) {
+    shown.add("year");
+    if (metadata.yearSuffix) shown.add("yearSuffix");
+  }
+  if (metadata.status) shown.add("status");
+  // A date shows only as its year: one with a month or day is not shown.
+  if (metadata.date && metadata.date === metadata.year) shown.add("date");
 
   const title = metadata.title?.replace(/\.+$/u, "");
   // A book is the container-level work: its title takes the container style.
-  if (title)
+  if (title) {
     push(styled(title, type === "book" ? containerStyle : titleStyle), ": ");
+    shown.add("title");
+  }
 
   const container = metadata.containerTitle;
   if (type === "incollection" && container) {
@@ -1177,12 +1247,16 @@ export function referenceSegments(
       ", ",
     );
     segments.push(styled(container, containerStyle));
+    shown.add("containerTitle");
+    if (editors) shown.add("editor");
   } else if (container) {
     const named =
       type === "techreport" && metadata.number
         ? `${container} ${metadata.number}`
         : container;
     push(styled(named, containerStyle), ", ");
+    shown.add("containerTitle");
+    if (named !== container) shown.add("number");
   }
 
   // "in press", "accepted": shown where the year does not already hold it.
@@ -1193,23 +1267,40 @@ export function referenceSegments(
     );
 
   const details: string[] = [];
-  if (type === "techreport" && metadata.number && !container)
+  if (type === "techreport" && metadata.number && !container) {
     details.push(`No. ${metadata.number}`);
+    shown.add("number");
+  }
   const volume =
     metadata.volume && metadata.issue
       ? `${metadata.volume}(${metadata.issue})`
       : metadata.volume;
-  if (volume) details.push(volume);
-  if (metadata.pages) details.push(metadata.pages.replace(/\.+$/u, ""));
-  if (metadata.publisher && type !== "article")
+  if (volume) {
+    details.push(volume);
+    shown.add("volume");
+    if (metadata.issue) shown.add("issue");
+  }
+  if (metadata.pages) {
+    details.push(metadata.pages.replace(/\.+$/u, ""));
+    shown.add("pages");
+  }
+  if (metadata.publisher && type !== "article") {
     details.push(metadata.publisher);
-  if (type === "book" && metadata.isbn) details.push(`ISBN ${metadata.isbn}`);
+    shown.add("publisher");
+  }
+  if (type === "book" && metadata.isbn) {
+    details.push(`ISBN ${metadata.isbn}`);
+    shown.add("isbn");
+  }
   if (details.length > 0)
     push({ kind: "text", value: details.join(", ") }, ", ");
 
   const doi = metadata.doi;
   if (doi) {
     const doiStyle = presentation.doiStyle ?? "url";
+    // `doi-style="none"` hides the DOI on purpose (exports keep it): a
+    // presentation choice, not lost information.
+    shown.add("doi");
     const href = doiUrl(doi);
     if (doiStyle === "label") {
       push({ kind: "text", value: "DOI: " }, ", ");
@@ -1230,6 +1321,7 @@ export function referenceSegments(
       { kind: "link", value: displayUrl(metadata.url), href: metadata.url },
       ", ",
     );
+    shown.add("url");
   } else if (metadata.arxiv && /^[\w./-]+$/u.test(metadata.arxiv)) {
     push(
       {
@@ -1239,6 +1331,7 @@ export function referenceSegments(
       },
       ", ",
     );
+    shown.add("arxiv");
   }
   const last = segments[segments.length - 1];
   if (last && !/[.!?]$/u.test(last.value)) {
@@ -1254,7 +1347,7 @@ export function referenceSegments(
       merged.push({ ...segment });
     }
   }
-  return merged;
+  return { segments: merged, shown };
 }
 
 export function formatReferenceFallback(

@@ -20,12 +20,43 @@ export type BodySpan = {
 };
 export type BodyModel = { text: string; links: BodyLink[]; spans: BodySpan[] };
 
-/** One piece of authored content: text, optionally inside a link or span. */
+/** One piece of authored content: text, optionally inside a link and
+ * inside semantic markup (`kinds`, outer to inner; `kind` is the legacy
+ * single-kind form and reads as `[kind]`). */
 export type BodyPiece = {
   text: string;
   href?: string;
+  kinds?: readonly BodySpan["kind"][];
   kind?: BodySpan["kind"];
 };
+
+/** Overlapping spans in canonical form: same-kind runs that touch, or are
+ * separated only by a space, merged; sorted by start then kind. */
+function canonicalSpans(
+  spans: BodySpan[],
+  chars: readonly string[],
+): BodySpan[] {
+  const sorted = [...spans].sort(
+    (a, b) =>
+      a.start - b.start || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0),
+  );
+  const out: BodySpan[] = [];
+  for (const span of sorted) {
+    let open: BodySpan | undefined;
+    for (let i = out.length - 1; i >= 0 && !open; i -= 1)
+      if (out[i]?.kind === span.kind) open = out[i];
+    const touches =
+      open &&
+      (span.start <= open.end ||
+        chars.slice(open.end, span.start).every((char) => char === " "));
+    if (open && touches) open.end = Math.max(open.end, span.end);
+    else out.push({ ...span });
+  }
+  return out.sort(
+    (a, b) =>
+      a.start - b.start || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0),
+  );
+}
 
 const WHITESPACE = /\s/u;
 
@@ -49,7 +80,8 @@ export function buildBodyModel(pieces: readonly BodyPiece[]): BodyModel {
     if (end > begin && chars[end - 1] === " ") end -= 1;
     if (end <= begin) continue;
     if (piece.href) links.push({ start: begin, end, href: piece.href.trim() });
-    if (piece.kind) spans.push({ start: begin, end, kind: piece.kind });
+    for (const kind of new Set(piece.kinds ?? (piece.kind ? [piece.kind] : [])))
+      spans.push({ start: begin, end, kind });
   }
   while (chars.length > 0 && chars[chars.length - 1] === " ") chars.pop();
   if (chars[0] === " ") {
@@ -64,7 +96,11 @@ export function buildBodyModel(pieces: readonly BodyPiece[]): BodyModel {
     ranges
       .map((range) => ({ ...range, end: Math.min(range.end, length) }))
       .filter((range) => range.end > range.start);
-  return { text: chars.join(""), links: clamp(links), spans: clamp(spans) };
+  return {
+    text: chars.join(""),
+    links: clamp(links),
+    spans: canonicalSpans(clamp(spans), chars),
+  };
 }
 
 export const bodyModelFromText = (text: string): BodyModel =>
@@ -87,36 +123,41 @@ const SPAN_TAGS: Record<string, BodySpan["kind"]> = {
   kbd: "code",
 };
 
-/** Body-model pieces of authored DOM nodes (generated entries excluded by the caller). */
+/** Body-model pieces of authored DOM nodes (generated entries excluded by
+ * the caller). Every element is walked: a link keeps the markup around it,
+ * nested markup keeps every kind, and a link inside a link keeps the outer
+ * destination (MIRRORED by component.php bodyPiecesFromCalls()). */
 export function domBodyPieces(nodes: Iterable<Node>): BodyPiece[] {
   const pieces: BodyPiece[] = [];
-  const walk = (node: Node, inherited?: Omit<BodyPiece, "text">) => {
+  const walk = (
+    node: Node,
+    href: string | undefined,
+    kinds: readonly BodySpan["kind"][],
+  ) => {
     if (node.nodeType === Node.TEXT_NODE) {
-      pieces.push({ text: node.textContent ?? "", ...inherited });
+      const text = node.textContent ?? "";
+      if (text)
+        pieces.push({
+          text,
+          ...(href ? { href } : {}),
+          ...(kinds.length > 0 ? { kinds } : {}),
+        });
       return;
     }
     if (!(node instanceof Element)) return;
     const tag = node.localName;
-    if (tag === "a" && node.getAttribute("href") && !inherited?.href) {
-      pieces.push({
-        text: node.textContent ?? "",
-        href: node.getAttribute("href") ?? "",
-      });
-      return;
-    }
     if (tag === "br") {
       pieces.push({ text: " " });
       return;
     }
+    const ownHref =
+      tag === "a" && !href ? node.getAttribute("href") || undefined : undefined;
     const kind = SPAN_TAGS[tag];
-    if (kind && !inherited?.kind && !inherited?.href) {
-      pieces.push({ text: node.textContent ?? "", kind });
-      return;
-    }
-    for (const child of node.childNodes) walk(child, inherited);
+    const inner = kind && !kinds.includes(kind) ? [...kinds, kind] : kinds;
+    for (const child of node.childNodes) walk(child, href ?? ownHref, inner);
     if (/^(?:p|div|li|blockquote)$/u.test(tag)) pieces.push({ text: " " });
   };
-  for (const node of nodes) walk(node);
+  for (const node of nodes) walk(node, undefined, []);
   return pieces;
 }
 

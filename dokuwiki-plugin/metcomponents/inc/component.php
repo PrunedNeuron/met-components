@@ -2094,8 +2094,12 @@ final class metcomponents_component_manifest
      *
      * @return list<array{0: string, 1: string, 2?: string}>
      */
-    public static function referenceSegments(array $record, array $presentation = []): array
+    public static function referenceSegments(array $record, array $presentation = [], ?array &$shown = null): array
     {
+        // The record fields the entry shows (referenceMetadata.ts
+        // referenceCoverage()): reconstruction keeps an authored body
+        // that held a field missing from this list.
+        $shown = [];
         $get = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', (string) ($record[$key] ?? '')) ?? '');
         $type = metcomponents_bibresolve::profileType($get('type'));
         $authorStyle = $presentation['authorStyle'] ?? 'meteo';
@@ -2124,9 +2128,26 @@ final class metcomponents_component_manifest
         if ($lead !== '') {
             $push(['text', $lead], '');
         }
+        if ($authors !== '' && $get('authors') !== '') {
+            $shown[] = 'authors';
+        }
+        if ($get('year') !== '') {
+            $shown[] = 'year';
+            if ($get('yearSuffix') !== '') {
+                $shown[] = 'yearSuffix';
+            }
+        }
+        if ($get('status') !== '') {
+            $shown[] = 'status';
+        }
+        // A date shows only as its year: one with a month or day is not shown.
+        if ($get('date') !== '' && $get('date') === $get('year')) {
+            $shown[] = 'date';
+        }
         $title = preg_replace('/\.+$/u', '', $get('title')) ?? '';
         if ($title !== '') {
             $push($styled($title, $type === 'book' ? $containerStyle : ($presentation['titleStyle'] ?? 'plain')), ': ');
+            $shown[] = 'title';
         }
         $container = $get('containerTitle');
         if ($type === 'incollection' && $container !== '') {
@@ -2134,9 +2155,17 @@ final class metcomponents_component_manifest
             $count = count(array_filter(array_map('trim', explode(';', $get('editor'))), 'strlen'));
             $push(['text', 'In: ' . ($editors !== '' ? $editors . ' (' . ($count > 1 ? 'Eds.' : 'Ed.') . '), ' : '')], ', ');
             $segments[] = $styled($container, $containerStyle);
+            $shown[] = 'containerTitle';
+            if ($editors !== '') {
+                $shown[] = 'editor';
+            }
         } elseif ($container !== '') {
             $named = $type === 'techreport' && $get('number') !== '' ? $container . ' ' . $get('number') : $container;
             $push($styled($named, $containerStyle), ', ');
+            $shown[] = 'containerTitle';
+            if ($named !== $container) {
+                $shown[] = 'number';
+            }
         }
         // "in press", "accepted": shown where the year does not already hold it.
         if ($get('year') !== '' && $get('status') !== '') {
@@ -2145,6 +2174,7 @@ final class metcomponents_component_manifest
         $details = [];
         if ($type === 'techreport' && $get('number') !== '' && $container === '') {
             $details[] = 'No. ' . $get('number');
+            $shown[] = 'number';
         }
         $volume = $get('volume');
         if ($volume !== '' && $get('issue') !== '') {
@@ -2152,15 +2182,22 @@ final class metcomponents_component_manifest
         }
         if ($volume !== '') {
             $details[] = $volume;
+            $shown[] = 'volume';
+            if ($get('issue') !== '') {
+                $shown[] = 'issue';
+            }
         }
         if ($get('pages') !== '') {
             $details[] = preg_replace('/\.+$/u', '', $get('pages')) ?? '';
+            $shown[] = 'pages';
         }
         if ($get('publisher') !== '' && $type !== 'article') {
             $details[] = $get('publisher');
+            $shown[] = 'publisher';
         }
         if ($type === 'book' && $get('isbn') !== '') {
             $details[] = 'ISBN ' . $get('isbn');
+            $shown[] = 'isbn';
         }
         if ($details !== []) {
             $push(['text', implode(', ', $details)], ', ');
@@ -2171,6 +2208,8 @@ final class metcomponents_component_manifest
         if ($doi !== '') {
             $href = metcomponents_doi::url($doi);
             $doiStyle = $presentation['doiStyle'] ?? 'url';
+            // `doi-style="none"` hides the DOI on purpose (exports keep it).
+            $shown[] = 'doi';
             if ($doiStyle === 'label') {
                 $push(['text', 'DOI: '], ', ');
                 $segments[] = ['a', $doi, $href];
@@ -2185,8 +2224,10 @@ final class metcomponents_component_manifest
             }
         } elseif ($url !== '' && self::isSafeUrl($url, false)) {
             $push(['a', metcomponents_doi::displayLink($url), $url], ', ');
+            $shown[] = 'url';
         } elseif ($arxiv !== '' && preg_match('~^[\w./-]+$~u', $arxiv) === 1) {
             $push(['a', 'arXiv:' . $arxiv, 'https://arxiv.org/abs/' . $arxiv], ', ');
+            $shown[] = 'arxiv';
         }
         if ($segments !== [] && preg_match('/[.!?]$/u', $segments[count($segments) - 1][1]) !== 1) {
             $segments[] = ['text', '.'];
@@ -2208,10 +2249,10 @@ final class metcomponents_component_manifest
      * client's generated slot before upgrade). Empty when there is nothing
      * to show.
      */
-    public static function referenceFallbackHtml(array $record, array $presentation = []): string
+    public static function referenceFallbackHtml(array $record, array $presentation = [], ?array &$shown = null): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $segments = self::referenceSegments($record, $presentation);
+        $segments = self::referenceSegments($record, $presentation, $shown);
         if ($segments === []) {
             return '';
         }
@@ -2276,6 +2317,9 @@ final class metcomponents_component_manifest
         if (is_array($data['referenceBody'] ?? null)) {
             // Not an attribute: the authored body, for extraction only.
             $attrs['__body'] = $data['referenceBody'];
+        } elseif (is_string($data['referenceBody'] ?? null) && trim($data['referenceBody']) !== '') {
+            // Instructions cached by an earlier version: a plain-text body.
+            $attrs['__body'] = [['text' => $data['referenceBody']]];
         }
         if ($name === 'hero') {
             // The homepage hero can be the page's only authored heading.
@@ -2735,8 +2779,11 @@ final class metcomponents_component_manifest
             if ($href !== null && $href !== '') {
                 $piece['href'] = $href;
             }
-            if ($open !== []) {
-                $piece['kind'] = $open[count($open) - 1];
+            // Every open kind, outer to inner (referenceBody.ts
+            // domBodyPieces()): nested emphasis keeps both.
+            $kinds = array_values(array_unique($open));
+            if ($kinds !== []) {
+                $piece['kinds'] = $kinds;
             }
             $pieces[] = $piece;
         };

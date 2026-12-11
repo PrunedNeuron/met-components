@@ -171,8 +171,9 @@ final class metcomponents_bibextract
             if (($piece['href'] ?? '') !== '') {
                 $links[] = ['start' => $begin, 'end' => $end, 'href' => trim((string) $piece['href'])];
             }
-            if (($piece['kind'] ?? '') !== '') {
-                $spans[] = ['start' => $begin, 'end' => $end, 'kind' => (string) $piece['kind']];
+            $kinds = $piece['kinds'] ?? ((($piece['kind'] ?? '') !== '') ? [(string) $piece['kind']] : []);
+            foreach (array_unique(array_map('strval', $kinds)) as $kind) {
+                $spans[] = ['start' => $begin, 'end' => $end, 'kind' => $kind];
             }
         }
         while ($chars !== [] && $chars[count($chars) - 1] === ' ') {
@@ -200,7 +201,40 @@ final class metcomponents_bibextract
             }
             return $out;
         };
-        return ['text' => implode('', $chars), 'links' => $clamp($links), 'spans' => $clamp($spans)];
+        return ['text' => implode('', $chars), 'links' => $clamp($links), 'spans' => self::canonicalSpans($clamp($spans), $chars)];
+    }
+
+    /**
+     * Overlapping spans in canonical form (referenceBody.ts
+     * canonicalSpans()): same-kind runs that touch, or are separated only
+     * by a space, merged; sorted by start then kind.
+     *
+     * @param list<array{start: int, end: int, kind: string}> $spans
+     * @return list<array{start: int, end: int, kind: string}>
+     */
+    private static function canonicalSpans(array $spans, array $chars): array
+    {
+        $order = static fn(array $a, array $b): int => ($a['start'] <=> $b['start']) ?: strcmp($a['kind'], $b['kind']);
+        usort($spans, $order);
+        $out = [];
+        foreach ($spans as $span) {
+            $open = null;
+            for ($i = count($out) - 1; $i >= 0; $i--) {
+                if ($out[$i]['kind'] === $span['kind']) {
+                    $open = $i;
+                    break;
+                }
+            }
+            $touches = $open !== null && ($span['start'] <= $out[$open]['end']
+                || array_filter(array_slice($chars, $out[$open]['end'], $span['start'] - $out[$open]['end']), static fn(string $c): bool => $c !== ' ') === []);
+            if ($touches) {
+                $out[$open]['end'] = max($out[$open]['end'], $span['end']);
+            } else {
+                $out[] = $span;
+            }
+        }
+        usort($out, $order);
+        return $out;
     }
 
     /** referenceBody.ts bodyFingerprint(): FNV-1a 32 over UTF-8, 8 hex digits. */
@@ -877,6 +911,10 @@ final class metcomponents_bibextract
             if (self::classifyDetails([$part])['firstIsLocator'] || self::test('thesis', $part['text'])) {
                 $score += $evidence['titleAbsorbsLocator'];
             }
+            // A publisher sentence ends the work's title, it does not continue it.
+            if (self::publisherLike($part['text'])) {
+                $score += $evidence['titleAbsorbsPublisher'];
+            }
         }
         $fields = $details['fields'];
         $fields['title'] = self::stripPeriod(self::joinParts($titleParts));
@@ -917,11 +955,15 @@ final class metcomponents_bibextract
             // it names a journal or proceedings.
             $introduced = preg_match('/^In:?\s/u', $container) === 1;
             $container = self::containerName(preg_replace('/^In:?\s+/u', '', $container) ?? $container);
-            // "Journal of Applied Meteorology 60 (8)": the locators after the name.
-            if (preg_match('/^(.*\D)\s+(\d+)\s*\(([\w-]+)\)$/u', $container, $trailing) === 1 && !isset($fields['volume'])) {
+            // "Journal of Applied Meteorology 60 (8)", "Nature 597", "Geosci.
+            // Model Dev. 15.1": the locators after the name (never a year).
+            if (preg_match('/^(.*\D)\s+(\d{1,4})(?:\s*\(([\w-]+)\)|\.(\d{1,3}))?$/u', $container, $trailing) === 1 && !isset($fields['volume']) && preg_match('/^(?:19|20)\d\d$/', $trailing[2]) !== 1) {
                 $container = $trailing[1];
                 $fields['volume'] = $trailing[2];
-                $fields['issue'] = $trailing[3];
+                $issue = ($trailing[3] ?? '') !== '' ? $trailing[3] : ($trailing[4] ?? '');
+                if ($issue !== '') {
+                    $fields['issue'] = $issue;
+                }
             }
             if ($introduced && !self::containerWordsIn($container)) {
                 $cues[] = 'chapter';
@@ -1114,6 +1156,19 @@ final class metcomponents_bibextract
 
     // ------------------------------------------------------------------ main
 
+    /** referenceExtract.ts addressKey(): the DOI an address names, else the
+     * URL without protocol, `www.` or trailing punctuation. */
+    private static function addressKey(string $value): string
+    {
+        if (self::test('doi', $value, $m)) {
+            return 'doi:' . mb_strtolower((string) self::normalizeDoi(self::trimIdentifier($m[1])), 'UTF-8');
+        }
+        $key = mb_strtolower(trim($value), 'UTF-8');
+        $key = preg_replace('~^https?://~u', '', $key) ?? $key;
+        $key = preg_replace('~^www\.~u', '', $key) ?? $key;
+        return preg_replace('~[/.,;]+$~u', '', $key) ?? $key;
+    }
+
     private static function liftIdentifiers(array $body, array &$fields, array &$residual): string
     {
         $chars = self::codePoints($body['text']);
@@ -1123,9 +1178,12 @@ final class metcomponents_bibextract
             $href = $link['href'];
             $doi = self::test('doiHref', $href, $dm);
             $arxiv = self::test('arxiv', $href, $am);
-            $labelIsAddress = preg_match('~^(?:https?://|www\.|doi:|10\.\d)~iu', $label) === 1
-                || mb_strtolower(self::clean($label), 'UTF-8') === 'doi'
-                || $label === $href;
+            // The label adds nothing to the destination: generic ("DOI",
+            // "link", "PDF"), or the same address written out. An address
+            // label naming somewhere else stays in the text.
+            $labelIsAddress = preg_match('/^(?:doi|link|here|online|pdf|full ?text|url|web(?:site)?)$/iu', self::clean($label)) === 1
+                || $label === $href
+                || (preg_match('~^(?:https?://|www\.|doi:|10\.\d)~iu', $label) === 1 && self::addressKey($label) === self::addressKey($href));
             if ($doi) {
                 $value = self::normalizeDoi(self::trimIdentifier($dm[1]));
                 if (!isset($fields['doi'])) {
@@ -1147,7 +1205,8 @@ final class metcomponents_bibextract
                 $residual[] = 'link:' . $href;
                 continue;
             }
-            if ($labelIsAddress || $doi) {
+            // A descriptive label linked to its DOI stays in the text (the title).
+            if ($labelIsAddress) {
                 for ($i = $link['start']; $i < $link['end']; $i++) {
                     $drop[$i] = true;
                 }

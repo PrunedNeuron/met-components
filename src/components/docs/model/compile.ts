@@ -1403,7 +1403,7 @@ function nodesText(nodes: readonly HNode[]): string {
 /** component.php bodyPiecesFromCalls() over a reference's compiled body:
  * text as shown, link targets, and the semantic markup spans. */
 function referenceBodyPieces(nodes: readonly HNode[]): BodyPiece[] {
-  const kinds: Record<string, BodyPiece["kind"]> = {
+  const tags: Record<string, NonNullable<BodyPiece["kind"]>> = {
     em: "i",
     i: "i",
     strong: "b",
@@ -1415,8 +1415,8 @@ function referenceBodyPieces(nodes: readonly HNode[]): BodyPiece[] {
   const pieces: BodyPiece[] = [];
   const walk = (
     list: readonly HNode[],
-    href?: string,
-    kind?: BodyPiece["kind"],
+    href: string | undefined,
+    kinds: readonly NonNullable<BodyPiece["kind"]>[],
   ) => {
     for (const n of list) {
       if (n.type === "text") {
@@ -1424,20 +1424,25 @@ function referenceBodyPieces(nodes: readonly HNode[]): BodyPiece[] {
           pieces.push({
             text: n.value,
             ...(href ? { href } : {}),
-            ...(kind ? { kind } : {}),
+            ...(kinds.length > 0 ? { kinds } : {}),
           });
       } else if (n.type === "element") {
         if (n.tag === "p" || n.tag === "br") pieces.push({ text: " " });
         const link =
-          n.tag === "a"
+          n.tag === "a" && !href
             ? (n.attrs.find(([name]) => name === "href")?.[1] ?? undefined)
             : undefined;
-        walk(n.children, link ?? href, kinds[n.tag] ?? kind);
+        const kind = tags[n.tag];
+        walk(
+          n.children,
+          href ?? link,
+          kind && !kinds.includes(kind) ? [...kinds, kind] : kinds,
+        );
         if (n.tag === "p") pieces.push({ text: " " });
       }
     }
   };
-  walk(nodes);
+  walk(nodes, undefined, []);
   return pieces;
 }
 

@@ -25,14 +25,30 @@
  *
  * Regeneration: with extraction on and the default content source, each
  * body is either replaced by a generated entry or kept. A generated entry
- * is CORRECT when it carries exactly the body's bibliographic tokens
- * (words, numbers, identifiers; punctuation, "and" and link syntax
- * aside), or hand review says so; otherwise INCORRECT (the critical
- * number; the target is 0). A kept body is an UNNECESSARY FALLBACK when
- * the extraction alone would have reproduced it.
+ * is CORRECT only when (1) every field it shows equals ground truth,
+ * compared field by field (authors as an ordered family-name list),
+ * (2) those fields appear in the entry in display order, and (3) it
+ * drops or adds no bibliographic token of the body, apart from a
+ * difference recorded exactly in review (`tokenDiff`). A shown field
+ * without ground truth fails the run until it is reviewed (`verified`).
+ * Reviewed errors (`known`) are reported as INCORRECT, never as correct,
+ * and a new one fails the run. A kept body is an UNNECESSARY FALLBACK
+ * when the extraction alone would have reproduced it.
+ *
+ * Limitations (read the numbers with them):
+ * - The holdout is not independent: the rules were tuned while looking at
+ *   the whole corpus, so holdout figures are optimistic.
+ * - Ground truth is author-written attributes, partly copied from the same
+ *   text, plus review by the rule author; nobody else checked it.
+ * - The corpus is narrow: two wikis of one research programme, mostly
+ *   AMS / department style, a few hundred entries.
  */
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import {
+  type ReferenceMetadata,
+  referenceCoverage,
+} from "../../src/shared/referenceMetadata";
 import { canonicalPipeline } from "../../src/shared/referencePipeline.fixture";
 import annotations from "../fixtures/bibliography/corpus.annotations.json";
 import corpus from "../fixtures/bibliography/corpus.json";
@@ -44,7 +60,9 @@ const REPORT = process.env.MET_EVAL_REPORT;
 type Entry = (typeof corpus.entries)[number];
 type Annotation = {
   corrected?: Record<string, string>;
-  regeneration?: "correct" | "incorrect";
+  verified?: Record<string, string>;
+  tokenDiff?: { dropped: string[]; added: string[] };
+  known?: string;
   note?: string;
 };
 const ANNOTATIONS = annotations.entries as Record<string, Annotation>;
@@ -154,7 +172,116 @@ const tokens = (text: string) =>
     .sort()
     .join(" ");
 
+/** Body tokens the entry drops and entry tokens the body lacks (multisets). */
+function tokenDiff(body: string, generated: string) {
+  const count = (text: string) => {
+    const counts = new Map<string, number>();
+    for (const t of tokens(text).split(" ").filter(Boolean))
+      counts.set(t, (counts.get(t) ?? 0) + 1);
+    return counts;
+  };
+  const a = count(body);
+  const b = count(generated);
+  const less = (x: Map<string, number>, y: Map<string, number>) =>
+    [...x].flatMap(([t, n]) => Array(Math.max(0, n - (y.get(t) ?? 0))).fill(t));
+  return { dropped: less(a, b), added: less(b, a) };
+}
+
 const plain = (segments: unknown[][]) => segments.map((s) => s[1]).join("");
+
+/** The display order of fields in a generated entry. */
+const ORDER = [
+  "authors",
+  "year",
+  "title",
+  "containerTitle",
+  "volume",
+  "issue",
+  "pages",
+  "doi",
+] as const;
+
+/** The ground truth for a field: hand review, else a checkable attribute. */
+function truthOf(
+  field: string,
+  entry: Entry,
+  annotation: Annotation,
+  body: string,
+): string | undefined {
+  const attribute = FIELDS[field] ?? field;
+  const reviewed =
+    annotation.verified?.[field] ?? annotation.corrected?.[attribute];
+  if (reviewed !== undefined) return reviewed;
+  const authored = entry.attrs[attribute as keyof typeof entry.attrs] as
+    | string
+    | undefined;
+  return authored && verifiable(field, authored, body) ? authored : undefined;
+}
+
+type Verdict = { kind: "correct" | "incorrect" | "review"; why: string };
+
+/**
+ * A generated entry is CORRECT only when (1) every field it shows equals
+ * reviewed ground truth, compared field by field (authors as an ordered
+ * family-name list), (2) those fields appear in the entry in display
+ * order, each where its value is, and (3) it neither drops nor adds a
+ * bibliographic token of the body. A shown field without ground truth
+ * is REVIEW, not correct.
+ */
+function judge(
+  entry: Entry,
+  annotation: Annotation,
+  body: string,
+  bare: ReturnType<typeof canonicalPipeline>,
+): Verdict {
+  const record = bare.record as Record<string, string> & {
+    authorsIncomplete?: boolean;
+  };
+  const { shown } = referenceCoverage(record as ReferenceMetadata, {});
+  const missing: string[] = [];
+  for (const field of ORDER) {
+    if (!shown.has(field) || !record[field]) continue;
+    const truth = truthOf(field, entry, annotation, body);
+    if (truth === undefined) {
+      missing.push(field);
+      continue;
+    }
+    if (
+      !matches(field, truth, record[field], Boolean(record.authorsIncomplete))
+    )
+      return {
+        kind: "incorrect",
+        why: `${field} ${JSON.stringify(record[field])} != ${JSON.stringify(truth)}`,
+      };
+  }
+  const text = ` ${fold(plain(bare.segments))} `;
+  let at = 0;
+  for (const field of ORDER) {
+    if (!shown.has(field) || !record[field]) continue;
+    const probe =
+      field === "authors"
+        ? families(record[field])[0]
+        : fold(
+            field === "year"
+              ? `${record.year}${record.yearSuffix ?? ""}`
+              : record[field],
+          );
+    const found = probe ? text.indexOf(` ${probe} `, at) : -1;
+    if (found < 0)
+      return { kind: "incorrect", why: `${field} out of order or absent` };
+    at = found + 1;
+  }
+  const diff = tokenDiff(body, plain(bare.segments));
+  if (diff.dropped.length + diff.added.length > 0) {
+    const reviewed = annotation.tokenDiff;
+    if (!reviewed) missing.push(`tokens ${JSON.stringify(diff)}`);
+    else if (JSON.stringify(reviewed) !== JSON.stringify(diff))
+      return { kind: "incorrect", why: `tokens ${JSON.stringify(diff)}` };
+  }
+  return missing.length
+    ? { kind: "review", why: `no ground truth: ${missing.join(", ")}` }
+    : { kind: "correct", why: "" };
+}
 
 describe.skipIf(!ENABLED)("corpus evaluation", () => {
   it("reports field accuracy, types and regeneration outcomes", () => {
@@ -176,7 +303,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         generated: 0,
         correct: 0,
         incorrect: 0,
-        reviewed: 0,
+        review: 0,
         kept: 0,
         unnecessary: 0,
       },
@@ -184,7 +311,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         generated: 0,
         correct: 0,
         incorrect: 0,
-        reviewed: 0,
+        review: 0,
         kept: 0,
         unnecessary: 0,
       },
@@ -192,6 +319,8 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     const types: Record<string, number> = {};
     const blockers: Record<string, number> = {};
     const unreviewed: string[] = [];
+    const unexpected: string[] = [];
+    const fixedKnown: string[] = [];
     const incorrect: string[] = [];
     const wrongFields: string[] = [];
 
@@ -253,17 +382,23 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       const r = regen[half];
       if (bare.content === "generated") {
         r.generated += 1;
-        const same = tokens(plain(bare.segments)) === tokens(body);
-        const verdict = same ? "correct" : annotation.regeneration;
-        if (!same) r.reviewed += 1;
-        if (verdict === "correct") r.correct += 1;
-        else if (verdict === "incorrect") {
+        const judged = judge(entry, annotation, body, bare);
+        // A reviewed error stays an error; a fixed one must drop its note.
+        const verdict: Verdict = annotation.known
+          ? { kind: "incorrect", why: `known: ${annotation.known}` }
+          : judged;
+        if (annotation.known && judged.kind === "correct") fixedKnown.push(id);
+        if (verdict.kind === "correct") r.correct += 1;
+        else if (verdict.kind === "incorrect") {
           r.incorrect += 1;
-          incorrect.push(id);
-        } else
+          incorrect.push(`${id}: ${verdict.why}`);
+          if (!annotation.known) unexpected.push(`${id}: ${verdict.why}`);
+        } else {
+          r.review += 1;
           unreviewed.push(
-            `${id}\n    body: ${body}\n    gen:  ${plain(bare.segments)}`,
+            `${id} (${verdict.why})\n    body: ${body}\n    gen:  ${plain(bare.segments)}\n    fields: ${JSON.stringify(bare.record)}`,
           );
+        }
       } else {
         r.kept += 1;
         for (const b of bare.blockers) {
@@ -281,6 +416,8 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       types,
       blockers,
       incorrect,
+      unexpected,
+      fixedKnown,
       unreviewed,
       wrongFields,
     };
@@ -297,8 +434,11 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     );
     console.table(regen);
     console.log(JSON.stringify({ blockers, types }, null, 1));
-    // Every regeneration the token check cannot confirm has a hand verdict.
+    // Every shown field of every regeneration has reviewed ground truth,
+    // and the only incorrect regenerations are the reviewed, reported ones
+    // (corpus.annotations.json `known`), so a new error fails here.
     expect(unreviewed).toEqual([]);
-    expect(regen.dev.incorrect + regen.holdout.incorrect).toBe(0);
+    expect(unexpected).toEqual([]);
+    expect(fixedKnown).toEqual([]);
   });
 });

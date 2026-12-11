@@ -59,6 +59,8 @@ export type ReferenceIssue = {
 export type ReferenceAnalysis = {
   /** Body content no field represents. */
   residual: string[];
+  /** Fields the body itself held (whatever the attributes say). */
+  bodyFields?: ResolvedField[];
   /** Semantic markup in the authored body. */
   spans: Array<BodySpan & { text: string }>;
   /** Why the type was inferred, if it was. */
@@ -206,7 +208,14 @@ export function resolveFields<T extends ResolvableRecord>(
   }
   if (provenance.authors && fields.authorsIncomplete)
     merged.authorsIncomplete = true;
-  if (!explicit.year && !explicit.status && fields.undated)
+  resolveDependentDates(
+    merged,
+    explicit,
+    typeof fields.year === "string" ? fields.year : undefined,
+    provenance,
+    issues,
+  );
+  if (!explicit.year && !explicit.status && !explicit.date && fields.undated)
     merged.undated = true;
   for (const code of extraction.issues) {
     const field = issueField(code);
@@ -222,6 +231,60 @@ export function resolveFields<T extends ResolvableRecord>(
   if (Object.keys(provenance).length > 0) merged.provenance = provenance;
   if (issues.length > 0) merged.issues = issues;
   return merged;
+}
+
+/**
+ * Year, date and year suffix describe one fact: an explicit correction of
+ * one never leaves an extracted value that contradicts it.
+ * - explicit year, extracted date of another year: the date is dropped;
+ * - explicit date, no explicit year: the year is the date's;
+ * - an extracted suffix belongs to the extracted year only.
+ * (Status is independent: "2021, in press" is a valid pair.)
+ */
+function resolveDependentDates(
+  merged: ResolvableRecord,
+  explicit: ResolvableRecord,
+  extractedYear: string | undefined,
+  provenance: Partial<Record<ResolvedField, "extracted">>,
+  issues: ReferenceIssue[],
+): void {
+  const yearOf = (date: string | undefined) => /^\d{4}/u.exec(date ?? "")?.[0];
+  if (
+    explicit.year &&
+    provenance.date &&
+    yearOf(merged.date) !== explicit.year
+  ) {
+    issues.push({
+      code: "dependent",
+      field: "date",
+      resolved: true,
+      detail: merged.date,
+    });
+    delete merged.date;
+    delete provenance.date;
+  }
+  const dateYear = yearOf(explicit.date);
+  if (!explicit.year && dateYear && merged.year !== dateYear) {
+    if (merged.year)
+      issues.push({
+        code: "conflict",
+        field: "year",
+        resolved: true,
+        detail: merged.year,
+      });
+    merged.year = dateYear;
+    delete provenance.year;
+  }
+  if (provenance.yearSuffix && merged.year !== extractedYear) {
+    issues.push({
+      code: "dependent",
+      field: "yearSuffix",
+      resolved: true,
+      detail: merged.yearSuffix,
+    });
+    delete merged.yearSuffix;
+    delete provenance.yearSuffix;
+  }
 }
 
 // ------------------------------------------------------------ completeness
@@ -280,7 +343,10 @@ const unresolvedIssues = (record: ResolvableRecord) =>
  * Why a generated entry would not faithfully stand for the authored body
  * (empty when it would). Only meaningful when the body was analysed.
  */
-export function reconstructionBlockers(record: ResolvableRecord): string[] {
+export function reconstructionBlockers(
+  record: ResolvableRecord,
+  shown: ReadonlySet<string>,
+): string[] {
   const blockers: string[] = [];
   const analysis = record.analysis;
   if (!analysis) return ["not-analysed"];
@@ -291,9 +357,12 @@ export function reconstructionBlockers(record: ResolvableRecord): string[] {
     blockers.push(issue.field ? `${issue.code}:${issue.field}` : issue.code);
   }
   for (const part of analysis.residual) blockers.push(`residual:${part}`);
-  // The entry links the DOI, not a second address the body gave.
-  if (record.doi && record.url && record.provenance?.url)
-    blockers.push("unshown:url");
+  // Every field the body held must be in the entry the formatter writes
+  // (referenceCoverage()); `type` is never printed, only implied.
+  for (const field of analysis.bodyFields ?? []) {
+    if (field !== "type" && !shown.has(field))
+      blockers.push(`unshown:${field}`);
+  }
   for (const span of analysis.spans) {
     if (span.kind === "i" || span.kind === "b") {
       // Emphasis the generated entry reproduces: the container's (or a
@@ -303,7 +372,8 @@ export function reconstructionBlockers(record: ResolvableRecord): string[] {
       const title = fold(record.title ?? "");
       if (
         text &&
-        (container.includes(text) ||
+        // The whole container: emphasis on part of it would be lost.
+        (container === text ||
           text === fold(record.volume ?? "") ||
           (title === text && !record.containerTitle))
       )

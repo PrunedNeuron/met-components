@@ -348,6 +348,7 @@
     "conventionLayout": 1,
     "ambiguityMargin": 2,
     "titleAbsorbsLocator": -4,
+    "titleAbsorbsPublisher": -6,
     "containerOpensWithFunctionWord": -2,
     "containerPublisherLexicon": -3
   },

@@ -4,9 +4,12 @@ import { documentAnchor } from "./fragment";
 import {
   isOwnReferenceNode,
   onExtractorReady,
+  parkedBodyHost,
   type ReferenceMetadata,
   readReferenceMetadata,
+  setParkedBodyObserver,
 } from "./referenceMetadata";
+import { subscribeRuntimeConfig } from "./runtimeConfigState";
 
 type Listener = () => void;
 
@@ -173,6 +176,13 @@ function isOwnRecord(record: MutationRecord): boolean {
 
 function isRelevantRecord(record: MutationRecord): boolean {
   if (isOwnRecord(record)) return false;
+  // An edit of a body a reference parked while its generated entry shows:
+  // detached, yet still that reference's authored body.
+  const parkedHost = parkedBodyHost(record.target);
+  if (parkedHost) {
+    dirty.add(parkedHost);
+    return true;
+  }
   // A childList record's target is the parent whose children changed -
   // for content added to <body> that is an ancestor of every scholarly
   // element, so only the added/removed nodes themselves are judged.
@@ -273,12 +283,24 @@ function ensureStarted(): void {
   if (observer || typeof document === "undefined") return;
   sync();
   observer = new MutationObserver(queueSyncIfRelevant);
-  observer.observe(document.documentElement, {
+  const options: MutationObserverInit = {
     subtree: true,
     childList: true,
     characterData: true,
     attributes: true,
     attributeFilter: OBSERVED_ATTRIBUTES,
+  };
+  observer.observe(document.documentElement, options);
+  // A parked body is detached from the document, so the document
+  // observer no longer sees it: observe its nodes directly.
+  setParkedBodyObserver((_host, nodes) => {
+    for (const node of nodes) observer?.observe(node, options);
+  });
+  // Site defaults (components.bibliography.*) reach standalone references
+  // and their citations: every resolved record is read again.
+  subscribeRuntimeConfig(() => {
+    metadataCache = new WeakMap();
+    queueSync();
   });
   document.addEventListener(FIGURE_STATE_CHANGE_EVENT, queueFigureNotify);
   // Metadata read before the extractor arrived lacks extracted fields.

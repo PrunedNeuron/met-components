@@ -1095,6 +1095,1353 @@
           ["text", ", 1, 2-3."]
         ]
       }
+    },
+    {
+      "name": "unshown: a PMID in the body keeps it",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, PMID: 12345678, "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "pmid": "12345678",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "pmid": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["unshown:pmid"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "unshown: an ISSN in the body keeps it",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, ISSN 0022-4928"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "issn": "0022-4928",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "issn": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["unshown:issn"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "unshown: an arXiv id beside a DOI keeps it",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, arXiv:2101.00001"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "arxiv": "2101.00001",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "arxiv": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["unshown:arxiv"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "unshown: a second URL beside a DOI keeps it",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, https://example.org/data"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "url": "https://example.org/data",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "url": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["unshown:url"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "unshown: an issue with no volume keeps it",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, No. 2, 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["unshown:issue"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "unshown: a full date keeps it",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J. (2021, March 12). A study of rain. Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "date": "2021-03-12",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "date": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["unshown:date"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "shown: doi-style none hides the DOI on purpose and still generates",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "doiStyle": "none"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110."]
+        ]
+      }
+    },
+    {
+      "name": "shown: a PMID set as an attribute (not in the body) never blocks",
+      "attrs": {
+        "id": "x",
+        "pmid": "12345678"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "pmid": "12345678",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: an italic journal with a nested link keeps the body (link not shown)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, "
+        },
+        {
+          "text": "Journal of Climate",
+          "kinds": ["i"],
+          "href": "https://journals.example.org/jcli"
+        },
+        {
+          "text": ", 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["residual:link:https://journals.example.org/jcli"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: nested bold-italic in a book title keeps the body (inner italic would be lost)",
+      "attrs": {
+        "id": "x",
+        "type": "book"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: "
+        },
+        {
+          "text": "Rain",
+          "kinds": ["b"]
+        },
+        {
+          "text": " ",
+          "kinds": ["b"]
+        },
+        {
+          "text": "Physics",
+          "kinds": ["b", "i"]
+        },
+        {
+          "text": ". Springer, Berlin"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "Rain Physics",
+          "publisher": "Springer",
+          "doi": "10.1000/rain",
+          "type": "book",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "doi": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["residual:Berlin", "markup:i"],
+        "segments": [
+          ["text", "Smith, J., 2021: "],
+          ["i", "Rain Physics"],
+          ["text", ", Springer, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: a subscript in the title keeps the body",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: CO"
+        },
+        {
+          "text": "2",
+          "kinds": ["sub"]
+        },
+        {
+          "text": " fluxes over rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "CO2 fluxes over rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:sub"],
+        "segments": [
+          ["text", "Smith, J., 2021: CO2 fluxes over rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: a superscript in the title keeps the body",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: The 10"
+        },
+        {
+          "text": "th",
+          "kinds": ["sup"]
+        },
+        {
+          "text": " storm, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "The 10th storm",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:sup"],
+        "segments": [
+          ["text", "Smith, J., 2021: The 10th storm, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: code in the title keeps the body",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: The "
+        },
+        {
+          "text": "PAMTRA",
+          "kinds": ["code"]
+        },
+        {
+          "text": " model, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "The PAMTRA model",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:code"],
+        "segments": [
+          ["text", "Smith, J., 2021: The PAMTRA model, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "markup: italic over the journal and bold over part of it: the partial bold keeps the body",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, "
+        },
+        {
+          "text": "Journal of ",
+          "kinds": ["i"]
+        },
+        {
+          "text": "Clim",
+          "kinds": ["i", "b"]
+        },
+        {
+          "text": "ate",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:b"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "link: a title linked to its DOI is still the title",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: "
+        },
+        {
+          "text": "A study of rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": ", Journal of Climate, 34(2), 100-110."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "link: a title linked elsewhere keeps the body",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: "
+        },
+        {
+          "text": "A study of rain",
+          "href": "https://example.org/paper"
+        },
+        {
+          "text": ", Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["residual:link:https://example.org/paper"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "link: a DOI written out but linked elsewhere keeps the body",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://example.org/elsewhere"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["residual:link:https://example.org/elsewhere"],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "segmentation: a publisher sentence ends the title, never becomes it (place left over keeps the body)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: Rain Physics. Springer, Berlin"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "title": "Rain Physics",
+          "publisher": "Springer",
+          "doi": "10.1000/rain",
+          "type": "book",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["residual:Berlin"],
+        "segments": [
+          ["text", "Smith, J., 2021: "],
+          ["i", "Rain Physics"],
+          ["text", ", Springer, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "dependent: an explicit year drops an extracted full date of another year",
+      "attrs": {
+        "id": "x",
+        "year": "2022"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J. (2021, March 12). A study of rain. Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2022",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "conflict",
+              "field": "year",
+              "resolved": true,
+              "detail": "2021"
+            },
+            {
+              "code": "dependent",
+              "field": "date",
+              "resolved": true,
+              "detail": "2021-03-12"
+            }
+          ]
+        },
+        "content": "manual",
+        "blockers": ["unshown:date"],
+        "segments": [
+          ["text", "Smith, J., 2022: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "dependent: an explicit date sets the year",
+      "attrs": {
+        "id": "x",
+        "date": "2022-05-01"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2022",
+          "date": "2022-05-01",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "conflict",
+              "field": "year",
+              "resolved": true,
+              "detail": "2021"
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2022: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "dependent: an extracted year suffix belongs to the extracted year only",
+      "attrs": {
+        "id": "x",
+        "year": "2022"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021a: A study of rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2022",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "conflict",
+              "field": "year",
+              "resolved": true,
+              "detail": "2021"
+            },
+            {
+              "code": "dependent",
+              "field": "yearSuffix",
+              "resolved": true,
+              "detail": "a"
+            }
+          ]
+        },
+        "content": "manual",
+        "blockers": ["unshown:yearSuffix"],
+        "segments": [
+          ["text", "Smith, J., 2022: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "dependent: an explicit status keeps the extracted year",
+      "attrs": {
+        "id": "x",
+        "status": "in press"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2021: A study of rain, Journal of Climate, 34(2), 100-110"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://doi.org/10.1000/rain",
+          "href": "https://doi.org/10.1000/rain"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2021",
+          "status": "in press",
+          "title": "A study of rain",
+          "containerTitle": "Journal of Climate",
+          "volume": "34",
+          "issue": "2",
+          "pages": "100-110",
+          "doi": "10.1000/rain",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2021: A study of rain, "],
+          ["i", "Journal of Climate"],
+          ["text", " (in press), 34(2), 100-110, "],
+          ["a", "https://doi.org/10.1000/rain", "https://doi.org/10.1000/rain"],
+          ["text", "."]
+        ]
+      }
     }
   ]
 }

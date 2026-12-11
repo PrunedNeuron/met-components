@@ -357,6 +357,7 @@
     "conventionLayout": 1,
     "ambiguityMargin": 2,
     "titleAbsorbsLocator": -4,
+    "titleAbsorbsPublisher": -6,
     "containerOpensWithFunctionWord": -2,
     "containerPublisherLexicon": -3
   },
@@ -429,7 +430,7 @@
     "South Africa",
     "Singapore"
   ],
-  "version": 3,
+  "version": 4,
   "required": {
     "$comment": "Fields a generated entry of each type needs to stand for the publication. `anyOf` lists alternatives (one suffices). A missing optional field is never an extraction failure.",
     "article": {

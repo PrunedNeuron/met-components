@@ -134,7 +134,8 @@ final class metcomponents_bibresolve
         if (isset($provenance['authors']) && !empty($fields['authorsIncomplete'])) {
             $merged['authorsIncomplete'] = true;
         }
-        if (($explicit['year'] ?? '') === '' && ($explicit['status'] ?? '') === '' && !empty($fields['undated'])) {
+        self::resolveDependentDates($merged, $explicit, is_string($fields['year'] ?? null) ? $fields['year'] : null, $provenance, $issues);
+        if (($explicit['year'] ?? '') === '' && ($explicit['status'] ?? '') === '' && ($explicit['date'] ?? '') === '' && !empty($fields['undated'])) {
             $merged['undated'] = true;
         }
         foreach ($extraction['issues'] as $code) {
@@ -156,6 +157,33 @@ final class metcomponents_bibresolve
             $merged['issues'] = $issues;
         }
         return $merged;
+    }
+
+    /**
+     * referenceResolve.ts resolveDependentDates(): an explicit correction of
+     * year or date never leaves an extracted value that contradicts it, and
+     * an extracted suffix belongs to the extracted year only.
+     */
+    private static function resolveDependentDates(array &$merged, array $explicit, ?string $extractedYear, array &$provenance, array &$issues): void
+    {
+        $yearOf = static fn(?string $date): ?string => preg_match('/^\d{4}/u', (string) $date, $m) === 1 ? $m[0] : null;
+        $explicitYear = (string) ($explicit['year'] ?? '');
+        if ($explicitYear !== '' && isset($provenance['date']) && $yearOf($merged['date'] ?? null) !== $explicitYear) {
+            $issues[] = ['code' => 'dependent', 'field' => 'date', 'resolved' => true, 'detail' => $merged['date']];
+            unset($merged['date'], $provenance['date']);
+        }
+        $dateYear = $yearOf($explicit['date'] ?? null);
+        if ($explicitYear === '' && $dateYear !== null && ($merged['year'] ?? null) !== $dateYear) {
+            if (($merged['year'] ?? '') !== '') {
+                $issues[] = ['code' => 'conflict', 'field' => 'year', 'resolved' => true, 'detail' => $merged['year']];
+            }
+            $merged['year'] = $dateYear;
+            unset($provenance['year']);
+        }
+        if (isset($provenance['yearSuffix']) && ($merged['year'] ?? null) !== $extractedYear) {
+            $issues[] = ['code' => 'dependent', 'field' => 'yearSuffix', 'resolved' => true, 'detail' => $merged['yearSuffix']];
+            unset($merged['yearSuffix'], $provenance['yearSuffix']);
+        }
     }
 
     public static function profileType(?string $type): string
@@ -198,7 +226,7 @@ final class metcomponents_bibresolve
     }
 
     /** referenceResolve.ts reconstructionBlockers(). */
-    public static function reconstructionBlockers(array $record): array
+    public static function reconstructionBlockers(array $record, array $shown): array
     {
         $analysis = $record['analysis'] ?? null;
         if ($analysis === null) {
@@ -214,16 +242,20 @@ final class metcomponents_bibresolve
         foreach ($analysis['residual'] as $part) {
             $blockers[] = 'residual:' . $part;
         }
-        // The entry links the DOI, not a second address the body gave.
-        if (($record['doi'] ?? '') !== '' && ($record['url'] ?? '') !== '' && isset($record['provenance']['url'])) {
-            $blockers[] = 'unshown:url';
+        // Every field the body held must be in the entry the formatter
+        // writes (component.php referenceSegments() $shown); `type` is
+        // never printed, only implied.
+        foreach ($analysis['bodyFields'] ?? [] as $field) {
+            if ($field !== 'type' && !in_array($field, $shown, true)) {
+                $blockers[] = 'unshown:' . $field;
+            }
         }
         foreach ($analysis['spans'] as $span) {
             if ($span['kind'] === 'i' || $span['kind'] === 'b') {
                 $text = self::fold($span['text']);
                 $container = self::fold((string) ($record['containerTitle'] ?? ''));
                 $title = self::fold((string) ($record['title'] ?? ''));
-                if ($text !== '' && (str_contains($container, $text) || $text === self::fold((string) ($record['volume'] ?? ''))
+                if ($text !== '' && ($container === $text || $text === self::fold((string) ($record['volume'] ?? ''))
                     || ($title === $text && ($record['containerTitle'] ?? '') === ''))) {
                     continue;
                 }
@@ -240,7 +272,8 @@ final class metcomponents_bibresolve
         $spans = array_map(static fn(array $s): array => $s + [
             'text' => implode('', array_slice($chars, $s['start'], $s['end'] - $s['start'])),
         ], $body['spans']);
-        $analysis = ['residual' => $extraction['residual'], 'spans' => $spans];
+        $bodyFields = array_values(array_filter(self::FIELDS, static fn(string $f): bool => is_string($extraction['fields'][$f] ?? null) && $extraction['fields'][$f] !== ''));
+        $analysis = ['residual' => $extraction['residual'], 'bodyFields' => $bodyFields, 'spans' => $spans];
         if (isset($extraction['evidence']['typeBasis'])) {
             $analysis['typeBasis'] = $extraction['evidence']['typeBasis'];
         }
@@ -252,7 +285,7 @@ final class metcomponents_bibresolve
      * 'generated'|'manual'|'empty', 'blockers' => [...]]. $renderable is
      * whether the record yields any entry segment.
      */
-    public static function decideContent(array $record, string $contentSource, bool $hasBody, bool $renderable): array
+    public static function decideContent(array $record, string $contentSource, bool $hasBody, bool $renderable, array $shown = []): array
     {
         if (!$hasBody) {
             return ['content' => $renderable ? 'generated' : 'empty', 'blockers' => []];
@@ -261,7 +294,7 @@ final class metcomponents_bibresolve
             return ['content' => 'manual', 'blockers' => []];
         }
         if (isset($record['analysis'])) {
-            $blockers = self::reconstructionBlockers($record);
+            $blockers = self::reconstructionBlockers($record, $shown);
         } elseif ($contentSource === 'auto') {
             return ['content' => 'manual', 'blockers' => ['not-analysed']];
         } else {

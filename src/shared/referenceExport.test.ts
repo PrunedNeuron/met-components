@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import fixtures from "../../tests/fixtures/bibliography/extract.json";
 import { exportReference, referenceToBibtex } from "./referenceExport";
 import type { ReferenceMetadata } from "./referenceMetadata";
+import { resolveFields } from "./referenceResolve";
 
 beforeAll(() => {
   // The parser is WASM; load it from disk instead of fetching it.
@@ -121,5 +122,26 @@ describe("RIS and CSL-JSON", () => {
     });
     expect(item.issued).toEqual({ "date-parts": [[2022]] });
     expect(item.DOI).toBe(record.doi);
+  });
+});
+
+describe("exports agree with the resolved citation year", () => {
+  it("an explicit year correction drops a contradicting extracted date", () => {
+    const resolved = resolveFields({ id: "r", year: "2021" }, {
+      fields: {
+        authors: "Smith, J.",
+        year: "2019",
+        date: "2019-05-02",
+        title: "Rain",
+      },
+      issues: [],
+      residual: [],
+      evidence: {},
+    } as unknown as Parameters<typeof resolveFields>[1]) as ReferenceMetadata;
+    expect(resolved.date).toBeUndefined();
+    const csl = JSON.parse(exportReference(resolved, "csl"))[0];
+    expect(csl.issued["date-parts"][0][0]).toBe(2021);
+    expect(exportReference(resolved, "bibtex")).toContain("2021");
+    expect(exportReference(resolved, "bibtex")).not.toContain("2019");
   });
 });

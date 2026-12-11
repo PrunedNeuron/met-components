@@ -853,6 +853,9 @@ function scoreCandidate(
   for (const part of titleParts.slice(1)) {
     if (classifyDetails([part]).firstIsLocator || THESIS.test(part.text))
       score += EVIDENCE.titleAbsorbsLocator;
+    // "Rain Physics. Springer" | "Berlin": a publisher sentence ends the
+    // work's title, it does not continue it.
+    if (publisherLike(part.text)) score += EVIDENCE.titleAbsorbsPublisher;
   }
   const fields: ExtractedFields = { ...details.fields };
   fields.title = stripPeriod(joinParts(titleParts));
@@ -903,12 +906,19 @@ function scoreCandidate(
     // names a journal or proceedings.
     const introduced = /^In:?\s/u.test(container);
     container = containerName(container.replace(/^In:?\s+/u, ""));
-    // "Journal of Applied Meteorology 60 (8)": the locators after the name.
-    const trailing = /^(.*\D)\s+(\d+)\s*\(([\w-]+)\)$/u.exec(container);
-    if (trailing && !fields.volume) {
+    // "Journal of Applied Meteorology 60 (8)", "Nature 597", "Geosci.
+    // Model Dev. 15.1": the locators after the name (never a year).
+    const trailing =
+      /^(.*\D)\s+(\d{1,4})(?:\s*\(([\w-]+)\)|\.(\d{1,3}))?$/u.exec(container);
+    if (
+      trailing &&
+      !fields.volume &&
+      !/^(?:19|20)\d\d$/u.test(trailing[2] as string)
+    ) {
       container = trailing[1] as string;
       fields.volume = trailing[2];
-      fields.issue = trailing[3];
+      const issue = trailing[3] ?? trailing[4];
+      if (issue) fields.issue = issue;
     }
     if (introduced && !containerWordsIn(container))
       details.cues.push("chapter");
@@ -1138,6 +1148,19 @@ function removeRanges(chars: string[], ranges: Range[]): string {
   return chars.filter((_, i) => !drop[i]).join("");
 }
 
+/** One spelling of an address: the DOI it names, else the URL without
+ * protocol, `www.` or trailing punctuation. */
+function addressKey(value: string): string {
+  const doi = DOI.exec(value)?.[1];
+  if (doi) return `doi:${normalizeDoi(trimIdentifier(doi))?.toLowerCase()}`;
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//u, "")
+    .replace(/^www\./u, "")
+    .replace(/[/.,;]+$/u, "");
+}
+
 /** Lifts identifiers from link destinations and from the text. */
 function liftIdentifiers(
   body: BodyModel,
@@ -1151,10 +1174,16 @@ function liftIdentifiers(
     const href = link.href;
     const doi = DOI_HREF.exec(href);
     const arxiv = ARXIV.exec(href);
+    // The label adds nothing to the destination: generic ("DOI", "link",
+    // "PDF"), or the same address written out. An address label naming
+    // somewhere else stays in the text (and the link is left over).
     const labelIsAddress =
-      /^(?:https?:\/\/|www\.|doi:|10\.\d)/iu.test(label) ||
-      clean(label).toLowerCase() === "doi" ||
-      label === href;
+      /^(?:doi|link|here|online|pdf|full ?text|url|web(?:site)?)$/iu.test(
+        clean(label),
+      ) ||
+      label === href ||
+      (/^(?:https?:\/\/|www\.|doi:|10\.\d)/iu.test(label) &&
+        addressKey(label) === addressKey(href));
     if (doi) {
       const value = normalizeDoi(trimIdentifier(doi[1] as string));
       if (!fields.doi) fields.doi = value;
@@ -1169,7 +1198,9 @@ function liftIdentifiers(
       residual.push(`link:${href}`);
       continue;
     }
-    if (labelIsAddress || doi) ranges.push([link.start, link.end]);
+    // A descriptive label ("A study of rain" linked to its DOI) stays in the
+    // text: it is the title, not an identifier.
+    if (labelIsAddress) ranges.push([link.start, link.end]);
   }
   let text = removeRanges(chars, ranges);
   const lift = (re: RegExp, take: (m: RegExpExecArray) => boolean) => {

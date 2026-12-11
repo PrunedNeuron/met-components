@@ -2824,10 +2824,25 @@ assertRenders('an authored heading-level wins and its children follow it', $nest
 assertRenders('a section after the nest falls back to its own default', $nested, '<h3 data-met-section-heading id="after">After</h3>');
 
 echo "\nbibliography: extraction, presentation, copy-safe branches\n";
+// Instructions cached by an earlier plugin version carry the body as a
+// plain string: it is still a body, so a manual reference keeps it.
+$legacy = p_get_instructions("<met reference id=\"legacy\" content-source=\"manual\" publication-title=\"Only a title\">\nAuthored legacy body text.\n</met>");
+foreach ($legacy as &$call) {
+    if (($call[0] ?? '') === 'plugin' && is_array($call[1][1]['referenceBody'] ?? null)) {
+        $call[1][1]['referenceBody'] = 'Authored legacy body text.';
+    }
+}
+unset($call);
+$legacyInfo = [];
+$html = p_render('xhtml', $legacy, $legacyInfo);
+assertHtml('a legacy string body (cached instructions) is still a body: manual keeps it, no generated stub', $html, [
+    'Authored legacy body text.',
+], ['data-met-reference-generated'], false);
+
 $chen = 'Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.';
 $html = renderWiki("<met bibliography variant=\"legacy\" extract=\"auto\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
 assertHtml('extract="auto": the raw extraction travels with the fingerprint of its body, apart from the authored attributes', $html, [
-    'data-met-extracted="{&quot;v&quot;:3,&quot;fp&quot;:&quot;',
+    'data-met-extracted="{&quot;v&quot;:4,&quot;fp&quot;:&quot;',
     '&quot;year&quot;:&quot;2021&quot;',
     '&quot;doi&quot;:&quot;10.1175/JHM-D-20-0299.1&quot;',
     '&quot;containerTitle&quot;:&quot;Journal of Hydrometeorology&quot;',
@@ -2892,6 +2907,31 @@ if ($extractPath === null) {
     }
 }
 
+// Shared body-model fixtures (tests/fixtures/bibliography/body.json), also
+// run by src/shared/referenceBody.test.ts over the same content as HTML:
+// DokuWiki markup must give the identical text, links and overlapping spans.
+echo "\nshared body-model fixtures\n";
+$bodyPath = $extractPath === null ? null : dirname($extractPath) . '/body.json';
+if ($bodyPath === null) {
+    echo "  SKIP  shared body-model fixtures (MET_GOLDEN_DIR not set)\n";
+} else {
+    $bodyCases = json_decode((string) @file_get_contents($bodyPath), true);
+    if (!is_array($bodyCases['cases'] ?? null)) {
+        $failures++;
+        echo "  FAIL  cannot read $bodyPath\n";
+    } else {
+        foreach ($bodyCases['cases'] as $case) {
+            $model = metcomponents_bibextract::bodyModel(metcomponents_component_manifest::bodyPiecesFromCalls(p_get_instructions($case['wiki'])));
+            if ($model === $case['expected']) {
+                echo '  PASS  ' . $case['name'] . "\n";
+            } else {
+                $failures++;
+                echo '  FAIL  ' . $case['name'] . "\n    expected " . json_encode($case['expected'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n    got      " . json_encode($model, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            }
+        }
+    }
+}
+
 // Shared end-to-end pipeline fixtures (tests/fixtures/bibliography/pipeline.json),
 // also run by src/shared/referencePipeline.test.ts: the resolved record, the
 // content decision and the generated entry must be identical.
@@ -2911,9 +2951,10 @@ if ($pipelinePath === null) {
             $presentation = $case['presentation'] + $defaults;
             $resolution = metcomponents_component_manifest::resolveReference($case['attrs'], $case['pieces'], $presentation['extract']);
             $record = $resolution['record'];
-            $segments = metcomponents_component_manifest::referenceSegments($record, $presentation);
+            $shown = [];
+            $segments = metcomponents_component_manifest::referenceSegments($record, $presentation, $shown);
             $hasBody = metcomponents_bibextract::bodyModel($case['pieces'])['text'] !== '';
-            $decision = metcomponents_bibresolve::decideContent($record, $presentation['contentSource'], $hasBody, $segments !== []);
+            $decision = metcomponents_bibresolve::decideContent($record, $presentation['contentSource'], $hasBody, $segments !== [], $shown);
             $canonical = [];
             foreach (array_merge(metcomponents_bibresolve::FIELDS, ['authorShort']) as $field) {
                 if (($record[$field] ?? '') !== '') {

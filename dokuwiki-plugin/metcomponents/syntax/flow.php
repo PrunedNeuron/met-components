@@ -666,13 +666,20 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             $referenceRecord = null;
             $extractedJson = '';
             if ($referencePresentation !== null) {
-                $pieces = is_array($data['referenceBody'] ?? null) ? $data['referenceBody'] : null;
+                // Instructions cached by an earlier plugin version carry
+                // the body as a plain string: still a body.
+                $pieces = match (true) {
+                    is_array($data['referenceBody'] ?? null) => $data['referenceBody'],
+                    is_string($data['referenceBody'] ?? null) && trim($data['referenceBody']) !== '' => [['text' => $data['referenceBody']]],
+                    default => null,
+                };
                 $resolution = metcomponents_component_manifest::resolveReference($parsedAttrs, $pieces, $referencePresentation['extract']);
                 $referenceRecord = $resolution['record'];
                 $extractedJson = metcomponents_component_manifest::extractedAttribute($resolution);
-                $html = metcomponents_component_manifest::referenceFallbackHtml($referenceRecord, $referencePresentation);
+                $shown = [];
+                $html = metcomponents_component_manifest::referenceFallbackHtml($referenceRecord, $referencePresentation, $shown);
                 $hasBody = $pieces !== null && metcomponents_bibextract::bodyModel($pieces)['text'] !== '';
-                $decision = metcomponents_bibresolve::decideContent($referenceRecord, $referencePresentation['contentSource'], $hasBody, $html !== '');
+                $decision = metcomponents_bibresolve::decideContent($referenceRecord, $referencePresentation['contentSource'], $hasBody, $html !== '', $shown);
                 if ($decision['content'] === 'generated') {
                     $generatedFallback = $html;
                 }

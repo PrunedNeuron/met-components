@@ -142,8 +142,15 @@ function useReferenceHostState(host: HTMLElement | undefined) {
         attributeFilter: [...BIBLIOGRAPHY_DATASET_ATTRIBUTES],
       });
     }
+    // Registry changes this observer cannot see: an edit of the body
+    // parked while the generated entry shows, and new site defaults
+    // (runtime config) for a standalone reference.
+    const unsubscribe = subscribeScholarRegistry(sync);
     sync();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      unsubscribe();
+    };
   }, [host, parentEl]);
   return state;
 }
