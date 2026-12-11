@@ -1366,7 +1366,7 @@ export interface MetBibliographyAttributes {
    */
   "citation-style"?: "author-year" | "numeric" | "superscript";
   /**
-   * Default displayed content for child references. `generated` (default) is built from the reference's metadata, falling back to an authored body when there is none; `auto` and `manual` prefer authored bodies. Each reference may override it.
+   * Default displayed content for child references. `generated` (default) formats the entry from its metadata whenever the authored text was read and can be rebuilt without loss (with extraction off: when the explicit attributes complete the entry type), and keeps the authored text otherwise; `auto` formats only text it has read; `manual` keeps authored text. Each reference may override it; with no body every source shows the metadata entry.
    */
   "content-source"?: "auto" | "manual" | "generated";
   /**
@@ -1450,7 +1450,7 @@ export interface MetBibliographyAttributes {
    */
   "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
   /**
-   * Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off` (default): attributes only. `auto`: confident fields fill gaps the attributes leave - explicit attributes always win, and the displayed entry never changes. `strict`: the same, and conflicts or unreadable entries are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.
+   * Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off` (default): attributes only. `auto`: confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.
    */
   "extract"?: "off" | "auto" | "strict";
   /**
@@ -1476,7 +1476,7 @@ export interface MetReferenceAttributes {
    */
   "id"?: string;
   /**
-   * Override the bibliography's displayed-content source: `generated` (default) prefers metadata, with the authored body as fallback when there is none; `auto`/`manual` prefer authored text.
+   * Override the bibliography's displayed-content source. `generated` (default): a formatted entry when the authored text was read and can be rebuilt without loss (or, with extraction off, when the explicit attributes complete the entry type); otherwise the authored text, with a diagnostic. `auto`: the same, but never without reading the text. `manual`: the authored text. With no body, every source shows the metadata entry.
    */
   "content-source"?: "auto" | "manual" | "generated";
   /**
@@ -1500,7 +1500,7 @@ export interface MetReferenceAttributes {
    */
   "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
   /**
-   * Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win) and never change what the entry displays.
+   * Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win); see `content-source` for when the entry is shown formatted.
    */
   "extract"?: "off" | "auto" | "strict";
   /**
@@ -1539,6 +1539,14 @@ export interface MetReferenceAttributes {
    * Page range or article number.
    */
   "pages"?: string;
+  /**
+   * Report, thesis or series number (`Tech. Rep. 123`).
+   */
+  "number"?: string;
+  /**
+   * Publication status in place of or beside a year: `in press`, `submitted`, `accepted`, `in preparation`, `forthcoming`.
+   */
+  "status"?: string;
   /**
    * Digital Object Identifier, with or without a doi.org prefix.
    */

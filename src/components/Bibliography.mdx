@@ -34,9 +34,13 @@ line height). The bibliography also sets the page's citation style:
 author-year (the default) or numeric.
 
 `content-source="generated"` (the default) writes every entry from its
-metadata, falling back to the authored body when a reference has none. Set
-`content-source="auto"` or `manual` on the bibliography to keep authored
-bodies instead; a reference can override either way. The authored markup stays
+metadata when nothing authored would be lost: a reference with no body, a
+body the extractor read completely (`extract="auto"`), or attributes that
+complete the entry type. Otherwise the authored body is shown. `auto`
+formats only text it has read, and `manual` keeps authored bodies; a
+reference can override either way (see
+[Reference](?path=/docs/components-scientific-reference-entry--docs) for the
+full table). The authored markup stays
 in the page, including its links and formatting. `author-style="meteo"` is the
 default for generated entries: the first author is inverted, and later
 authors appear in natural order. `author-conjunction="and"` (the default)

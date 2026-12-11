@@ -1,11 +1,18 @@
 <?php
 /**
- * Conservative extraction of bibliographic metadata from a hand-written
- * reference. The PHP mirror of src/shared/referenceExtract.ts - see that
- * file for the stages and their rationale. Both are held to the same
- * fixtures (tests/fixtures/bibliography/extract.json, checked by
- * test-syntax.php and referenceExtract.test.ts), so a change here without
- * the same change there fails CI.
+ * Deterministic, offline extraction of bibliographic metadata from an
+ * authored reference: the PHP mirror of src/shared/referenceExtract.ts (see
+ * that file for the architecture: identifiers, date anchors, an author
+ * grammar, scored segmentation candidates with abstention, contextual type
+ * inference). Both read the same declarative rules (bibrules.json, a copy
+ * of src/shared/bibliographyRules.json kept current by
+ * scripts/generate-bib-rules.mjs) and are held to the same fixtures
+ * (tests/fixtures/bibliography/{extract,pipeline}.json and the corpus
+ * parity sweep), so a change here without the same change there fails CI.
+ *
+ * String offsets: match offsets are bytes here and UTF-16 units in
+ * TypeScript, but each is only used to cut the same string it came from,
+ * so both cut identically. Body-model offsets are code points in both.
  */
 if (!defined('DOKU_INC')) {
     die();
@@ -15,35 +22,209 @@ require_once __DIR__ . '/doi.php';
 
 final class metcomponents_bibextract
 {
-    private const DOI = '~(?:https?://(?:dx\.)?doi\.org/|\bdoi:\s*)?\b(10\.\d{4,9}/[^\s"]+)~iu';
-    private const URL = '~\bhttps?://[^\s"<>]+~iu';
-    private const ARXIV = '~\barXiv:\s*(\d{4}\.\d{4,5}(?:v\d+)?)~iu';
-    private const INITIALS = '/^(?:\p{Lu}\p{Ll}?\.(?:\s*-\s*|\s+)?)+$/u';
-    private const NATURAL_NAME = "/^((?:\\p{Lu}\\p{Ll}?\\.(?:\\s*-\\s*|\\s*))+)\\s*((?:(?:\\p{Ll}+|d'|D')\\s+)*[\\p{Lu}\\p{Lt}][\\p{L}\\p{M}'’-]*(?:\\s+[\\p{Lu}][\\p{L}\\p{M}'’-]*)*)$/u";
-    private const MAX_REFERENCE_LENGTH = 2000;
-    private const FAMILY = "/^(?:(?:\\p{Ll}+|d'|D')\\s+)*[\\p{Lu}\\p{Lt}][\\p{L}\\p{M}'’-]*(?:\\s+[\\p{Lu}][\\p{L}\\p{M}'’-]*)?$/u";
-    private const ANCHORS = [
-        ['/,\s*((?:1[6-9]|20)\d{2})([a-z])?\s*[:.]\s+/u', false],
-        ['/\s*\(((?:1[6-9]|20)\d{2})([a-z])?\)[.,:]?\s+/u', true],
-    ];
-    private const PAGES = '/^(?:pp?\.\s*)?(\p{L}{0,2}\d+\p{L}{0,2}(?:\s*[-–—]\s*\p{L}{0,2}\d+\p{L}{0,2})?)$/u';
-    private const ARTICLE_NUMBER = '/^(?:Art\.\s*(?:No\.\s*)?)?([A-Za-z]{0,3}\d{3,}[A-Za-z0-9]*)$/u';
-    private const VOLUME_ISSUE = '/^(?:Vol\.\s*)?(\d+[A-Za-z]?)\s*(?:\(([^()]+)\))?$/u';
-    private const CONTAINER_NAME = "/^\\p{Lu}[\\p{L}'’-]*\\.?(?:\\s+(?:of|the|and|for|in|on|de|der|des|du|für|und|&|\\p{Lu}[\\p{L}'’-]*\\.?))*$/u";
-
     /** Extraction modes, as the `extract` prop takes them. */
     public const MODES = ['off', 'auto', 'strict'];
+
+    /** Extractor field -> reference attribute (referenceExtract.ts EXTRACTED_ATTRIBUTES). */
+    public const ATTRIBUTES = [
+        'authors' => 'authors',
+        'year' => 'year',
+        'yearSuffix' => 'year-suffix',
+        'date' => 'date',
+        'status' => 'status',
+        'title' => 'publication-title',
+        'containerTitle' => 'container-title',
+        'volume' => 'volume',
+        'issue' => 'issue',
+        'pages' => 'pages',
+        'number' => 'number',
+        'publisher' => 'publisher',
+        'editor' => 'editor',
+        'doi' => 'doi',
+        'url' => 'url',
+        'arxiv' => 'arxiv',
+        'isbn' => 'isbn',
+        'issn' => 'issn',
+        'pmid' => 'pmid',
+        'type' => 'type',
+    ];
+
+    /** JavaScript's `\s` (ECMAScript WhiteSpace and LineTerminator), spelled out for PCRE. */
+    public const WHITESPACE = '[\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]';
+
+    private const FUNCTION_WORDS = ['of', 'the', 'and', 'for', 'in', 'on', 'at', 'to', 'a', 'an', 'de', 'der',
+        'des', 'du', 'für', 'und', '&', 'la', 'le', 'et', 'y', 'e', 'di', 'del'];
+
+    private const PATTERN_FLAGS = [
+        'doiHref' => 'iu', 'url' => 'iu', 'arxiv' => 'iu', 'isbn' => 'iu', 'issn' => 'iu', 'issueLabel' => 'iu', 'dataset' => 'iu',
+    ];
+
+    private const INITIAL_WORD = '~^(?:(?:\p{Lu}\p{Ll}?\.)+(?:-(?:\p{Lu}\p{Ll}?\.)+)*|\p{Lu})$~u';
+    private const PLACE_NAME = "~^\\p{Lu}[\\p{L}.'’-]*(?:\\s+\\p{Lu}[\\p{L}.'’-]*){0,2}(?:\\s+\\([^()]+\\))?$~u";
+    private const STATUS_NOTE = '~^(?:\(?(in press|im Druck|forthcoming|accepted|submitted|in review|under review|in preparation)\)?)(?:\s+(?:to|in|for|at)\s+(.+))?$~iu';
+    private const PRESENTATION = '~^(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?$|^(?:talk|presentation|abstract)$~iu';
+
+    private static ?array $rules = null;
+    /** @var array<string, string> */
+    private static array $compiled = [];
+
+    /** The shared rules (bibrules.json). */
+    public static function rules(): array
+    {
+        if (self::$rules === null) {
+            $rules = json_decode((string) file_get_contents(__DIR__ . '/bibrules.json'), true);
+            self::$rules = is_array($rules) ? $rules : [];
+        }
+        return self::$rules;
+    }
+
+    public static function version(): int
+    {
+        return (int) (self::rules()['version'] ?? 0);
+    }
+
+    private static function pattern(string $key): string
+    {
+        if (!isset(self::$compiled[$key])) {
+            if ($key === 'eventDate') {
+                $months = implode('|', array_map(static fn($m) => preg_quote((string) $m, '~'), array_keys(self::rules()['months'])));
+                self::$compiled[$key] = '~^(?:\d{1,2}\.?\s*(?:[-–]\s*\d{1,2}\.?\s*)?)?(?:' . $months . ')\.?(?:\s+\d{1,2})?(?:\s*[-–]\s*\d{1,2}\.?(?:\s+\p{L}+)?)?,?\s+\d{4}$~iu';
+            } else {
+                self::$compiled[$key] = '~' . self::rules()['patterns'][$key] . '~' . (self::PATTERN_FLAGS[$key] ?? 'u');
+            }
+        }
+        return self::$compiled[$key];
+    }
+
+    private static function test(string $key, string $text, ?array &$m = null): bool
+    {
+        return preg_match(self::pattern($key), $text, $m) === 1;
+    }
+
+    private static function inList(string $list, string $word): bool
+    {
+        static $sets = [];
+        $sets[$list] ??= array_flip(self::rules()[$list]);
+        return isset($sets[$list][$word]);
+    }
+
+    private static function replaceFirst(string $search, string $replace, string $subject): string
+    {
+        $at = $search === '' ? false : strpos($subject, $search);
+        return $at === false ? $subject : substr($subject, 0, $at) . $replace . substr($subject, $at + strlen($search));
+    }
 
     private static function clean(string $value): string
     {
         return trim(preg_replace('/\s+/u', ' ', $value) ?? '');
     }
 
-    /** @see referenceExtract.ts trimIdentifier() */
+    /** @return list<string> */
+    private static function codePoints(string $value): array
+    {
+        return $value === '' ? [] : (preg_split('//u', $value, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+    }
+
+    private static function cpLength(string $value): int
+    {
+        return count(self::codePoints($value));
+    }
+
+    // ------------------------------------------------------------ body model
+
+    /**
+     * The canonical body model (referenceBody.ts buildBodyModel()): NFC,
+     * whitespace runs as one U+0020 across pieces, trimmed; link and span
+     * ranges in code points.
+     *
+     * @param list<array{text: string, href?: string, kind?: string}> $pieces
+     * @return array{text: string, links: list<array{start: int, end: int, href: string}>, spans: list<array{start: int, end: int, kind: string}>}
+     */
+    public static function bodyModel(array $pieces): array
+    {
+        $chars = [];
+        $links = [];
+        $spans = [];
+        foreach ($pieces as $piece) {
+            $text = (string) ($piece['text'] ?? '');
+            if (class_exists('Normalizer')) {
+                $text = Normalizer::normalize($text, Normalizer::FORM_C) ?: $text;
+            }
+            $start = count($chars);
+            foreach (self::codePoints($text) as $char) {
+                if (preg_match('/^' . self::WHITESPACE . '$/u', $char) === 1) {
+                    if ($chars !== [] && $chars[count($chars) - 1] !== ' ') {
+                        $chars[] = ' ';
+                    }
+                } else {
+                    $chars[] = $char;
+                }
+            }
+            $begin = ($chars[$start] ?? null) === ' ' ? $start + 1 : $start;
+            $end = count($chars);
+            if ($end > $begin && $chars[$end - 1] === ' ') {
+                $end--;
+            }
+            if ($end <= $begin) {
+                continue;
+            }
+            if (($piece['href'] ?? '') !== '') {
+                $links[] = ['start' => $begin, 'end' => $end, 'href' => trim((string) $piece['href'])];
+            }
+            if (($piece['kind'] ?? '') !== '') {
+                $spans[] = ['start' => $begin, 'end' => $end, 'kind' => (string) $piece['kind']];
+            }
+        }
+        while ($chars !== [] && $chars[count($chars) - 1] === ' ') {
+            array_pop($chars);
+        }
+        if (($chars[0] ?? null) === ' ') {
+            array_shift($chars);
+            foreach ([&$links, &$spans] as &$ranges) {
+                foreach ($ranges as &$range) {
+                    $range['start'] = max(0, $range['start'] - 1);
+                    $range['end']--;
+                }
+                unset($range);
+            }
+            unset($ranges);
+        }
+        $length = count($chars);
+        $clamp = static function (array $ranges) use ($length): array {
+            $out = [];
+            foreach ($ranges as $range) {
+                $range['end'] = min($range['end'], $length);
+                if ($range['end'] > $range['start']) {
+                    $out[] = $range;
+                }
+            }
+            return $out;
+        };
+        return ['text' => implode('', $chars), 'links' => $clamp($links), 'spans' => $clamp($spans)];
+    }
+
+    /** referenceBody.ts bodyFingerprint(): FNV-1a 32 over UTF-8, 8 hex digits. */
+    public static function fingerprint(array $body): string
+    {
+        $links = implode("\u{2}", array_map(static fn(array $l): string => $l['start'] . ':' . $l['end'] . ':' . $l['href'], $body['links']));
+        $spans = implode("\u{2}", array_map(static fn(array $s): string => $s['start'] . ':' . $s['end'] . ':' . $s['kind'], $body['spans']));
+        $input = 'v' . self::version() . "\u{1}" . $body['text'] . "\u{1}" . $links . "\u{1}" . $spans;
+        $hash = 0x811c9dc5;
+        $length = strlen($input);
+        for ($i = 0; $i < $length; $i++) {
+            $hash ^= ord($input[$i]);
+            $hash = ($hash * 0x01000193) & 0xffffffff;
+        }
+        return sprintf('%08x', $hash);
+    }
+
+    // ----------------------------------------------------------- identifiers
+
+    /** referenceExtract.ts trimIdentifier(). */
     public static function trimIdentifier(string $value): string
     {
         $out = $value;
-        while (true) {
+        for (;;) {
             $before = $out;
             $out = preg_replace('/[.,;:]+$/u', '', $out) ?? $out;
             foreach ([['(', ')'], ['[', ']'], ['<', '>']] as [$open, $close]) {
@@ -57,284 +238,1109 @@ final class metcomponents_bibextract
         }
     }
 
-    private static function normalizeInitials(string $value): string
+    private static function validIsbn(string $raw): ?string
     {
-        $value = preg_replace('/\s*-\s*/u', '-', self::clean($value)) ?? $value;
-        return preg_replace('/\.(?=\p{Lu})/u', '. ', $value) ?? $value;
-    }
-
-    /** @return array{names: list<string>, etAl: bool}|null */
-    public static function parseAuthorRun(string $run): ?array
-    {
-        $text = preg_replace('/[,;]\s*$/u', '', self::clean($run)) ?? '';
-        $etAl = false;
-        if (preg_match('/,?\s*(?:et\s+al\.?|and\s+others)$/iu', $text, $m, PREG_OFFSET_CAPTURE) === 1) {
-            $etAl = true;
-            $text = substr($text, 0, $m[0][1]);
-        }
-        $tokens = [];
-        foreach (preg_split('/\s*,\s*|\s*;\s*|\s+(?:and|&|und)\s+/u', $text) ?: [] as $token) {
-            $token = preg_replace('/^(?:and|&|und)\s+/u', '', self::clean($token)) ?? '';
-            if ($token !== '') {
-                $tokens[] = $token;
-            }
-        }
-        if ($tokens === []) {
-            return null;
-        }
-        $names = [];
-        $count = count($tokens);
-        for ($i = 0; $i < $count; $i++) {
-            $token = $tokens[$i];
-            $next = $tokens[$i + 1] ?? null;
-            if (preg_match(self::NATURAL_NAME, $token, $natural) === 1 && preg_match(self::INITIALS, $token) !== 1) {
-                $names[] = self::clean($natural[2]) . ', ' . self::normalizeInitials($natural[1]);
-                continue;
-            }
-            if (preg_match(self::FAMILY, $token) === 1 && $next !== null && preg_match(self::INITIALS, $next) === 1) {
-                $names[] = $token . ', ' . self::normalizeInitials($next);
-                $i++;
-                continue;
-            }
-            if ($count === 1 && preg_match('/^\{.+\}$|^\p{Lu}[\p{L}\s&()-]{3,}$/u', $token) === 1) {
-                $names[] = '{' . preg_replace('/^\{|\}$/u', '', $token) . '}';
-                continue;
-            }
-            return null;
-        }
-        return ['names' => $names, 'etAl' => $etAl];
-    }
-
-    private static function familyOf(string $name): string
-    {
-        return str_starts_with($name, '{') ? substr($name, 1, -1) : explode(',', $name)[0];
-    }
-
-    /** @return array{left: string, container: string}|null */
-    private static function sentenceSplit(string $value): ?array
-    {
-        if (preg_match_all('/[.?!]\s+/u', $value, $matches, PREG_OFFSET_CAPTURE) === false) {
-            return null;
-        }
-        foreach ($matches[0] as [, $offset]) {
-            $end = $offset + 1;
-            $left = self::clean(substr($value, 0, $end));
-            $right = self::clean(substr($value, $end));
-            $words = explode(' ', $left);
-            $titleLike = count($words) >= 3;
-            foreach ($words as $word) {
-                if (preg_match('/^\p{Ll}/u', $word) === 1) {
-                    $titleLike = true;
+        $digits = strtoupper(preg_replace('/[- ]/u', '', $raw) ?? '');
+        if (strlen($digits) === 10) {
+            $sum = 0;
+            for ($i = 0; $i < 10; $i++) {
+                $c = $digits[$i];
+                if ($c === 'X' && $i === 9) {
+                    $v = 10;
+                } elseif (ctype_digit($c)) {
+                    $v = (int) $c;
+                } else {
+                    return null;
                 }
+                $sum += $v * (10 - $i);
             }
-            if ($titleLike && preg_match(self::CONTAINER_NAME, $right) === 1) {
-                return ['left' => preg_replace('/\.$/u', '', $left) ?? $left, 'container' => $right];
+            return $sum % 11 === 0 ? $digits : null;
+        }
+        if (strlen($digits) === 13 && ctype_digit($digits)) {
+            $sum = 0;
+            for ($i = 0; $i < 13; $i++) {
+                $sum += (int) $digits[$i] * ($i % 2 ? 3 : 1);
             }
+            return $sum % 10 === 0 ? $digits : null;
         }
         return null;
     }
 
-    /** @param list<string> $head @return array{title: string, container: string}|null */
-    private static function splitTitleContainer(array $head, bool $apa): ?array
+    private static function validIssn(string $raw): ?string
     {
-        if ($head === []) {
-            return null;
+        $digits = strtoupper(str_replace('-', '', $raw));
+        $sum = 0;
+        for ($i = 0; $i < 7; $i++) {
+            $sum += (int) $digits[$i] * (8 - $i);
         }
-        $last = $head[count($head) - 1];
-        $sentence = self::sentenceSplit($last);
-        if ($sentence !== null) {
-            return [
-                'title' => implode(', ', [...array_slice($head, 0, -1), $sentence['left']]),
-                'container' => $sentence['container'],
-            ];
-        }
-        if ($apa || count($head) < 2) {
-            return null;
-        }
-        return [
-            'title' => preg_replace('/\.$/u', '', implode(', ', array_slice($head, 0, -1))) ?? '',
-            'container' => $last,
-        ];
+        $check = (11 - ($sum % 11)) % 11;
+        $last = $digits[7] === 'X' ? 10 : (int) $digits[7];
+        return $check === $last ? substr($digits, 0, 4) . '-' . substr($digits, 4) : null;
     }
 
-    /**
-     * @return array{fields: array<string, string>, issues: list<string>}
-     *   fields keyed as in referenceExtract.ts (camelCase)
-     */
-    public static function extract(string $input): array
+    private static function normalizeDoi(string $value): ?string
     {
-        $issues = [];
+        $doi = metcomponents_doi::normalize($value);
+        return $doi === '' ? null : $doi;
+    }
+
+    // --------------------------------------------------------------- authors
+
+    private static function normalizeInitials(string $value): string
+    {
+        $text = self::clean($value);
+        if (self::test('compactInitials', $text)) {
+            return implode(' ', array_map(static fn(string $c): string => $c . '.', self::codePoints($text)));
+        }
+        $text = preg_replace('/\s*-\s*/u', '-', $text) ?? $text;
+        $text = preg_replace('/(^|[\s-])(\p{Lu})(?=\s|-|$)/u', '$1$2.', $text) ?? $text;
+        return preg_replace('/\.(?=\p{Lu})/u', '. ', $text) ?? $text;
+    }
+
+    private static function isInitialWord(string $word): bool
+    {
+        return preg_match(self::INITIAL_WORD, $word) === 1;
+    }
+
+    private static function isInitials(string $token): bool
+    {
+        if (self::test('compactInitials', $token)) {
+            return true;
+        }
+        if (!self::test('initials', $token)) {
+            return false;
+        }
+        foreach (explode(' ', $token) as $word) {
+            if (!self::isInitialWord($word)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static function isFamily(string $token): bool
+    {
+        $words = explode(' ', $token);
+        $strip = static fn(string $w): string => preg_replace("/^(?:d|l|dell)['’]/u", '', $w) ?? $w;
+        if (!self::test('familyWord', $strip($words[count($words) - 1]))) {
+            return false;
+        }
+        // A bare initial is never a family name ("Doe A" is Vancouver's "Doe, A.").
+        if (self::isInitialWord($words[count($words) - 1])) {
+            return false;
+        }
+        foreach ($words as $word) {
+            if (!self::inList('particles', $word) && !self::test('familyWord', $strip($word))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static function hasInstitutionWord(string $token): bool
+    {
+        foreach (explode(' ', preg_replace('/[(),.]/u', ' ', $token) ?? '') as $word) {
+            if (self::inList('institutionWords', $word)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function allMatch(array $words, callable $test): bool
+    {
+        foreach ($words as $word) {
+            if (!$test($word)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** @return array{0: string, 1: int}|null */
+    private static function nameRule(string $rule, array $tokens, int $i): ?array
+    {
+        $token = $tokens[$i];
+        $next = $tokens[$i + 1] ?? null;
+        switch ($rule) {
+            case 'institution':
+                if (preg_match('/^\{(.+)\}$/u', $token, $m) === 1) {
+                    return ['{' . $m[1] . '}', 1];
+                }
+                return self::hasInstitutionWord($token) ? ['{' . $token . '}', 1] : null;
+            case 'naturalInitials':
+                $words = explode(' ', $token);
+                $k = 0;
+                while ($k < count($words) && self::isInitialWord($words[$k])) {
+                    $k++;
+                }
+                if ($k === 0 || $k === count($words)) {
+                    return null;
+                }
+                $family = implode(' ', array_slice($words, $k));
+                return self::isFamily($family) ? [$family . ', ' . self::normalizeInitials(implode(' ', array_slice($words, 0, $k))), 1] : null;
+            case 'invertedInitials':
+                if ($next === null || !self::isFamily($token) || !self::isInitials($next) || self::hasInstitutionWord($token)) {
+                    return null;
+                }
+                return [$token . ', ' . self::normalizeInitials($next), 2];
+            case 'invertedFull':
+                if ($next === null || !self::isFamily($token)) {
+                    return null;
+                }
+                $words = explode(' ', $next);
+                if (!self::test('givenWord', $words[0])) {
+                    return null;
+                }
+                if (!self::allMatch($words, static fn($w) => self::test('givenWord', $w) || self::isInitialWord($w))) {
+                    return null;
+                }
+                $firstInitial = -1;
+                foreach ($words as $index => $w) {
+                    if (self::isInitialWord($w)) {
+                        $firstInitial = $index;
+                        break;
+                    }
+                }
+                if ($firstInitial >= 0 && !self::allMatch(array_slice($words, $firstInitial), static fn($w) => self::isInitialWord($w))) {
+                    return null;
+                }
+                if (self::hasInstitutionWord($token) || self::hasInstitutionWord($next)) {
+                    return null;
+                }
+                return [$token . ', ' . self::normalizeInitials($next), 2];
+            case 'compactInverted':
+                $words = explode(' ', $token);
+                $k = count($words);
+                while ($k > 1 && self::isInitialWord($words[$k - 1])) {
+                    $k--;
+                }
+                if ($k === count($words) && $k > 1 && self::test('compactInitials', $words[$k - 1])) {
+                    $k--;
+                }
+                if ($k === count($words) || $k === 0) {
+                    return null;
+                }
+                $familyWords = array_slice($words, 0, $k);
+                $family = implode(' ', $familyWords);
+                if (!self::isFamily($family) || !self::allMatch($familyWords, static fn($w) => !self::isInitialWord($w))) {
+                    return null;
+                }
+                return [$family . ', ' . self::normalizeInitials(implode(' ', array_slice($words, $k))), 1];
+            case 'naturalFull':
+                if (self::hasInstitutionWord($token)) {
+                    return null;
+                }
+                $words = explode(' ', $token);
+                if (count($words) < 2 || !self::test('givenWord', $words[0])) {
+                    return null;
+                }
+                $end = count($words) - 1;
+                while ($end > 1 && self::inList('particles', $words[$end - 1])) {
+                    $end--;
+                }
+                $given = array_slice($words, 0, $end);
+                $family = implode(' ', array_slice($words, $end));
+                // A bare initial is never a family name ("Doe A" is Vancouver's "Doe, A.").
+                if (!self::allMatch($given, static fn($w) => self::test('givenWord', $w) || self::isInitialWord($w))
+                    || !self::isFamily($family) || self::isInitialWord($family)) {
+                    return null;
+                }
+                return [$family . ', ' . implode(' ', $given), 1];
+        }
+        return null;
+    }
+
+    private const NAME_RULES = ['institution', 'naturalInitials', 'invertedInitials', 'compactInverted', 'invertedFull', 'naturalFull'];
+
+    /**
+     * referenceExtract.ts parseAuthorRun(): ['names' => [...], 'incomplete' => bool],
+     * ['ambiguous' => true], or null.
+     */
+    public static function parseAuthorRun(string $run): ?array
+    {
+        $text = self::clean($run);
+        $text = preg_replace('/[,;:]\s*$/u', '', $text) ?? $text;
+        $text = preg_replace('/(\p{Lu}\.)(?=\p{Lu}\p{Ll})/u', '$1 ', $text) ?? $text;
+        $incomplete = false;
+        if (preg_match('/[,;]?\s*(?:et\s+al\.?|and\s+others|u\.\s?a\.|et\s+alii)\s*$/iu', $text, $m, PREG_OFFSET_CAPTURE) === 1) {
+            $incomplete = true;
+            $text = substr($text, 0, $m[0][1]);
+        }
+        $tokens = [];
+        foreach (preg_split('/\s*[,;]\s*|\s+(?:and|&|und)\s+/u', $text) ?: [] as $raw) {
+            $token = self::clean($raw);
+            $token = preg_replace('/^(?:and|&|und)\s+/u', '', $token) ?? $token;
+            $token = preg_replace('/(\p{Ll}{2,})\.$/u', '$1', $token) ?? $token;
+            if ($token === '...' || $token === "\u{2026}") {
+                $incomplete = true;
+                continue;
+            }
+            if ($token !== '') {
+                $tokens[] = $token;
+            }
+        }
+        $limits = self::rules()['limits'];
+        if ($tokens === [] || count($tokens) > $limits['maxAuthorTokens']) {
+            return null;
+        }
+        if (count($tokens) === 1 && preg_match('/^\p{Lu}{2,6}$/u', $tokens[0]) === 1) {
+            return ['names' => ['{' . $tokens[0] . '}'], 'incomplete' => $incomplete];
+        }
+        $n = count($tokens);
+        $parses = array_fill(0, $n + 1, []);
+        $parses[$n] = [[]];
+        for ($i = $n - 1; $i >= 0; $i--) {
+            $found = [];
+            $seen = [];
+            foreach (self::NAME_RULES as $rule) {
+                $match = self::nameRule($rule, $tokens, $i);
+                if ($match === null) {
+                    continue;
+                }
+                [$name, $used] = $match;
+                $next = $tokens[$i + $used] ?? null;
+                if ($next !== null && self::inList('suffixes', $next) && !str_starts_with($name, '{')) {
+                    $name .= ', ' . $next;
+                    $used++;
+                }
+                foreach ($parses[$i + $used] as $rest) {
+                    $parse = array_merge([$name], $rest);
+                    $key = implode('; ', $parse);
+                    if (isset($seen[$key])) {
+                        continue;
+                    }
+                    $seen[$key] = true;
+                    if (count($found) < 2) {
+                        $found[] = $parse;
+                    }
+                }
+                if (count($found) >= 2) {
+                    break;
+                }
+            }
+            $parses[$i] = $found;
+        }
+        if ($parses[0] === []) {
+            return null;
+        }
+        if (count($parses[0]) > 1) {
+            return ['ambiguous' => true];
+        }
+        return ['names' => $parses[0][0], 'incomplete' => $incomplete];
+    }
+
+    // --------------------------------------------------------------- anchors
+
+    private static function anchorDate(string $year, ?string $detail): ?string
+    {
+        if ($detail === null || $detail === '') {
+            return null;
+        }
+        $month = null;
+        $day = null;
+        foreach (array_values(array_filter(explode(' ', str_replace(',', ' ', $detail)), 'strlen')) as $word) {
+            $key = mb_strtolower(preg_replace('/\.$/u', '', $word) ?? $word, 'UTF-8');
+            $m = self::rules()['months'][$key] ?? null;
+            if ($m) {
+                $month = (int) $m;
+            } elseif (preg_match('/^\d{1,2}\.?$/u', $word) === 1) {
+                $day = (int) $word;
+            } else {
+                return null;
+            }
+        }
+        if (!$month) {
+            return null;
+        }
+        $mm = sprintf('%02d', $month);
+        return $day && $day <= 31 ? $year . '-' . $mm . '-' . sprintf('%02d', $day) : $year . '-' . $mm;
+    }
+
+    private static function findAnchors(string $text): array
+    {
+        $anchors = [];
+        $max = self::rules()['limits']['maxAnchors'];
+        foreach (['anchorMeteo', 'anchorApa', 'anchorStatus'] as $key) {
+            preg_match_all(self::pattern($key), $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL);
+            foreach ($matches as $match) {
+                if (count($anchors) >= $max * 3) {
+                    break;
+                }
+                $index = $match[0][1];
+                $length = strlen($match[0][0]);
+                if ($key === 'anchorStatus') {
+                    $word = mb_strtolower((string) $match[1][0], 'UTF-8');
+                    $anchor = ['index' => $index, 'length' => $length, 'convention' => 'status'];
+                    if (preg_match('/^n\.\s?d\.$/u', $word) === 1) {
+                        $anchor['undated'] = true;
+                    } else {
+                        $anchor['status'] = self::rules()['statuses'][$word] ?? $word;
+                    }
+                    $anchors[] = $anchor;
+                    continue;
+                }
+                $anchor = ['index' => $index, 'length' => $length, 'convention' => $key === 'anchorApa' ? 'apa' : 'meteo', 'year' => $match[1][0]];
+                if (($match[2][0] ?? null) !== null && $match[2][0] !== '') {
+                    $anchor['suffix'] = $match[2][0];
+                }
+                $detail = $key === 'anchorApa' ? ($match[3][0] ?? null) : null;
+                $date = $key === 'anchorApa' ? self::anchorDate((string) $match[1][0], $detail) : null;
+                if ($key === 'anchorApa' && $detail !== null && $detail !== '' && $date === null) {
+                    continue;
+                }
+                if ($date !== null) {
+                    $anchor['date'] = $date;
+                }
+                $anchors[] = $anchor;
+            }
+        }
+        $anchors = array_values(array_filter($anchors, static fn(array $a): bool => $a['index'] > 0));
+        usort($anchors, static fn(array $a, array $b): int => $a['index'] <=> $b['index'] ?: $b['length'] <=> $a['length']);
+        return array_slice($anchors, 0, $max);
+    }
+
+    // ------------------------------------------------------------------ tail
+
+    private static function isAbbreviation(string $word): bool
+    {
+        return preg_match('/^\p{Lu}\p{Ll}{0,8}\.$/u', $word) === 1
+            && (self::inList('containerWords', $word) || preg_match('/^\p{Lu}\.$/u', $word) === 1);
+    }
+
+    /** @return list<array{text: string, sep: string}> */
+    private static function splitParts(string $text): array
+    {
+        $parts = [];
+        $depth = 0;
+        $quoted = false;
+        $current = '';
+        $sep = '';
+        $chars = self::codePoints($text);
+        $count = count($chars);
+        $straightPaired = count(array_filter($chars, static fn($c) => $c === '"')) % 2 === 0;
+        for ($i = 0; $i < $count; $i++) {
+            $c = $chars[$i];
+            if (str_contains('([{', $c)) {
+                $depth++;
+            } elseif (str_contains(')]}', $c)) {
+                $depth = max(0, $depth - 1);
+            } elseif ($c === '“') {
+                $quoted = true;
+            } elseif ($c === '”') {
+                $quoted = false;
+            } elseif ($c === '"' && $straightPaired) {
+                $quoted = !$quoted;
+            }
+            $boundary = $depth === 0 && !$quoted && ($chars[$i + 1] ?? null) === ' '
+                && in_array($c, [',', ';', '.', '?', '!'], true);
+            if ($boundary) {
+                $currentWords = explode(' ', $current . $c);
+                $lastWord = $currentWords[count($currentWords) - 1];
+                $nextWord = explode(' ', implode('', array_slice($chars, $i + 2, 12)))[0];
+                $words = explode(' ', $current);
+                $previousWord = count($words) >= 2 ? $words[count($words) - 2] : '';
+                $inAbbreviatedName = preg_match('/^\p{Lu}\p{Ll}{0,7}\.$/u', $lastWord) === 1
+                    && (self::isAbbreviation($lastWord) || preg_match('/^\p{Lu}\p{Ll}{0,7}\.$/u', $previousWord) === 1)
+                    && preg_match('/^\p{Lu}\p{Ll}*\.?$/u', $nextWord) === 1;
+                $locatorLabel = preg_match('/^(?:pp?|Vol|vol|No|no|Nr|Bd|Art|S|ed|eds|Eds|Ed)\.$/u', $lastWord) === 1;
+                // "Ph.D. thesis", "e.g. rain": a dotted abbreviation before
+                // a lowercase word ends no sentence.
+                $dottedAbbreviation = preg_match('/\p{L}\.\p{L}/u', $lastWord) === 1 && preg_match('/^\p{Ll}/u', $nextWord) === 1;
+                if ($c === '.' && (preg_match('/^\p{Lu}\.$/u', $lastWord) === 1 || $inAbbreviatedName || $locatorLabel || $dottedAbbreviation)) {
+                    $current .= $c;
+                    continue;
+                }
+                if ($c !== ',' && $c !== ';') {
+                    $current .= $c;
+                }
+                $parts[] = ['text' => self::clean($current), 'sep' => $sep];
+                $sep = ($c === ',' || $c === ';') ? ',' : '.';
+                $current = '';
+                $i++;
+                continue;
+            }
+            $current .= $c;
+        }
+        if (self::clean($current) !== '') {
+            $parts[] = ['text' => self::clean($current), 'sep' => $sep];
+        }
+        return array_values(array_filter($parts, static fn(array $p): bool => $p['text'] !== ''));
+    }
+
+    private static function joinParts(array $parts): string
+    {
+        $out = '';
+        foreach (array_values($parts) as $i => $p) {
+            $out .= $i === 0 ? $p['text'] : ($p['sep'] === ',' ? ', ' : ' ') . $p['text'];
+        }
+        return $out;
+    }
+
+    private static function lastWord(string $value): string
+    {
+        $words = explode(' ', $value);
+        return $words[count($words) - 1];
+    }
+
+    private static function stripPeriod(string $value): string
+    {
+        return self::isAbbreviation(self::lastWord($value)) ? $value : (preg_replace('/\.$/u', '', $value) ?? $value);
+    }
+
+    private static function containerName(string $value): string
+    {
+        $words = explode(' ', $value);
+        $last = $words[count($words) - 1];
+        $abbreviated = self::isAbbreviation($last);
+        if (!$abbreviated && preg_match('/^\p{Lu}\p{Ll}{0,8}\.$/u', $last) === 1) {
+            foreach (array_slice($words, 0, -1) as $w) {
+                if (preg_match('/^\p{Lu}\p{Ll}{0,8}\.$/u', $w) === 1) {
+                    $abbreviated = true;
+                    break;
+                }
+            }
+        }
+        return $abbreviated ? $value : (preg_replace('/\.$/u', '', $value) ?? $value);
+    }
+
+    private static function statusName(string $word): string
+    {
+        $key = mb_strtolower($word, 'UTF-8');
+        return self::rules()['statuses'][$key] ?? $key;
+    }
+
+    private static function pagesRange(string $text): ?string
+    {
+        if (!self::test('pagesRange', $text, $m)) {
+            return null;
+        }
+        $start = $m[2];
+        $end = $m[5];
+        if (strlen($end) < strlen($start)) {
+            $end = substr($start, 0, strlen($start) - strlen($end)) . $end;
+        }
+        if ((float) $end < (float) $start) {
+            return null;
+        }
+        return preg_replace('/\s+/u', '', $text);
+    }
+
+    private static function publisherLike(string $text): bool
+    {
+        foreach (self::rules()['publisherWords'] as $word) {
+            if (preg_match('~(?:^|\s)' . str_replace('.', '\.', $word) . '(?:$|\s|,)~u', $text) === 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function classifyDetails(array $details, ?string $year = null): array
+    {
         $fields = [];
-        $text = self::clean($input);
-        if ($text === '') {
-            return ['fields' => $fields, 'issues' => ['empty']];
-        }
-        // Longest body text read (code points); mirrors referenceExtract.ts.
-        if (mb_strlen($text, 'UTF-8') > self::MAX_REFERENCE_LENGTH) {
-            return ['fields' => $fields, 'issues' => ['too-long']];
-        }
-        $cut = static function (string $text, int $offset, int $length): string {
-            return substr($text, 0, $offset) . substr($text, $offset + $length);
-        };
-        if (preg_match(self::DOI, $text, $m, PREG_OFFSET_CAPTURE) === 1) {
-            $fields['doi'] = metcomponents_doi::normalize(self::trimIdentifier($m[1][0]));
-            $text = $cut($text, $m[0][1], strlen($m[0][0]));
-        } elseif (preg_match(self::URL, $text, $m, PREG_OFFSET_CAPTURE) === 1) {
-            $fields['url'] = self::trimIdentifier($m[0][0]);
-            $text = $cut($text, $m[0][1], strlen($m[0][0]));
-        }
-        if (preg_match(self::ARXIV, $text, $m, PREG_OFFSET_CAPTURE) === 1) {
-            $fields['arxiv'] = $m[1][0];
-            $text = $cut($text, $m[0][1], strlen($m[0][0]));
-        }
-        $text = preg_replace('/\b(?:DOI|URL|Available at|Online)\s*:?\s*(?=[,.\]]|$)/iu', '', $text) ?? $text;
-        $text = preg_replace('/\[\s*\]|\(\s*\)/u', '', $text) ?? $text;
-        $text = preg_replace('/[\s,;:.]+$/u', '', self::clean($text)) ?? $text;
-
-        $anchor = null;
-        foreach (self::ANCHORS as [$pattern, $apa]) {
-            if (preg_match($pattern, $text, $m, PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL) === 1
-                && ($anchor === null || $m[0][1] < $anchor['index'])) {
-                $anchor = [
-                    'index' => $m[0][1],
-                    'length' => strlen($m[0][0]),
-                    'year' => $m[1][0],
-                    'suffix' => $m[2][0] ?? null,
-                    'apa' => $apa,
-                ];
+        $result = ['recognised' => 0, 'unrecognised' => 0, 'residual' => [], 'cues' => [], 'firstIsLocator' => false];
+        $details = array_values($details);
+        foreach ($details as $index => $part) {
+            $text = preg_replace('/\.$/u', '', $part['text']) ?? $part['text'];
+            $nextText = isset($details[$index + 1]) ? (preg_replace('/\.$/u', '', $details[$index + 1]['text']) ?? '') : null;
+            if (self::inList('places', $text) || ($nextText !== null && self::inList('places', $nextText) && preg_match(self::PLACE_NAME, $text) === 1)) {
+                $result['recognised']++;
+                $result['residual'][] = $part['text'];
+                continue;
+            }
+            $locator = false;
+            $kept = true;
+            $m = null;
+            if (self::test('volumeLabel', $text, $m) && !isset($fields['volume'])) {
+                $fields['volume'] = $m[1];
+                $locator = true;
+            } elseif (self::test('issueLabel', $text, $m) && !isset($fields['issue'])) {
+                $fields['issue'] = $m[1];
+                $locator = true;
+            } elseif (self::test('pagesLabelled', $text, $m) && !isset($fields['pages'])) {
+                $fields['pages'] = preg_replace('/\s+/u', '', $m[1]);
+                $locator = true;
+            } elseif (self::test('volumeIssue', $text, $m) && isset($m[2]) && !isset($fields['volume'])) {
+                $fields['volume'] = $m[1];
+                $fields['issue'] = $m[2];
+                $locator = true;
+            } elseif (self::pagesRange($text) !== null && !isset($fields['pages'])) {
+                $fields['pages'] = self::pagesRange($text);
+                $locator = true;
+            } elseif (preg_match('/^\d{4}$/u', $text) === 1 && $text === $year && !isset($fields['volume'])) {
+                // The year repeated before the locators ("..., 2019; 124: 14072-14101").
+            } elseif (self::test('bareNumber', $text) && !isset($fields['volume']) && !isset($fields['pages'])) {
+                $fields['volume'] = $text;
+                $locator = true;
+            } elseif ((self::test('bareNumber', $text) || self::test('articleNumber', $text)) && !isset($fields['pages'])) {
+                $fields['pages'] = self::test('articleNumber', $text, $am) ? $am[1] : $text;
+                $locator = true;
+            } elseif (self::test('reportNumber', $text, $m) && !isset($fields['number'])) {
+                $fields['number'] = $m[2];
+                if ($m[1] !== '') {
+                    $fields['containerTitle'] = self::clean($m[1]);
+                }
+                $result['cues'][] = 'report';
+            } elseif (self::test('reportCode', $text) && !isset($fields['number'])) {
+                $fields['number'] = $text;
+                $result['cues'][] = 'report';
+            } elseif (preg_match('/^\d{4}$/u', $text) === 1 && $text === $year) {
+                // The year repeated after the locators.
+            } elseif (preg_match(self::pattern('eventDate'), $text) === 1 || preg_match(self::PRESENTATION, $text) === 1) {
+                $kept = false;
+            } elseif (preg_match(self::STATUS_NOTE, $text, $m) === 1 && !isset($fields['status'])) {
+                $fields['status'] = self::statusName($m[1]);
+                if (($m[2] ?? '') !== '' && !isset($fields['containerTitle'])) {
+                    $fields['containerTitle'] = self::clean($m[2]);
+                }
+            } elseif (self::test('thesis', $text)) {
+                $result['cues'][] = 'thesis';
+                $kept = false;
+            } elseif (self::test('bracketNote', $text)) {
+                $result['cues'][] = 'note';
+                $kept = false;
+            } elseif (self::publisherLike($text) && !isset($fields['publisher'])) {
+                $fields['publisher'] = $text;
+            } else {
+                $result['unrecognised']++;
+                $result['residual'][] = $part['text'];
+                continue;
+            }
+            $result['recognised']++;
+            if (!$kept) {
+                $result['residual'][] = $part['text'];
+            }
+            if ($index === 0) {
+                $result['firstIsLocator'] = $locator;
             }
         }
-        if ($anchor === null) {
-            return ['fields' => $fields, 'issues' => ['year-not-found']];
-        }
-        $fields['year'] = $anchor['year'];
-        if ($anchor['suffix'] !== null && $anchor['suffix'] !== '') {
-            $fields['yearSuffix'] = $anchor['suffix'];
-        }
-
-        $authors = self::parseAuthorRun(substr($text, 0, $anchor['index']));
-        if ($authors === null) {
-            $issues[] = 'authors-ambiguous';
-        } elseif ($authors['etAl']) {
-            if (isset($authors['names'][0])) {
-                $fields['authorShort'] = self::familyOf($authors['names'][0]) . ' et al.';
+        // A thesis names its school ("Ph.D. thesis, University of Bonn").
+        if (in_array('thesis', $result['cues'], true) && !isset($fields['publisher'])) {
+            foreach ($result['residual'] as $index => $part) {
+                if (self::hasInstitutionWord($part)) {
+                    $fields['publisher'] = preg_replace('/\.$/u', '', $part) ?? $part;
+                    array_splice($result['residual'], $index, 1);
+                    $result['unrecognised']--;
+                    $result['recognised']++;
+                    break;
+                }
             }
-            $issues[] = 'authors-incomplete';
-        } else {
-            $fields['authors'] = implode('; ', $authors['names']);
         }
+        $result['fields'] = $fields;
+        return $result;
+    }
 
-        $rest = preg_replace('/\.$/u', '', substr($text, $anchor['index'] + $anchor['length'])) ?? '';
-        $parts = array_values(array_filter(
-            array_map([self::class, 'clean'], preg_split('/,\s+/u', $rest) ?: []),
-            static fn(string $part): bool => $part !== '',
-        ));
-        $volumeIndex = -1;
-        for ($i = count($parts) - 1; $i >= 1; $i--) {
-            if (preg_match(self::VOLUME_ISSUE, $parts[$i]) === 1) {
-                $volumeIndex = $i;
+    /** Whether a name holds a container word ("Journal", "Proc.", "Review"). */
+    private static function containerWordsIn(string $name): bool
+    {
+        foreach (explode(' ', preg_replace('/[,:;]/u', ' ', $name) ?? '') as $w) {
+            if ($w !== '' && (self::inList('containerWords', $w) || self::inList('containerWords', preg_replace('/\.$/u', '', $w) ?? $w))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function containerEvidence(string $container): int
+    {
+        $evidence = self::rules()['evidence'];
+        $words = array_values(array_filter(explode(' ', preg_replace('/[,:;]/u', ' ', $container) ?? ''), 'strlen'));
+        $score = 0;
+        foreach ($words as $w) {
+            if (self::inList('containerWords', $w) || self::inList('containerWords', preg_replace('/\.$/u', '', $w) ?? $w)) {
+                $score += $evidence['containerLexicon'];
                 break;
             }
         }
-        // A trailing bare number after another volume-like part is the page
-        // or article number ("…, Atmospheric Research, 245, 105120").
-        if (
-            $volumeIndex === count($parts) - 1
-            && $volumeIndex >= 2
-            && preg_match('/^\d+$/u', $parts[$volumeIndex]) === 1
-            && preg_match(self::VOLUME_ISSUE, $parts[$volumeIndex - 1]) === 1
-        ) {
-            $volumeIndex--;
+        $content = array_values(array_filter($words, static fn($w) => !in_array($w, self::FUNCTION_WORDS, true)));
+        if (count($content) >= 2
+            && self::allMatch($content, static fn($w) => preg_match('/^[\p{Lu}\d]/u', $w) === 1)
+            && !self::allMatch($content, static fn($w) => preg_match('/^\p{Lu}\p{Ll}{0,7}\.$/u', $w) !== 1)) {
+            $score += $evidence['containerAbbreviated'];
         }
-        if ($volumeIndex >= 1) {
-            $tail = array_slice($parts, $volumeIndex + 1);
-            $pagePart = $tail[0] ?? null;
-            $pages = null;
-            if ($pagePart !== null) {
-                if (preg_match(self::PAGES, $pagePart, $pm) === 1 || preg_match(self::ARTICLE_NUMBER, $pagePart, $pm) === 1) {
-                    $pages = $pm;
+        if ($content !== [] && self::allMatch($content, static fn($w) => preg_match('/^[\p{Lu}\d(]/u', $w) === 1)) {
+            $score += $evidence['containerTitleCase'];
+        }
+        return $score;
+    }
+
+    private static function scoreCandidate(array $parts, int $titleEnd, int $containerEnd, string $convention, ?string $year): ?array
+    {
+        $evidence = self::rules()['evidence'];
+        $titleParts = array_slice($parts, 0, $titleEnd + 1);
+        $containerParts = array_slice($parts, $titleEnd + 1, $containerEnd - $titleEnd);
+        $details = self::classifyDetails(array_slice($parts, $containerEnd + 1), $year);
+        $lastTitleWord = $titleParts === [] ? '' : self::lastWord($titleParts[count($titleParts) - 1]['text']);
+        $score = $details['recognised'] * $evidence['detailRecognised'] + $details['unrecognised'] * $evidence['detailUnrecognised'];
+        foreach (array_slice($titleParts, 1) as $part) {
+            if (self::classifyDetails([$part])['firstIsLocator'] || self::test('thesis', $part['text'])) {
+                $score += $evidence['titleAbsorbsLocator'];
+            }
+        }
+        $fields = $details['fields'];
+        $fields['title'] = self::stripPeriod(self::joinParts($titleParts));
+        $residual = $details['residual'];
+        $cues = $details['cues'];
+        // A trailing bracketed note ("[Data set]") describes the work; it
+        // is not part of its title.
+        if (preg_match('/^(.*\S)\s+(\[[^[\]]+\])$/u', $fields['title'], $titleNote) === 1) {
+            $fields['title'] = $titleNote[1];
+            $residual[] = $titleNote[2];
+            $cues[] = 'note';
+        }
+        if ($containerParts !== []) {
+            $container = self::joinParts($containerParts);
+            if (preg_match('/^(.*\S)\s+(\[[^[\]]+\])$/u', $container, $note) === 1) {
+                $container = $note[1];
+                $residual[] = $note[2];
+                $cues[] = 'note';
+            }
+            if (preg_match('/^(.*\S)\s+\((in press|forthcoming|accepted|submitted|in review|under review)(?:\s+(?:to|for|in)\s+[^()]+)?\)$/iu', $container, $status) === 1) {
+                $container = $status[1];
+                $fields['status'] ??= self::statusName($status[2]);
+                $rest = substr($status[0], strlen($status[1]));
+                if (preg_match('/\s(?:to|for|in)\s/u', $rest) === 1) {
+                    $residual[] = trim($rest);
                 }
             }
-            if (count($tail) <= 1 && ($pagePart === null || $pages !== null)) {
-                preg_match(self::VOLUME_ISSUE, $parts[$volumeIndex], $vm, PREG_UNMATCHED_AS_NULL);
-                $fields['volume'] = $vm[1];
-                if (($vm[2] ?? null) !== null && $vm[2] !== '') {
-                    $fields['issue'] = $vm[2];
+            if (preg_match(self::STATUS_NOTE, $container, $statusNote) === 1 && ($statusNote[2] ?? '') !== '') {
+                $fields['status'] ??= self::statusName($statusNote[1]);
+                $container = $statusNote[2];
+            }
+            if (preg_match('/^(.*\S)\s+\(pp?\.\s*([\d–-]+)\)$/u', $container, $pagesNote) === 1 && !isset($fields['pages'])) {
+                $container = $pagesNote[1];
+                $fields['pages'] = $pagesNote[2];
+            }
+            // "In Journal of ...": a container introduced by "In" - a book's
+            // title ("In Radar polarimetry for weather observations") unless
+            // it names a journal or proceedings.
+            $introduced = preg_match('/^In:?\s/u', $container) === 1;
+            $container = self::containerName(preg_replace('/^In:?\s+/u', '', $container) ?? $container);
+            // "Journal of Applied Meteorology 60 (8)": the locators after the name.
+            if (preg_match('/^(.*\D)\s+(\d+)\s*\(([\w-]+)\)$/u', $container, $trailing) === 1 && !isset($fields['volume'])) {
+                $container = $trailing[1];
+                $fields['volume'] = $trailing[2];
+                $fields['issue'] = $trailing[3];
+            }
+            if ($introduced && !self::containerWordsIn($container)) {
+                $cues[] = 'chapter';
+            }
+            // A thesis statement is never the name of a container.
+            if (self::test('thesis', $container)) {
+                return null;
+            }
+            $score += self::containerEvidence($container);
+            // "Cambridge University Press" names a publisher, not a container.
+            if (self::publisherLike($container)) {
+                $score += $evidence['containerPublisherLexicon'];
+            }
+            if (in_array(explode(' ', $container)[0], self::FUNCTION_WORDS, true)) {
+                $score += $evidence['containerOpensWithFunctionWord'];
+            }
+            $score += $evidence['containerSpansComma'] * (count($containerParts) - 1);
+            if ($details['firstIsLocator']) {
+                $score += $evidence['containerBeforeDetails'];
+            }
+            $sep = $containerParts[0]['sep'];
+            if ($convention === 'apa' ? $sep === '.' : ($sep === '.' || $sep === ',')) {
+                $score += $evidence['conventionLayout'];
+            }
+            if ($lastTitleWord !== '' && self::isAbbreviation($lastTitleWord) && $sep === '.') {
+                $score -= $evidence['containerLexicon'];
+            }
+            if (isset($fields['containerTitle'])) {
+                $residual[] = $fields['containerTitle'];
+            }
+            $fields['containerTitle'] = $container;
+        } else {
+            $score += $evidence['titleEmptyContainer'];
+        }
+        if ($fields['title'] === '') {
+            return null;
+        }
+        return ['score' => $score, 'fields' => $fields, 'residual' => $residual, 'cues' => $cues];
+    }
+
+    private const SEGMENT_FIELDS = ['title', 'containerTitle', 'volume', 'issue', 'pages', 'number', 'publisher'];
+
+    private static function parseTail(string $rest, string $convention, ?string $year = null): array
+    {
+        $parts = self::splitParts($rest);
+        if ($parts === []) {
+            return ['fields' => [], 'residual' => [], 'issues' => [], 'cues' => []];
+        }
+        if (count($parts) > self::rules()['limits']['maxParts']) {
+            return ['fields' => [], 'residual' => [$rest], 'issues' => ['tail-too-long'], 'cues' => []];
+        }
+        foreach ($parts as $i => $p) {
+            if ($i > 0 && preg_match('/^In:?\s/u', $p['text']) === 1 && self::test('chapterIn', self::joinParts(array_slice($parts, $i)))) {
+                return self::parseChapter($parts, $i);
+            }
+        }
+        $candidates = [];
+        $n = count($parts);
+        for ($t = 0; $t < $n; $t++) {
+            for ($c = $t; $c < $n; $c++) {
+                $candidate = self::scoreCandidate($parts, $t, $c, $convention, $year);
+                if ($candidate !== null) {
+                    $candidates[] = $candidate;
                 }
-                if ($pages !== null && ($pages[1] ?? '') !== '') {
-                    $fields['pages'] = preg_replace('/\s+/u', '', $pages[1]);
+            }
+        }
+        return self::decide($candidates);
+    }
+
+    private static function decide(array $candidates): array
+    {
+        if ($candidates === []) {
+            return ['fields' => [], 'residual' => [], 'issues' => ['title-ambiguous'], 'cues' => []];
+        }
+        $best = max(array_column($candidates, 'score'));
+        $margin = self::rules()['evidence']['ambiguityMargin'];
+        $competitors = array_values(array_filter($candidates, static fn(array $c): bool => $best - $c['score'] < $margin));
+        $winner = null;
+        foreach ($competitors as $c) {
+            if ($c['score'] === $best) {
+                $winner = $c;
+                break;
+            }
+        }
+        $fields = $winner['fields'];
+        $issues = [];
+        foreach (self::SEGMENT_FIELDS as $key) {
+            $values = array_unique(array_map(static fn(array $c): string => (string) ($c['fields'][$key] ?? ''), $competitors));
+            if (count($values) > 1) {
+                unset($fields[$key]);
+                $issues[] = 'ambiguous:' . $key;
+            }
+        }
+        return ['fields' => $fields, 'residual' => $winner['residual'], 'issues' => $issues, 'cues' => $winner['cues']];
+    }
+
+    private static function parseChapter(array $parts, int $inIndex): array
+    {
+        $title = self::stripPeriod(self::joinParts(array_slice($parts, 0, $inIndex)));
+        $after = self::joinParts(array_slice($parts, $inIndex));
+        $fields = ['title' => $title];
+        $issues = [];
+        $residual = [];
+        if (self::test('chapterIn', $after, $m)) {
+            $editors = self::parseAuthorRun($m[1]);
+            if ($editors !== null && isset($editors['names']) && !$editors['incomplete']) {
+                $fields['editor'] = implode('; ', $editors['names']);
+            } else {
+                $issues[] = 'editors-ambiguous';
+                $residual[] = $m[1];
+            }
+            $book = $m[2];
+        } else {
+            $book = preg_replace('/^In:?\s+/u', '', $after) ?? $after;
+        }
+        $bookParts = self::splitParts($book);
+        if ($bookParts === []) {
+            $issues[] = 'ambiguous:containerTitle';
+            return ['fields' => $fields, 'residual' => $residual, 'issues' => $issues, 'cues' => ['chapter']];
+        }
+        $container = self::containerName($bookParts[0]['text']);
+        $details = self::classifyDetails(array_slice($bookParts, 1));
+        $fields = array_merge($fields, $details['fields'], ['containerTitle' => $container]);
+        $residual = array_merge($residual, $details['residual']);
+        return ['fields' => $fields, 'residual' => $residual, 'issues' => $issues, 'cues' => array_merge(['chapter'], $details['cues'])];
+    }
+
+    // ------------------------------------------------------------- inference
+
+    private static function inferType(array $fields, array $cues, string $text): array
+    {
+        $container = $fields['containerTitle'] ?? '';
+        $has = static fn(string $cue): bool => in_array($cue, $cues, true);
+        foreach (self::rules()['types']['order'] as $basis) {
+            $type = null;
+            switch ($basis) {
+                case 'incollection':
+                    if ($has('chapter')) {
+                        $type = self::test('conference', $container) ? 'inproceedings' : 'incollection';
+                    }
+                    break;
+                case 'phdthesis':
+                    if ($has('thesis') || self::test('thesis', $text)) {
+                        if (preg_match('/Master|M\.?Sc|Diplom|Bachelor|B\.?Sc/u', $text) === 1) {
+                            $type = 'mastersthesis';
+                        } else {
+                            $type = preg_match('/Ph\.?\s?D|Dissertation|Doktor|Doctoral/u', $text) === 1 ? 'phdthesis' : 'thesis';
+                        }
+                    }
+                    break;
+                case 'techreport':
+                    if ($has('report') || preg_match('/\b(?:Technical Report|Tech\. Rep\.|Technical Note)\b/u', $text) === 1) {
+                        $type = 'techreport';
+                    }
+                    break;
+                case 'dataset':
+                    $type = self::test('dataset', $text) ? 'dataset' : null;
+                    break;
+                case 'software':
+                    $type = self::test('software', $text) ? 'software' : null;
+                    break;
+                case 'preprint-cue':
+                    $preprint = self::test('preprint', $text);
+                    foreach (self::rules()['preprintContainers'] as $name) {
+                        if (str_starts_with($container, $name)) {
+                            $preprint = true;
+                        }
+                    }
+                    $type = $preprint ? 'preprint' : null;
+                    break;
+                case 'inproceedings':
+                    $type = $container !== '' && self::test('conference', $container) ? 'inproceedings' : null;
+                    break;
+                case 'article':
+                    $type = $container !== '' && (isset($fields['volume']) || isset($fields['pages']) || isset($fields['doi'])) ? 'article' : null;
+                    break;
+                case 'preprint-identifier':
+                    $type = isset($fields['arxiv']) && $container === '' ? 'preprint' : null;
+                    break;
+                case 'book':
+                    $type = $container === '' && (isset($fields['isbn']) || isset($fields['publisher'])) ? 'book' : null;
+                    break;
+            }
+            if ($type !== null) {
+                return ['type' => $type, 'basis' => $basis];
+            }
+        }
+        return [];
+    }
+
+    // ------------------------------------------------------------------ main
+
+    private static function liftIdentifiers(array $body, array &$fields, array &$residual): string
+    {
+        $chars = self::codePoints($body['text']);
+        $drop = [];
+        foreach ($body['links'] as $link) {
+            $label = implode('', array_slice($chars, $link['start'], $link['end'] - $link['start']));
+            $href = $link['href'];
+            $doi = self::test('doiHref', $href, $dm);
+            $arxiv = self::test('arxiv', $href, $am);
+            $labelIsAddress = preg_match('~^(?:https?://|www\.|doi:|10\.\d)~iu', $label) === 1
+                || mb_strtolower(self::clean($label), 'UTF-8') === 'doi'
+                || $label === $href;
+            if ($doi) {
+                $value = self::normalizeDoi(self::trimIdentifier($dm[1]));
+                if (!isset($fields['doi'])) {
+                    if ($value !== null) {
+                        $fields['doi'] = $value;
+                    }
+                } elseif (strtolower($fields['doi']) !== strtolower((string) $value)) {
+                    $residual[] = 'link:' . $href;
                 }
-                $split = self::splitTitleContainer(array_slice($parts, 0, $volumeIndex), $anchor['apa']);
-                if ($split !== null) {
-                    $fields['title'] = $split['title'];
-                    $fields['containerTitle'] = $split['container'];
+            } elseif ($arxiv) {
+                $fields['arxiv'] ??= $am[1];
+            } elseif (preg_match('~^https?://~iu', $href) === 1) {
+                if (!isset($fields['url']) && $labelIsAddress) {
+                    $fields['url'] = self::trimIdentifier($href);
                 } else {
-                    $issues[] = 'title-ambiguous';
+                    $residual[] = 'link:' . $href;
                 }
             } else {
-                $issues[] = 'details-ambiguous';
-            }
-        } elseif (count($parts) === 1) {
-            $fields['title'] = preg_replace('/\.$/u', '', $parts[0]);
-        } elseif ($parts !== []) {
-            $issues[] = 'title-ambiguous';
-        }
-        return ['fields' => $fields, 'issues' => $issues];
-    }
-
-    /** camelCase extraction field => `<met reference>` attribute. */
-    public const ATTRIBUTES = [
-        'authors' => 'authors',
-        'authorShort' => 'author-short',
-        'year' => 'year',
-        'yearSuffix' => 'year-suffix',
-        'title' => 'publication-title',
-        'containerTitle' => 'container-title',
-        'volume' => 'volume',
-        'issue' => 'issue',
-        'pages' => 'pages',
-        'doi' => 'doi',
-        'url' => 'url',
-        'arxiv' => 'arxiv',
-    ];
-
-    /**
-     * The extracted fields an explicit attribute does not already set,
-     * keyed by attribute name - explicit metadata always wins.
-     *
-     * @param array<string, string> $attrs
-     * @return array{fields: array<string, string>, issues: list<string>}
-     */
-    public static function supplement(array $attrs, string $body): array
-    {
-        $result = self::extract($body);
-        $fields = [];
-        $issues = $result['issues'];
-        foreach ($result['fields'] as $key => $value) {
-            $attribute = self::ATTRIBUTES[$key] ?? null;
-            if ($attribute === null) {
+                $residual[] = 'link:' . $href;
                 continue;
             }
-            $explicit = trim($attrs[$attribute] ?? '');
-            if ($explicit === '') {
-                $fields[$attribute] = $value;
-            } elseif (self::conflicts($attribute, $explicit, $value)) {
-                $issues[] = 'conflict:' . $attribute;
+            if ($labelIsAddress || $doi) {
+                for ($i = $link['start']; $i < $link['end']; $i++) {
+                    $drop[$i] = true;
+                }
             }
         }
-        return ['fields' => $fields, 'issues' => $issues];
+        $kept = [];
+        foreach ($chars as $i => $c) {
+            if (!isset($drop[$i])) {
+                $kept[] = $c;
+            }
+        }
+        $text = implode('', $kept);
+        $lift = static function (string $key, callable $take) use (&$text): void {
+            if (self::test($key, $text, $m)) {
+                $raw = $m[0];
+                $offset = strpos($text, $raw);
+                $taken = $take($m);
+                if ($taken !== false) {
+                    $removed = is_string($taken) ? $taken : $raw;
+                    $text = substr($text, 0, $offset) . ' ' . substr($text, $offset + strlen($removed));
+                }
+            }
+        };
+        $lift('doi', static function (array $m) use (&$fields, &$residual) {
+            $kept = self::trimIdentifier($m[1]);
+            $value = self::normalizeDoi($kept);
+            if (isset($fields['doi']) && strtolower($fields['doi']) !== strtolower((string) $value)) {
+                $residual[] = 'doi:' . $value;
+            }
+            if (!isset($fields['doi']) && $value !== null) {
+                $fields['doi'] = $value;
+            }
+            $raw = $m[0];
+            $tail = substr($raw, strpos($raw, $m[1]) + strlen($kept));
+            return substr($raw, 0, strlen($raw) - strlen($tail));
+        });
+        $lift('arxiv', static function (array $m) use (&$fields) {
+            $fields['arxiv'] ??= $m[1];
+            return true;
+        });
+        $lift('url', static function (array $m) use (&$fields, &$residual) {
+            $url = self::trimIdentifier($m[0]);
+            if (preg_match('~(?:dx\.|www\.)?doi\.org/~iu', $url) === 1) {
+                return false;
+            }
+            // A landing page next to a DOI is kept as the URL (the entry
+            // decides whether it can show it); a further one is content no
+            // field holds.
+            if (!isset($fields['url'])) {
+                $fields['url'] = $url;
+            } elseif ($fields['url'] !== $url) {
+                $residual[] = 'url:' . $url;
+            }
+            return $url;
+        });
+        $lift('isbn', static function (array $m) use (&$fields) {
+            $isbn = self::validIsbn($m[1]);
+            if ($isbn !== null) {
+                $fields['isbn'] = $isbn;
+            }
+            return $isbn !== null;
+        });
+        $lift('issn', static function (array $m) use (&$fields) {
+            $issn = self::validIssn($m[1]);
+            if ($issn !== null) {
+                $fields['issn'] = $issn;
+            }
+            return $issn !== null;
+        });
+        $lift('pmid', static function (array $m) use (&$fields) {
+            $fields['pmid'] = $m[1];
+            return true;
+        });
+        $text = preg_replace(self::pattern('identifierLabel'), '', $text) ?? $text;
+        $text = preg_replace('/\[\s*\]|\(\s*\)/u', '', $text) ?? $text;
+        $text = preg_replace('/\s+([,.;:])/u', '$1', $text) ?? $text;
+        $text = preg_replace('/([,;:])(?:\s*[,;:])+/u', '$1', $text) ?? $text;
+        $text = preg_replace('/,\s*\./u', '.', $text) ?? $text;
+        return preg_replace('/[\s,;:.]+$/u', '', self::clean($text)) ?? '';
     }
 
-    /** Only identity-bearing fields are compared; wording differences in a title are not conflicts. */
-    private static function conflicts(string $attribute, string $explicit, string $extracted): bool
+    private static function setAuthors(array &$fields, array &$issues, array $authors): void
     {
-        if ($attribute === 'year' || $attribute === 'volume') {
-            return $explicit !== $extracted;
+        $fields['authors'] = implode('; ', $authors['names']);
+        if ($authors['incomplete']) {
+            $fields['authorsIncomplete'] = true;
+            $issues[] = 'authors-incomplete';
         }
-        if ($attribute === 'doi') {
-            $normalize = static fn(string $doi): string => strtolower(metcomponents_doi::normalize($doi));
-            return $normalize($explicit) !== $normalize($extracted);
+    }
+
+    /**
+     * referenceExtract.ts extractReference(): a body model (or plain text)
+     * -> ['fields', 'issues', 'residual', 'evidence'].
+     *
+     * @param string|array $input
+     */
+    public static function extract($input): array
+    {
+        $body = is_string($input) ? self::bodyModel([['text' => $input]]) : $input;
+        $fields = [];
+        $issues = [];
+        $residual = [];
+        $evidence = [];
+        if ($body['text'] === '') {
+            return ['fields' => [], 'issues' => ['empty'], 'residual' => [], 'evidence' => []];
         }
-        return false;
+        if (self::cpLength($body['text']) > self::rules()['limits']['maxLength']) {
+            return ['fields' => [], 'issues' => ['too-long'], 'residual' => [$body['text']], 'evidence' => []];
+        }
+        $text = self::liftIdentifiers($body, $fields, $residual);
+        $done = static function (?array $tail) use (&$fields, &$issues, &$residual, &$evidence, $text): array {
+            // Type cue words count outside the title only: "A dataset of
+            // ..." or "... of a preprint" names the subject, not the kind.
+            $cueText = isset($fields['title']) ? self::replaceFirst($fields['title'], ' ', $text) : $text;
+            $type = self::inferType($fields, $tail['cues'] ?? [], $cueText);
+            if (isset($type['type'])) {
+                $fields['type'] = $type['type'];
+                $evidence['typeBasis'] = $type['basis'];
+            }
+            return ['fields' => $fields, 'issues' => $issues, 'residual' => $residual, 'evidence' => $evidence];
+        };
+
+        $anchor = null;
+        $authors = null;
+        foreach (self::findAnchors($text) as $candidate) {
+            $parsed = self::parseAuthorRun(substr($text, 0, $candidate['index']));
+            if ($parsed !== null && isset($parsed['names'])) {
+                $anchor = $candidate;
+                $authors = $parsed;
+                break;
+            }
+            if ($anchor === null) {
+                $anchor = $candidate;
+                $authors = $parsed;
+            }
+        }
+        if (!isset($authors['names'])) {
+            if (preg_match('/:\s/u', $text, $m, PREG_OFFSET_CAPTURE) === 1) {
+                $run = self::parseAuthorRun(substr($text, 0, $m[0][1]));
+                if ($run !== null && isset($run['names'])) {
+                    $anchor = ['index' => $m[0][1], 'length' => 2, 'convention' => 'meteo'];
+                    $authors = $run;
+                }
+            }
+        }
+        if ($anchor === null || !isset($authors['names'])) {
+            if (self::test('vancouverTail', $text, $v)) {
+                $head = $v[1];
+                preg_match_all('/\.\s/u', $head, $cuts, PREG_OFFSET_CAPTURE);
+                foreach ($cuts[0] as $cutMatch) {
+                    $cut = $cutMatch[1] + 1;
+                    $run = self::parseAuthorRun(substr($head, 0, $cut));
+                    if ($run === null || !isset($run['names'])) {
+                        continue;
+                    }
+                    $evidence['convention'] = 'vancouver';
+                    self::setAuthors($fields, $issues, $run);
+                    $fields['year'] = $v[2];
+                    $tail = self::parseTail(
+                        substr($head, $cut + 1) . ', ' . $v[3] . (($v[4] ?? '') !== '' ? '(' . $v[4] . ')' : '') . ', ' . $v[5],
+                        'apa',
+                    );
+                    $fields = array_merge($fields, $tail['fields']);
+                    $issues = array_merge($issues, $tail['issues']);
+                    $residual = array_merge($residual, $tail['residual']);
+                    return $done($tail);
+                }
+            }
+        }
+        if ($anchor === null) {
+            $issues[] = 'year-not-found';
+            $residual[] = $text;
+            return $done(null);
+        }
+        $evidence['convention'] = $anchor['convention'];
+        foreach (['year' => 'year', 'suffix' => 'yearSuffix', 'date' => 'date', 'status' => 'status'] as $from => $to) {
+            if (isset($anchor[$from])) {
+                $fields[$to] = $anchor[$from];
+            }
+        }
+        if (!empty($anchor['undated'])) {
+            $fields['undated'] = true;
+        }
+        if (isset($authors['names'])) {
+            self::setAuthors($fields, $issues, $authors);
+        } else {
+            $issues[] = 'authors-ambiguous';
+        }
+        $rest = preg_replace('/\.$/u', '', substr($text, $anchor['index'] + $anchor['length'])) ?? '';
+        $tail = self::parseTail($rest, $anchor['convention'], $anchor['year'] ?? null);
+        $fields = array_merge($fields, $tail['fields']);
+        $issues = array_merge($issues, $tail['issues']);
+        $residual = array_merge($residual, $tail['residual']);
+        return $done($tail);
     }
 }

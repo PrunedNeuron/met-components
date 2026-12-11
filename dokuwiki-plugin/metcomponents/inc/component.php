@@ -57,6 +57,7 @@ if (!function_exists('str_contains')) {
 require_once __DIR__ . '/image/dimensions.php';
 require_once __DIR__ . '/image/load.php';
 require_once __DIR__ . '/bibextract.php';
+require_once __DIR__ . '/bibresolve.php';
 
 final class metcomponents_component_manifest
 {
@@ -96,24 +97,27 @@ final class metcomponents_component_manifest
     {
         $stack = self::$bibliographyPresentation[spl_object_id($renderer)] ?? [];
         $parent = $stack === [] ? [] : $stack[count($stack) - 1];
-        $pick = static function (string $key, array $allowed, string $default) use ($attrs, $parent): string {
-            foreach ([$attrs[$key] ?? null, $parent[$key] ?? null] as $value) {
-                if ($value !== null) {
-                    return in_array($value, $allowed, true) ? $value : $default;
+        // Precedence for every setting: the reference, its bibliography,
+        // the site's runtime config (conf/metcomponents.json), the built-in
+        // default (bibrules.json presentationDefaults, shared with the
+        // client). An invalid value falls through to the next level.
+        $defaults = metcomponents_bibextract::rules()['presentationDefaults'] ?? [];
+        $pick = static function (string $key, string $prop, array $allowed) use ($attrs, $parent, $defaults): string {
+            foreach ([$attrs[$key] ?? null, $parent[$key] ?? null, self::siteBibliographyDefault($prop, '')] as $value) {
+                if (is_string($value) && in_array($value, $allowed, true)) {
+                    return $value;
                 }
             }
-            return $default;
+            return (string) ($defaults[$prop] ?? $allowed[0]);
         };
         return [
-            'contentSource' => $pick('content-source', ['auto', 'manual', 'generated'], 'generated'),
-            'authorStyle' => $pick('author-style', ['meteo', 'surname-first', 'initials-first', 'full-name'], 'meteo'),
-            'authorConjunction' => $pick('author-conjunction', ['and', 'ampersand', 'none'], 'and'),
-            'containerStyle' => $pick('container-style', ['italic', 'plain', 'bold'], 'italic'),
-            'titleStyle' => $pick('title-style', ['plain', 'italic', 'quoted'], 'plain'),
-            'doiStyle' => $pick('doi-style', ['url', 'doi', 'label', 'identifier', 'link', 'none'], 'url'),
-            // The site default (conf/metcomponents.json) applies when
-            // neither the reference nor its bibliography sets one.
-            'extract' => $pick('extract', metcomponents_bibextract::MODES, self::siteBibliographyDefault('extract', 'off')),
+            'contentSource' => $pick('content-source', 'contentSource', ['generated', 'auto', 'manual']),
+            'authorStyle' => $pick('author-style', 'authorStyle', ['meteo', 'surname-first', 'initials-first', 'full-name']),
+            'authorConjunction' => $pick('author-conjunction', 'authorConjunction', ['and', 'ampersand', 'none']),
+            'containerStyle' => $pick('container-style', 'containerStyle', ['italic', 'plain', 'bold']),
+            'titleStyle' => $pick('title-style', 'titleStyle', ['plain', 'italic', 'quoted']),
+            'doiStyle' => $pick('doi-style', 'doiStyle', ['url', 'doi', 'label', 'identifier', 'link', 'none']),
+            'extract' => $pick('extract', 'extract', metcomponents_bibextract::MODES),
         ];
     }
 
@@ -2015,7 +2019,7 @@ final class metcomponents_component_manifest
      * @param array<string, string> $attrs
      */
     /** Format semicolon-separated `Family, Given[, suffix]` authors without reordering them. */
-    private static function formatReferenceAuthors(string $authors, string $style, string $conjunction = 'and'): string
+    private static function formatReferenceAuthors(string $authors, string $style, string $conjunction = 'and', bool $incomplete = false): string
     {
         $initial = static function (string $part): string {
             if (preg_match('/^(?:\p{L}\.)+$/u', $part) === 1) {
@@ -2063,6 +2067,10 @@ final class metcomponents_component_manifest
                 ? $inverted
                 : $natural;
         }
+        // An incomplete list is never joined as if it were complete.
+        if ($incomplete && $out !== []) {
+            return implode(', ', $out) . ', et al.';
+        }
         // `A`, `A and B`, `A, B, and C` (shared with referenceMetadata.ts joinAuthors()).
         $word = $conjunction === 'ampersand' ? '&' : 'and';
         if ($conjunction === 'none' || count($out) < 2) {
@@ -2076,32 +2084,23 @@ final class metcomponents_component_manifest
     }
 
     /**
-     * The runs of a generated entry - the mirror of referenceMetadata.ts
-     * referenceSegments(), held to tests/fixtures/bibliography/format.json:
-     * ['text', value] | ['i'|'b', value] | ['a', text, href].
+     * The runs of a generated entry from a resolved record (camelCase
+     * fields, referenceRecord()/resolveReference()) - the mirror of
+     * referenceMetadata.ts referenceSegments(), held to
+     * tests/fixtures/bibliography/format.json and pipeline.json:
+     * ['text', value] | ['i'|'b', value] | ['a', text, href]. Type-aware:
+     * a book's title takes the container style, a chapter reads "In: Eds
+     * (Eds.), Book", a report names its number.
      *
-     * @param array<string, string> $attrs
      * @return list<array{0: string, 1: string, 2?: string}>
      */
-    public static function referenceSegments(array $attrs, array $presentation = []): array
+    public static function referenceSegments(array $record, array $presentation = []): array
     {
-        $clean = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', $attrs[$key] ?? '') ?? '');
-        $authors = self::formatReferenceAuthors($clean('authors'), $presentation['authorStyle'] ?? 'meteo', $presentation['authorConjunction'] ?? 'and');
-        $lead = implode(', ', array_filter([
-            $authors !== '' ? $authors : $clean('author-short'),
-            $clean('year') !== '' ? $clean('year') . $clean('year-suffix') : '',
-        ], 'strlen'));
-        $title = preg_replace('/\.+$/u', '', $clean('publication-title')) ?? '';
-        $volume = $clean('volume');
-        if ($volume !== '' && $clean('issue') !== '') {
-            $volume .= '(' . $clean('issue') . ')';
-        }
-        $pages = preg_replace('/\.+$/u', '', $clean('pages')) ?? '';
-        $details = implode(', ', array_filter([$volume, $pages], 'strlen'));
-        $doi = metcomponents_doi::normalize($clean('doi'));
-        $href = $doi !== ''
-            ? metcomponents_doi::url($doi)
-            : ($clean('url') !== '' && self::isSafeUrl($clean('url'), false) ? $clean('url') : '');
+        $get = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', (string) ($record[$key] ?? '')) ?? '');
+        $type = metcomponents_bibresolve::profileType($get('type'));
+        $authorStyle = $presentation['authorStyle'] ?? 'meteo';
+        $conjunction = $presentation['authorConjunction'] ?? 'and';
+        $containerStyle = $presentation['containerStyle'] ?? 'italic';
         $styled = static function (string $value, string $style): array {
             return match ($style) {
                 'italic' => ['i', $value],
@@ -2117,19 +2116,60 @@ final class metcomponents_component_manifest
             }
             $segments[] = $segment;
         };
+        $authors = self::formatReferenceAuthors($get('authors'), $authorStyle, $conjunction, !empty($record['authorsIncomplete']));
+        $year = $get('year') !== ''
+            ? $get('year') . $get('yearSuffix')
+            : ($get('status') !== '' ? $get('status') : (!empty($record['undated']) ? 'n.d.' : ''));
+        $lead = implode(', ', array_filter([$authors !== '' ? $authors : $get('authorShort'), $year], 'strlen'));
         if ($lead !== '') {
             $push(['text', $lead], '');
         }
+        $title = preg_replace('/\.+$/u', '', $get('title')) ?? '';
         if ($title !== '') {
-            $push($styled($title, $presentation['titleStyle'] ?? 'plain'), ': ');
+            $push($styled($title, $type === 'book' ? $containerStyle : ($presentation['titleStyle'] ?? 'plain')), ': ');
         }
-        if ($clean('container-title') !== '') {
-            $push($styled($clean('container-title'), $presentation['containerStyle'] ?? 'italic'), ', ');
+        $container = $get('containerTitle');
+        if ($type === 'incollection' && $container !== '') {
+            $editors = self::formatReferenceAuthors($get('editor'), $authorStyle === 'meteo' ? 'initials-first' : $authorStyle, $conjunction);
+            $count = count(array_filter(array_map('trim', explode(';', $get('editor'))), 'strlen'));
+            $push(['text', 'In: ' . ($editors !== '' ? $editors . ' (' . ($count > 1 ? 'Eds.' : 'Ed.') . '), ' : '')], ', ');
+            $segments[] = $styled($container, $containerStyle);
+        } elseif ($container !== '') {
+            $named = $type === 'techreport' && $get('number') !== '' ? $container . ' ' . $get('number') : $container;
+            $push($styled($named, $containerStyle), ', ');
         }
-        if ($details !== '') {
-            $push(['text', $details], ', ');
+        // "in press", "accepted": shown where the year does not already hold it.
+        if ($get('year') !== '' && $get('status') !== '') {
+            $push(['text', '(' . $get('status') . ')'], $container !== '' ? ' ' : ', ');
         }
+        $details = [];
+        if ($type === 'techreport' && $get('number') !== '' && $container === '') {
+            $details[] = 'No. ' . $get('number');
+        }
+        $volume = $get('volume');
+        if ($volume !== '' && $get('issue') !== '') {
+            $volume .= '(' . $get('issue') . ')';
+        }
+        if ($volume !== '') {
+            $details[] = $volume;
+        }
+        if ($get('pages') !== '') {
+            $details[] = preg_replace('/\.+$/u', '', $get('pages')) ?? '';
+        }
+        if ($get('publisher') !== '' && $type !== 'article') {
+            $details[] = $get('publisher');
+        }
+        if ($type === 'book' && $get('isbn') !== '') {
+            $details[] = 'ISBN ' . $get('isbn');
+        }
+        if ($details !== []) {
+            $push(['text', implode(', ', $details)], ', ');
+        }
+        $doi = metcomponents_doi::normalize($get('doi'));
+        $url = $get('url');
+        $arxiv = $get('arxiv');
         if ($doi !== '') {
+            $href = metcomponents_doi::url($doi);
             $doiStyle = $presentation['doiStyle'] ?? 'url';
             if ($doiStyle === 'label') {
                 $push(['text', 'DOI: '], ', ');
@@ -2143,8 +2183,10 @@ final class metcomponents_component_manifest
                 };
                 $push(['a', $text, $href], ', ');
             }
-        } elseif ($href !== '') {
-            $push(['a', metcomponents_doi::displayLink($href), $href], ', ');
+        } elseif ($url !== '' && self::isSafeUrl($url, false)) {
+            $push(['a', metcomponents_doi::displayLink($url), $url], ', ');
+        } elseif ($arxiv !== '' && preg_match('~^[\w./-]+$~u', $arxiv) === 1) {
+            $push(['a', 'arXiv:' . $arxiv, 'https://arxiv.org/abs/' . $arxiv], ', ');
         }
         if ($segments !== [] && preg_match('/[.!?]$/u', $segments[count($segments) - 1][1]) !== 1) {
             $segments[] = ['text', '.'];
@@ -2162,16 +2204,14 @@ final class metcomponents_component_manifest
     }
 
     /**
-     * The generated entry as the server's no-JavaScript fallback: "Authors,
-     * Year: Title, <i>Container</i>, Volume(Issue), Pages, https://doi.org/..."
-     * by default. Empty when there is nothing to show.
-     *
-     * @param array<string, string> $attrs
+     * The generated entry as server HTML (the no-JavaScript entry, and the
+     * client's generated slot before upgrade). Empty when there is nothing
+     * to show.
      */
-    public static function referenceFallbackHtml(array $attrs, string $authorStyle = 'meteo', string $authorConjunction = 'and', array $presentation = []): string
+    public static function referenceFallbackHtml(array $record, array $presentation = []): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $segments = self::referenceSegments($attrs, ['authorStyle' => $authorStyle, 'authorConjunction' => $authorConjunction] + $presentation);
+        $segments = self::referenceSegments($record, $presentation);
         if ($segments === []) {
             return '';
         }
@@ -2233,8 +2273,8 @@ final class metcomponents_component_manifest
             return;
         }
         $attrs = isset($data['attrs']) && is_string($data['attrs']) ? self::parseAttrs($data['attrs']) : [];
-        if (is_string($data['referenceBody'] ?? null)) {
-            // Not an attribute: the authored text, for extraction only.
+        if (is_array($data['referenceBody'] ?? null)) {
+            // Not an attribute: the authored body, for extraction only.
             $attrs['__body'] = $data['referenceBody'];
         }
         if ($name === 'hero') {
@@ -2666,6 +2706,191 @@ final class metcomponents_component_manifest
             }
         }
         return trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+    }
+
+    /**
+     * A reference's authored body as body-model pieces (bibextract.php
+     * bodyModel(), referenceBody.ts domBodyPieces()): text as the page
+     * shows it (DokuWiki's typographic quotes and entities), link targets,
+     * and the semantic markup spans (i, b, sub, sup, code).
+     *
+     * @param list<array> $calls
+     * @return list<array{text: string, href?: string, kind?: string}>
+     */
+    public static function bodyPiecesFromCalls(array $calls): array
+    {
+        global $lang;
+        $quote = static fn(string $key, string $default): string => is_string($lang[$key] ?? null) ? $lang[$key] : $default;
+        $kinds = [
+            'emphasis' => 'i', 'underline' => 'i', 'strong' => 'b',
+            'subscript' => 'sub', 'superscript' => 'sup', 'monospace' => 'code',
+        ];
+        $open = [];
+        $pieces = [];
+        $add = static function (string $text, ?string $href = null) use (&$pieces, &$open): void {
+            if ($text === '') {
+                return;
+            }
+            $piece = ['text' => $text];
+            if ($href !== null && $href !== '') {
+                $piece['href'] = $href;
+            }
+            if ($open !== []) {
+                $piece['kind'] = $open[count($open) - 1];
+            }
+            $pieces[] = $piece;
+        };
+        foreach ($calls as $call) {
+            $name = (string) ($call[0] ?? '');
+            $args = $call[1] ?? [];
+            if (preg_match('/^(emphasis|underline|strong|subscript|superscript|monospace)_(open|close)$/', $name, $m) === 1) {
+                if ($m[2] === 'open') {
+                    $open[] = $kinds[$m[1]];
+                } else {
+                    array_pop($open);
+                }
+                continue;
+            }
+            switch ($name) {
+                case 'cdata':
+                case 'unformatted':
+                    $add(is_string($args[0] ?? null) ? $args[0] : '');
+                    break;
+                case 'externallink':
+                case 'emaillink':
+                case 'internallink':
+                case 'interwikilink':
+                    $target = (string) ($args[0] ?? '');
+                    $label = $args[1] ?? null;
+                    $href = match ($name) {
+                        'externallink' => $target,
+                        'emaillink' => 'mailto:' . $target,
+                        'internallink' => function_exists('wl') ? wl(cleanID($target)) : $target,
+                        default => $target,
+                    };
+                    $add(is_string($label) && $label !== '' ? $label : $target, $href);
+                    break;
+                case 'doublequoteopening':
+                    $add($quote('doublequoteopening', "\u{201C}"));
+                    break;
+                case 'doublequoteclosing':
+                    $add($quote('doublequoteclosing', "\u{201D}"));
+                    break;
+                case 'singlequoteopening':
+                    $add($quote('singlequoteopening', "\u{2018}"));
+                    break;
+                case 'singlequoteclosing':
+                    $add($quote('singlequoteclosing', "\u{2019}"));
+                    break;
+                case 'apostrophe':
+                    $add($quote('apostrophe', "\u{2019}"));
+                    break;
+                case 'entity':
+                    $add(match ((string) ($args[0] ?? '')) {
+                        '--' => "\u{2013}", '---' => "\u{2014}", '...' => "\u{2026}",
+                        default => (string) ($args[0] ?? ''),
+                    });
+                    break;
+                case 'linebreak':
+                case 'p_open':
+                case 'p_close':
+                    $add(' ');
+                    break;
+            }
+        }
+        return $pieces;
+    }
+
+    /**
+     * A reference's authored attributes as an explicit record, keyed as
+     * the extractor's fields (`containerTitle`, ...); referenceMetadata.ts
+     * readExplicitMetadata(). A final `others` / `et al.` author entry
+     * marks the list incomplete.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function referenceRecord(array $attrs): array
+    {
+        $clean = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', (string) ($attrs[$key] ?? '')) ?? '');
+        $record = [];
+        foreach (metcomponents_bibextract::ATTRIBUTES as $field => $attribute) {
+            $value = $clean($attribute);
+            if ($value !== '') {
+                $record[$field] = $value;
+            }
+        }
+        if (isset($record['doi'])) {
+            $record['doi'] = metcomponents_doi::normalize($record['doi']);
+            if ($record['doi'] === '') {
+                unset($record['doi']);
+            }
+        }
+        if (isset($record['authors'])) {
+            $entries = array_values(array_filter(array_map('trim', explode(';', $record['authors'])), 'strlen'));
+            $last = $entries[count($entries) - 1] ?? '';
+            if (preg_match('/^(?:others|et\s+al\.?)$/iu', $last) === 1) {
+                array_pop($entries);
+                $record['authorsIncomplete'] = true;
+                if ($entries === []) {
+                    unset($record['authors']);
+                } else {
+                    $record['authors'] = implode('; ', $entries);
+                }
+            }
+        }
+        if ($clean('author-short') !== '') {
+            $record['authorShort'] = $clean('author-short');
+        }
+        return $record;
+    }
+
+    /**
+     * The whole pipeline for one reference (referenceMetadata.ts
+     * readReferenceMetadata()): the explicit record, and - when extraction
+     * is on and there is an authored body - the body model, its
+     * fingerprint, the raw extraction, and the resolved record with its
+     * analysis.
+     *
+     * @param array<string, string> $attrs
+     * @param list<array>|null $pieces bodyPiecesFromCalls()
+     * @return array{record: array, extraction?: array, fp?: string}
+     */
+    public static function resolveReference(array $attrs, ?array $pieces, string $extract): array
+    {
+        $record = self::referenceRecord($attrs);
+        if ($extract === 'off' || $pieces === null || $pieces === []) {
+            return ['record' => $record];
+        }
+        $body = metcomponents_bibextract::bodyModel($pieces);
+        if ($body['text'] === '') {
+            return ['record' => $record];
+        }
+        $extraction = metcomponents_bibextract::extract($body);
+        $resolved = metcomponents_bibresolve::resolve($record, $extraction);
+        $resolved['analysis'] = metcomponents_bibresolve::analysis($body, $extraction);
+        return ['record' => $resolved, 'extraction' => $extraction, 'fp' => metcomponents_bibextract::fingerprint($body)];
+    }
+
+    /**
+     * The `data-met-extracted` payload: the raw extraction and the body
+     * fingerprint it belongs to. The client re-resolves it against the
+     * current attributes, and re-extracts once the body no longer matches.
+     */
+    public static function extractedAttribute(array $resolution): string
+    {
+        if (!isset($resolution['extraction'])) {
+            return '';
+        }
+        $extraction = $resolution['extraction'];
+        $json = json_encode([
+            'v' => metcomponents_bibextract::version(),
+            'fp' => $resolution['fp'],
+            'fields' => (object) $extraction['fields'],
+            'issues' => $extraction['issues'],
+            'residual' => $extraction['residual'],
+            'evidence' => (object) $extraction['evidence'],
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return $json === false ? '' : $json;
     }
 
     public static function projectHeaderFromCalls(array $calls): array
@@ -3199,13 +3424,23 @@ final class metcomponents_component_manifest
             if (strtolower($plain('schema')) === 'none') {
                 $reference['schema'] = 'none';
             }
-            // Extracted metadata fills only what the attributes leave
-            // unset (the body arrives with the ENTER instruction, see
-            // syntax/flow.php handle()).
-            foreach (self::extractedReferenceFields($renderer, $attrs) as $key => $value) {
+            // The resolved record: explicit attributes win, extraction
+            // (when on) fills the gaps - the same record the entry, the
+            // citations and the exports read. An incomplete author list
+            // carries the names given only.
+            $resolution = self::resolveReference(
+                $attrs,
+                is_array($attrs['__body'] ?? null) ? $attrs['__body'] : null,
+                self::referencePresentation($renderer, $attrs)['extract'],
+            );
+            foreach ($resolution['record']['provenance'] ?? [] as $field => $_) {
+                $key = metcomponents_bibextract::ATTRIBUTES[$field] ?? '';
                 if (in_array($key, self::REFERENCE_FIELDS, true) && !isset($reference[$key])) {
-                    $reference[$key] = $value;
+                    $reference[$key] = (string) $resolution['record'][$field];
                 }
+            }
+            if (!empty($resolution['record']['authorsIncomplete']) && isset($resolution['record']['authors'])) {
+                $reference['authors'] = $resolution['record']['authors'];
             }
             $id = self::trimHtmlSpace($attrs['id'] ?? '');
             if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
@@ -3217,27 +3452,6 @@ final class metcomponents_component_manifest
                 $meta['references'][] = $reference;
             }
         }
-    }
-
-    /**
-     * A reference's extraction result for the current render, when its
-     * mode (own `extract`, bibliography, site default) is not `off` and it
-     * has an authored body (`__body`, set by the parser). Keyed by
-     * attribute name, explicit attributes excluded.
-     *
-     * @param array<string, string> $attrs
-     * @return array<string, string>
-     */
-    public static function extractedReferenceFields(Doku_Renderer $renderer, array $attrs): array
-    {
-        $body = $attrs['__body'] ?? '';
-        if ($body === '') {
-            return [];
-        }
-        if (self::referencePresentation($renderer, $attrs)['extract'] === 'off') {
-            return [];
-        }
-        return metcomponents_bibextract::supplement($attrs, $body)['fields'];
     }
 
     /** The `<met reference>` attributes recorded for a page's structured data. */

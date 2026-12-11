@@ -28,11 +28,24 @@ server, so it is in the page's HTML for search engines and readers without
 JavaScript (see the "Metadata only" preset): "Authors, Year: Title,
 *Journal*, Volume(Issue), Pages, DOI link".
 
-`content-source="generated"` (the default) shows the entry written from
-metadata. `manual` and `auto` prefer the authored body when there is one.
-Either choice falls back to the available source. These values inherit
-from the bibliography unless set on the reference. Authored HTML, links and
-formatting stay intact when generated text is selected.
+`content-source` decides what the entry shows. A formatted entry replaces an
+authored body only when nothing would be lost:
+
+<SpecTable
+  head={["content-source", "No body", "Body, extraction on", "Body, extraction off"]}
+  rows={[
+    ["`generated` (default)", "metadata entry", "formatted when the text was read completely and can be rebuilt; otherwise the body, with a diagnostic", "formatted when the attributes complete the entry type (journal article: authors, year, title, journal); otherwise the body"],
+    ["`auto`", "metadata entry", "formatted when the text can be rebuilt; otherwise the body", "the body"],
+    ["`manual`", "metadata entry", "the body", "the body"],
+  ]}
+/>
+
+"Rebuilt" means every part of the text was recognized, no field was
+ambiguous, and the text carries no extra wording, links or formatting the
+formatted entry would drop. A partial set of attributes therefore never
+truncates an authored entry. These values inherit from the bibliography
+unless set on the reference. The authored markup stays in the page, so
+copying and editing it are unaffected.
 
 Generated entries put `author-conjunction="and"` before the last author by
 default (`A, B, and C`; two authors read `A and B`); `ampersand` uses `&` and
@@ -76,26 +89,36 @@ generated entries; set them on the bibliography, or override per reference.
   head={["extract", "Behavior"]}
   rows={[
     ["`off` (default)", "Nothing is read from the text."],
-    ["`auto`", "Fields with no attribute are filled from the text when they are read with certainty; anything ambiguous stays empty."],
-    ["`strict`", "As `auto`, and conflicts with authored attributes or text it cannot read are reported in the browser console. A missing optional field is never an error."],
+    ["`auto`", "Fields with no attribute are filled from the text when they are read with certainty; anything ambiguous stays empty. An entry that can be rebuilt is shown formatted (see `content-source`)."],
+    ["`strict`", "As `auto`, and conflicts with authored attributes, ambiguous fields and text it cannot read are reported as diagnostics (browser console during development). A missing optional field is never an error."],
   ]}
 />
 
-- **What it reads:** authors (including `et al.`, particles such as *von*,
-  hyphenated initials and institutions), year and a/b suffix, title (commas
-  included), journal, volume(issue), pages or article number, DOI (with
-  punctuation such as `()<>;`), URL and arXiv id. Department style
-  (`Authors, Year: Title, Journal, ...`) and APA-like `Authors (Year). Title.`
-  are recognized.
-- **What it never does:** change what the entry displays, override an attribute
-  you wrote, guess a value, or fetch anything from the network.
+- **What it reads:** authors (inverted, natural or Vancouver order, `et al.`
+  and `and others`, particles such as *von*, suffixes, hyphenated initials and
+  institutions), year and a/b suffix, status (`in press`, `submitted`, `in
+  preparation`), title (commas included), journal, proceedings or book
+  (`In: Editors (Eds.), Book`), volume(issue), pages or article number,
+  report and thesis numbers, publisher, DOI (also from a link target, with
+  punctuation such as `()<>;`), URL, arXiv id, ISBN, ISSN and PMID. Department
+  style (`Authors, Year: Title, Journal, ...`), APA, Harvard, AMS and
+  Vancouver are recognized, and the entry type (article, chapter,
+  proceedings paper, book, report, thesis, preprint, dataset) is inferred
+  from the text.
+- **What it never does:** override an attribute you wrote, guess a value
+  where two readings compete, drop authored text it could not place, or
+  fetch anything from the network.
+- **Corrections:** an attribute fixes only its own field; the rest is still
+  read from the text, so `volume="22"` on a body with a typo is enough.
 - **Where values go:** citation labels, previews, DOI/export actions and the
   page's schema.org data. The server extracts on render, so search engines
   and readers without JavaScript get the same result; the browser re-reads an
   entry whose text changes.
-- **Where to set it:** the site default in the runtime configuration
-  (`components.bibliography.extract`), then the bibliography, then the
-  reference.
+- **Where to set it:** the reference, then the bibliography, then the site
+  default in the runtime configuration (`components.bibliography.extract`).
+  Every presentation setting (`content-source`, `author-style`,
+  `container-style`, `doi-style`, ...) follows the same order, on the server
+  and in the browser; an invalid value falls through to the next level.
 
 `author-short` is optional: citations derive it from `authors` the usual way
 (one author "Grabowski", two "Grabowski and Morrison", three or more

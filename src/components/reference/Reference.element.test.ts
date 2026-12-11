@@ -28,6 +28,11 @@ function mount(): { bibliography: HTMLElement; reference: HTMLElement } {
 
   reference.setAttribute("publication-title", "Snow microphysical processes");
 
+  reference.setAttribute(
+    "container-title",
+    "Atmospheric Chemistry and Physics",
+  );
+
   reference.setAttribute("doi", "10.5194/acp-26-3277-2026");
 
   reference.setAttribute("type", "article");

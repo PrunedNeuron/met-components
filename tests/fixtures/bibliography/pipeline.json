@@ -1,0 +1,1100 @@
+{
+  "$comment": "End-to-end reference pipeline: authored attributes + body pieces (text, link targets, markup) + presentation -> resolved record, content decision and generated entry runs. Checked by src/shared/referencePipeline.test.ts and dokuwiki-plugin/metcomponents/test-syntax.php, so server rendering, hydration and the docs compiler agree. presentation omits a value to take the built-in default. Reviewed by hand.",
+  "cases": [
+    {
+      "name": "an ordinary string becomes a formatted entry (extract on, default source)",
+      "attrs": {
+        "id": "chen"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "auto reconstructs as generated does",
+      "attrs": {
+        "id": "chen"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "manual keeps the body; extraction still resolves the record",
+      "attrs": {
+        "id": "chen"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "contentSource": "manual"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "extraction off, no metadata: the body stays",
+      "attrs": {
+        "id": "chen"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {},
+      "expected": {
+        "record": {},
+        "content": "manual",
+        "blockers": [
+          "missing:authors",
+          "missing:year|status",
+          "missing:title",
+          "missing:containerTitle|doi|url|publisher",
+          "empty-entry"
+        ],
+        "segments": []
+      }
+    },
+    {
+      "name": "extraction off, complete explicit article: trusted explicit metadata",
+      "attrs": {
+        "id": "a",
+        "authors": "Doe, J.; Roe, R.",
+        "year": "2020",
+        "publication-title": "A title",
+        "container-title": "A Journal",
+        "volume": "1",
+        "pages": "2-3"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., and R. Roe, 2020: A title, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, R.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J. and R. Roe, 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "extraction off, partial explicit metadata never truncates a body",
+      "attrs": {
+        "id": "p",
+        "authors": "Doe, J.",
+        "year": "2020"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: A title, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020"
+        },
+        "content": "manual",
+        "blockers": [
+          "missing:title",
+          "missing:containerTitle|doi|url|publisher"
+        ],
+        "segments": [["text", "Doe, J., 2020."]]
+      }
+    },
+    {
+      "name": "auto never claims an unanalysed body is reconstructable",
+      "attrs": {
+        "id": "a",
+        "authors": "Doe, J.; Roe, R.",
+        "year": "2020",
+        "publication-title": "A title",
+        "container-title": "A Journal",
+        "volume": "1",
+        "pages": "2-3"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., and R. Roe, 2020: A title, A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, R.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3"
+        },
+        "content": "manual",
+        "blockers": ["not-analysed"],
+        "segments": [
+          ["text", "Doe, J. and R. Roe, 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "an explicit attribute corrects its own field",
+      "attrs": {
+        "id": "chen",
+        "year": "2020"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2020",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "conflict",
+              "field": "year",
+              "resolved": true,
+              "detail": "2021"
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2020: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "no body: the entry from metadata",
+      "attrs": {
+        "id": "a",
+        "authors": "Doe, J.; Roe, R.",
+        "year": "2020",
+        "publication-title": "A title",
+        "container-title": "A Journal",
+        "volume": "1",
+        "pages": "2-3"
+      },
+      "pieces": [],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, R.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J. and R. Roe, 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "no body and no metadata: empty",
+      "attrs": {
+        "id": "e"
+      },
+      "pieces": [],
+      "presentation": {},
+      "expected": {
+        "record": {},
+        "content": "empty",
+        "blockers": [],
+        "segments": []
+      }
+    },
+    {
+      "name": "a body with content no field holds stays as written",
+      "attrs": {
+        "id": "n"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: A title, A Journal, 1, 2-3. Data available on request."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["residual:Data available on request"],
+        "segments": [
+          ["text", "Doe, J., 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "markup the entry cannot reproduce blocks regeneration",
+      "attrs": {
+        "id": "z"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Retrievals of Z"
+        },
+        {
+          "text": "DR",
+          "kind": "sub"
+        },
+        {
+          "text": ", A Journal, 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Retrievals of ZDR",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": ["markup:sub"],
+        "segments": [
+          ["text", "Doe, J., 2020: Retrievals of ZDR, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "an italic journal is reproduced, so it does not block",
+      "attrs": {
+        "id": "i"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: A title, "
+        },
+        {
+          "text": "A Journal",
+          "kind": "i"
+        },
+        {
+          "text": ", 1, 2-3."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    },
+    {
+      "name": "presentation props apply to extracted fields",
+      "attrs": {
+        "id": "chen"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto",
+        "authorStyle": "initials-first",
+        "authorConjunction": "ampersand",
+        "containerStyle": "bold",
+        "titleStyle": "quoted",
+        "doiStyle": "doi"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "J.-Y. Chen, S. Trömel, A. Ryzhkov, & C. Simmer, 2021: “Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network”, "
+          ],
+          ["b", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "doi:10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "an et al. list is shown as incomplete",
+      "attrs": {
+        "id": "f"
+      },
+      "pieces": [
+        {
+          "text": "Frech, M., et al., 2017a: Monitoring the data quality of the new polarimetric weather radar network, Journal of Atmospheric and Oceanic Technology, 34(6), 1201-1218."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Frech, M.",
+          "year": "2017",
+          "yearSuffix": "a",
+          "title": "Monitoring the data quality of the new polarimetric weather radar network",
+          "containerTitle": "Journal of Atmospheric and Oceanic Technology",
+          "volume": "34",
+          "issue": "6",
+          "pages": "1201-1218",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "yearSuffix": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Frech, M., et al., 2017a: Monitoring the data quality of the new polarimetric weather radar network, "
+          ],
+          ["i", "Journal of Atmospheric and Oceanic Technology"],
+          ["text", ", 34(6), 1201-1218."]
+        ]
+      }
+    },
+    {
+      "name": "an explicit incomplete author list",
+      "attrs": {
+        "id": "o",
+        "authors": "Doe, J.; others",
+        "year": "2020",
+        "publication-title": "A title"
+      },
+      "pieces": [],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "A title",
+          "authorsIncomplete": true
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [["text", "Doe, J., et al., 2020: A title."]]
+      }
+    },
+    {
+      "name": "an arXiv preprint",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: A preprint about clouds. arXiv:2301.01234."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "A preprint about clouds",
+          "arxiv": "2301.01234",
+          "type": "preprint",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "arxiv": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: A preprint about clouds, "],
+          ["a", "arXiv:2301.01234", "https://arxiv.org/abs/2301.01234"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "in press: the status stands in for the year",
+      "attrs": {
+        "id": "ip"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., in press: A forthcoming study, Atmospheric Research."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "status": "in press",
+          "title": "A forthcoming study",
+          "containerTitle": "Atmospheric Research",
+          "provenance": {
+            "authors": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., in press: A forthcoming study, "],
+          ["i", "Atmospheric Research"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "a book chapter",
+      "attrs": {
+        "id": "ch"
+      },
+      "pieces": [
+        {
+          "text": "Ryzhkov, A., and D. Zrnić, 2019: Polarimetric microphysics. In: Bringi, V. N., and M. Thurai (Eds.), Radar Meteorology, Springer, 123-145."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Ryzhkov, A.; Zrnić, D.",
+          "year": "2019",
+          "title": "Polarimetric microphysics",
+          "containerTitle": "Radar Meteorology",
+          "pages": "123-145",
+          "publisher": "Springer",
+          "editor": "Bringi, V. N.; Thurai, M.",
+          "type": "incollection",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "pages": "extracted",
+            "publisher": "extracted",
+            "editor": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Ryzhkov, A. and D. Zrnić, 2019: Polarimetric microphysics, In: V. N. Bringi and M. Thurai (Eds.), "
+          ],
+          ["i", "Radar Meteorology"],
+          ["text", ", 123-145, Springer."]
+        ]
+      }
+    },
+    {
+      "name": "a book: its title takes the container style",
+      "attrs": {
+        "id": "bk"
+      },
+      "pieces": [
+        {
+          "text": "Bringi, V. N., and V. Chandrasekar, 2001: Polarimetric Doppler Weather Radar: Principles and Applications. Cambridge University Press, ISBN 978-0-521-62384-1."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Bringi, V. N.; Chandrasekar, V.",
+          "year": "2001",
+          "title": "Polarimetric Doppler Weather Radar: Principles and Applications",
+          "publisher": "Cambridge University Press",
+          "isbn": "9780521623841",
+          "type": "book",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "isbn": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Bringi, V. N. and V. Chandrasekar, 2001: "],
+          [
+            "i",
+            "Polarimetric Doppler Weather Radar: Principles and Applications"
+          ],
+          ["text", ", Cambridge University Press, ISBN 9780521623841."]
+        ]
+      }
+    },
+    {
+      "name": "a report with a number",
+      "attrs": {
+        "id": "r",
+        "type": "techreport",
+        "authors": "{World Meteorological Organization}",
+        "year": "2017",
+        "publication-title": "International Cloud Atlas",
+        "container-title": "WMO",
+        "number": "407"
+      },
+      "pieces": [],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "{World Meteorological Organization}",
+          "year": "2017",
+          "title": "International Cloud Atlas",
+          "containerTitle": "WMO",
+          "number": "407",
+          "type": "techreport"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "World Meteorological Organization, 2017: International Cloud Atlas, "
+          ],
+          ["i", "WMO 407"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "unparseable authors: the body stays",
+      "attrs": {
+        "id": "u"
+      },
+      "pieces": [
+        {
+          "text": "Seifert A, Blahak U, and colleagues, 2026: Title of a paper, Weather and Forecasting, 41, 1-20."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "year": "2026",
+          "title": "Title of a paper",
+          "containerTitle": "Weather and Forecasting",
+          "volume": "41",
+          "pages": "1-20",
+          "type": "article",
+          "provenance": {
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-ambiguous",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "manual",
+        "blockers": ["missing:authors", "authors-ambiguous:authors"],
+        "segments": [
+          ["text", "2026: Title of a paper, "],
+          ["i", "Weather and Forecasting"],
+          ["text", ", 41, 1-20."]
+        ]
+      }
+    },
+    {
+      "name": "Vancouver",
+      "attrs": {
+        "id": "v"
+      },
+      "pieces": [
+        {
+          "text": "Smith J, Doe A. Radar meets lidar. Atmos Res. 2020;245(3):105-20."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.; Doe, A.",
+          "year": "2020",
+          "title": "Radar meets lidar",
+          "containerTitle": "Atmos Res",
+          "volume": "245",
+          "issue": "3",
+          "pages": "105-20",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J. and A. Doe, 2020: Radar meets lidar, "],
+          ["i", "Atmos Res"],
+          ["text", ", 245(3), 105-20."]
+        ]
+      }
+    },
+    {
+      "name": "a DOI from a link target",
+      "attrs": {
+        "id": "l"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: A title, A Journal, 1, 2-3, "
+        },
+        {
+          "text": "link",
+          "href": "https://doi.org/10.1000/xyz"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "doi": "10.1000/xyz",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3, "],
+          ["a", "https://doi.org/10.1000/xyz", "https://doi.org/10.1000/xyz"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "a non-DOI link in the body is content to keep",
+      "attrs": {
+        "id": "k"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: A title, A Journal, 1, 2-3, see "
+        },
+        {
+          "text": "supplement",
+          "href": "https://example.org/supplement"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "extract": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "A Journal",
+          "volume": "1",
+          "pages": "2-3",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "manual",
+        "blockers": [
+          "residual:link:https://example.org/supplement",
+          "residual:see supplement"
+        ],
+        "segments": [
+          ["text", "Doe, J., 2020: A title, "],
+          ["i", "A Journal"],
+          ["text", ", 1, 2-3."]
+        ]
+      }
+    }
+  ]
+}

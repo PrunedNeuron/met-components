@@ -1,0 +1,56 @@
+{
+  "$comment": "Hand review for tests/eval/extraction.eval.test.ts. entries[<site>:<page>#<id>]: corrected = attribute values that are wrong on the page (they replace the attribute as ground truth); regeneration = the verdict on a generated entry whose tokens differ from the authored body.",
+  "entries": {
+    "spp2115:hidden/projects/fragile/variant.txt#ref-fragile-seifert-submitted": {
+      "regeneration": "correct"
+    },
+    "spp2115:invited_scientists/chandra.txt#ref-chandrasekar-1990": {
+      "regeneration": "correct"
+    },
+    "spp2115:projects/hydrocolumn.txt#ref-2021-voigt-2021": {
+      "regeneration": "correct"
+    },
+    "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2021-mendrok-2021": {
+      "regeneration": "correct"
+    },
+    "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2021-pejcic-2021": {
+      "regeneration": "correct"
+    },
+    "spp2115:projects/picnicc.txt#ref-picnicc-2020-mech-2020": {
+      "regeneration": "correct"
+    },
+    "spp2115:projects/polarimetric_phased_array_radar.txt#ref-wrad-2020-zhang-2011": {
+      "regeneration": "correct"
+    },
+    "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2019-morrison-2009": {
+      "regeneration": "correct"
+    },
+    "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2019-morrison-milbrandt-2015": {
+      "regeneration": "correct"
+    },
+    "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2019-thompson-2008": {
+      "regeneration": "correct"
+    },
+    "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2019-thompson-eidhammer-2014": {
+      "regeneration": "correct"
+    },
+    "realpep:projects/infrastructure.txt#ref-2025-ryzhkov-zrnic-2019": {
+      "regeneration": "correct"
+    },
+    "realpep:projects/infrastructure.txt#ref-2025-wang-2022": {
+      "regeneration": "correct"
+    },
+    "realpep:projects/qpf.txt#ref-2023-blanke-2023": {
+      "regeneration": "correct"
+    },
+    "realpep:projects/qpf.txt#ref-2023-carlin-2021": {
+      "regeneration": "correct"
+    },
+    "realpep:projects/qpf.txt#ref-2023-reimann-2021": {
+      "regeneration": "correct"
+    },
+    "realpep:projects/qpf.txt#ref-2023-roberts-lean-2008": {
+      "regeneration": "correct"
+    }
+  }
+}

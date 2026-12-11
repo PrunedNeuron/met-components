@@ -2,6 +2,7 @@ import { owningBibliography, referenceNumber } from "./bibliographySettings";
 import { FIGURE_STATE_CHANGE_EVENT } from "./figureEvents";
 import { documentAnchor } from "./fragment";
 import {
+  isOwnReferenceNode,
   onExtractorReady,
   type ReferenceMetadata,
   readReferenceMetadata,
@@ -160,7 +161,18 @@ function markDirty(node: Node): void {
   }
 }
 
+/** A reference's own rendering (its generated entry, the authored body it
+ * parks while that shows) is not an edit of it. */
+function isOwnRecord(record: MutationRecord): boolean {
+  if (record.type === "childList") {
+    const nodes = [...record.addedNodes, ...record.removedNodes];
+    return nodes.length > 0 && nodes.every(isOwnReferenceNode);
+  }
+  return isOwnReferenceNode(record.target);
+}
+
 function isRelevantRecord(record: MutationRecord): boolean {
+  if (isOwnRecord(record)) return false;
   // A childList record's target is the parent whose children changed -
   // for content added to <body> that is an ancestor of every scholarly
   // element, so only the added/removed nodes themselves are judged.
@@ -232,6 +244,10 @@ const OBSERVED_ATTRIBUTES = [
   "pmid",
   "license",
   "keywords",
+  "status",
+  "number",
+  // A link destination inside a reference body is extraction input.
+  "href",
   "content-source",
   "author-style",
   "author-conjunction",
@@ -270,6 +286,25 @@ function ensureStarted(): void {
     metadataCache = new WeakMap();
     queueSync();
   });
+}
+
+/**
+ * Runs a reference's own DOM writes (generated entry, branch switch) and
+ * drops the mutation records they cause, so rendering never reads as an
+ * edit: no re-extraction, no re-render loop. Records of genuine edits made
+ * in the same task are kept.
+ */
+export function withOwnReferenceMutations(
+  host: Element,
+  write: () => void,
+): void {
+  write();
+  if (!observer) return;
+  const records = observer.takeRecords();
+  const foreign = records.filter(
+    (record) => !(host.contains(record.target) && isOwnRecord(record)),
+  );
+  if (foreign.length > 0) queueSyncIfRelevant(foreign);
 }
 
 export function subscribeScholarRegistry(listener: Listener): () => void {

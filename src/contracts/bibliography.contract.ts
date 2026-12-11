@@ -61,7 +61,7 @@ export const bibliographyContract =
         inheritable: false,
         security: "none",
         description:
-          "Default displayed content for child references. `generated` (default) is built from the reference's metadata, falling back to an authored body when there is none; `auto` and `manual` prefer authored bodies. Each reference may override it.",
+          "Default displayed content for child references. `generated` (default) formats the entry from its metadata whenever the authored text was read and can be rebuilt without loss (with extraction off: when the explicit attributes complete the entry type), and keeps the authored text otherwise; `auto` formats only text it has read; `manual` keeps authored text. Each reference may override it; with no body every source shows the metadata entry.",
       },
       authorStyle: {
         attribute: "author-style",
@@ -308,7 +308,7 @@ export const bibliographyContract =
         inheritable: false,
         security: "none",
         description:
-          "Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off` (default): attributes only. `auto`: confident fields fill gaps the attributes leave - explicit attributes always win, and the displayed entry never changes. `strict`: the same, and conflicts or unreadable entries are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.",
+          "Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off` (default): attributes only. `auto`: confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.",
       },
       exports: {
         attribute: "exports",

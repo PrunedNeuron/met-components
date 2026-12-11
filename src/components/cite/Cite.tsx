@@ -10,13 +10,11 @@ import {
   type CitationMode,
   type CitationPart,
   citationPartsText,
-  explicitMetadata,
+  decideReferenceContent,
   formatAuthors,
   formatCitation,
   formatReferenceFallback,
-  hasGeneratedReference,
   type ReferenceMetadata,
-  resolveReferenceContent,
 } from "../../shared/referenceMetadata";
 import { ScholarLink } from "../../shared/ScholarLink";
 import type { ScholarPreviewModel } from "../../shared/ScholarPreview";
@@ -287,19 +285,19 @@ function CitationLink({
             titleStyle: "plain" as const,
             doiStyle: "url" as const,
           };
-    const selected = resolveReferenceContent(
-      presentation.contentSource,
+    const selected = decideReferenceContent(
+      metadata,
+      presentation,
       Boolean(metadata.bodyText),
-      hasGeneratedReference(metadata, presentation),
-    );
+    ).content;
     const triggerLabel = formatCitation([metadata], "bare");
     const citationText =
       selected === "manual"
         ? metadata.bodyText
-        : // Exactly the entry the bibliography renders: authored fields
-          // only (never extracted ones) in its resolved presentation.
+        : // Exactly the entry the bibliography renders, from the same
+          // resolved record and presentation.
           formatReferenceFallback(
-            explicitMetadata(metadata),
+            metadata,
             presentation.authorStyle,
             presentation.authorConjunction,
             {

@@ -61,7 +61,8 @@ describe("<met-cite>", () => {
       element.setAttribute("type", "preprint");
       element.setAttribute("content-source", "generated");
       element.setAttribute("extract", "auto");
-      // Extraction may infer a journal; the rendered entry never shows it.
+      // Extraction completes the entry from the body; the explicit title
+      // and type still win.
       element.textContent = "Chen, J.-Y., 2020: A study, Some Journal, 3, 1-5.";
       document.body.append(element);
       mounted.push(element);
@@ -86,7 +87,7 @@ describe("<met-cite>", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     const text = String(writeText.mock.calls[0]?.[0]);
     expect(text).toContain("\u201cA study");
-    expect(text).not.toContain("Some Journal");
+    expect(text).toContain("Some Journal, 3, 1-5.");
   });
 
   it("generates parenthetical and narrative labels from normalized metadata", async () => {
@@ -277,7 +278,10 @@ describe("<met-cite> bibliography-level previews", () => {
         preview()?.querySelector(".met-scholar-preview__entry"),
       ).toHaveTextContent("Authored entry text."),
     );
+    // Partial metadata never replaces an authored body (it would truncate
+    // it); without one, the entry is generated from what there is.
     await act(async () => {
+      ref.textContent = "";
       bibliography.setAttribute("content-source", "generated");
       bibliography.setAttribute("author-style", "initials-first");
     });

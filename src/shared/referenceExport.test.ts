@@ -36,8 +36,9 @@ describe("referenceToBibtex (validated by a real BibTeX parser)", () => {
       if (record.doi) expect(entry?.fields.doi).toBe(record.doi);
       if (record.year) expect(entry?.fields.year).toBe(record.year);
       if (record.authors) {
+        // An incomplete list ends in BibTeX's own "and others".
         expect(entry?.fields.author).toHaveLength(
-          record.authors.split(";").length,
+          record.authors.split(";").length + (record.authorsIncomplete ? 1 : 0),
         );
       }
     },
@@ -89,7 +90,8 @@ describe("RIS and CSL-JSON", () => {
     ["paper-conference", "inproceedings", "paper-conference", "CPAPER"],
     ["Chapter", "incollection", "chapter", "CHAP"],
     ["webpage", "online", "webpage", "ELEC"],
-    ["preprint", "unpublished", "manuscript", "UNPB"],
+    ["preprint", "misc", "article", "UNPB"],
+    ["unpublished", "unpublished", "manuscript", "UNPB"],
     ["inproceedings", "inproceedings", "paper-conference", "CPAPER"],
   ])("type %s exports as @%s, CSL %s and RIS %s", (type, bib, csl, ris) => {
     const typed = { ...record, type };

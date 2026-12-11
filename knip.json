@@ -12,6 +12,7 @@
     "scripts/build-plugin-css.mjs",
     "scripts/check-*.mjs",
     "scripts/run-checks.mjs",
+    "scripts/build-bib-corpus.mjs",
     "scripts/measure/*.mjs",
     "scripts/ci/*.mjs",
     "tests/browser/**/*.spec.ts",

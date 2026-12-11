@@ -34,7 +34,7 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Override the bibliography's displayed-content source: `generated` (default) prefers metadata, with the authored body as fallback when there is none; `auto`/`manual` prefer authored text.",
+        "Override the bibliography's displayed-content source. `generated` (default): a formatted entry when the authored text was read and can be rebuilt without loss (or, with extraction off, when the explicit attributes complete the entry type); otherwise the authored text, with a diagnostic. `auto`: the same, but never without reading the text. `manual`: the authored text. With no body, every source shows the metadata entry.",
     },
     authorStyle: {
       attribute: "author-style",
@@ -94,7 +94,7 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win) and never change what the entry displays.",
+        "Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win); see `content-source` for when the entry is shown formatted.",
     },
     authorShort: metadata(
       "author-short",
@@ -120,6 +120,14 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
     volume: metadata("volume", "Publication volume."),
     issue: metadata("issue", "Publication issue or number."),
     pages: metadata("pages", "Page range or article number."),
+    number: metadata(
+      "number",
+      "Report, thesis or series number (`Tech. Rep. 123`).",
+    ),
+    status: metadata(
+      "status",
+      "Publication status in place of or beside a year: `in press`, `submitted`, `accepted`, `in preparation`, `forthcoming`.",
+    ),
     doi: metadata(
       "doi",
       "Digital Object Identifier, with or without a doi.org prefix.",

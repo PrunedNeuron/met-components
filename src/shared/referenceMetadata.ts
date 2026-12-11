@@ -1,6 +1,24 @@
+import { version as RULES_VERSION } from "./bibliographyProfiles.json";
 import { displayUrl, doiDisplayUrl, doiUrl, normalizeDoi } from "./doi";
 import { type ExtractMode, resolveExtractMode } from "./extractMode";
-import type { ExtractedFields, extractReference } from "./referenceExtract";
+import {
+  type BodyModel,
+  bodyFingerprint,
+  bodySlice,
+  buildBodyModel,
+  domBodyPieces,
+} from "./referenceBody";
+import type { ExtractionResult, extractReference } from "./referenceExtract";
+import {
+  missingRequired,
+  profileType,
+  type ReferenceAnalysis,
+  type ReferenceIssue,
+  type ResolvedField,
+  reconstructionBlockers,
+  resolveFields,
+} from "./referenceResolve";
+import { getRuntimeConfigOverride } from "./runtimeConfigState";
 import { isSafeUrl } from "./urlSafety";
 
 export { doiUrl, normalizeDoi };
@@ -31,12 +49,22 @@ export type ReferenceMetadata = {
   pmid?: string;
   license?: string;
   keywords?: string;
+  /** Report or series number (`number`). */
+  number?: string;
+  /** Publication status in place of a year (`status`: `in press`, ...). */
+  status?: string;
+  /** The author list is not complete (`et al.` / a final `others` entry). */
+  authorsIncomplete?: boolean;
+  /** The reference says it is undated (`n.d.`). */
+  undated?: boolean;
   /** Plain-text form of the authoritative authored light-DOM body. */
   bodyText?: string;
   /** Fields inferred from the body (`extract`), never authored attributes. */
-  provenance?: Partial<Record<keyof ExtractedFields, "extracted">>;
-  /** Extraction diagnostics: `conflict:<attribute>`, `authors-ambiguous`, ... */
-  extractIssues?: string[];
+  provenance?: Partial<Record<ResolvedField, "extracted">>;
+  /** Extraction and resolution findings (resolved ones never block). */
+  issues?: ReferenceIssue[];
+  /** Present when the body was analysed: what extraction could not place. */
+  analysis?: ReferenceAnalysis;
 };
 
 const CONTENT_SOURCES = ["auto", "manual", "generated"] as const;
@@ -97,6 +125,20 @@ export function referenceAuthoredBodyText(
  * moment the manual body is shown again.
  */
 const parkedBodies = new WeakMap<Element, Node[]>();
+/** Nodes showReferenceBranch() itself moved (parked or put back). */
+const movedByBranch = new WeakSet<Node>();
+
+/** Whether a mutation of `node` under `host` was the reference's own
+ * branch switch (its generated entry, or authored nodes it parked or put
+ * back) rather than an edit. */
+export function isOwnReferenceNode(node: Node): boolean {
+  if (movedByBranch.has(node)) {
+    movedByBranch.delete(node);
+    return true;
+  }
+  const element = node instanceof Element ? node : node.parentElement;
+  return Boolean(element?.closest(`[${GENERATED_REFERENCE_ATTRIBUTE}]`));
+}
 
 /** The authored body, wherever it currently is. */
 function authoredBodyNodes(element: Element): Node[] {
@@ -136,7 +178,10 @@ export function showReferenceBranch(
         ),
     );
     if (authored.length === 0) return;
-    for (const node of authored) node.remove();
+    for (const node of authored) {
+      movedByBranch.add(node);
+      node.remove();
+    }
     // While the generated entry shows, the authored body is parked, so
     // authored nodes in the document are a replacement body written from
     // outside (live edit, script): it supersedes the parked one.
@@ -147,20 +192,61 @@ export function showReferenceBranch(
   const parked = parkedBodies.get(element);
   if (parked) {
     parkedBodies.delete(element);
+    for (const node of parked) movedByBranch.add(node);
     element.prepend(...parked);
   }
 }
 
-export type ResolvedReferenceContent = "manual" | "generated" | "empty";
+type ResolvedReferenceContent = "manual" | "generated" | "empty";
 
-export function resolveReferenceContent(
-  source: ContentSource,
-  hasManual: boolean,
-  hasGenerated: boolean,
-): ResolvedReferenceContent {
-  if (source === "generated" && hasGenerated) return "generated";
-  if (hasManual) return "manual";
-  return hasGenerated ? "generated" : "empty";
+export type ContentDecision = {
+  content: ResolvedReferenceContent;
+  /** Why an authored body was kept instead of a generated entry. */
+  blockers: string[];
+};
+
+/**
+ * Which representation of a reference is shown - the ONE decision the
+ * live entry, the preview, the docs compiler and the server
+ * (bibresolve.php decideContent()) share:
+ *
+ * | content-source | no body          | body, analysed (`extract` on) | body, not analysed           |
+ * |----------------|------------------|-------------------------------|------------------------------|
+ * | `manual`       | metadata entry   | body                          | body                         |
+ * | `auto`         | metadata entry   | generated if reconstructable  | body                         |
+ * | `generated`    | metadata entry   | generated if reconstructable  | generated if the explicit    |
+ * |                |                  |                               | metadata meets its type's    |
+ * |                |                  |                               | required fields, else body   |
+ *
+ * "Reconstructable": the type's required fields are present, no
+ * unresolved ambiguity touches a field, and nothing of the body is left
+ * unrepresented (unparsed text, other links, markup the entry would lose).
+ * Without analysis `generated` trusts explicit metadata (the long-standing
+ * metadata-first workflow) but never claims to have checked the body.
+ */
+export function decideReferenceContent(
+  metadata: ReferenceMetadata,
+  presentation: ReferencePresentation & { contentSource: ContentSource },
+  hasBody: boolean,
+): ContentDecision {
+  const renderable = referenceSegments(metadata, presentation).length > 0;
+  if (!hasBody)
+    return { content: renderable ? "generated" : "empty", blockers: [] };
+  if (presentation.contentSource === "manual")
+    return { content: "manual", blockers: [] };
+  if (metadata.analysis) {
+    const blockers = reconstructionBlockers(metadata);
+    if (!renderable) blockers.push("empty-entry");
+    return {
+      content: blockers.length === 0 ? "generated" : "manual",
+      blockers,
+    };
+  }
+  if (presentation.contentSource === "auto")
+    return { content: "manual", blockers: ["not-analysed"] };
+  const blockers = missingRequired(metadata).map((field) => `missing:${field}`);
+  if (!renderable) blockers.push("empty-entry");
+  return { content: blockers.length === 0 ? "generated" : "manual", blockers };
 }
 
 const collapseWhitespace = (
@@ -170,42 +256,122 @@ const collapseWhitespace = (
   return normalized || undefined;
 };
 
-/** The authored metadata attributes, read as they are. */
-function readExplicitMetadata(element: HTMLElement): ReferenceMetadata {
+/**
+ * `authors` with a final `others` / `et al.` entry ("Wang, Y.; others",
+ * BibTeX's `and others`): the names given, and that the list is incomplete.
+ */
+function splitIncompleteAuthors(value: string | undefined): {
+  authors?: string;
+  incomplete: boolean;
+} {
+  if (!value) return { incomplete: false };
+  const entries = value
+    .split(";")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const last = entries[entries.length - 1];
+  if (last && /^(?:others|et\s+al\.?)$/iu.test(last)) {
+    entries.pop();
+    return { authors: entries.join("; ") || undefined, incomplete: true };
+  }
+  return { authors: value, incomplete: false };
+}
+
+/**
+ * The authored metadata attributes, read as they are - from a host
+ * element, or from an attribute map (the docs compiler, the server's
+ * component.php referenceRecord()).
+ */
+export function referenceRecordFromAttributes(
+  attribute: (name: string) => string | null | undefined,
+  id: string,
+  bodyText?: string,
+): ReferenceMetadata {
+  const read = (name: string) => collapseWhitespace(attribute(name));
+  const authors = splitIncompleteAuthors(read("authors"));
   return {
-    id: element.id,
-    authorShort: collapseWhitespace(element.getAttribute("author-short")),
-    year: collapseWhitespace(element.getAttribute("year")),
-    yearSuffix: collapseWhitespace(element.getAttribute("year-suffix")),
-    authors: collapseWhitespace(element.getAttribute("authors")),
-    title: collapseWhitespace(element.getAttribute("publication-title")),
-    containerTitle: collapseWhitespace(element.getAttribute("container-title")),
-    volume: collapseWhitespace(element.getAttribute("volume")),
-    issue: collapseWhitespace(element.getAttribute("issue")),
-    pages: collapseWhitespace(element.getAttribute("pages")),
-    doi: normalizeDoi(element.getAttribute("doi")),
-    url: collapseWhitespace(element.getAttribute("url")),
-    type: collapseWhitespace(element.getAttribute("type")),
-    bibtexKey: collapseWhitespace(element.getAttribute("bibtex-key")),
-    publisher: collapseWhitespace(element.getAttribute("publisher")),
-    editor: collapseWhitespace(element.getAttribute("editor")),
-    isbn: collapseWhitespace(element.getAttribute("isbn")),
-    issn: collapseWhitespace(element.getAttribute("issn")),
-    abstract: collapseWhitespace(element.getAttribute("abstract")),
-    language: collapseWhitespace(element.getAttribute("language")),
-    date: collapseWhitespace(element.getAttribute("date")),
-    arxiv: collapseWhitespace(element.getAttribute("arxiv")),
-    pmid: collapseWhitespace(element.getAttribute("pmid")),
-    license: collapseWhitespace(element.getAttribute("license")),
-    keywords: collapseWhitespace(element.getAttribute("keywords")),
-    bodyText: referenceAuthoredBodyText(element),
+    id,
+    authorShort: read("author-short"),
+    year: read("year"),
+    yearSuffix: read("year-suffix"),
+    authors: authors.authors,
+    ...(authors.incomplete ? { authorsIncomplete: true } : {}),
+    status: read("status"),
+    number: read("number"),
+    title: read("publication-title"),
+    containerTitle: read("container-title"),
+    volume: read("volume"),
+    issue: read("issue"),
+    pages: read("pages"),
+    doi: normalizeDoi(attribute("doi")),
+    url: read("url"),
+    type: read("type"),
+    bibtexKey: read("bibtex-key"),
+    publisher: read("publisher"),
+    editor: read("editor"),
+    isbn: read("isbn"),
+    issn: read("issn"),
+    abstract: read("abstract"),
+    language: read("language"),
+    date: read("date"),
+    arxiv: read("arxiv"),
+    pmid: read("pmid"),
+    license: read("license"),
+    keywords: read("keywords"),
+    bodyText,
   };
 }
 
-/** Server-extracted fields (`data-met-extracted`), as the server saw the body. */
+const readExplicitMetadata = (element: HTMLElement, bodyText?: string) =>
+  referenceRecordFromAttributes(
+    (name) => element.getAttribute(name),
+    element.id,
+    bodyText,
+  );
+
+/**
+ * The resolved record of an analysed body: explicit attributes win,
+ * extraction fills the gaps, and the analysis (residual, markup) is kept
+ * for the reconstruction decision.
+ */
+export function resolveReferenceRecord(
+  explicit: ReferenceMetadata,
+  body: BodyModel,
+  extraction: ExtractionResult,
+): ReferenceMetadata {
+  const resolved = resolveFields(explicit, extraction);
+  resolved.analysis = {
+    residual: extraction.residual,
+    spans: body.spans.map((span) => ({
+      ...span,
+      text: bodySlice(body, span.start, span.end),
+    })),
+    ...(extraction.evidence.typeBasis
+      ? { typeBasis: extraction.evidence.typeBasis }
+      : {}),
+  };
+  return resolved;
+}
+
+/** The canonical body model of a reference's authored body. */
+function referenceBodyModel(element: Element): BodyModel {
+  return buildBodyModel(
+    domBodyPieces(
+      authoredBodyNodes(element).filter(
+        (node) =>
+          node.nodeType !== Node.COMMENT_NODE &&
+          !(
+            node instanceof Element &&
+            node.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE)
+          ),
+      ),
+    ),
+  );
+}
+
+/** The server's raw extraction (`data-met-extracted`) and the fingerprint
+ * of the body model it read. */
 const SERVER_EXTRACTED_ATTRIBUTE = "data-met-extracted";
-/** The body text each reference had when its server extraction was first used. */
-const serverBodies = new WeakMap<Element, string | undefined>();
 
 /** A reference's extraction mode: its own `extract`, else its bibliography's. */
 function referenceExtractMode(element: Element): ExtractMode {
@@ -215,6 +381,14 @@ function referenceExtractMode(element: Element): ExtractMode {
       element.parentElement
         ?.closest("met-bibliography")
         ?.getAttribute("data-met-bibliography-extract"),
+    ) ??
+    // A standalone reference: the site's runtime default, as on the server.
+    resolveExtractMode(
+      (
+        getRuntimeConfigOverride()?.components?.bibliography as
+          | { extract?: unknown }
+          | undefined
+      )?.extract,
     ) ??
     "off"
   );
@@ -247,105 +421,76 @@ function requestExtractor(): void {
   );
 }
 
+/** One extraction per reference per body: keyed by the body fingerprint,
+ * so an attribute edit re-resolves without extracting again. */
+const extractions = new WeakMap<
+  Element,
+  { fingerprint: string; result: ExtractionResult }
+>();
+
+function serverExtraction(
+  element: Element,
+  fingerprint: string,
+): ExtractionResult | undefined {
+  const raw = element.getAttribute(SERVER_EXTRACTED_ATTRIBUTE);
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as Partial<ExtractionResult> & {
+      fp?: string;
+    };
+    // Another body (edited since), another extractor version, or the
+    // server read the body differently: extract here instead.
+    if (parsed.fp !== fingerprint) return undefined;
+    return {
+      fields: parsed.fields ?? {},
+      issues: parsed.issues ?? [],
+      residual: parsed.residual ?? [],
+      evidence: parsed.evidence ?? {},
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 function extractedFor(
   element: HTMLElement,
-  bodyText: string | undefined,
-): { fields: ExtractedFields; issues: string[] } | undefined {
-  if (!bodyText) return undefined;
-  // The server's result stands for as long as the body is the one it read;
-  // an edited body is extracted again here.
-  const server = element.getAttribute(SERVER_EXTRACTED_ATTRIBUTE);
-  if (server) {
-    if (!serverBodies.has(element)) serverBodies.set(element, bodyText);
-    if (serverBodies.get(element) === bodyText) {
-      try {
-        const parsed = JSON.parse(server) as {
-          fields?: ExtractedFields;
-          issues?: string[];
-        };
-        return { fields: parsed.fields ?? {}, issues: parsed.issues ?? [] };
-      } catch {
-        // A malformed attribute is ignored: extract on the client instead.
-      }
-    }
+  body: BodyModel,
+): ExtractionResult | undefined {
+  if (!body.text) return undefined;
+  const fingerprint = bodyFingerprint(body, RULES_VERSION);
+  const cached = extractions.get(element);
+  if (cached?.fingerprint === fingerprint) return cached.result;
+  const result = serverExtraction(element, fingerprint) ?? extractor?.(body);
+  if (!result) {
+    requestExtractor();
+    return undefined;
   }
-  if (extractor) return extractor(bodyText);
-  requestExtractor();
-  return undefined;
+  extractions.set(element, { fingerprint, result });
+  return result;
 }
 
-const EXTRACTED_KEYS: ReadonlyArray<keyof ExtractedFields> = [
-  "authors",
-  "authorShort",
-  "year",
-  "yearSuffix",
-  "title",
-  "containerTitle",
-  "volume",
-  "issue",
-  "pages",
-  "doi",
-  "url",
-  "arxiv",
-];
-
-/** Explicit metadata always wins; extraction only fills the gaps, and a
- * disagreement on an identity-bearing field is reported, never resolved
- * in the extractor's favour. Mirrors bibextract.php supplement(). */
-function supplementMetadata(
-  explicit: ReferenceMetadata,
-  extracted: { fields: ExtractedFields; issues: string[] },
-): ReferenceMetadata {
-  const merged: ReferenceMetadata = { ...explicit };
-  const provenance: NonNullable<ReferenceMetadata["provenance"]> = {};
-  const issues = [...extracted.issues];
-  for (const key of EXTRACTED_KEYS) {
-    const value = extracted.fields[key];
-    if (!value) continue;
-    const current = explicit[key];
-    if (!current) {
-      merged[key] = key === "doi" ? normalizeDoi(value) : value;
-      provenance[key] = "extracted";
-    } else if ((key === "year" || key === "volume") && current !== value) {
-      issues.push(`conflict:${key}`);
-    } else if (
-      key === "doi" &&
-      normalizeDoi(current)?.toLowerCase() !==
-        normalizeDoi(value)?.toLowerCase()
-    ) {
-      issues.push("conflict:doi");
-    }
-  }
-  if (Object.keys(provenance).length > 0) merged.provenance = provenance;
-  if (issues.length > 0) merged.extractIssues = issues;
-  return merged;
-}
-
+/**
+ * A reference's resolved record: explicit attributes, and - with
+ * extraction on - what the authored body adds, field by field (explicit
+ * always wins). Derived values (the citation label, the BibTeX key) are
+ * computed from this record by their consumers, never stored.
+ */
 export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
-  const explicit = readExplicitMetadata(element);
+  const body = referenceBodyModel(element);
+  const explicit = readExplicitMetadata(element, body.text || undefined);
   if (referenceExtractMode(element) === "off") return explicit;
-  const extracted = extractedFor(element, explicit.bodyText);
-  return extracted ? supplementMetadata(explicit, extracted) : explicit;
+  const extraction = extractedFor(element, body);
+  if (!extraction) return explicit;
+  return resolveReferenceRecord(explicit, body, extraction);
 }
 
-/** Only authored metadata: what a generated entry may be built from. */
-export function explicitMetadata(
-  metadata: ReferenceMetadata,
-): ReferenceMetadata {
-  if (!metadata.provenance) return metadata;
-  const explicit: ReferenceMetadata = { ...metadata };
-  for (const key of Object.keys(metadata.provenance) as Array<
-    keyof ExtractedFields
-  >) {
-    delete explicit[key];
-  }
-  delete explicit.provenance;
-  return explicit;
-}
-
+/** "2021a"; a status ("in press") or "n.d." when there is no year. */
 function yearLabel(metadata: ReferenceMetadata): string | undefined {
   const year = metadata.year;
-  if (!year) return undefined;
+  if (!year) {
+    if (metadata.status) return metadata.status;
+    return metadata.undated ? "n.d." : undefined;
+  }
   return `${year}${metadata.yearSuffix ?? ""}`;
 }
 
@@ -423,6 +568,7 @@ export function formatAuthors(
   authors: string | undefined,
   style: AuthorStyle,
   conjunction: AuthorConjunction = "and",
+  incomplete = false,
 ): string | undefined {
   const formatted = splitAuthors(authors).map((author, index) => {
     const literal = /^\{(.+)\}$/su.exec(author)?.[1];
@@ -440,7 +586,10 @@ export function formatAuthors(
     }
     return natural;
   });
-  return formatted.length ? joinAuthors(formatted, conjunction) : undefined;
+  if (formatted.length === 0) return undefined;
+  // An incomplete list is never joined as if it were complete.
+  if (incomplete) return `${formatted.join(", ")}, et al.`;
+  return joinAuthors(formatted, conjunction);
 }
 
 /**
@@ -465,10 +614,13 @@ export function joinAuthors(
  */
 export function deriveAuthorShort(
   authors: string | undefined,
+  incomplete = false,
 ): string | undefined {
   const names = splitAuthors(authors).map(familyName).filter(Boolean);
   const [first, second] = names;
   if (!first) return undefined;
+  // An incomplete list never reads as a complete one.
+  if (incomplete) return `${first} et al.`;
   if (names.length === 1) return first;
   if (names.length === 2) return `${first} and ${second}`;
   return `${first} et al.`;
@@ -476,7 +628,10 @@ export function deriveAuthorShort(
 
 /** The author label a citation shows for a reference. */
 function citationAuthor(metadata: ReferenceMetadata): string | undefined {
-  return metadata.authorShort || deriveAuthorShort(metadata.authors);
+  return (
+    metadata.authorShort ||
+    deriveAuthorShort(metadata.authors, metadata.authorsIncomplete)
+  );
 }
 
 /**
@@ -907,58 +1062,6 @@ export function formatCitation(
 /** The pieces of a metadata-generated bibliography entry, in the
  * "Authors, Year: Title, Container, Volume(Issue), Pages, DOI" order the
  * hand-written entries on the wiki already follow. */
-type ReferenceFallbackParts = {
-  lead?: string;
-  title?: string;
-  container?: string;
-  details?: string;
-  doi?: string;
-  doiUrl?: string;
-  url?: string;
-};
-
-function referenceFallbackParts(
-  metadata: ReferenceMetadata,
-  authorStyle: AuthorStyle = "meteo",
-  authorConjunction: AuthorConjunction = "and",
-): ReferenceFallbackParts {
-  const authors =
-    formatAuthors(metadata.authors, authorStyle, authorConjunction) ??
-    metadata.authorShort;
-  const year = yearLabel(metadata);
-  const lead = [authors, year].filter(Boolean).join(", ") || undefined;
-  const volume =
-    metadata.volume && metadata.issue
-      ? `${metadata.volume}(${metadata.issue})`
-      : metadata.volume;
-  const details = [volume, metadata.pages?.replace(/\.+$/u, "")]
-    .filter(Boolean)
-    .join(", ");
-  return {
-    lead,
-    title: metadata.title?.replace(/\.+$/u, ""),
-    container: metadata.containerTitle,
-    details: details || undefined,
-    doi: metadata.doi,
-    doiUrl: metadata.doi ? doiUrl(metadata.doi) : undefined,
-    url:
-      !metadata.doi && metadata.url && isSafeUrl(metadata.url, false)
-        ? metadata.url
-        : undefined,
-  };
-}
-
-/** Whether AUTHORED metadata builds a non-empty entry under this
- * presentation (so `doi-style="none"` on a DOI-only reference keeps its
- * authored body). Extracted fields never count: extraction must not switch
- * a manual reference to generated. */
-export function hasGeneratedReference(
-  metadata: ReferenceMetadata,
-  presentation: ReferencePresentation = {},
-): boolean {
-  return referenceSegments(explicitMetadata(metadata), presentation).length > 0;
-}
-
 /** How the container (journal) and title of a generated entry are set. */
 const CONTAINER_STYLES = ["italic", "plain", "bold"] as const;
 export type ContainerStyle = (typeof CONTAINER_STYLES)[number];
@@ -1021,11 +1124,11 @@ export function referenceSegments(
   metadata: ReferenceMetadata,
   presentation: ReferencePresentation = {},
 ): ReferenceSegment[] {
-  const parts = referenceFallbackParts(
-    metadata,
-    presentation.authorStyle ?? "meteo",
-    presentation.authorConjunction ?? "and",
-  );
+  const type = profileType(metadata.type);
+  const authorStyle = presentation.authorStyle ?? "meteo";
+  const conjunction = presentation.authorConjunction ?? "and";
+  const containerStyle = presentation.containerStyle ?? "italic";
+  const titleStyle = presentation.titleStyle ?? "plain";
   const segments: ReferenceSegment[] = [];
   const styled = (
     value: string,
@@ -1043,36 +1146,99 @@ export function referenceSegments(
     }
     segments.push(segment);
   };
-  if (parts.lead) push({ kind: "text", value: parts.lead }, "");
-  if (parts.title) {
-    push(styled(parts.title, presentation.titleStyle ?? "plain"), ": ");
-  }
-  if (parts.container) {
+
+  const authors =
+    formatAuthors(
+      metadata.authors,
+      authorStyle,
+      conjunction,
+      metadata.authorsIncomplete,
+    ) ?? metadata.authorShort;
+  const lead = [authors, yearLabel(metadata)].filter(Boolean).join(", ");
+  if (lead) push({ kind: "text", value: lead }, "");
+
+  const title = metadata.title?.replace(/\.+$/u, "");
+  // A book is the container-level work: its title takes the container style.
+  if (title)
+    push(styled(title, type === "book" ? containerStyle : titleStyle), ": ");
+
+  const container = metadata.containerTitle;
+  if (type === "incollection" && container) {
+    const editors = formatAuthors(
+      metadata.editor,
+      authorStyle === "meteo" ? "initials-first" : authorStyle,
+      conjunction,
+    );
     push(
-      styled(parts.container, presentation.containerStyle ?? "italic"),
+      {
+        kind: "text",
+        value: `In: ${editors ? `${editors} (${splitAuthors(metadata.editor).length > 1 ? "Eds." : "Ed."}), ` : ""}`,
+      },
       ", ",
     );
+    segments.push(styled(container, containerStyle));
+  } else if (container) {
+    const named =
+      type === "techreport" && metadata.number
+        ? `${container} ${metadata.number}`
+        : container;
+    push(styled(named, containerStyle), ", ");
   }
-  if (parts.details) push({ kind: "text", value: parts.details }, ", ");
-  if (parts.doiUrl && parts.doi) {
+
+  // "in press", "accepted": shown where the year does not already hold it.
+  if (metadata.year && metadata.status)
+    push(
+      { kind: "text", value: `(${metadata.status})` },
+      container ? " " : ", ",
+    );
+
+  const details: string[] = [];
+  if (type === "techreport" && metadata.number && !container)
+    details.push(`No. ${metadata.number}`);
+  const volume =
+    metadata.volume && metadata.issue
+      ? `${metadata.volume}(${metadata.issue})`
+      : metadata.volume;
+  if (volume) details.push(volume);
+  if (metadata.pages) details.push(metadata.pages.replace(/\.+$/u, ""));
+  if (metadata.publisher && type !== "article")
+    details.push(metadata.publisher);
+  if (type === "book" && metadata.isbn) details.push(`ISBN ${metadata.isbn}`);
+  if (details.length > 0)
+    push({ kind: "text", value: details.join(", ") }, ", ");
+
+  const doi = metadata.doi;
+  if (doi) {
     const doiStyle = presentation.doiStyle ?? "url";
-    const href = parts.doiUrl;
+    const href = doiUrl(doi);
     if (doiStyle === "label") {
       push({ kind: "text", value: "DOI: " }, ", ");
-      segments.push({ kind: "link", value: parts.doi, href });
+      segments.push({ kind: "link", value: doi, href });
     } else if (doiStyle !== "none") {
       const value =
         doiStyle === "doi"
-          ? `doi:${parts.doi}`
+          ? `doi:${doi}`
           : doiStyle === "identifier"
-            ? parts.doi
+            ? doi
             : doiStyle === "link"
               ? "DOI"
-              : doiDisplayUrl(parts.doi);
+              : doiDisplayUrl(doi);
       push({ kind: "link", value, href }, ", ");
     }
-  } else if (parts.url) {
-    push({ kind: "link", value: displayUrl(parts.url), href: parts.url }, ", ");
+  } else if (metadata.url && isSafeUrl(metadata.url, false)) {
+    push(
+      { kind: "link", value: displayUrl(metadata.url), href: metadata.url },
+      ", ",
+    );
+  } else if (metadata.arxiv && /^[\w./-]+$/u.test(metadata.arxiv)) {
+    push(
+      {
+        kind: "link",
+        value: `arXiv:${metadata.arxiv}`,
+        href: `https://arxiv.org/abs/${metadata.arxiv}`,
+      },
+      ", ",
+    );
   }
   const last = segments[segments.length - 1];
   if (last && !/[.!?]$/u.test(last.value)) {
