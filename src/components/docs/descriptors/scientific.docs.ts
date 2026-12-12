@@ -430,7 +430,7 @@ ${KOTSCHE}
       id: "legacy",
       title: "Legacy presentation",
       description:
-        '`variant="legacy"` looks exactly like an ordinary DokuWiki bullet list - the same bullets, indent and line height - so a page can move from a plain list to the bibliography without a visible change.',
+        '`variant="legacy"` looks like an ordinary DokuWiki bullet list - the same bullets, indent and line height - with a little more room between entries by default (`density="comfortable"`). Set `density="compact"` to match a plain list exactly, so a page can move from a plain list to the bibliography without a visible change.',
       markup: `<met bibliography label="References" variant="legacy">
 ${KOTSCHE}
 ${FRECH}
