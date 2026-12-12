@@ -247,7 +247,7 @@ export const tabsDefaults: TabsDefaults = {
   scrollActive: true,
   align: "start",
   size: "md",
-  sticky: "auto",
+  sticky: "always",
   stickyVariant: "frosted",
   scrollOnChange: "auto",
   divider: true,
@@ -273,7 +273,9 @@ export const bibliographyDefaults: BibliographyDefaults = {
   numbered: true,
   actions: "auto",
   backlinks: true,
-  density: "compact",
+  // Unset: Bibliography resolves it per variant (legacy comfortable, the
+  // others compact); a site value applies to every variant.
+  density: undefined,
   dividers: "auto",
   columns: "1",
   headingLevel: "none",
@@ -281,7 +283,7 @@ export const bibliographyDefaults: BibliographyDefaults = {
   containerStyle: "italic",
   titleStyle: "plain",
   doiStyle: "url",
-  extract: "off",
+  extract: "auto",
   exports: "bibtex",
 };
 

@@ -127,13 +127,13 @@ the header, plain text tabs with an underline indicator, lined up with
 the text column. Scroll back up to the strip and the dock slides away.
 One design for every variant - the variants are for the strip at rest.
 
-- `sticky="auto"` (default): the dock on narrower viewports (under 64rem)
+- `sticky="always"` (default): at every size. `sticky="none"`: never. The
+  bare `sticky` attribute means `always`, as before. A tab set nested in
+  another one's panel defaults to `none`.
+- `sticky="auto"`: the dock on narrower viewports (under 64rem)
   for every variant, and on wider ones for every variant except
   `legacy`, which keeps its classic, unpinned behavior there. Never in a
   short viewport (a phone held sideways).
-- `sticky="always"`: at every size. `sticky="none"`: never. The bare
-  `sticky` attribute means `always`, as before. A tab set nested in
-  another one's panel defaults to `none`.
 - A vertical column beside its panels simply stays in view instead.
 
 Set `--met-tabs-sticky-top` to the height of a fixed site header (SPP

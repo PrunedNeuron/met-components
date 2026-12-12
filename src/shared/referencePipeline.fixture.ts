@@ -30,7 +30,7 @@ export function canonicalPipeline(
     containerStyle: resolveContainerStyle(presentation.containerStyle),
     titleStyle: resolveTitleStyle(presentation.titleStyle),
     doiStyle: resolveDoiStyle(presentation.doiStyle),
-    extract: resolveExtractMode(presentation.extract) ?? "off",
+    extract: resolveExtractMode(presentation.extract) ?? "auto",
   });
   const record: Record<string, unknown> = {};
   for (const field of [...RESOLVED_FIELDS, "authorShort"] as const) {

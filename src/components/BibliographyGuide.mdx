@@ -63,16 +63,17 @@ exports. Load an example to see each case.
 
 ## Reading references from text
 
-Set `extract="auto"` on the bibliography (or one reference, or the whole
-site) and every entry written as text is read into fields. Nothing is
+By default (`extract="auto"`) every entry written as text is read into
+fields; set `extract="off"` on the bibliography, one reference or the whole
+site to show text only as written. Nothing is
 fetched from the network and nothing is guessed: where two readings
 compete, the field stays empty.
 
 <SpecTable
   head={["extract", "What happens"]}
   rows={[
-    ["`off` (default)", "The text is shown as written; only attributes are metadata."],
-    ["`auto`", "Fields with no attribute are read from the text. An entry that can be rebuilt without loss is shown formatted."],
+    ["`off`", "The text is shown as written; only attributes are metadata."],
+    ["`auto` (default)", "Fields with no attribute are read from the text. An entry that can be rebuilt without loss is shown formatted."],
     ["`strict`", "As `auto`, and why a text is kept, ambiguous fields and unread parts are reported (see [Diagnostics](#diagnostics-strict))."],
   ]}
 />

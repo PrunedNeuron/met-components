@@ -227,7 +227,7 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       attribute: "sticky",
       kind: "enum",
       values: ["auto", "always", "none"],
-      default: "auto",
+      default: "always",
       // The former boolean spellings keep their meaning: a bare `sticky`
       // (`""` in HTML, `"true"` from the wiki syntax) pins always,
       // `sticky="false"` never pins.
@@ -236,7 +236,7 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       inheritable: false,
       security: "none",
       description:
-        'Keeps the tabs reachable while the panels are read. The strip itself always stays where it is and scrolls away with the page; once it has, a compact docked bar - full viewport width, plain text tabs with an underline indicator, lined up with the text column - slides in below the site header, and slides away again when you scroll back up to the strip. `"auto"` (the default) offers the dock on narrower viewports (under 64rem) for every variant, and on wider viewports for every variant except `"legacy"` (which keeps its classic, unpinned behavior there); never in a short viewport (a phone held sideways, under 30rem tall). `"always"` offers it at every size; `"none"` never. A vertical column beside its panels simply stays in view instead. A nested tab set defaults to `"none"`. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` - when a site lowers that offset (e.g. while its header slides away on scroll), the dock glides into the freed space. While the dock is offered the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below it.',
+        'Keeps the tabs reachable while the panels are read. The strip itself always stays where it is and scrolls away with the page; once it has, a compact docked bar - full viewport width, plain text tabs with an underline indicator, lined up with the text column - slides in below the site header, and slides away again when you scroll back up to the strip. `"auto"` offers the dock on narrower viewports (under 64rem) for every variant, and on wider viewports for every variant except `"legacy"` (which keeps its classic, unpinned behavior there); never in a short viewport (a phone held sideways, under 30rem tall). `"always"` (the default) offers it at every size; `"none"` never. A vertical column beside its panels simply stays in view instead. A nested tab set defaults to `"none"`. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` - when a site lowers that offset (e.g. while its header slides away on scroll), the dock glides into the freed space. While the dock is offered the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below it.',
     },
     stickyVariant: {
       attribute: "sticky-variant",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BIBLIOGRAPHY_DATASET_ATTRIBUTES,
+  readReferenceSettings,
   resolveActions,
   resolveDividers,
   resolveMarker,
@@ -114,5 +115,32 @@ describe("bibliography settings", () => {
         { authorConjunction: "ampersand" },
       ).authorConjunction,
     ).toBe("ampersand");
+  });
+});
+
+describe("reference density", () => {
+  it("falls back per variant in a bibliography, compact standalone", () => {
+    const bibliography = document.createElement("met-bibliography");
+    const reference = document.createElement("met-reference");
+    bibliography.append(reference);
+    document.body.append(bibliography);
+    try {
+      // No dataset written yet, then an invalid one: compact, as unset.
+      expect(readReferenceSettings(reference).density).toBe("compact");
+      bibliography.dataset.metBibliographyDensity = "bogus";
+      expect(readReferenceSettings(reference).density).toBe("compact");
+      // legacy's unset default is comfortable.
+      bibliography.dataset.metBibliographyVariant = "legacy";
+      expect(readReferenceSettings(reference).density).toBe("comfortable");
+      bibliography.dataset.metBibliographyDensity = "compact";
+      expect(readReferenceSettings(reference).density).toBe("compact");
+
+      const standalone = document.createElement("met-reference");
+      document.body.append(standalone);
+      expect(readReferenceSettings(standalone).density).toBe("compact");
+      standalone.remove();
+    } finally {
+      bibliography.remove();
+    }
   });
 });

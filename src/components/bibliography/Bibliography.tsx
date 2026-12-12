@@ -59,7 +59,8 @@ export type BibliographyProps = SchemaProps & {
   actions?: BibliographyActions;
   /** Shows citation count/backlink actions when citations exist. */
   backlinks?: boolean;
-  /** Coarse spacing preset; `gap`/`padding` set exact values. */
+  /** Coarse spacing preset; `gap`/`padding` set exact values. When unset,
+   * `legacy` is comfortable and every other variant compact. */
   density?: "compact" | "comfortable";
   /** Entry text size: `auto`, a preset (xs/sm/md/lg), a multiple (`"0.9"`) or a CSS size. */
   size?: string;
@@ -80,7 +81,8 @@ export type BibliographyProps = SchemaProps & {
   /** Two columns on wide containers. */
   columns?: "1" | "2";
   /**
-   * Renders `label` as a visible heading at this level, or not at all
+   * Renders `label` (default "References") as a visible heading at this
+   * level, or not at all
    * (`"none"`, the default) - the common case on a real wiki page, which
    * already provides its own heading (e.g. `=== References ===`) directly
    * above the component. `label` still names the section accessibly
@@ -100,7 +102,7 @@ export type BibliographyProps = SchemaProps & {
   titleStyle?: TitleStyle;
   /** How a DOI is written in generated entries (`url` by default). */
   doiStyle?: DoiStyle;
-  /** Metadata extraction from authored entries (`off` by default). */
+  /** Metadata extraction from authored entries (`auto` by default). */
   extract?: ExtractMode;
   /** Copyable record formats: "bibtex", "ris", "csl" or "none". */
   exports?: string;
@@ -232,7 +234,7 @@ export function Bibliography(
     numbered = true,
     actions = "auto",
     backlinks = true,
-    density = "compact",
+    density: densityProp,
     dividers = "auto",
     columns = "1",
     headingLevel = "none",
@@ -240,7 +242,7 @@ export function Bibliography(
     containerStyle = "italic",
     titleStyle = "plain",
     doiStyle = "url",
-    extract = "off",
+    extract = "auto",
     exports = "bibtex",
     container,
   } = props;
@@ -252,6 +254,14 @@ export function Bibliography(
   const authorConjunction = resolveAuthorConjunction(rawAuthorConjunction);
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
+  // Unset density is per variant: the list-like legacy layout gets the
+  // comfortable rhythm, every other variant stays compact.
+  const density: "compact" | "comfortable" =
+    densityProp === "compact" || densityProp === "comfortable"
+      ? densityProp
+      : variant === "legacy"
+        ? "comfortable"
+        : "compact";
   // variant controls presentation; heading-level controls the visible
   // heading. A real wiki page provides its own heading (=== References
   // ===) directly above the component, so heading-level="none" (the
@@ -266,7 +276,7 @@ export function Bibliography(
     setPageHeading(precedingHeadingText(host));
   }, [host, label]);
   const accessibleName = label || pageHeading || "References";
-  const showHeading = Boolean(label) && headingLevel !== "none";
+  const showHeading = headingLevel !== "none";
   const HeadingTag = showHeading
     ? (`h${headingLevel}` as "h2" | "h3" | "h4" | "h5" | "h6")
     : undefined;
@@ -301,7 +311,7 @@ export function Bibliography(
         resolveContainerStyle(containerStyle),
       [BIBLIOGRAPHY_DATASET.titleStyle]: resolveTitleStyle(titleStyle),
       [BIBLIOGRAPHY_DATASET.doiStyle]: resolveDoiStyle(doiStyle),
-      [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "off",
+      [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "auto",
       [BIBLIOGRAPHY_DATASET.exports]:
         resolveExports(exports).join(" ") || "none",
     };
@@ -356,7 +366,7 @@ export function Bibliography(
           className="met-bibliography__heading"
           part="heading"
         >
-          {label}
+          {label || "References"}
         </HeadingTag>
       ) : null}
       {/* An ordered list whenever the entries are numbered, so assistive

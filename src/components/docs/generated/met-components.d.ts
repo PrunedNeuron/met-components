@@ -572,7 +572,7 @@ export interface MetTabsAttributes {
    */
   "size"?: "sm" | "md" | "lg";
   /**
-   * Keeps the tabs reachable while the panels are read. The strip itself always stays where it is and scrolls away with the page; once it has, a compact docked bar - full viewport width, plain text tabs with an underline indicator, lined up with the text column - slides in below the site header, and slides away again when you scroll back up to the strip. `"auto"` (the default) offers the dock on narrower viewports (under 64rem) for every variant, and on wider viewports for every variant except `"legacy"` (which keeps its classic, unpinned behavior there); never in a short viewport (a phone held sideways, under 30rem tall). `"always"` offers it at every size; `"none"` never. A vertical column beside its panels simply stays in view instead. A nested tab set defaults to `"none"`. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` - when a site lowers that offset (e.g. while its header slides away on scroll), the dock glides into the freed space. While the dock is offered the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below it.
+   * Keeps the tabs reachable while the panels are read. The strip itself always stays where it is and scrolls away with the page; once it has, a compact docked bar - full viewport width, plain text tabs with an underline indicator, lined up with the text column - slides in below the site header, and slides away again when you scroll back up to the strip. `"auto"` offers the dock on narrower viewports (under 64rem) for every variant, and on wider viewports for every variant except `"legacy"` (which keeps its classic, unpinned behavior there); never in a short viewport (a phone held sideways, under 30rem tall). `"always"` (the default) offers it at every size; `"none"` never. A vertical column beside its panels simply stays in view instead. A nested tab set defaults to `"none"`. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` - when a site lowers that offset (e.g. while its header slides away on scroll), the dock glides into the freed space. While the dock is offered the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below it.
    */
   "sticky"?: "auto" | "always" | "none";
   /**
@@ -1354,7 +1354,7 @@ export interface MetBibliographyAttributes {
    */
   "id"?: string;
   /**
-   * The bibliography's accessible name, and its visible heading when `heading-level` is set. Optional: without it the name is taken from the page heading directly above the bibliography (e.g. `== References ==`), or is "References".
+   * The bibliography's accessible name, and its visible heading when `heading-level` is set ("References" by default; no heading is shown unless `heading-level` is set). Optional: without it the accessible name is taken from the page heading directly above the bibliography (e.g. `== References ==`), or is "References".
    */
   "label"?: string;
   /**
@@ -1394,7 +1394,7 @@ export interface MetBibliographyAttributes {
    */
   "backlinks"?: true | "true" | "false";
   /**
-   * Coarse spacing preset for the entries. `gap` and `padding` set exact values and win over it.
+   * Coarse spacing preset for the entries. When unset, `variant="legacy"` is `comfortable` and every other variant `compact`; a site default or an explicit value applies to every variant. `gap` and `padding` set exact values and win over it.
    */
   "density"?: "compact" | "comfortable";
   /**
@@ -1450,7 +1450,7 @@ export interface MetBibliographyAttributes {
    */
   "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
   /**
-   * Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off` (default): attributes only. `auto`: confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.
+   * Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off`: attributes only. `auto` (default): confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.
    */
   "extract"?: "off" | "auto" | "strict";
   /**

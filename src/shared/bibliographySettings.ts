@@ -163,7 +163,7 @@ export type ReferenceSettings = {
   containerStyle: ContainerStyle;
   titleStyle: TitleStyle;
   doiStyle: DoiStyle;
-  /** Metadata extraction from the authored body; `off` unless configured. */
+  /** Metadata extraction from the authored body; `auto` unless configured. */
   extract: ExtractMode;
   /** The record formats the actions offer to copy (`bibtex` by default). */
   exports: readonly ExportFormatSetting[];
@@ -184,7 +184,7 @@ export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
   containerStyle: "italic",
   titleStyle: "plain",
   doiStyle: "url",
-  extract: "off",
+  extract: "auto",
   exports: ["bibtex"],
   inBibliography: false,
 };
@@ -337,10 +337,15 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
         ? actionsValue
         : resolveActions(actionsValue, variant),
     backlinks: data[BIBLIOGRAPHY_DATASET.backlinks] !== "false",
+    // A missing or invalid value falls back like the bibliography's own
+    // unset default: comfortable for legacy, compact otherwise.
     density:
+      data[BIBLIOGRAPHY_DATASET.density] === "compact" ||
       data[BIBLIOGRAPHY_DATASET.density] === "comfortable"
-        ? "comfortable"
-        : "compact",
+        ? (data[BIBLIOGRAPHY_DATASET.density] as BibliographyDensity)
+        : variant === "legacy"
+          ? "comfortable"
+          : "compact",
     citationStyle,
     contentSource: resolveContentSource(
       data[BIBLIOGRAPHY_DATASET.contentSource],
@@ -354,7 +359,7 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
     ),
     titleStyle: resolveTitleStyle(data[BIBLIOGRAPHY_DATASET.titleStyle]),
     doiStyle: resolveDoiStyle(data[BIBLIOGRAPHY_DATASET.doiStyle]),
-    extract: resolveExtractMode(data[BIBLIOGRAPHY_DATASET.extract]) ?? "off",
+    extract: resolveExtractMode(data[BIBLIOGRAPHY_DATASET.extract]) ?? "auto",
     exports: resolveExports(data[BIBLIOGRAPHY_DATASET.exports]),
     inBibliography: host.parentElement === parent,
   };

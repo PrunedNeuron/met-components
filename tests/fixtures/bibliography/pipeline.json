@@ -203,7 +203,9 @@
           "text": "."
         }
       ],
-      "presentation": {},
+      "presentation": {
+        "extract": "off"
+      },
       "expected": {
         "record": {},
         "content": "manual",
@@ -233,7 +235,9 @@
           "text": "Doe, J., and R. Roe, 2020: A title, A Journal, 1, 2-3."
         }
       ],
-      "presentation": {},
+      "presentation": {
+        "extract": "off"
+      },
       "expected": {
         "record": {
           "authors": "Doe, J.; Roe, R.",
@@ -264,7 +268,9 @@
           "text": "Doe, J., 2020: A title, A Journal, 1, 2-3."
         }
       ],
-      "presentation": {},
+      "presentation": {
+        "extract": "off"
+      },
       "expected": {
         "record": {
           "authors": "Doe, J.",
@@ -295,7 +301,8 @@
         }
       ],
       "presentation": {
-        "contentSource": "auto"
+        "contentSource": "auto",
+        "extract": "off"
       },
       "expected": {
         "record": {

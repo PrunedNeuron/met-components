@@ -158,9 +158,7 @@ export function labMarkup(
     .filter(([name]) => name !== "id")
     .map(([name, value]) => ` ${name}="${quote(value)}"`)
     .join("");
-  const overrides = SETTINGS.filter(
-    (s) => settings[s] !== DEFAULTS[s] || s === "extract",
-  )
+  const overrides = SETTINGS.filter((s) => settings[s] !== DEFAULTS[s])
     .map((s) => ` ${s}="${settings[s]}"`)
     .join("");
   return `<met bibliography${overrides}>\n<met reference id="lab"${own}>\n${text.trim()}\n</met>\n</met>`;
@@ -190,7 +188,7 @@ export function analyseLab(
     containerStyle: resolveContainerStyle(settings["container-style"]),
     titleStyle: resolveTitleStyle(settings["title-style"]),
     doiStyle: resolveDoiStyle(settings["doi-style"]),
-    extract: resolveExtractMode(settings.extract) ?? "off",
+    extract: resolveExtractMode(settings.extract) ?? "auto",
   });
   const record = result.record;
   const fields = RESOLVED_FIELDS.flatMap((field) => {
@@ -346,9 +344,7 @@ export function ReferenceLab({ initial = 0 }: { initial?: number }) {
                 {settingValues(setting).map((value) => (
                   <option key={value} value={value}>
                     {value}
-                    {value === DEFAULTS[setting] && setting !== "extract"
-                      ? " (default)"
-                      : ""}
+                    {value === DEFAULTS[setting] ? " (default)" : ""}
                   </option>
                 ))}
               </select>

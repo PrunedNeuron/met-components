@@ -339,3 +339,93 @@ describe("<met-bibliography> radius", () => {
     expect(await radiusOf("url(x)")).toBe("");
   });
 });
+
+describe("<met-bibliography> visible heading", () => {
+  const mount = async (attrs: Record<string, string>) => {
+    const el = document.createElement("met-bibliography");
+    for (const [name, value] of Object.entries(attrs))
+      el.setAttribute(name, value);
+    await act(async () => {
+      document.body.append(el);
+    });
+    await waitFor(() =>
+      expect(el.shadowRoot?.querySelector("section, nav, div")).toBeTruthy(),
+    );
+    return el;
+  };
+  const heading = (el: HTMLElement) =>
+    el.shadowRoot?.querySelector(".met-bibliography__heading");
+
+  it("shows no heading without heading-level, label or not", async () => {
+    expect(heading(await mount({}))).toBeNull();
+    expect(heading(await mount({ label: "Literature" }))).toBeNull();
+  });
+
+  it('reads "References" with heading-level and no label', async () => {
+    const el = await mount({ "heading-level": "3" });
+    await waitFor(() => expect(heading(el)?.tagName).toBe("H3"));
+    expect(heading(el)).toHaveTextContent("References");
+  });
+
+  it("an explicit label replaces the default heading text", async () => {
+    const el = await mount({ "heading-level": "2", label: "Literature" });
+    await waitFor(() => expect(heading(el)).toHaveTextContent("Literature"));
+  });
+});
+
+describe("<met-bibliography> density from the site config", () => {
+  it("follows a site default, and an explicit attribute still wins", async () => {
+    const { applyRuntimeConfig, __resetRuntimeConfigForTests } = await import(
+      "../../shared/runtimeConfigStore"
+    );
+    try {
+      await act(async () =>
+        applyRuntimeConfig({
+          components: { bibliography: { density: "compact" } },
+        }),
+      );
+      const el = document.createElement("met-bibliography");
+      await act(async () => {
+        document.body.append(el);
+      });
+      await waitFor(() =>
+        expect(el.dataset.metBibliographyDensity).toBe("compact"),
+      );
+      await act(async () => el.setAttribute("density", "comfortable"));
+      await waitFor(() =>
+        expect(el.dataset.metBibliographyDensity).toBe("comfortable"),
+      );
+    } finally {
+      __resetRuntimeConfigForTests();
+    }
+  });
+});
+
+describe("<met-bibliography> density default", () => {
+  const densityOf = async (attrs: Record<string, string>) => {
+    const el = document.createElement("met-bibliography");
+    for (const [name, value] of Object.entries(attrs))
+      el.setAttribute(name, value);
+    await act(async () => {
+      document.body.append(el);
+    });
+    await waitFor(() => expect(el.dataset.metBibliographyDensity).toBeTruthy());
+    return el.dataset.metBibliographyDensity;
+  };
+
+  it("is comfortable for legacy and compact for every other variant", async () => {
+    expect(await densityOf({ variant: "legacy" })).toBe("comfortable");
+    for (const variant of ["plain", "soft", "cards"])
+      expect(await densityOf({ variant })).toBe("compact");
+    expect(await densityOf({})).toBe("compact");
+  });
+
+  it("an explicit density wins for every variant", async () => {
+    expect(await densityOf({ variant: "legacy", density: "compact" })).toBe(
+      "compact",
+    );
+    expect(await densityOf({ variant: "soft", density: "comfortable" })).toBe(
+      "comfortable",
+    );
+  });
+});

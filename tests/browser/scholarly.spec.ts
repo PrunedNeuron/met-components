@@ -436,7 +436,7 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     expect(h2Size).toBeGreaterThan(h6Size);
   });
 
-  test("legacy variant with heading-level=none renders no internal heading (the page's own heading names it) and shows tightly-spaced bullet references, no cards or actions", async ({
+  test("legacy variant with heading-level=none renders no internal heading (the page's own heading names it) and shows bullet references with the comfortable gap, no cards or actions", async ({
     page,
   }) => {
     await page.goto("/scholarly.html");
@@ -464,9 +464,10 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     expect(secondBox).not.toBeNull();
     const gap =
       (secondBox?.y ?? 0) - ((firstBox?.y ?? 0) + (firstBox?.height ?? 0));
-    // Tight, DokuWiki-<li>-like spacing: no visible per-item padding, just
-    // ordinary line-height between wrapped bullet items.
-    expect(gap).toBeLessThan(4);
+    // No per-item padding; legacy's default density="comfortable" adds a 0.5em
+    // gap between bullet items (compact keeps them tight).
+    expect(gap).toBeGreaterThan(4);
+    expect(gap).toBeLessThan(12);
   });
 });
 
@@ -613,14 +614,20 @@ test.describe("references read from their authored text", () => {
     await expect(generated(page)).toContainText("22, 2617–2631");
   });
 
-  test("a body the formatter would lose is kept as written", async ({
+  test("authored content no field holds is carried into the formatted entry", async ({
     page,
   }) => {
     await mount(
       page,
       `${CHEN.slice(0, -1)}. Data: <a href="https://example.org/data">archive</a>.`,
     );
-    await expect(page.locator("#ref-read")).toContainText("archive");
-    await expect(generated(page)).toBeHidden();
+    // Wait for extraction to settle (checking for a hidden entry earlier
+    // passed only while extraction had not run yet): nothing authored is
+    // lost - the extra text and its link travel with the formatted entry.
+    await expect(generated(page)).toContainText("Data: archive");
+    await expect(generated(page)).toContainText("https://example.org/data");
+    await expect(generated(page).locator("i")).toHaveText(
+      "Journal of Hydrometeorology",
+    );
   });
 });

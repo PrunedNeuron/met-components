@@ -2,6 +2,6 @@ base   metcomponents
 author Ayush Mishra
 email  ayush.mishra@uni-bonn.de
 date   2026-12-11
-name   Meteorology Web Components
+name   Meteorology Web Components v3.5.0
 desc   React and TypeScript components compiled to native Custom Elements for DokuWiki.
 url    https://met-components.pages.dev/

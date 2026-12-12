@@ -348,7 +348,7 @@ describe("Tabs - strip options (align/size/divider/sticky/accent/transition)", (
     ]);
   }
 
-  it("defaults: slide transition, start/md, divider drawn, sticky auto, no accent", async () => {
+  it("defaults: slide transition, start/md, divider drawn, sticky always, no accent", async () => {
     const { container } = render(<Tabs container={fakeContainer(twoTabs())} />);
     await waitFor(() => {
       const tablist = container.querySelector('[role="tablist"]');
@@ -359,7 +359,7 @@ describe("Tabs - strip options (align/size/divider/sticky/accent/transition)", (
       const wrapper = container.querySelector(".met-tabs__wrapper");
       expect(wrapper).toHaveAttribute("data-transition", "slide");
       expect(wrapper).toHaveAttribute("data-direction", "forward");
-      expect(wrapper).toHaveAttribute("data-sticky", "auto");
+      expect(wrapper).toHaveAttribute("data-sticky", "always");
     });
   });
 

@@ -1192,7 +1192,7 @@ class Compiler {
               titleStyle: pick(resolveTitleStyle, "title-style"),
               doiStyle: pick(resolveDoiStyle, "doi-style"),
               extract: pick(
-                (value) => resolveExtractMode(value) ?? "off",
+                (value) => resolveExtractMode(value) ?? "auto",
                 "extract",
               ),
             })

@@ -84,7 +84,7 @@ knowing about the other:
 <SpecTable
   head={["Site token", "Used for"]}
   rows={[
-    ["`--list-item-gap`, `--list-line-height`", "the `legacy` list's gap and line height (as on every plain list)"],
+    ["`--list-item-gap`, `--list-line-height`", "the `legacy` list's line height, and its gap with `density=\"compact\"` (as on every plain list)"],
     ["`--radius-lg` (and `--radius-sm` ... `--radius-xl` for the `radius` presets)", "the `soft` panel and `cards` corners"],
     ["`--color-border`, `--color-surface-subtle`", "hairlines, card borders and the `soft` panel surface"],
   ]}
@@ -201,8 +201,8 @@ reference inside; see [Reference](?path=/docs/components-scientific-reference-en
 
 ## Accessibility
 
-- With `heading-level`, the list gets a real heading of that level; with the
-  default `none`, the page's own heading above it names the section.
+- With `heading-level`, the list gets a real heading of that level (its
+  `label`, or "References"); with the default `none`, the page's own heading above it names the section.
 - Numbered bibliographies are real ordered lists, so screen readers announce
   the same numbers sighted readers see; markers themselves are decorative.
 - Every action button names its entry ("Copy BibTeX for Frech et al., 2017"),
