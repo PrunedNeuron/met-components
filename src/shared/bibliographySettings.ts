@@ -338,9 +338,9 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
         : resolveActions(actionsValue, variant),
     backlinks: data[BIBLIOGRAPHY_DATASET.backlinks] !== "false",
     density:
-      data[BIBLIOGRAPHY_DATASET.density] === "comfortable"
-        ? "comfortable"
-        : "compact",
+      data[BIBLIOGRAPHY_DATASET.density] === "compact"
+        ? "compact"
+        : "comfortable",
     citationStyle,
     contentSource: resolveContentSource(
       data[BIBLIOGRAPHY_DATASET.contentSource],

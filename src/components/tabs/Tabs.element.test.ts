@@ -461,3 +461,66 @@ describe("<met-tabs> stability", () => {
     }
   });
 });
+
+describe("<met-tabs> sticky default", () => {
+  const wrapperOf = (el: HTMLElement) =>
+    el.shadowRoot?.querySelector(".met-tabs__wrapper");
+
+  it("docks always by default, but a nested tab set never docks unless it says so", async () => {
+    const outer = mountTabs(
+      '<met-tab id="o1" label="Outer"><met-tabs id="inner"><met-tab id="i1" label="I1">x</met-tab><met-tab id="i2" label="I2">y</met-tab></met-tabs></met-tab><met-tab id="o2" label="Outer 2">z</met-tab>',
+    );
+    const inner = outer.querySelector("#inner") as HTMLElement;
+    await waitFor(() => {
+      expect(wrapperOf(outer)).toHaveAttribute("data-sticky", "always");
+      expect(wrapperOf(inner)).toBeTruthy();
+    });
+    expect(wrapperOf(inner)).not.toHaveAttribute("data-sticky");
+
+    await act(async () => inner.setAttribute("sticky", "always"));
+    await waitFor(() =>
+      expect(wrapperOf(inner)).toHaveAttribute("data-sticky", "always"),
+    );
+  });
+
+  it("an explicit sticky value still wins over the default", async () => {
+    const el = mountTabs(
+      '<met-tab id="s1" label="A">a</met-tab><met-tab id="s2" label="B">b</met-tab>',
+    );
+    el.setAttribute("sticky", "auto");
+    await waitFor(() =>
+      expect(wrapperOf(el)).toHaveAttribute("data-sticky", "auto"),
+    );
+    await act(async () => el.setAttribute("sticky", "none"));
+    await waitFor(() => {
+      expect(wrapperOf(el)).toBeTruthy();
+      expect(wrapperOf(el)).not.toHaveAttribute("data-sticky");
+    });
+  });
+});
+
+describe("<met-tabs> sticky from the site config", () => {
+  it("follows a site default, and an explicit attribute still wins", async () => {
+    const { applyRuntimeConfig, __resetRuntimeConfigForTests } = await import(
+      "../../shared/runtimeConfigStore"
+    );
+    try {
+      await act(async () =>
+        applyRuntimeConfig({ components: { tabs: { sticky: "auto" } } }),
+      );
+      const el = mountTabs(
+        '<met-tab id="c1" label="A">a</met-tab><met-tab id="c2" label="B">b</met-tab>',
+      );
+      const wrapper = () => el.shadowRoot?.querySelector(".met-tabs__wrapper");
+      await waitFor(() =>
+        expect(wrapper()).toHaveAttribute("data-sticky", "auto"),
+      );
+      await act(async () => el.setAttribute("sticky", "always"));
+      await waitFor(() =>
+        expect(wrapper()).toHaveAttribute("data-sticky", "always"),
+      );
+    } finally {
+      __resetRuntimeConfigForTests();
+    }
+  });
+});

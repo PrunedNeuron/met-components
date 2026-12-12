@@ -497,7 +497,7 @@ function referenceExtractMode(element: Element): ExtractMode {
 }
 
 /** The extractor is only fetched once a reference actually has extraction
- * on and no server result to use: `extract` is `off` by default. */
+ * on and no server result to use. */
 let extractor: typeof extractReference | undefined;
 let extractorRequested = false;
 const extractorListeners = new Set<() => void>();

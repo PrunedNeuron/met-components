@@ -222,7 +222,7 @@ Conference presentations and invited talks.
       id: "sticky",
       title: "Sticky navigation for long panels",
       description:
-        'The tabs stay reachable while a long panel is read - this is the default (`sticky="auto"`): once the strip has scrolled away, a compact docked bar with the same tabs slides in below the site header (offset it with `--met-tabs-sticky-top`) and slides away when you scroll back up. `auto` docks every variant on viewports under 64rem and every variant but `legacy` on wider ones; `sticky="always"` docks at every size; `sticky="none"` never. Switching tabs from the dock brings the new panel\'s start into view (`scroll-on-change`).',
+        'The tabs stay reachable while a long panel is read - this is the default (`sticky="always"`): once the strip has scrolled away, a compact docked bar with the same tabs slides in below the site header (offset it with `--met-tabs-sticky-top`) and slides away when you scroll back up, at every viewport size. `sticky="auto"` docks every variant on viewports under 64rem and every variant but `legacy` on wider ones, never in a short viewport; `sticky="none"` never. Switching tabs from the dock brings the new panel\'s start into view (`scroll-on-change`).',
       height: 360,
       markup: `<met tabs label="Final report">
 <met tab id="stk-report" label="Report">

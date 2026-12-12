@@ -86,7 +86,11 @@ describe("Reference lab", () => {
     expect(
       labMarkup("Text.", { volume: "3" }, { ...SETTINGS, "doi-style": "doi" }),
     ).toBe(
-      '<met bibliography extract="auto" doi-style="doi">\n<met reference id="lab" volume="3">\nText.\n</met>\n</met>',
+      '<met bibliography doi-style="doi">\n<met reference id="lab" volume="3">\nText.\n</met>\n</met>',
+    );
+    // extract="auto" is the default, so only a non-default mode is written.
+    expect(labMarkup("Text.", {}, { ...SETTINGS, extract: "off" })).toContain(
+      '<met bibliography extract="off">',
     );
     expect(parseAttributes('year="2020" Volume = "34"')).toEqual({
       year: "2020",

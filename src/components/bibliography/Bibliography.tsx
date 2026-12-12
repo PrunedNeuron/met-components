@@ -302,7 +302,7 @@ export function Bibliography(
         resolveContainerStyle(containerStyle),
       [BIBLIOGRAPHY_DATASET.titleStyle]: resolveTitleStyle(titleStyle),
       [BIBLIOGRAPHY_DATASET.doiStyle]: resolveDoiStyle(doiStyle),
-      [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "off",
+      [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "auto",
       [BIBLIOGRAPHY_DATASET.exports]:
         resolveExports(exports).join(" ") || "none",
     };
