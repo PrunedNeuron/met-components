@@ -140,12 +140,12 @@ export const bibliographyContract =
         attribute: "density",
         kind: "enum",
         values: ["compact", "comfortable"],
-        default: "comfortable",
+        // No literal default: it depends on the variant (see description).
         configurableDefault: true,
         inheritable: false,
         security: "none",
         description:
-          "Coarse spacing preset for the entries. `gap` and `padding` set exact values and win over it.",
+          'Coarse spacing preset for the entries. When unset, `variant="legacy"` is `comfortable` and every other variant `compact`; a site default or an explicit value applies to every variant. `gap` and `padding` set exact values and win over it.',
       },
       size: {
         attribute: "size",

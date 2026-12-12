@@ -59,7 +59,8 @@ export type BibliographyProps = SchemaProps & {
   actions?: BibliographyActions;
   /** Shows citation count/backlink actions when citations exist. */
   backlinks?: boolean;
-  /** Coarse spacing preset; `gap`/`padding` set exact values. */
+  /** Coarse spacing preset; `gap`/`padding` set exact values. When unset,
+   * `legacy` is comfortable and every other variant compact. */
   density?: "compact" | "comfortable";
   /** Entry text size: `auto`, a preset (xs/sm/md/lg), a multiple (`"0.9"`) or a CSS size. */
   size?: string;
@@ -233,7 +234,7 @@ export function Bibliography(
     numbered = true,
     actions = "auto",
     backlinks = true,
-    density = "comfortable",
+    density: densityProp,
     dividers = "auto",
     columns = "1",
     headingLevel = "none",
@@ -253,6 +254,14 @@ export function Bibliography(
   const authorConjunction = resolveAuthorConjunction(rawAuthorConjunction);
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
+  // Unset density is per variant: the list-like legacy layout gets the
+  // comfortable rhythm, every other variant stays compact.
+  const density: "compact" | "comfortable" =
+    densityProp === "compact" || densityProp === "comfortable"
+      ? densityProp
+      : variant === "legacy"
+        ? "comfortable"
+        : "compact";
   // variant controls presentation; heading-level controls the visible
   // heading. A real wiki page provides its own heading (=== References
   // ===) directly above the component, so heading-level="none" (the

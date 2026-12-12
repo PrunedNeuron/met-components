@@ -1394,7 +1394,7 @@ export interface MetBibliographyAttributes {
    */
   "backlinks"?: true | "true" | "false";
   /**
-   * Coarse spacing preset for the entries. `gap` and `padding` set exact values and win over it.
+   * Coarse spacing preset for the entries. When unset, `variant="legacy"` is `comfortable` and every other variant `compact`; a site default or an explicit value applies to every variant. `gap` and `padding` set exact values and win over it.
    */
   "density"?: "compact" | "comfortable";
   /**

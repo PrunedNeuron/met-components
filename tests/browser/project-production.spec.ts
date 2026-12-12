@@ -183,7 +183,7 @@ test.describe("project sections", () => {
     expect(list).not.toBeNull();
     expect(list?.textAlign).toBe("start");
     // Same typography, indent and top as the plain list; only the entry
-    // gap differs, because bibliographies default to density="comfortable".
+    // gap differs, because a legacy bibliography defaults to density="comfortable".
     expect({ ...bib, gap: undefined }).toEqual({ ...list, gap: undefined });
     expect(bib?.gap ?? 0).toBeGreaterThan(list?.gap ?? 0);
   });

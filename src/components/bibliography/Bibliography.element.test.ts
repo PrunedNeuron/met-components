@@ -84,7 +84,7 @@ describe("<met-bibliography> settings writes", () => {
       document.body.append(el);
     });
     await waitFor(() =>
-      expect(el.dataset.metBibliographyDensity).toBe("comfortable"),
+      expect(el.dataset.metBibliographyDensity).toBe("compact"),
     );
 
     const changed: string[] = [];
@@ -93,10 +93,10 @@ describe("<met-bibliography> settings writes", () => {
     });
     observer.observe(el, { attributes: true });
     await act(async () => {
-      el.setAttribute("density", "compact");
+      el.setAttribute("density", "comfortable");
     });
     await waitFor(() =>
-      expect(el.dataset.metBibliographyDensity).toBe("compact"),
+      expect(el.dataset.metBibliographyDensity).toBe("comfortable"),
     );
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -398,5 +398,34 @@ describe("<met-bibliography> density from the site config", () => {
     } finally {
       __resetRuntimeConfigForTests();
     }
+  });
+});
+
+describe("<met-bibliography> density default", () => {
+  const densityOf = async (attrs: Record<string, string>) => {
+    const el = document.createElement("met-bibliography");
+    for (const [name, value] of Object.entries(attrs))
+      el.setAttribute(name, value);
+    await act(async () => {
+      document.body.append(el);
+    });
+    await waitFor(() => expect(el.dataset.metBibliographyDensity).toBeTruthy());
+    return el.dataset.metBibliographyDensity;
+  };
+
+  it("is comfortable for legacy and compact for every other variant", async () => {
+    expect(await densityOf({ variant: "legacy" })).toBe("comfortable");
+    for (const variant of ["plain", "soft", "cards"])
+      expect(await densityOf({ variant })).toBe("compact");
+    expect(await densityOf({})).toBe("compact");
+  });
+
+  it("an explicit density wins for every variant", async () => {
+    expect(await densityOf({ variant: "legacy", density: "compact" })).toBe(
+      "compact",
+    );
+    expect(await densityOf({ variant: "soft", density: "comfortable" })).toBe(
+      "comfortable",
+    );
   });
 });

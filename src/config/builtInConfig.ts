@@ -273,7 +273,9 @@ export const bibliographyDefaults: BibliographyDefaults = {
   numbered: true,
   actions: "auto",
   backlinks: true,
-  density: "comfortable",
+  // Unset: Bibliography resolves it per variant (legacy comfortable, the
+  // others compact); a site value applies to every variant.
+  density: undefined,
   dividers: "auto",
   columns: "1",
   headingLevel: "none",

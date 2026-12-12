@@ -119,15 +119,18 @@ describe("bibliography settings", () => {
 });
 
 describe("reference density", () => {
-  it("falls back to comfortable in a bibliography, compact standalone", () => {
+  it("falls back per variant in a bibliography, compact standalone", () => {
     const bibliography = document.createElement("met-bibliography");
     const reference = document.createElement("met-reference");
     bibliography.append(reference);
     document.body.append(bibliography);
     try {
-      // No dataset written yet, then an invalid one: comfortable.
-      expect(readReferenceSettings(reference).density).toBe("comfortable");
+      // No dataset written yet, then an invalid one: compact, as unset.
+      expect(readReferenceSettings(reference).density).toBe("compact");
       bibliography.dataset.metBibliographyDensity = "bogus";
+      expect(readReferenceSettings(reference).density).toBe("compact");
+      // legacy's unset default is comfortable.
+      bibliography.dataset.metBibliographyVariant = "legacy";
       expect(readReferenceSettings(reference).density).toBe("comfortable");
       bibliography.dataset.metBibliographyDensity = "compact";
       expect(readReferenceSettings(reference).density).toBe("compact");

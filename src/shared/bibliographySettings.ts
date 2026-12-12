@@ -337,10 +337,15 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
         ? actionsValue
         : resolveActions(actionsValue, variant),
     backlinks: data[BIBLIOGRAPHY_DATASET.backlinks] !== "false",
+    // A missing or invalid value falls back like the bibliography's own
+    // unset default: comfortable for legacy, compact otherwise.
     density:
-      data[BIBLIOGRAPHY_DATASET.density] === "compact"
-        ? "compact"
-        : "comfortable",
+      data[BIBLIOGRAPHY_DATASET.density] === "compact" ||
+      data[BIBLIOGRAPHY_DATASET.density] === "comfortable"
+        ? (data[BIBLIOGRAPHY_DATASET.density] as BibliographyDensity)
+        : variant === "legacy"
+          ? "comfortable"
+          : "compact",
     citationStyle,
     contentSource: resolveContentSource(
       data[BIBLIOGRAPHY_DATASET.contentSource],
