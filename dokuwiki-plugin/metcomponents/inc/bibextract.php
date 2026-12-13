@@ -239,6 +239,21 @@ final class metcomponents_bibextract
         return $out;
     }
 
+    /**
+     * referenceBody.ts textHash(): FNV-1a 32 over the UTF-8 text alone,
+     * 8 hex digits - independent of the rules version, for anchors.
+     */
+    public static function textHash(string $text): string
+    {
+        $hash = 0x811c9dc5;
+        $length = strlen($text);
+        for ($i = 0; $i < $length; $i++) {
+            $hash ^= ord($text[$i]);
+            $hash = ($hash * 0x01000193) & 0xffffffff;
+        }
+        return sprintf('%08x', $hash);
+    }
+
     /** referenceBody.ts bodyFingerprint(): FNV-1a 32 over UTF-8, 8 hex digits. */
     public static function fingerprint(array $body, string $context = ''): string
     {

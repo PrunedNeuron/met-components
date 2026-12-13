@@ -1454,6 +1454,10 @@ export interface MetBibliographyAttributes {
    */
   "extract"?: "off" | "auto" | "strict";
   /**
+   * DokuWiki lists written directly inside the bibliography. `auto` (default): each top-level item of a `  * ` or `  - ` list becomes a reference, read and rendered exactly like a `<met reference>` with that text as its body, with a stable anchor derived from its text. Items holding a nested list or a component are kept as authored, in a list of their own. To cite an entry, write it as `<met reference id="...">`. `off`: the list is kept as authored.
+   */
+  "ingest"?: "auto" | "off";
+  /**
    * Record formats each entry's actions offer to copy, space-separated: `bibtex` (default), `ris`, `csl` (CSL-JSON), or `none`.
    */
   "exports"?: string;

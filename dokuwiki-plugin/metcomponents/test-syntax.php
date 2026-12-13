@@ -3110,6 +3110,48 @@ if ($doiPath === null) {
     }
 }
 
+echo "bibliography list ingestion\n";
+$ingestSource = "<met bibliography>\n<met reference id=\"a\">\nDoe, J., 2020: A title. //J. Atmos. Sci.//, 77, 1-2.\n</met>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n  * Parent\n    * child\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n</met>";
+$ingestHash = metcomponents_bibextract::textHash('Roe, J., 2021: B title. Mon. Wea. Rev., 7, 1-2.');
+assertRenders(
+    'a plain list item inside a bibliography becomes an anonymous reference anchored on its text',
+    $ingestSource,
+    '<met-reference id="ref-' . $ingestHash . '" data-met-reference-display="generated"',
+);
+assertRenders(
+    'the same text twice gets a second, distinct anchor',
+    $ingestSource,
+    'id="ref-' . $ingestHash . '-2"',
+);
+assertRenders(
+    'an item with a nested list is kept as authored, in place',
+    $ingestSource,
+    '<li class="level1 node"><div class="li"> Parent</div>',
+);
+assertRenders(
+    'ingested items keep their authored inline markup as the body',
+    $ingestSource,
+    '<em>Mon. Wea. Rev.</em>',
+);
+assertRenders(
+    'ingest="off" keeps the list as authored',
+    "<met bibliography ingest=\"off\">\n  * Roe, J., 2021: B title.\n</met>",
+    '<li class="level1"><div class="li"> Roe, J., 2021: B title.</div>',
+    ['<met-reference'],
+);
+assertRenders(
+    'an ordered list is ingested too',
+    "<met bibliography>\n  - Roe, J., 2021: B title.\n</met>",
+    '<met-reference id="ref-',
+    ['<ol'],
+);
+assertRenders(
+    'a list inside any other container is still dropped',
+    "<met figure-grid>\n  * stray\n</met>",
+    '<met-figure-grid></met-figure-grid>',
+    ['stray'],
+);
+
 // Golden file: the exact P4 markup the browser tests load, kept in sync
 // with the plugin by this very comparison (set MET_UPDATE_GOLDEN=1 to
 // rewrite it after an intentional change).

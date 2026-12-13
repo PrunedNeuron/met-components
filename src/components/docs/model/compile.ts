@@ -1,6 +1,10 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
 import { tabsContract } from "../../../contracts/tabs.contract";
-import { type BodyPiece, buildBodyModel } from "../../../shared/referenceBody";
+import {
+  type BodyPiece,
+  buildBodyModel,
+  textHash,
+} from "../../../shared/referenceBody";
 import {
   ENHANCE_SKIP,
   type Enhancement,
@@ -69,7 +73,7 @@ import type {
 } from "./docNode";
 import rules from "./dokuwikiTextRules.json";
 import { el, type HElement, type HNode, txt } from "./hast";
-import type { Diagnostic } from "./parse";
+import { type Diagnostic, parseDokuWiki } from "./parse";
 import { printDokuWiki } from "./printDokuWiki";
 
 export type CompileResult = {
@@ -1248,6 +1252,67 @@ class Compiler {
     return [];
   }
 
+  /** Reference anchors already used on the page (component.php ingestBibliographyLists() $taken). */
+  takenReferenceIds = new Set<string>();
+
+  /**
+   * component.php ingestBibliographyLists(): the lists written directly
+   * inside a bibliography, each plain item as an anonymous reference
+   * (`ref-<textHash>`, `-2`... for repeated text), an item with a nested
+   * list kept as authored in a list of its own. Other stray text is
+   * dropped, as DokuWiki drops it.
+   */
+  bibliographyLists(text: string, ingest: boolean): HNode[] {
+    const parsed = parseDokuWiki(`  ${text}`);
+    if (!parsed.ok) return [];
+    const out: HNode[] = [];
+    for (const block of parsed.doc.blocks) {
+      if (block.type !== "list") continue;
+      if (!ingest) {
+        out.push(this.list(block.list, 1));
+        continue;
+      }
+      let kept: DocList | null = null;
+      const flush = () => {
+        if (kept) out.push(this.list(kept, 1));
+        kept = null;
+      };
+      for (const item of block.list.items) {
+        const pieces = referenceBodyPieces(
+          this.inlineRun(item.inlines, {
+            typography: true,
+            quotes: this.quotes,
+          }),
+        );
+        const body = buildBodyModel(pieces).text;
+        if (item.children || body === "") {
+          kept ??= { ordered: block.list.ordered, items: [] };
+          kept.items.push(item);
+          continue;
+        }
+        flush();
+        const base = `ref-${textHash(body)}`;
+        let id = base;
+        for (let k = 2; this.takenReferenceIds.has(id); k++)
+          id = `${base}-${k}`;
+        this.takenReferenceIds.add(id);
+        out.push(
+          ...this.node({
+            type: "node",
+            name: "reference",
+            attrs: { id },
+            body: {
+              type: "flow",
+              blocks: [{ type: "paragraph", inlines: item.inlines }],
+            },
+          }),
+        );
+      }
+      flush();
+    }
+    return out;
+  }
+
   container(
     n: DocNode,
     info: ComponentInfo,
@@ -1263,8 +1328,15 @@ class Compiler {
     const seen = new Set<string>();
     const inner: HNode[] = [];
     let stray = false;
+    const lists = n.name === "bibliography" && valid;
+    const ingest =
+      lists && (n.attrs.ingest ?? "auto").trim().toLowerCase() !== "off";
     for (const child of children) {
       if (child.type === "raw") {
+        if (lists) {
+          inner.push(...this.bibliographyLists(child.text, ingest));
+          continue;
+        }
         if (child.text.trim() !== "" && isStrictContainer(info)) stray = true;
         continue;
       }
@@ -2370,8 +2442,30 @@ function prioritizeFirstImage(nodes: HNode[]): void {
   }
 }
 
+/** Every authored `<met reference id>` in the document, as component.php collects them before ingesting lists. */
+function authoredReferenceIds(doc: DocDocument | DocNode): string[] {
+  const ids: string[] = [];
+  const visit = (node: DocNode) => {
+    if (node.name === "reference" && node.attrs.id) ids.push(node.attrs.id);
+    const body = node.body;
+    if (body?.type === "components")
+      for (const child of body.children)
+        if (child.type === "node") visit(child);
+    if (body?.type === "flow") visitBlocks(body.blocks);
+  };
+  const visitBlocks = (blocks: readonly Block[]) => {
+    for (const block of blocks)
+      if (block.type === "component") visit(block.node);
+  };
+  if ("blocks" in doc) visitBlocks(doc.blocks);
+  else visit(doc);
+  return ids;
+}
+
 export function compile(doc: DocDocument | DocNode): CompileResult {
   const compiler = new Compiler();
+  for (const id of authoredReferenceIds(doc))
+    compiler.takenReferenceIds.add(id);
   const nodes =
     "blocks" in doc ? compiler.blocks(doc.blocks) : compiler.node(doc);
   presortCardGrids(nodes);

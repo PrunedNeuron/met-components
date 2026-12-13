@@ -180,6 +180,20 @@ export function domBodyPieces(nodes: Iterable<Node>): BodyPiece[] {
   return pieces;
 }
 
+/**
+ * FNV-1a 32 over the UTF-8 text alone, 8 hex digits: independent of the
+ * rules version, for anchors (an ingested list item's `ref-<hash>`, see
+ * component.php ingestBibliographyLists()).
+ */
+export function textHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(text)) {
+    hash ^= byte;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
 /** FNV-1a 32 over UTF-8 - see the module comment for the exact input. */
 export function bodyFingerprint(
   body: BodyModel,

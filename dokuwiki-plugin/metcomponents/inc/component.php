@@ -774,6 +774,201 @@ final class metcomponents_component_manifest
     }
 
     /**
+     * A bibliography's DokuWiki lists, as references (bibliography
+     * `ingest`, default `auto`). Runs on the finished instruction list
+     * (PARSER_HANDLER_DONE), so the instruction ranges are canonical and
+     * every later reader - the page render, the metadata render, the
+     * structured data - sees ordinary `<met reference>` instructions.
+     *
+     * Each item of a list written directly inside a valid bibliography
+     * becomes a reference whose body is the item's own inline
+     * instructions (the same body pieces an authored `<met reference>`
+     * gets). An item holding a nested list or a component is not a plain
+     * entry: it is kept as authored, in a list of its own, in place. An
+     * ingested item is anonymous: its anchor is `ref-` and the body
+     * fingerprint (referenceBody.ts bodyFingerprint()), with `-2`, `-3`...
+     * for repeated text - unique across the page, and the same on every
+     * render. A list directly inside any other container is removed, as
+     * the stray text it was before lists were accepted there. The docs
+     * compiler mirrors this (compile.ts bibliographyLists()).
+     *
+     * @param array $calls the handler's final instruction list
+     */
+    public static function ingestBibliographyLists(array &$calls): void
+    {
+        $taken = [];
+        foreach ($calls as $call) {
+            if (($call[0] ?? null) === 'plugin' && ($call[1][1]['state'] ?? null) === DOKU_LEXER_ENTER
+                && ($call[1][1]['name'] ?? null) === 'reference') {
+                $id = self::parseAttrs((string) ($call[1][1]['attrs'] ?? ''))['id'] ?? '';
+                if ($id !== '') {
+                    $taken[$id] = true;
+                }
+            }
+        }
+        $out = [];
+        $open = [];
+        $count = count($calls);
+        for ($i = 0; $i < $count; $i++) {
+            $call = $calls[$i];
+            if (($call[0] ?? null) === 'plugin' && in_array($call[1][0] ?? null, self::SCOPE_PLUGINS, true) && is_array($call[1][1] ?? null)) {
+                $data = $call[1][1];
+                if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
+                    $open[] = ['plugin' => $call[1][0], 'name' => (string) ($data['name'] ?? ''), 'valid' => (bool) ($data['valid'] ?? true),
+                        'ingest' => strtolower(trim(self::parseAttrs((string) ($data['attrs'] ?? ''))['ingest'] ?? 'auto')) !== 'off'];
+                } elseif (($data['state'] ?? null) === DOKU_LEXER_EXIT) {
+                    array_pop($open);
+                }
+                $out[] = $call;
+                continue;
+            }
+            if (!in_array($call[0] ?? null, ['listu_open', 'listo_open'], true) || $open === []
+                || $open[count($open) - 1]['plugin'] !== 'metcomponents_container') {
+                $out[] = $call;
+                continue;
+            }
+            // A whole list, directly inside a components container.
+            $kind = substr((string) $call[0], 0, 5);
+            $depth = 0;
+            $end = $i;
+            for ($j = $i; $j < $count; $j++) {
+                $name = (string) ($calls[$j][0] ?? '');
+                if ($name === 'listu_open' || $name === 'listo_open') {
+                    $depth++;
+                } elseif ($name === 'listu_close' || $name === 'listo_close') {
+                    $depth--;
+                    if ($depth === 0) {
+                        $end = $j;
+                        break;
+                    }
+                }
+            }
+            $frame = $open[count($open) - 1];
+            $list = array_slice($calls, $i, $end - $i + 1);
+            $i = $end;
+            if ($frame['name'] !== 'bibliography') {
+                continue;
+            }
+            if (!$frame['valid'] || !$frame['ingest']) {
+                array_push($out, ...$list);
+                continue;
+            }
+            array_push($out, ...self::ingestList($list, $kind, $taken));
+        }
+        $calls = $out;
+    }
+
+    /**
+     * One bibliography list's instructions, its plain items as references
+     * (see ingestBibliographyLists()).
+     *
+     * @param list<array> $list from its `listu_open`/`listo_open` to its close
+     * @param string $kind `listu` or `listo`
+     * @param array<string, true> $taken anchors already used on the page
+     * @return list<array>
+     */
+    private static function ingestList(array $list, string $kind, array &$taken): array
+    {
+        $out = [];
+        $kept = [];
+        $flushKept = static function () use (&$out, &$kept, $kind, $list): void {
+            if ($kept === []) {
+                return;
+            }
+            $out[] = [$kind . '_open', [], $kept[0][2] ?? 0];
+            array_push($out, ...$kept);
+            $out[] = [$kind . '_close', [], end($kept)[2] ?? 0];
+            $kept = [];
+        };
+        $last = count($list) - 1;
+        $item = [];
+        $depth = 0;
+        for ($k = 1; $k < $last; $k++) {
+            $call = $list[$k];
+            $name = (string) ($call[0] ?? '');
+            if ($name === 'listu_open' || $name === 'listo_open') {
+                $depth++;
+            } elseif ($name === 'listu_close' || $name === 'listo_close') {
+                $depth--;
+            }
+            $item[] = $call;
+            if ($name !== 'listitem_close' || $depth !== 0) {
+                continue;
+            }
+            $inline = self::plainListItem($item);
+            if ($inline === null) {
+                array_push($kept, ...$item);
+            } else {
+                $flushKept();
+                array_push($out, ...self::listItemReference($inline, $item[0][2] ?? 0, $taken));
+            }
+            $item = [];
+        }
+        $flushKept();
+        return $out;
+    }
+
+    /**
+     * A list item's inline instructions, or null when it is not a plain
+     * entry (a nested list, a component, or no text).
+     *
+     * @param list<array> $item from `listitem_open` to `listitem_close`
+     * @return list<array>|null
+     */
+    private static function plainListItem(array $item): ?array
+    {
+        $inline = [];
+        foreach ($item as $call) {
+            $name = (string) ($call[0] ?? '');
+            if (in_array($name, ['listitem_open', 'listitem_close', 'listcontent_open', 'listcontent_close'], true)) {
+                continue;
+            }
+            if (str_starts_with($name, 'list') || ($name === 'plugin' && in_array($call[1][0] ?? null, self::SCOPE_PLUGINS, true))) {
+                return null;
+            }
+            $inline[] = $call;
+        }
+        // DokuWiki keeps the space after the list marker.
+        if (($inline[0][0] ?? null) === 'cdata') {
+            $inline[0][1][0] = ltrim((string) $inline[0][1][0]);
+        }
+        if (($inline[count($inline) - 1][0] ?? null) === 'cdata') {
+            $inline[count($inline) - 1][1][0] = rtrim((string) $inline[count($inline) - 1][1][0]);
+        }
+        $body = self::bodyPiecesFromCalls($inline);
+        return metcomponents_bibextract::bodyModel($body)['text'] === '' ? null : $inline;
+    }
+
+    /**
+     * An ingested item's instructions: an anonymous `<met reference>`
+     * around the item's own inline instructions.
+     *
+     * @param list<array> $inline
+     * @param array<string, true> $taken
+     * @return list<array>
+     */
+    private static function listItemReference(array $inline, int $pos, array &$taken): array
+    {
+        $body = self::bodyPiecesFromCalls($inline);
+        $base = 'ref-' . metcomponents_bibextract::textHash(metcomponents_bibextract::bodyModel($body)['text']);
+        $id = $base;
+        for ($n = 2; isset($taken[$id]); $n++) {
+            $id = $base . '-' . $n;
+        }
+        $taken[$id] = true;
+        $enter = ['state' => DOKU_LEXER_ENTER, 'name' => 'reference', 'attrs' => 'id="' . $id . '"', 'valid' => true,
+            'suppressionStartedHere' => false, 'ignored' => false, 'referenceBody' => $body, 'ingested' => true];
+        $exit = ['state' => DOKU_LEXER_EXIT, 'name' => 'reference', 'valid' => true, 'suppressionStartedHere' => false, 'ignored' => false];
+        return [
+            ['plugin', ['metcomponents_flow', $enter, DOKU_LEXER_ENTER, '<met reference>'], $pos],
+            ['p_open', [], $pos],
+            ...$inline,
+            ['p_close', [], $pos],
+            ['plugin', ['metcomponents_flow', $exit, DOKU_LEXER_EXIT, '</met>'], $pos],
+        ];
+    }
+
+    /**
      * Annotates each valid `<met-tabs>` with what its pre-upgrade tab strip
      * shows (`preview`: one entry per tab, in order) and marks the tab
      * `<met-tabs>` will open first (`initial`) - so the page's first paint

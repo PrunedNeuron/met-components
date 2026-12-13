@@ -310,6 +310,17 @@ export const bibliographyContract =
         description:
           "Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off`: attributes only. `auto` (default): confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.",
       },
+      ingest: {
+        attribute: "ingest",
+        kind: "enum",
+        values: ["auto", "off"],
+        default: "auto",
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description:
+          'DokuWiki lists written directly inside the bibliography. `auto` (default): each top-level item of a `  * ` or `  - ` list becomes a reference, read and rendered exactly like a `<met reference>` with that text as its body, with a stable anchor derived from its text. Items holding a nested list or a component are kept as authored, in a list of their own. To cite an entry, write it as `<met reference id="...">`. `off`: the list is kept as authored.',
+      },
       exports: {
         attribute: "exports",
         kind: "string",

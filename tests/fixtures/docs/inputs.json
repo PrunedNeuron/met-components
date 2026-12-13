@@ -92,6 +92,18 @@
     "markup": "As shown by <met cite ref=\"smith2020\"> and <met cite ref=\"doe2019\" mode=\"narrative\">.\n\n<met bibliography label=\"References\">\n<met reference id=\"smith2020\" author-short=\"Smith\" year=\"2020\" authors=\"Smith, J.\" publication-title=\"Riming in clouds\" container-title=\"J. Atmos. Sci.\" doi=\"10.1000/xyz\">\nSmith, J. (2020). Riming in clouds.\n</met>\n<met reference id=\"doe2019\" author-short=\"Doe\" year=\"2019\">\n</met>\n</met>"
   },
   {
+    "id": "bibliography-list-ingest-off",
+    "markup": "<met bibliography ingest=\"off\">\n  * Roe, J., 2021: B title.\n</met>"
+  },
+  {
+    "id": "bibliography-list-ingestion",
+    "markup": "<met bibliography>\n<met reference id=\"a\">\nDoe, J., 2020: A title. //J. Atmos. Sci.//, 77, 1-2.\n</met>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Parent\n    * child\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n</met>"
+  },
+  {
+    "id": "bibliography-ordered-list",
+    "markup": "<met bibliography>\n  - Smith, A., 2019: Rain. //Q. J. R. Meteorol. Soc.//, 145, 10-20.\n  - Smith, A., 2019: Rain. //Q. J. R. Meteorol. Soc.//, 145, 10-20.\n</met>"
+  },
+  {
     "id": "block-splits-paragraph",
     "markup": "Before <met figure src=\"a.png\"> after text\nnext line"
   },

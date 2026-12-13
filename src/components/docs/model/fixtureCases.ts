@@ -409,4 +409,20 @@ export const FIXTURE_CASES: FixtureCase[] = [
     markup:
       "<met figure-grid>\n<met table>\n<met table-body>\n<met table-row>\n<met table-cell>x</met>\n</met>\n</met>\n</met>\n</met>",
   },
+  // --- bibliography list ingestion (component.php ingestBibliographyLists()) ---
+  {
+    id: "bibliography-list-ingestion",
+    markup:
+      '<met bibliography>\n<met reference id="a">\nDoe, J., 2020: A title. //J. Atmos. Sci.//, 77, 1-2.\n</met>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Parent\n    * child\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n</met>',
+  },
+  {
+    id: "bibliography-list-ingest-off",
+    markup:
+      '<met bibliography ingest="off">\n  * Roe, J., 2021: B title.\n</met>',
+  },
+  {
+    id: "bibliography-ordered-list",
+    markup:
+      "<met bibliography>\n  - Smith, A., 2019: Rain. //Q. J. R. Meteorol. Soc.//, 145, 10-20.\n  - Smith, A., 2019: Rain. //Q. J. R. Meteorol. Soc.//, 145, 10-20.\n</met>",
+  },
 ];

@@ -100,6 +100,11 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
         if (!in_array(self::OWN_MODE, $modes, true)) {
             $modes[] = self::OWN_MODE;
         }
+        // DokuWiki lists, for a bibliography's list ingestion. Accepted by
+        // the shared container mode, so a list inside any other container
+        // is taken out again once the page is parsed, where it was dropped
+        // as stray text before (component.php ingestBibliographyLists()).
+        $modes[] = 'listblock';
         self::$nestableModesCache = $modes;
         return $modes;
     }

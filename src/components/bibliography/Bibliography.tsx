@@ -104,6 +104,12 @@ export type BibliographyProps = SchemaProps & {
   doiStyle?: DoiStyle;
   /** Metadata extraction from authored entries (`auto` by default). */
   extract?: ExtractMode;
+  /**
+   * DokuWiki only: `auto` (default) turns each item of a plain list
+   * written directly inside the bibliography into a reference; `off`
+   * leaves the list as authored.
+   */
+  ingest?: "auto" | "off";
   /** Copyable record formats: "bibtex", "ris", "csl" or "none". */
   exports?: string;
 };
