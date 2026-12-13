@@ -590,11 +590,13 @@ function serverExtraction(
   if (!raw) return undefined;
   try {
     const parsed = JSON.parse(raw) as Partial<ExtractionResult> & {
+      v?: number;
       fp?: string;
     };
-    // Another body (edited since), another extractor version, or the
-    // server read the body differently: extract here instead.
-    if (parsed.fp !== fingerprint) return undefined;
+    // Another rules version, another body (edited since), or the server
+    // read the body differently: extract here instead.
+    if (parsed.v !== RULES_VERSION || parsed.fp !== fingerprint)
+      return undefined;
     return {
       fields: parsed.fields ?? {},
       issues: parsed.issues ?? [],

@@ -2842,7 +2842,7 @@ assertHtml('a legacy string body (cached instructions) is still a body: manual k
 $chen = 'Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.';
 $html = renderWiki("<met bibliography variant=\"legacy\" extract=\"auto\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
 assertHtml('extract="auto": the raw extraction travels with the fingerprint of its body, apart from the authored attributes', $html, [
-    'data-met-extracted="{&quot;v&quot;:4,&quot;fp&quot;:&quot;',
+    'data-met-extracted="{&quot;v&quot;:' . metcomponents_bibextract::version() . ',&quot;fp&quot;:&quot;',
     '&quot;year&quot;:&quot;2021&quot;',
     '&quot;doi&quot;:&quot;10.1175/JHM-D-20-0299.1&quot;',
     '&quot;containerTitle&quot;:&quot;Journal of Hydrometeorology&quot;',

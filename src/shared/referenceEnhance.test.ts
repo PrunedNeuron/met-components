@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { version as RULES_VERSION } from "./bibliographyProfiles.json";
 import {
   bodyFingerprint,
   buildBodyModel,
@@ -11,7 +12,7 @@ import {
   removeEnhancements,
 } from "./referenceEnhance";
 import { extractReference } from "./referenceExtract";
-import { exportableMetadata } from "./referenceMetadata";
+import { exportableMetadata, readReferenceMetadata } from "./referenceMetadata";
 import {
   extractionContext,
   extractionHints,
@@ -317,5 +318,38 @@ describe("residualRole: restatements of the lead author and own links", () => {
     expect(residualRole("Smith and colleagues", record)).not.toBe(
       "represented",
     );
+  });
+});
+
+describe("server extraction payloads", () => {
+  const body = "Doe, J., 2020: A title. Some Journal, 1, 2-3.";
+  const host = (payload: Record<string, unknown>) => {
+    const el = document.createElement("met-reference");
+    el.setAttribute("extract", "auto");
+    el.textContent = body;
+    el.setAttribute("data-met-extracted", JSON.stringify(payload));
+    return el;
+  };
+  const fp = (version: number) =>
+    bodyFingerprint(
+      buildBodyModel([{ text: body }]),
+      version,
+      extractionContext({}),
+    );
+  const fields = { title: "From the server" };
+  it("uses a payload of this rules version and body", () => {
+    const el = host({ v: RULES_VERSION, fp: fp(RULES_VERSION), fields });
+    expect(readReferenceMetadata(el).title).toBe("From the server");
+  });
+  it("ignores a payload of an older rules version", () => {
+    const old = RULES_VERSION - 1;
+    expect(
+      readReferenceMetadata(host({ v: old, fp: fp(old), fields })).title,
+    ).not.toBe("From the server");
+    // Even one that claims the current fingerprint.
+    expect(
+      readReferenceMetadata(host({ v: old, fp: fp(RULES_VERSION), fields }))
+        .title,
+    ).not.toBe("From the server");
   });
 });
