@@ -38,6 +38,7 @@
 import rules from "./bibliographyRules.json";
 import { normalizeDoi } from "./doi";
 import { type BodyModel, bodyModelFromText } from "./referenceBody";
+import { abbreviates, fold } from "./referenceResolve";
 
 export type { BodyModel, BodyPiece } from "./referenceBody";
 
@@ -633,12 +634,25 @@ const stripPeriod = (value: string) =>
 function containerName(value: string): string {
   const words = value.split(" ");
   const last = words[words.length - 1] ?? "";
+  // "J. Hydrometeor.": a long final abbreviation counts too once an
+  // earlier word of the name is abbreviated.
   const abbreviated =
     isAbbreviation(last) ||
-    (/^\p{Lu}\p{Ll}{0,8}\.$/u.test(last) &&
+    (/^\p{Lu}\p{Ll}{0,12}\.$/u.test(last) &&
       words.slice(0, -1).some((w) => /^\p{Lu}\p{Ll}{0,8}\.$/u.test(w)));
   return abbreviated ? value : value.replace(/\.$/u, "");
 }
+
+/** "124: 14072-14101", "124(24): 14072-14101". */
+const VOLUME_PAGES = /^(\d{1,4})(?:\s*\(([\w–-]+)\))?:\s*(.+)$/u;
+/** "[preprint]", "[submitted]", "(in press)" standing alone. */
+const BRACKET_STATUS =
+  /^[[(](preprint|in press|submitted|accepted|in review|under review)[\])]$/iu;
+
+/** "[preprint]" says less than "Submitted to Tellus": the more specific
+ * status wins, whichever the text states first. */
+const moreSpecificStatus = (current: string | undefined, next: string) =>
+  !current || current === "preprint" ? next : current;
 
 const statusName = (word: string) =>
   (rules.statuses as Record<string, string>)[word.toLowerCase()] ??
@@ -658,7 +672,9 @@ type DetailResult = {
 };
 
 /** Pages "2617-2631": both ends numeric and ascending (abbreviated ends too). */
-function pagesRange(text: string): string | undefined {
+function pagesRange(raw: string): string | undefined {
+  // "14 072–14 101": thousands grouped with a (thin) space.
+  const text = raw.replace(/(?<=\d)[ \u2009\u202f](?=\d{3}(?!\d))/gu, "");
   const m = PAGES_RANGE.exec(text);
   if (!m) return undefined;
   const start = m[2] as string;
@@ -736,6 +752,25 @@ function classifyDetails(
     } else if (pagesRange(text) && !fields.pages) {
       fields.pages = pagesRange(text);
       locator = true;
+    } else if (
+      hit(VOLUME_PAGES) &&
+      pagesRange(m?.[3] as string) &&
+      !fields.volume &&
+      !fields.pages
+    ) {
+      // "124: 14072– 14101" (Vancouver: volume, issue, colon, pages).
+      fields.volume = m?.[1];
+      if (m?.[2]) fields.issue = m?.[2];
+      fields.pages = pagesRange(m?.[3] as string);
+      locator = true;
+    } else if (hit(BRACKET_STATUS) && !fields.status) {
+      // "EGUsphere [preprint]": a status, not a note. The marker stays
+      // with the residual text: it is a restatement while the status
+      // holds (residualRole()), and kept as written once a more specific
+      // one ("Submitted to Tellus") replaces it.
+      fields.status = statusName(m?.[1] as string);
+      locator = true;
+      kept = false;
     } else if (/^\d{4}$/u.test(text) && text === year) {
       // The year repeated among the locators ("..., 2019; 124: 14072-14101",
       // "Atmos. Meas. Tech. 15, 2022"): never pages or a volume.
@@ -766,7 +801,10 @@ function classifyDetails(
       result.cues.push("report");
     } else if (EVENT_DATE.test(text) || PRESENTATION.test(text)) {
       kept = false;
-    } else if (hit(STATUS_NOTE) && !fields.status) {
+    } else if (
+      hit(STATUS_NOTE) &&
+      (!fields.status || fields.status === "preprint")
+    ) {
       fields.status = statusName(m?.[1] as string);
       // "Atmos. Chem. Phys., in press": a bare status stands where the
       // locators would, so it ends the container as they do ("submitted
@@ -872,6 +910,10 @@ function scoreCandidate(
   steps += 1;
   const titleParts = parts.slice(0, titleEnd + 1);
   const containerParts = parts.slice(titleEnd + 1, containerEnd + 1);
+  // "..., Atmospheres, 2019; 124: ...": the year repeated among the
+  // locators is never part of a container's name.
+  if (year && containerParts.some((p) => p.text.replace(/\.$/u, "") === year))
+    return undefined;
   const details = classifyDetails(parts.slice(containerEnd + 1), year);
   const lastTitleWord = (titleParts[titleParts.length - 1]?.text ?? "")
     .split(" ")
@@ -934,7 +976,10 @@ function scoreCandidate(
       );
     if (status) {
       container = status[1] as string;
-      fields.status ??= statusName(status[2] as string);
+      fields.status = moreSpecificStatus(
+        fields.status,
+        statusName(status[2] as string),
+      );
       // "(submitted to ACP)": where it goes next is not this container;
       // the status is a field, the destination ("to ACP") is left over -
       // never both, so nothing is written twice.
@@ -942,7 +987,10 @@ function scoreCandidate(
     }
     const statusNote = STATUS_NOTE.exec(container);
     if (statusNote?.[2]) {
-      fields.status ??= statusName(statusNote[1] as string);
+      fields.status = moreSpecificStatus(
+        fields.status,
+        statusName(statusNote[1] as string),
+      );
       container = statusNote[2];
     }
     // "(pp. 1-10)" written inside a proceedings name.
@@ -975,6 +1023,14 @@ function scoreCandidate(
       const issue = trailing[3] ?? trailing[4];
       if (issue) fields.issue = issue;
     }
+    // Authored italics over exactly the container are evidence that it is
+    // one (a journal set in italics) - evidence, not proof: italics also
+    // mark book titles and species names.
+    if (
+      italics.has(container.replace(/[.,;:]$/u, "")) ||
+      italics.has(container)
+    )
+      score += EVIDENCE.containerItalic;
     if (introduced && !containerWordsIn(container))
       details.cues.push("chapter");
     // A thesis statement is never the name of a container, nor is a
@@ -1111,13 +1167,63 @@ function parseTail(
       if (candidate) candidates.push({ ...candidate, cut: [t, c] });
     }
   }
-  const result = decide(candidates);
+  const result = decide(constrainedByHints(candidates));
   if (kind.length === 0) return result;
   return {
     ...result,
     residual: [...kind, ...result.residual],
     cues: [...result.cues, "report"],
   };
+}
+
+/** Whether an extracted segment and an explicit value name the same
+ * thing: equal, or one abbreviates the other ("Front. Water"). */
+function corresponds(
+  explicit: string | undefined,
+  value: string | undefined,
+  key: "title" | "containerTitle",
+) {
+  if (!explicit) return true;
+  if (!value) return false;
+  const a = fold(explicit);
+  const b = fold(value);
+  if (a === b) return true;
+  if (key === "title") return false;
+  // An abbreviation starts where the name starts ("Front. Water", never
+  // "Water" alone, for "Frontiers in Water").
+  const first = (v: string) => v.split(" ")[0] ?? "";
+  const sameStart =
+    first(a).startsWith(first(b)) || first(b).startsWith(first(a));
+  return (
+    sameStart && (abbreviates(value, explicit) || abbreviates(explicit, value))
+  );
+}
+
+/** Explicit metadata constrains segmentation: only the readings whose
+ * title and container correspond to the explicit ones compete - when
+ * the body shows such a reading at all. An explicit value the body does
+ * not contain (a correction, an expansion) constrains nothing. */
+function constrainedByHints(candidates: Candidate[]): Candidate[] {
+  if (!hints.title && !hints.containerTitle) return candidates;
+  const fitting = candidates.filter(
+    (c) =>
+      corresponds(hints.title, c.fields.title, "title") &&
+      corresponds(
+        hints.containerTitle,
+        c.fields.containerTitle,
+        "containerTitle",
+      ),
+  );
+  if (fitting.length > 0) return fitting;
+  // One of the two may still be evidenced on its own.
+  for (const key of ["containerTitle", "title"] as const) {
+    if (!hints[key]) continue;
+    const one = candidates.filter((c) =>
+      corresponds(hints[key], c.fields[key], key),
+    );
+    if (one.length > 0) return one;
+  }
+  return candidates;
 }
 
 function decide(candidates: Candidate[]): TailResult {
@@ -1381,11 +1487,24 @@ function liftIdentifiers(
   ).replace(/[\s,;:.]+$/u, "");
 }
 
+/** Explicit metadata that informs segmentation (see constrainedByHints()). */
+export type ExtractionHints = { title?: string; containerTitle?: string };
+let hints: ExtractionHints = {};
+/** The texts the authored body sets in italics (container evidence). */
+let italics = new Set<string>();
+
 export function extractReference(
   input: string | BodyModel,
-  options: { explain?: boolean } = {},
+  options: { explain?: boolean; hints?: ExtractionHints } = {},
 ): ExtractionResult {
+  hints = options.hints ?? {};
   const body = typeof input === "string" ? bodyModelFromText(input) : input;
+  const chars = codePoints(body.text);
+  italics = new Set(
+    body.spans
+      .filter((span) => span.kind === "i")
+      .map((span) => clean(chars.slice(span.start, span.end).join(""))),
+  );
   const fields: ExtractedFields = {};
   const issues: string[] = [];
   const residual: string[] = [];
@@ -1404,6 +1523,16 @@ export function extractReference(
         cut,
         fields: f,
       }));
+    // "..., 51, 3 (2012): 655-671, accessed Mar 31, 2021": a year in
+    // parentheses among the locators that differs from the one read after
+    // the authors - which one dates the work is not the text's to say.
+    if (fields.year && fields.title && text.includes(fields.title)) {
+      const after = text.slice(
+        text.indexOf(fields.title) + fields.title.length,
+      );
+      const other = /\((1[6-9]\d\d|20\d\d)\)/u.exec(after)?.[1];
+      if (other && other !== fields.year) issues.push("ambiguous:year");
+    }
     // Type cue words count outside the title only: "A dataset of ..." or
     // "... of a preprint" names the subject, not the kind of work.
     const cueText = fields.title ? text.replace(fields.title, " ") : text;

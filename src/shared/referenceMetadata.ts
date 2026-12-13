@@ -10,6 +10,8 @@ import {
 } from "./referenceBody";
 import type { ExtractionResult, extractReference } from "./referenceExtract";
 import {
+  extractionContext,
+  extractionHints,
   fold,
   missingRequired,
   profileType,
@@ -575,12 +577,21 @@ function serverExtraction(
 function extractedFor(
   element: HTMLElement,
   body: BodyModel,
+  explicit: ReferenceMetadata,
 ): ExtractionResult | undefined {
   if (!body.text) return undefined;
-  const fingerprint = bodyFingerprint(body, RULES_VERSION);
+  // Keyed by everything the extraction read: the body, the rules and the
+  // explicit metadata that informs segmentation - never by presentation.
+  const hints = extractionHints(explicit);
+  const fingerprint = bodyFingerprint(
+    body,
+    RULES_VERSION,
+    extractionContext(hints),
+  );
   const cached = extractions.get(element);
   if (cached?.fingerprint === fingerprint) return cached.result;
-  const result = serverExtraction(element, fingerprint) ?? extractor?.(body);
+  const result =
+    serverExtraction(element, fingerprint) ?? extractor?.(body, { hints });
   if (!result) {
     requestExtractor();
     return undefined;
@@ -599,7 +610,7 @@ export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
   const body = referenceBodyModel(element);
   const explicit = readExplicitMetadata(element, body.text || undefined);
   if (referenceExtractMode(element) === "off") return explicit;
-  const extraction = extractedFor(element, body);
+  const extraction = extractedFor(element, body, explicit);
   if (!extraction) return explicit;
   return resolveReferenceRecord(explicit, body, extraction);
 }

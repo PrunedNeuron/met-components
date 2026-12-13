@@ -143,7 +143,8 @@
     "submitted": "submitted",
     "in review": "in review",
     "under review": "in review",
-    "in preparation": "in preparation"
+    "in preparation": "in preparation",
+    "preprint": "preprint"
   },
   "patterns": {
     "doi": "(?:https?://(?:dx\\.|www\\.)?doi\\.org/|\\b(?:doi|DOI)\\s*:?\\s*)?\\b(10\\.\\d{4,9}/[^\\s\"]+)",
@@ -359,7 +360,8 @@
     "titleAbsorbsLocator": -4,
     "titleAbsorbsPublisher": -6,
     "containerOpensWithFunctionWord": -2,
-    "containerPublisherLexicon": -3
+    "containerPublisherLexicon": -3,
+    "containerItalic": 2
   },
   "types": {
     "$comment": "Inferred types use the `type` attribute vocabulary (BibTeX names). Order is priority: the first rule whose cues hold wins; `basis` names the evidence.",

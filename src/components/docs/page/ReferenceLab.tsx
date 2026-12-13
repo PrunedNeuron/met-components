@@ -111,7 +111,7 @@ export const LAB_PRESETS: readonly LabPreset[] = [
   },
   {
     label: "Kept: two readings of the journal (ambiguous)",
-    text: "Teisseire, A., Seifert, P., and Radenz, M., 2023: Determination of particle shape using scanning cloud radar, EGUsphere, 2023, 1–26, https://doi.org/10.5194/egusphere-2022-1431.",
+    text: "Belleflamme, A., K. Goergen, N. Wagner, and S. Kollet, 2023: Hydrological forecasting at impact scale over Germany. Front. Water, 5, 1183642, https://doi.org/10.3389/frwa.2023.1183642.",
   },
   {
     label: "Corrected by an attribute",

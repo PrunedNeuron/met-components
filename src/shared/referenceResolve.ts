@@ -113,7 +113,7 @@ export const fold = (value: string) =>
     .trim();
 
 /** "J. Atmos. Sci." abbreviates "Journal of the Atmospheric Sciences". */
-function abbreviates(short: string, long: string): boolean {
+export function abbreviates(short: string, long: string): boolean {
   const functionWords = new Set([
     "of",
     "the",
@@ -369,6 +369,33 @@ function addressOf(value: string): string {
     .replace(/[/.,;]+$/u, "");
 }
 
+/**
+ * The explicit metadata that informs extraction (referenceExtract.ts
+ * constrainedByHints()): the title and container, as authored. Part of
+ * the extraction's fingerprint (extractionContext()), so changing either
+ * re-reads the body while purely presentational changes never do.
+ * MIRRORED by bibresolve.php extractionHints().
+ */
+export function extractionHints(record: {
+  title?: string;
+  containerTitle?: string;
+}): { title?: string; containerTitle?: string } {
+  const title = record.title?.replace(/\s+/gu, " ").trim();
+  const containerTitle = record.containerTitle?.replace(/\s+/gu, " ").trim();
+  return {
+    ...(title ? { title } : {}),
+    ...(containerTitle ? { containerTitle } : {}),
+  };
+}
+
+export const extractionContext = (hints: {
+  title?: string;
+  containerTitle?: string;
+}): string =>
+  hints.title || hints.containerTitle
+    ? `t=${hints.title ?? ""}\u0002c=${hints.containerTitle ?? ""}`
+    : "";
+
 /** Words that carry no bibliographic content of their own. */
 const FILLER = new Set([
   "a",
@@ -415,7 +442,10 @@ export function residualVocabulary(record: ResolvableRecord): string[] {
     if (field === "type" || field === "url" || field === "doi") continue;
     const value = record[field];
     if (typeof value !== "string") continue;
-    for (const word of fold(value).split(/[\s-]+/u)) if (word) words.add(word);
+    // Single letters (initials) are no field's word: a bare "c" in the
+    // text is a label, not a restated initial.
+    for (const word of fold(value).split(/[\s-]+/u))
+      if (word.length > 1 || /^\p{N}$/u.test(word)) words.add(word);
   }
   return [...words];
 }
@@ -428,7 +458,15 @@ export function residualRole(
   const tokens = fold(part)
     .split(/[\s-]+/u)
     .filter((token) => token && !FILLER.has(token));
-  if (tokens.length === 0) return "represented";
+  // Only punctuation restates nothing; a lone word ("a", "and" - a link
+  // label, a list marker) is still the author's text.
+  if (tokens.length === 0)
+    return /[\p{L}\p{N}]/u.test(part) ? "supplementary" : "represented";
+  const abbreviated = new Set(
+    Array.from(part.matchAll(/(?<![\p{L}\p{N}])(\p{L})\./gu), (m) =>
+      fold(m[1] as string),
+    ),
+  );
   let accounted = 0;
   for (const token of tokens) {
     if (words.has(token)) accounted += 1;
@@ -442,6 +480,10 @@ export function residualRole(
       )
         accounted += 1;
     } else if (
+      // An abbreviation: a prefix of a field's word, written with its
+      // point when it is a single letter ("J." - never a bare "a", a
+      // link label or list marker).
+      (token.length > 1 || abbreviated.has(token)) &&
       vocabulary.some(
         (word) => word.length > token.length && word.startsWith(token),
       )

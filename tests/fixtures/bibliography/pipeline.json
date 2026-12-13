@@ -4112,14 +4112,7 @@
       },
       "pieces": [
         {
-          "text": "Teisseire, A., Seifert, P., and Radenz, M., 2023: Determination of particle shape using scanning cloud radar, EGUsphere, 2023, 1–26, "
-        },
-        {
-          "text": "https://doi.org/10.5194/egusphere-2022-1431",
-          "href": "https://doi.org/10.5194/egusphere-2022-1431"
-        },
-        {
-          "text": "."
+          "text": "Belleflamme, A., K. Goergen, N. Wagner, and S. Kollet, 2023: Hydrological forecasting at impact scale over Germany. Front. Water, 5, 1183642."
         }
       ],
       "presentation": {
@@ -4127,19 +4120,22 @@
       },
       "expected": {
         "record": {
-          "authors": "Teisseire, A.; Seifert, P.; Radenz, M.",
+          "authors": "Belleflamme, A.; Goergen, K.; Wagner, N.; Kollet, S.",
           "year": "2023",
-          "title": "Determination of particle shape using scanning cloud radar",
-          "pages": "1–26",
-          "doi": "10.5194/egusphere-2022-1431",
+          "volume": "5",
+          "pages": "1183642",
           "provenance": {
             "authors": "extracted",
             "year": "extracted",
-            "title": "extracted",
-            "pages": "extracted",
-            "doi": "extracted"
+            "volume": "extracted",
+            "pages": "extracted"
           },
           "issues": [
+            {
+              "code": "ambiguous",
+              "field": "title",
+              "resolved": false
+            },
             {
               "code": "ambiguous",
               "field": "containerTitle",
@@ -4148,19 +4144,21 @@
           ]
         },
         "content": "enhanced",
-        "blockers": ["ambiguous:containerTitle"],
-        "notes": ["residual:EGUsphere"],
+        "blockers": [
+          "missing:title",
+          "missing:containerTitle|doi|url|publisher",
+          "ambiguous:title",
+          "ambiguous:containerTitle"
+        ],
+        "notes": [
+          "residual:Hydrological forecasting at impact scale over Germany",
+          "residual:Front. Water"
+        ],
         "segments": [
           [
             "text",
-            "Teisseire, A., P. Seifert, and M. Radenz, 2023: Determination of particle shape using scanning cloud radar, 1–26, EGUsphere, "
-          ],
-          [
-            "a",
-            "https://doi.org/10.5194/egusphere-2022-1431",
-            "https://doi.org/10.5194/egusphere-2022-1431"
-          ],
-          ["text", "."]
+            "Belleflamme, A., K. Goergen, N. Wagner, and S. Kollet, 2023, 5, 1183642, Hydrological forecasting at impact scale over Germany, Front. Water."
+          ]
         ]
       }
     },
@@ -4960,6 +4958,723 @@
           ["i", "Journal of Climate"],
           ["text", ", 34(2), 100-110. "],
           ["a", "https://example.org/rain", "https://example.org/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: an abbreviated journal and the title as first written beside explicit metadata are stated once (RealPEP QPN, Reinoso-Rondinel 2022)",
+      "attrs": {
+        "id": "x",
+        "authors": "Reinoso-Rondinel, R.; Rempel, M.; Schultze, M.; Trömel, S.",
+        "author-short": "Reinoso-Rondinel et al.",
+        "year": "2022",
+        "publication-title": "Nationwide Radar-Based Precipitation Nowcasting—A Localization Filtering Approach and its Application for Germany",
+        "container-title": "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing",
+        "volume": "15",
+        "pages": "1670-1691",
+        "doi": "10.1109/JSTARS.2022.3144342",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Reinoso-Rondinel, R., M. Rempel, M. Schultze, S. Trömel, 2022: Nationwide Radar-Based Precipitation Nowcasting – A localization filtering approach and its Application for Germany. IEE J. Select. Topics Appl. Earth observation. and Remote Sensing, (15), 1670-1691, "
+        },
+        {
+          "text": "https://doi.org/10.1109/JSTARS.2022.3144342.",
+          "href": "https://doi.org/10.1109/JSTARS.2022.3144342."
+        }
+      ],
+      "presentation": {
+        "contentSource": "generated"
+      },
+      "expected": {
+        "record": {
+          "authors": "Reinoso-Rondinel, R.; Rempel, M.; Schultze, M.; Trömel, S.",
+          "year": "2022",
+          "title": "Nationwide Radar-Based Precipitation Nowcasting—A Localization Filtering Approach and its Application for Germany",
+          "containerTitle": "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing",
+          "volume": "15",
+          "pages": "1670-1691",
+          "doi": "10.1109/JSTARS.2022.3144342",
+          "type": "article",
+          "authorShort": "Reinoso-Rondinel et al.",
+          "issues": [
+            {
+              "code": "conflict",
+              "field": "title",
+              "resolved": true,
+              "detail": "Nationwide Radar-Based Precipitation Nowcasting – A localization filtering approach and its Application for Germany"
+            },
+            {
+              "code": "ambiguous",
+              "field": "containerTitle",
+              "resolved": true
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": [
+          "represented:and Remote Sensing",
+          "represented:(15)",
+          "represented:IEE J. Select. Topics Appl. Earth observation"
+        ],
+        "segments": [
+          [
+            "text",
+            "Reinoso-Rondinel, R., M. Rempel, M. Schultze, and S. Trömel, 2022: Nationwide Radar-Based Precipitation Nowcasting—A Localization Filtering Approach and its Application for Germany, "
+          ],
+          [
+            "i",
+            "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing"
+          ],
+          ["text", ", 15, 1670-1691, "],
+          [
+            "a",
+            "https://doi.org/10.1109/JSTARS.2022.3144342",
+            "https://doi.org/10.1109/JSTARS.2022.3144342"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: \"J. of hydrometeor., (22)(10)\" beside the explicit journal and volume is stated once (RealPEP QPN, Chen 2021)",
+      "attrs": {
+        "id": "x",
+        "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+        "author-short": "Chen et al.",
+        "year": "2021",
+        "publication-title": "Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network",
+        "container-title": "Journal of Hydrometeorology",
+        "volume": "22",
+        "issue": "10",
+        "pages": "2617-2631",
+        "doi": "10.1175/JHM-D-20-0299.1",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the Benefits of Specific Attenuation for Quantitative precipitation Estimation with a C-band Radar Network. J. of hydrometeor., (22)(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1.",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
+        }
+      ],
+      "presentation": {
+        "contentSource": "generated"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "authorShort": "Chen et al."
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["represented:(22)(10)"],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: a title and subtitle the extractor left over are not repeated after the entry (PROM PICNICC, Seifert & Beheng 2006)",
+      "attrs": {
+        "id": "x",
+        "authors": "Seifert, A.; Beheng, K. D.",
+        "author-short": "Seifert & Beheng",
+        "year": "2006",
+        "publication-title": "A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description",
+        "container-title": "Meteorology and Atmospheric Physics",
+        "volume": "92",
+        "pages": "45-66",
+        "doi": "10.1007/s00703-005-0112-4",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Seifert, A. & Beheng, K. D., 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description Meteorol. Atmos. Phys., 92, 45-66, "
+        },
+        {
+          "text": "https://doi.org/10.1007/s00703-005-0112-4",
+          "href": "https://doi.org/10.1007/s00703-005-0112-4"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "generated"
+      },
+      "expected": {
+        "record": {
+          "authors": "Seifert, A.; Beheng, K. D.",
+          "year": "2006",
+          "title": "A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description",
+          "containerTitle": "Meteorology and Atmospheric Physics",
+          "volume": "92",
+          "pages": "45-66",
+          "doi": "10.1007/s00703-005-0112-4",
+          "type": "article",
+          "authorShort": "Seifert & Beheng",
+          "issues": [
+            {
+              "code": "ambiguous",
+              "field": "title",
+              "resolved": true
+            },
+            {
+              "code": "ambiguous",
+              "field": "containerTitle",
+              "resolved": true
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": [
+          "represented:A two-moment cloud microphysics parameterization for mixed-phase clouds",
+          "represented:Part 1: Model description Meteorol. Atmos. Phys."
+        ],
+        "segments": [
+          [
+            "text",
+            "Seifert, A. and K. D. Beheng, 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description, "
+          ],
+          ["i", "Meteorology and Atmospheric Physics"],
+          ["text", ", 92, 45-66, "],
+          [
+            "a",
+            "https://doi.org/10.1007/s00703-005-0112-4",
+            "https://doi.org/10.1007/s00703-005-0112-4"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: an abbreviated journal keeps its final point (\"J. Hydrometeor.\")",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. "
+        },
+        {
+          "text": "J. Hydrometeor.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 22, 2617–2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "J. Hydrometeor.",
+          "volume": "22",
+          "pages": "2617–2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "J. Hydrometeor."],
+          ["text", ", 22, 2617–2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: authored italics over the journal settle where the title ends (\"//Front. Water//\")",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Belleflamme, A., K. Goergen, N. Wagner, S. Kollet, et al., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. "
+        },
+        {
+          "text": "Front. Water",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 5, 1183642, "
+        },
+        {
+          "text": "https://doi.org/10.3389/frwa.2023.1183642",
+          "href": "https://doi.org/10.3389/frwa.2023.1183642"
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Belleflamme, A.; Goergen, K.; Wagner, N.; Kollet, S.",
+          "year": "2023",
+          "title": "Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany",
+          "containerTitle": "Front. Water",
+          "volume": "5",
+          "pages": "1183642",
+          "doi": "10.3389/frwa.2023.1183642",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Belleflamme, A., K. Goergen, N. Wagner, S. Kollet, et al., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany, "
+          ],
+          ["i", "Front. Water"],
+          ["text", ", 5, 1183642, "],
+          [
+            "a",
+            "https://doi.org/10.3389/frwa.2023.1183642",
+            "https://doi.org/10.3389/frwa.2023.1183642"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: pages with thousands grouped by a space (\"14 072–14 101\")",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Shpund, J., A. Khain, B. Lynn, J. Fan, B. Han, A. Ryzhkov, J. Snyder, J. Dudhia, and D. Gill, 2019: Simulating a Mesoscale Convective System Using WRF With a New Spectral Bin Microphysics: 1: Hail vs Graupel, Journal of Geophysical Research: Atmospheres, 124, 14 072–14 101, "
+        },
+        {
+          "text": "https://doi.org/10.1029/2019jd030576",
+          "href": "https://doi.org/10.1029/2019jd030576"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Shpund, J.; Khain, A.; Lynn, B.; Fan, J.; Han, B.; Ryzhkov, A.; Snyder, J.; Dudhia, J.; Gill, D.",
+          "year": "2019",
+          "title": "Simulating a Mesoscale Convective System Using WRF With a New Spectral Bin Microphysics: 1: Hail vs Graupel",
+          "containerTitle": "Journal of Geophysical Research: Atmospheres",
+          "volume": "124",
+          "pages": "14072–14101",
+          "doi": "10.1029/2019jd030576",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Shpund, J., A. Khain, B. Lynn, J. Fan, B. Han, A. Ryzhkov, J. Snyder, J. Dudhia, and D. Gill, 2019: Simulating a Mesoscale Convective System Using WRF With a New Spectral Bin Microphysics: 1: Hail vs Graupel, "
+          ],
+          ["i", "Journal of Geophysical Research: Atmospheres"],
+          ["text", ", 124, 14072–14101, "],
+          [
+            "a",
+            "https://doi.org/10.1029/2019jd030576",
+            "https://doi.org/10.1029/2019jd030576"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: Vancouver locators after the journal (\"2019; 124: 14072– 14101\")",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Shpund, J., Khain, A., Lynn, B., Fan, J., Han, B., Ryzhkov, A., et al., 2019: Simulating a mesoscale convective system using WRF with a new spectral bin microphysics: 1: Hail vs Graupel. Journal of Geophysical Research: Atmospheres, 2019; 124: 14072– 14101. "
+        },
+        {
+          "text": "https://doi.org/10.1029/2019JD030576",
+          "href": "https://doi.org/10.1029/2019JD030576"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Shpund, J.; Khain, A.; Lynn, B.; Fan, J.; Han, B.; Ryzhkov, A.",
+          "year": "2019",
+          "title": "Simulating a mesoscale convective system using WRF with a new spectral bin microphysics: 1: Hail vs Graupel",
+          "containerTitle": "Journal of Geophysical Research: Atmospheres",
+          "volume": "124",
+          "pages": "14072–14101",
+          "doi": "10.1029/2019JD030576",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Shpund, J., A. Khain, B. Lynn, J. Fan, B. Han, A. Ryzhkov, et al., 2019: Simulating a mesoscale convective system using WRF with a new spectral bin microphysics: 1: Hail vs Graupel, "
+          ],
+          ["i", "Journal of Geophysical Research: Atmospheres"],
+          ["text", ", 124, 14072–14101, "],
+          [
+            "a",
+            "https://doi.org/10.1029/2019JD030576",
+            "https://doi.org/10.1029/2019JD030576"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: a bracketed preprint marker is kept as written (\"EGUsphere [preprint]\")",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Köcher, G. and T. Zinner, 2025: The spatial distribution of convective precipitation – an evaluation of cloud microphysics schemes with polarimetric radar observations, EGUsphere [preprint], "
+        },
+        {
+          "text": "https://doi.org/10.5194/egusphere-2025-2475",
+          "href": "https://doi.org/10.5194/egusphere-2025-2475"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Köcher, G.; Zinner, T.",
+          "year": "2025",
+          "title": "The spatial distribution of convective precipitation – an evaluation of cloud microphysics schemes with polarimetric radar observations",
+          "containerTitle": "EGUsphere",
+          "doi": "10.5194/egusphere-2025-2475",
+          "type": "preprint",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:[preprint]"],
+        "segments": [
+          [
+            "text",
+            "Köcher, G. and T. Zinner, 2025: The spatial distribution of convective precipitation – an evaluation of cloud microphysics schemes with polarimetric radar observations, "
+          ],
+          ["i", "EGUsphere"],
+          ["text", ", [preprint], "],
+          [
+            "a",
+            "https://doi.org/10.5194/egusphere-2025-2475",
+            "https://doi.org/10.5194/egusphere-2025-2475"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: \"Submitted to Tellus\" and \"[preprint]\" - the more specific status, the marker kept",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Seifert, A., F. Jakub, C. Siewert, M. Szakáll, L. von Terzi, and S. Kneifel, 2026: Lagrangian particle simulations of an idealized deep convective squall line: Aggregation, fragmentation, and their polarimetric signatures. Submitted to Tellus. "
+        },
+        {
+          "text": "arXiv:2611.28805",
+          "href": "https://arxiv.org/abs/2611.28805"
+        },
+        {
+          "text": " [preprint]."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Seifert, A.; Jakub, F.; Siewert, C.; Szakáll, M.; von Terzi, L.; Kneifel, S.",
+          "year": "2026",
+          "status": "submitted",
+          "title": "Lagrangian particle simulations of an idealized deep convective squall line: Aggregation, fragmentation, and their polarimetric signatures",
+          "containerTitle": "Tellus",
+          "arxiv": "2611.28805",
+          "type": "preprint",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "arxiv": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:[preprint]"],
+        "segments": [
+          [
+            "text",
+            "Seifert, A., F. Jakub, C. Siewert, M. Szakáll, L. von Terzi, and S. Kneifel, 2026: Lagrangian particle simulations of an idealized deep convective squall line: Aggregation, fragmentation, and their polarimetric signatures, "
+          ],
+          ["i", "Tellus"],
+          ["text", " (submitted), [preprint], "],
+          ["a", "arXiv:2611.28805", "https://arxiv.org/abs/2611.28805"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: a year after the authors and another among the locators are ambiguous (an access date)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Hogan, Robin J., Lin Tian, Philip R. A. Brown, Christopher D. Westbrook, Andrew J. Heymsfield, and Jon D. Eastment, 2021: Radar Scattering from Ice Aggregates Using the Horizontally Aligned Oblate Spheroid Approximation, Journal of Applied Meteorology and Climatology 51, 3 (2012): 655-671, accessed Mar 31, 2021, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAMC-D-11-074.1",
+          "href": "https://doi.org/10.1175/JAMC-D-11-074.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Hogan, Robin J.; Tian, Lin; Brown, Philip R. A.; Westbrook, Christopher D.; Heymsfield, Andrew J.; Eastment, Jon D.",
+          "year": "2021",
+          "title": "Radar Scattering from Ice Aggregates Using the Horizontally Aligned Oblate Spheroid Approximation",
+          "containerTitle": "Journal of Applied Meteorology and Climatology 51",
+          "volume": "3",
+          "issue": "2012",
+          "pages": "655-671",
+          "doi": "10.1175/JAMC-D-11-074.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "ambiguous",
+              "field": "year",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "enhanced",
+        "blockers": ["ambiguous:year"],
+        "notes": ["residual:accessed Mar 31"],
+        "segments": [
+          [
+            "text",
+            "Hogan, R. J., L. Tian, P. R. A. Brown, C. D. Westbrook, A. J. Heymsfield, and J. D. Eastment, 2021: Radar Scattering from Ice Aggregates Using the Horizontally Aligned Oblate Spheroid Approximation, "
+          ],
+          ["i", "Journal of Applied Meteorology and Climatology 51"],
+          ["text", ", 3(2012), 655-671, accessed Mar 31, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAMC-D-11-074.1",
+            "https://doi.org/10.1175/JAMC-D-11-074.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: one-letter link labels are text, never an abbreviation of a field",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Marcolli, C., B. Nagare, A. Welti, and U. Lohmann, 2016: Ice nucleation efficiency of AgI: review and new insights, Atmos. Chem. Phys., 16, 8915–8937, a, b, c, d, e, f, "
+        },
+        {
+          "text": "https://doi.org/10.5194/acp-16-8915-2016",
+          "href": "https://doi.org/10.5194/acp-16-8915-2016"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Marcolli, C.; Nagare, B.; Welti, A.; Lohmann, U.",
+          "year": "2016",
+          "title": "Ice nucleation efficiency of AgI: review and new insights",
+          "containerTitle": "Atmos. Chem. Phys.",
+          "volume": "16",
+          "pages": "8915–8937",
+          "doi": "10.5194/acp-16-8915-2016",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": [
+          "residual:a",
+          "residual:b",
+          "residual:c",
+          "residual:d",
+          "residual:e",
+          "residual:f"
+        ],
+        "segments": [
+          [
+            "text",
+            "Marcolli, C., B. Nagare, A. Welti, and U. Lohmann, 2016: Ice nucleation efficiency of AgI: review and new insights, "
+          ],
+          ["i", "Atmos. Chem. Phys."],
+          ["text", ", 16, 8915–8937, a, b, c, d, e, f, "],
+          [
+            "a",
+            "https://doi.org/10.5194/acp-16-8915-2016",
+            "https://doi.org/10.5194/acp-16-8915-2016"
+          ],
           ["text", "."]
         ]
       }

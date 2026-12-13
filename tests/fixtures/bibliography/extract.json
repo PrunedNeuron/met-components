@@ -454,11 +454,11 @@
       "fields": {
         "authors": "Grabowski, W. W.; Morrison, H.",
         "year": "2016",
-        "title": "Untangling microphysical impacts on deep convection",
-        "containerTitle": "J Atmos Sci",
         "volume": "73",
         "issue": "9",
         "pages": "3749-70",
+        "title": "Untangling microphysical impacts on deep convection",
+        "containerTitle": "J Atmos Sci",
         "type": "article"
       },
       "issues": [],
@@ -470,11 +470,11 @@
       "fields": {
         "authors": "Smith, J.; Doe, A. B.",
         "year": "2020",
-        "title": "Radar meets lidar",
-        "containerTitle": "Atmos Res",
         "volume": "245",
         "issue": "3",
         "pages": "105-20",
+        "title": "Radar meets lidar",
+        "containerTitle": "Atmos Res",
         "type": "article"
       },
       "issues": [],
@@ -484,8 +484,8 @@
       "name": "status after an abbreviated journal and a comma",
       "input": "Doe, J., 2022: Ice processes. Atmos. Chem. Phys., in press.",
       "fields": {
-        "authors": "Doe, J.",
         "year": "2022",
+        "authors": "Doe, J.",
         "status": "in press",
         "title": "Ice processes",
         "containerTitle": "Atmos. Chem. Phys."
@@ -585,15 +585,32 @@
     },
     {
       "name": "ambiguous container keeps its text as residual",
+      "input": "Belleflamme, A., K. Goergen, N. Wagner, and S. Kollet, 2023: Hydrological forecasting at impact scale over Germany. Front. Water, 5, 1183642.",
+      "fields": {
+        "year": "2023",
+        "authors": "Belleflamme, A.; Goergen, K.; Wagner, N.; Kollet, S.",
+        "volume": "5",
+        "pages": "1183642"
+      },
+      "issues": ["ambiguous:title", "ambiguous:containerTitle"],
+      "residual": [
+        "Hydrological forecasting at impact scale over Germany",
+        "Front. Water"
+      ]
+    },
+    {
+      "name": "extractor rule: the year repeated among the locators is never part of the container",
       "input": "Doe, J., 2023: Cloud particle shape from scanning radar, EGUsphere, 2023, 1–26.",
       "fields": {
         "year": "2023",
         "authors": "Doe, J.",
         "pages": "1–26",
-        "title": "Cloud particle shape from scanning radar"
+        "title": "Cloud particle shape from scanning radar",
+        "containerTitle": "EGUsphere",
+        "type": "preprint"
       },
-      "issues": ["ambiguous:containerTitle"],
-      "residual": ["EGUsphere"]
+      "issues": [],
+      "residual": []
     },
     {
       "name": "extractor rule: a repeated year after the volume is skipped",

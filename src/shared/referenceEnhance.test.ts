@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+import {
+  bodyFingerprint,
+  buildBodyModel,
+  domBodyPieces,
+} from "./referenceBody";
+import {
+  applyEnhancements,
+  referenceEnhancements,
+  removeEnhancements,
+} from "./referenceEnhance";
+import { extractReference } from "./referenceExtract";
+import {
+  extractionContext,
+  extractionHints,
+  residualRole,
+  residualVocabulary,
+} from "./referenceResolve";
+
+const body = (html: string) => {
+  const root = document.createElement("met-reference");
+  root.innerHTML = html;
+  return root;
+};
+
+describe("enhanced rendering (a view of the authored body)", () => {
+  const record = { containerTitle: "J. Hydrometeor." };
+
+  it("formats the container where it stands once, and links a bare doi:", () => {
+    const root = body(
+      "Chen, J.-Y., 2021: Title. J. Hydrometeor., 22, 2617–2631, doi:10.1175/JHM-D-20-0299.1",
+    );
+    const text = root.textContent ?? "";
+    applyEnhancements(root, referenceEnhancements(text, record, "italic"));
+    expect(root.innerHTML).toBe(
+      'Chen, J.-Y., 2021: Title. <i data-met-enhanced="container">J. Hydrometeor.</i>, 22, 2617–2631, <a href="https://doi.org/10.1175/JHM-D-20-0299.1" data-met-enhanced="doi">doi:10.1175/JHM-D-20-0299.1</a>',
+    );
+  });
+
+  it("is idempotent, never nests links and never re-formats authored markup", () => {
+    const html =
+      'A., 2021: Title. <i>J. Hydrometeor.</i>, 22, <a href="https://doi.org/10.1/x">doi:10.1/x</a>';
+    const root = body(html);
+    const list = referenceEnhancements(
+      root.textContent ?? "",
+      record,
+      "italic",
+    );
+    applyEnhancements(root, list);
+    applyEnhancements(root, list);
+    expect(root.innerHTML).toBe(html);
+  });
+
+  it("leaves text that is not unique alone", () => {
+    expect(
+      referenceEnhancements(
+        "Nature, 2021: A review of Nature. Nature, 5, 1-2.",
+        { containerTitle: "Nature" },
+        "italic",
+      ).filter((e) => e.kind === "container"),
+    ).toEqual([]);
+  });
+
+  it("does not change what the body says: reader, fingerprint and removal", () => {
+    const root = body("A., 2021: Title. J. Hydrometeor., 22, 1–2.");
+    const before = buildBodyModel(domBodyPieces(root.childNodes));
+    applyEnhancements(
+      root,
+      referenceEnhancements(root.textContent ?? "", record, "italic"),
+    );
+    const after = buildBodyModel(domBodyPieces(root.childNodes));
+    expect(after).toEqual(before);
+    expect(bodyFingerprint(after, 1)).toBe(bodyFingerprint(before, 1));
+    removeEnhancements(root);
+    expect(root.innerHTML).toBe("A., 2021: Title. J. Hydrometeor., 22, 1–2.");
+  });
+});
+
+describe("residualRole (what unplaced text stands for)", () => {
+  const vocabulary = residualVocabulary({
+    title: "Assessing the Benefits of Specific Attenuation",
+    containerTitle: "Journal of Hydrometeorology",
+    volume: "22",
+    issue: "10",
+    authors: "Fuchs, C.; Chen, J.-Y.",
+  });
+  it("a restatement of the fields is represented", () => {
+    expect(residualRole("J. of hydrometeor., (22)(10)", vocabulary)).toBe(
+      "represented",
+    );
+    expect(
+      residualRole(
+        "Assessing the benefits of specific attenuation",
+        vocabulary,
+      ),
+    ).toBe("represented");
+  });
+  it("a short note no field holds is supplementary", () => {
+    expect(residualRole("Berlin, Germany", vocabulary)).toBe("supplementary");
+    // One-letter labels are never an initial or an abbreviation.
+    expect(residualRole("c", vocabulary)).toBe("supplementary");
+    expect(residualRole("a", vocabulary)).toBe("supplementary");
+  });
+  it("a partial restatement is unresolved (never appended, never dropped)", () => {
+    expect(
+      residualRole(
+        "Assessing the benefits of attenuation for rainfall in Bonn",
+        vocabulary,
+      ),
+    ).toBe("unresolved");
+  });
+});
+
+describe("explicit metadata informs extraction", () => {
+  const text =
+    "Belleflamme, A., K. Goergen, and S. Kollet, 2023: Hydrological forecasting at impact scale over Germany. Front. Water, 5, 1183642.";
+  it("a container-title settles where the title ends", () => {
+    expect(extractReference(text).issues).toContain("ambiguous:title");
+    const hinted = extractReference(text, {
+      hints: { containerTitle: "Frontiers in Water" },
+    });
+    expect(hinted.issues).not.toContain("ambiguous:title");
+    expect(hinted.fields.title).toBe(
+      "Hydrological forecasting at impact scale over Germany",
+    );
+    expect(hinted.fields.containerTitle).toBe("Front. Water");
+  });
+  it("a value the body does not contain constrains nothing", () => {
+    expect(
+      extractReference(text, { hints: { containerTitle: "Nature" } }).issues,
+    ).toContain("ambiguous:title");
+  });
+  it("the fingerprint covers the hints, never presentation", () => {
+    const model = buildBodyModel([{ text }]);
+    const plain = bodyFingerprint(model, 1, extractionContext({}));
+    expect(plain).toBe(bodyFingerprint(model, 1));
+    const hinted = bodyFingerprint(
+      model,
+      1,
+      extractionContext(extractionHints({ containerTitle: "Front. Water" })),
+    );
+    expect(hinted).not.toBe(plain);
+    expect(
+      bodyFingerprint(
+        model,
+        1,
+        extractionContext(
+          extractionHints({ containerTitle: " Front.  Water " }),
+        ),
+      ),
+    ).toBe(hinted);
+  });
+});

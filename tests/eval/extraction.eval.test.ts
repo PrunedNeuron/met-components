@@ -441,6 +441,8 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         incorrect: 0,
         review: 0,
         kept: 0,
+        enhanced: 0,
+        omitted: 0,
         withLeftovers: 0,
         unnecessary: 0,
       },
@@ -450,6 +452,8 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         incorrect: 0,
         review: 0,
         kept: 0,
+        enhanced: 0,
+        omitted: 0,
         withLeftovers: 0,
         unnecessary: 0,
       },
@@ -524,7 +528,11 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       // Every constructed entry is judged, with or without text appended.
       if (bare.content === "generated") {
         r.generated += 1;
-        if ((bare.notes ?? []).length > 0) r.withLeftovers += 1;
+        if ((bare.notes ?? []).some((n) => n.startsWith("residual:")))
+          r.withLeftovers += 1;
+        // Text an explicit `generated` left out (noted, never silent).
+        if ((bare.notes ?? []).some((n) => n.startsWith("omitted:")))
+          r.omitted += 1;
         const judged = judge(entry, annotation, body, bare, pieces);
         // A reviewed error stays an error; a fixed one must drop its note.
         const verdict: Verdict = annotation.known
@@ -572,6 +580,9 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         }
       } else {
         r.kept += 1;
+        // Kept wording, recognised fields formatted in place (a safe
+        // fallback, never counted as a regeneration).
+        if (bare.content === "enhanced") r.enhanced += 1;
         for (const b of bare.blockers) {
           const k = b.replace(/:.*$/u, "");
           blockers[k] = (blockers[k] ?? 0) + 1;

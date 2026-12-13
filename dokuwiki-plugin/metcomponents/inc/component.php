@@ -3284,10 +3284,14 @@ final class metcomponents_component_manifest
         if ($body['text'] === '') {
             return ['record' => $record];
         }
-        $extraction = metcomponents_bibextract::extract($body);
+        // Explicit metadata informs segmentation, and is part of what the
+        // extraction's fingerprint covers (referenceMetadata.ts extractedFor()).
+        $hints = metcomponents_bibresolve::extractionHints($record);
+        $extraction = metcomponents_bibextract::extract($body, $hints);
         $resolved = metcomponents_bibresolve::resolve($record, $extraction);
         $resolved['analysis'] = metcomponents_bibresolve::analysis($body, $extraction);
-        return ['record' => $resolved, 'extraction' => $extraction, 'fp' => metcomponents_bibextract::fingerprint($body)];
+        return ['record' => $resolved, 'extraction' => $extraction,
+            'fp' => metcomponents_bibextract::fingerprint($body, metcomponents_bibresolve::extractionContext($hints))];
     }
 
     /**

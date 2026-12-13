@@ -27,6 +27,7 @@ import {
   referenceSegments,
   resolveReferenceRecord,
 } from "./referenceMetadata";
+import { extractionContext, extractionHints } from "./referenceResolve";
 
 export type PipelinePresentation = ReferencePresentation & {
   contentSource: ContentSource;
@@ -52,14 +53,22 @@ export function referencePipeline(
     (attrs.id ?? "").trim(),
   );
   let extraction: ExtractionResult | undefined;
+  const hints = extractionHints(record);
   if (presentation.extract !== "off" && body.text !== "") {
-    extraction = extractReference(body);
+    extraction = extractReference(body, { hints });
     record = resolveReferenceRecord(record, body, extraction);
   }
   return {
     record,
     ...(extraction
-      ? { extraction, fingerprint: bodyFingerprint(body, RULES_VERSION) }
+      ? {
+          extraction,
+          fingerprint: bodyFingerprint(
+            body,
+            RULES_VERSION,
+            extractionContext(hints),
+          ),
+        }
       : {}),
     decision: decideReferenceContent(record, presentation, body.text !== ""),
     segments: referenceSegments(record, presentation),

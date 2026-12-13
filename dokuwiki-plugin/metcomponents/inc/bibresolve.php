@@ -49,7 +49,7 @@ final class metcomponents_bibresolve
         return trim($value);
     }
 
-    private static function abbreviates(string $short, string $long): bool
+    public static function abbreviates(string $short, string $long): bool
     {
         $function = ['of', 'the', 'and', 'for', 'in', 'on', 'de', 'und', '&'];
         $words = static fn(string $v): array => array_values(array_filter(
@@ -306,6 +306,27 @@ final class metcomponents_bibresolve
         return ['blockers' => $blockers, 'notes' => $notes];
     }
 
+    /** referenceResolve.ts extractionHints(): the explicit title and container. */
+    public static function extractionHints(array $record): array
+    {
+        $hints = [];
+        foreach (['title', 'containerTitle'] as $key) {
+            $value = trim(preg_replace('/\s+/u', ' ', (string) ($record[$key] ?? '')) ?? '');
+            if ($value !== '') {
+                $hints[$key] = $value;
+            }
+        }
+        return $hints;
+    }
+
+    /** referenceResolve.ts extractionContext(). */
+    public static function extractionContext(array $hints): string
+    {
+        return ($hints['title'] ?? '') !== '' || ($hints['containerTitle'] ?? '') !== ''
+            ? 't=' . ($hints['title'] ?? '') . "\u{2}c=" . ($hints['containerTitle'] ?? '')
+            : '';
+    }
+
     private const FILLER = ['a', 'an', 'and', 'at', 'by', 'de', 'for', 'from', 'in', 'of', 'on', 'the', 'to', 'und', 'with', 'vol', 'no', 'pp', 'p'];
 
     /** referenceResolve.ts residualVocabulary(): the resolved fields' words. */
@@ -317,7 +338,8 @@ final class metcomponents_bibresolve
                 continue;
             }
             foreach (preg_split('/[\s-]+/u', self::fold($record[$field])) ?: [] as $word) {
-                if ($word !== '') {
+                // Single letters (initials) are no field's word (referenceResolve.ts).
+                if (mb_strlen($word) > 1 || preg_match('/^\p{N}$/u', $word) === 1) {
                     $words[$word] = true;
                 }
             }
@@ -334,7 +356,15 @@ final class metcomponents_bibresolve
             static fn(string $t): bool => $t !== '' && !in_array($t, self::FILLER, true),
         ));
         if ($tokens === []) {
-            return 'represented';
+            // Only punctuation restates nothing; a lone word is still text.
+            return preg_match('/[\p{L}\p{N}]/u', $part) === 1 ? 'supplementary' : 'represented';
+        }
+        // A single letter is an abbreviation only with its point ("J.").
+        $abbreviated = [];
+        if (preg_match_all('/(?<![\p{L}\p{N}])(\p{L})\./u', $part, $letters) > 0) {
+            foreach ($letters[1] as $letter) {
+                $abbreviated[self::fold($letter)] = true;
+            }
         }
         $accounted = 0;
         foreach ($tokens as $token) {
@@ -346,7 +376,7 @@ final class metcomponents_bibresolve
             foreach ($vocabulary as $word) {
                 $word = (string) $word;
                 if ($numeric ? (preg_match('/^\p{N}+$/u', $word) === 1 && str_contains($word, $token))
-                    : (mb_strlen($word) > mb_strlen($token) && str_starts_with($word, $token))) {
+                    : ((mb_strlen($token) > 1 || isset($abbreviated[$token])) && mb_strlen($word) > mb_strlen($token) && str_starts_with($word, $token))) {
                     $accounted++;
                     break;
                 }

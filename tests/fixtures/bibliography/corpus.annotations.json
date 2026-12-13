@@ -880,6 +880,48 @@
       "verified": {
         "url": "https://doi.org/10/g9qnrf"
       }
+    },
+    "realpep:hidden/projects/hydro.txt#belleflamme2023": {
+      "verified": {
+        "authors": "Belleflamme, A.; Goergen, K.; Wagner, N.; Kollet, S.",
+        "year": "2023",
+        "title": "Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany",
+        "containerTitle": "Front. Water",
+        "volume": "5",
+        "pages": "1183642",
+        "doi": "10.3389/frwa.2023.1183642"
+      },
+      "note": "Reviewed: the italic //Front. Water// is the container (authored italics as evidence); the list is incomplete (et al.)."
+    },
+    "realpep:projects/hydro.txt#belleflamme2023": {
+      "verified": {
+        "authors": "Belleflamme, A.; Goergen, K.; Wagner, N.; Kollet, S."
+      },
+      "note": "Reviewed: four named authors, then et al."
+    },
+    "spp2115:projects/corsipp.txt#ref-corsipp-2025-ettrichratz-2024": {
+      "tokenDiff": {
+        "dropped": ["2024"],
+        "added": []
+      },
+      "note": "Reviewed: AGU abstracts repeat the year where a volume would stand (\"Abstracts, 2024, A23N-5\"); the entry states the year once."
+    },
+    "spp2115:testing/projects/corsipp.txt#ref-corsipp-2025-ettrichratz-2024": {
+      "tokenDiff": {
+        "dropped": ["2024"],
+        "added": []
+      },
+      "note": "Reviewed: AGU abstracts repeat the year where a volume would stand (\"Abstracts, 2024, A23N-5\"); the entry states the year once."
+    },
+    "spp2115:testing/projects/icepolcka.txt#ref-icepolcka-2025-shpund-2019": {
+      "verified": {
+        "pages": "14072–14101"
+      },
+      "tokenDiff": {
+        "dropped": ["072", "101", "14", "14"],
+        "added": ["14072", "14101"]
+      },
+      "note": "Reviewed: \"14 072–14 101\" groups thousands with a space; the pages are 14072–14101."
     }
   }
 }
