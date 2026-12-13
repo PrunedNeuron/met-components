@@ -2408,6 +2408,14 @@ final class metcomponents_component_manifest
                 $shown[] = 'editor';
             }
         }
+        // "EMS Annual Meeting, 4–9 September 2022, Bonn, Germany, poster": when,
+        // where and how the work was given follow the event's name.
+        foreach (['eventDate', 'eventPlace', 'presentation'] as $field) {
+            if ($get($field) !== '') {
+                $details[] = $get($field);
+                $shown[] = $field;
+            }
+        }
         // "Dissertation, University of Leipzig": the kind of degree leads its school.
         if ($get('genre') !== '') {
             $details[] = $get('genre');
@@ -4087,7 +4095,7 @@ final class metcomponents_component_manifest
 
     /** The `<met reference>` attributes recorded for a page's structured data. */
     private const REFERENCE_FIELDS = ['publication-title', 'authors', 'year', 'container-title', 'volume', 'issue', 'pages', 'doi', 'url', 'type',
-        'publisher', 'genre', 'editor', 'isbn', 'issn', 'abstract', 'language', 'date', 'arxiv', 'pmid', 'license', 'keywords'];
+        'publisher', 'genre', 'event-date', 'event-place', 'presentation', 'editor', 'isbn', 'issn', 'abstract', 'language', 'date', 'arxiv', 'pmid', 'license', 'keywords'];
 
     /** @var list<array{first: int, gallery: array<string, mixed>}> figure grids the metadata pass is inside */
     private static array $gridOpen = [];

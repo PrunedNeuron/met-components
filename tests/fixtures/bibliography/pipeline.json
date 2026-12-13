@@ -5698,29 +5698,28 @@
           "year": "2022",
           "title": "A radar-based quantitative precipitation estimation algorithm to overcome the impact of vertical gradients of warm-rain precipitation: the flood in western Germany on 14 July 2021",
           "containerTitle": "EMS Annual Meeting",
+          "eventDate": "4–9 September 2022",
+          "eventPlace": "Bonn, Germany",
           "type": "inproceedings",
           "provenance": {
             "authors": "extracted",
             "year": "extracted",
             "title": "extracted",
             "containerTitle": "extracted",
+            "eventDate": "extracted",
+            "eventPlace": "extracted",
             "type": "extracted"
           }
         },
         "content": "generated",
         "blockers": [],
-        "notes": [
-          "residual:4–9 September 2022",
-          "residual:Bonn",
-          "residual:Germany"
-        ],
         "segments": [
           [
             "text",
             "Chen, J.-Y., R. Reinoso-Rondinel, S. Trömel, C. Simmer, and A. Ryzhkov, 2022: A radar-based quantitative precipitation estimation algorithm to overcome the impact of vertical gradients of warm-rain precipitation: the flood in western Germany on 14 July 2021, "
           ],
           ["i", "EMS Annual Meeting"],
-          ["text", ". 4–9 September 2022. Bonn. Germany."]
+          ["text", ", 4–9 September 2022, Bonn, Germany."]
         ]
       }
     },
@@ -5742,42 +5741,29 @@
           "authors": "Blanke, A.; Moser, M.; Heymsfield, A. J.; Voigt, C.; Trömel, S.",
           "year": "2022",
           "title": "Evaluation of State-of-the-Art Polarimetry-Based Ice Microphysical Retrievals using OLYMPEX Campaign Data",
+          "containerTitle": "102nd AMS Annual Meeting",
+          "eventDate": "23–27 January 2022",
+          "eventPlace": "Houston, Texas, online",
+          "type": "inproceedings",
           "provenance": {
             "authors": "extracted",
             "year": "extracted",
-            "title": "extracted"
-          },
-          "issues": [
-            {
-              "code": "ambiguous",
-              "field": "containerTitle",
-              "resolved": false
-            },
-            {
-              "code": "ambiguous",
-              "field": "publisher",
-              "resolved": false
-            }
-          ]
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "eventDate": "extracted",
+            "eventPlace": "extracted",
+            "type": "extracted"
+          }
         },
-        "content": "enhanced",
-        "blockers": [
-          "missing:containerTitle|doi|url|publisher",
-          "ambiguous:containerTitle",
-          "ambiguous:publisher"
-        ],
-        "notes": [
-          "residual:23–27 January 2022",
-          "residual:Houston",
-          "residual:Texas",
-          "residual:online",
-          "residual:102nd AMS Annual Meeting"
-        ],
+        "content": "generated",
+        "blockers": [],
         "segments": [
           [
             "text",
-            "Blanke, A., M. Moser, A. J. Heymsfield, C. Voigt, and S. Trömel, 2022: Evaluation of State-of-the-Art Polarimetry-Based Ice Microphysical Retrievals using OLYMPEX Campaign Data, 23–27 January 2022, Houston, Texas, online, 102nd AMS Annual Meeting."
-          ]
+            "Blanke, A., M. Moser, A. J. Heymsfield, C. Voigt, and S. Trömel, 2022: Evaluation of State-of-the-Art Polarimetry-Based Ice Microphysical Retrievals using OLYMPEX Campaign Data, "
+          ],
+          ["i", "102nd AMS Annual Meeting"],
+          ["text", ", 23–27 January 2022, Houston, Texas, online."]
         ]
       }
     },
@@ -5800,30 +5786,30 @@
           "year": "2022",
           "title": "Evaluation of state-of-the-art polarimetric ice microphysical retrievals exploiting ground based radar and airborne in-situ measurements",
           "containerTitle": "EGU General Assembly",
+          "eventDate": "23–27 May 2022",
+          "eventPlace": "Vienna, Austria",
+          "presentation": "oral presentation",
           "type": "inproceedings",
           "provenance": {
             "authors": "extracted",
             "year": "extracted",
             "title": "extracted",
             "containerTitle": "extracted",
+            "eventDate": "extracted",
+            "eventPlace": "extracted",
+            "presentation": "extracted",
             "type": "extracted"
           }
         },
         "content": "generated",
         "blockers": [],
-        "notes": [
-          "residual:23–27 May 2022",
-          "residual:Vienna",
-          "residual:Austria",
-          "residual:oral presentation"
-        ],
         "segments": [
           [
             "text",
             "Blanke, A., A. J. Heymsfield, M. Moser, and S. Trömel, 2022: Evaluation of state-of-the-art polarimetric ice microphysical retrievals exploiting ground based radar and airborne in-situ measurements, "
           ],
           ["i", "EGU General Assembly"],
-          ["text", ". 23–27 May 2022. Vienna. Austria. oral presentation."]
+          ["text", ", 23–27 May 2022, Vienna, Austria, oral presentation."]
         ]
       }
     },

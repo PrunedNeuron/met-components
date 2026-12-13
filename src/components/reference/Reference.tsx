@@ -89,6 +89,9 @@ export type ReferenceProps = SchemaProps & {
   bibtexKey?: string;
   publisher?: string;
   genre?: string;
+  eventDate?: string;
+  eventPlace?: string;
+  presentation?: string;
   editor?: string;
   isbn?: string;
   issn?: string;

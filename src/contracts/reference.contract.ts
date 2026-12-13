@@ -146,6 +146,18 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       "genre",
       "Kind of work within its type, written as it should appear (`Dissertation`, `PhD thesis`, `Technical report`).",
     ),
+    eventDate: metadata(
+      "event-date",
+      "When the event the work was given at took place, as written (`4–9 September 2022`).",
+    ),
+    eventPlace: metadata(
+      "event-place",
+      "Where that event took place (`Bonn, Germany`, `online`).",
+    ),
+    presentation: metadata(
+      "presentation",
+      "How the work was given there (`oral presentation`, `poster`).",
+    ),
     editor: metadata(
       "editor",
       "Editors, semicolon-separated like `authors` (`Surname, Initials`).",

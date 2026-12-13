@@ -197,7 +197,10 @@ function tokenDiff(body: string, generated: string) {
  * authored text absent from the entry (information loss). `added`: a
  * word the entry states more often than the text (duplication).
  */
-function archiveDiff(body: string, generated: string) {
+/** Words of the body the output drops, and words it adds. `linked` is
+ * the DOI link targets the body carries: a DOI written out from its own
+ * link is in the source, any other new word is not. */
+function archiveDiff(body: string, generated: string, linked = "") {
   const LABELS = new Set([
     "pp",
     "p",
@@ -235,7 +238,7 @@ function archiveDiff(body: string, generated: string) {
     for (const t of list) m.set(t, (m.get(t) ?? 0) + 1);
     return m;
   };
-  const ca = count(a);
+  const ca = count([...a, ...words(linked)]);
   const dropped = [...new Set(a)].filter((t) => !inB.has(t));
   const added = [...count(b)]
     .filter(([t, n]) => n > (ca.get(t) ?? 0))
@@ -727,7 +730,18 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       });
       g[result.content] = (g[result.content] ?? 0) + 1;
       if (result.content === "generated") {
-        const { dropped, added } = archiveDiff(body, plain(result.segments));
+        const linked = pieces
+          .flatMap((p) =>
+            p.href && /^https?:\/\/(?:dx\.)?doi\.org\//iu.test(p.href)
+              ? [p.href]
+              : [],
+          )
+          .join(" ");
+        const { dropped, added } = archiveDiff(
+          body,
+          plain(result.segments),
+          linked,
+        );
         if (dropped.length > 0 || added.length > 0) {
           g.incorrect += 1;
           if (!known[id]) lossy.push({ key: id, dropped, added });

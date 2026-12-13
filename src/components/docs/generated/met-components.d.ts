@@ -1576,6 +1576,18 @@ export interface MetReferenceAttributes {
    */
   "genre"?: string;
   /**
+   * When the event the work was given at took place, as written (`4–9 September 2022`).
+   */
+  "event-date"?: string;
+  /**
+   * Where that event took place (`Bonn, Germany`, `online`).
+   */
+  "event-place"?: string;
+  /**
+   * How the work was given there (`oral presentation`, `poster`).
+   */
+  "presentation"?: string;
+  /**
    * Editors, semicolon-separated like `authors` (`Surname, Initials`).
    */
   "editor"?: string;

@@ -46,6 +46,9 @@ final class metcomponents_bibextract
         'isbn' => 'isbn',
         'issn' => 'issn',
         'genre' => 'genre',
+        'eventDate' => 'event-date',
+        'eventPlace' => 'event-place',
+        'presentation' => 'presentation',
         'pmid' => 'pmid',
         'type' => 'type',
     ];
@@ -65,7 +68,9 @@ final class metcomponents_bibextract
     private const INITIAL_WORD = '~^(?:(?:\p{Lu}\p{Ll}?\.)+(?:-(?:\p{Lu}\p{Ll}?\.)+)*|\p{Lu})$~u';
     private const PLACE_NAME = "~^\\p{Lu}[\\p{L}.'’-]*(?:\\s+\\p{Lu}[\\p{L}.'’-]*){0,2}(?:\\s+\\([^()]+\\))?$~u";
     private const STATUS_NOTE = '~^(?:\(?(in press|im Druck|forthcoming|accepted|submitted|in review|under review|in preparation)\)?)(?:\s+(?:to|in|for|at)\s+(.+))?$~iu';
-    private const PRESENTATION = '~^(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?$|^(?:talk|presentation|abstract)$~iu';
+    private const PRESENTATION = '~^(?:online\s+)?(?:(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?|talk|presentation|abstract)$~iu';
+    /** referenceExtract.ts ONLINE. */
+    private const ONLINE = '~^(?:online|virtual|hybrid)(?:\s+(?:event|meeting|conference))?$~iu';
 
     private static ?array $rules = null;
     /** @var array<string, string> */
@@ -812,11 +817,14 @@ final class metcomponents_bibextract
         $fields = [];
         $result = ['recognised' => 0, 'unrecognised' => 0, 'residual' => [], 'cues' => [], 'firstIsLocator' => false];
         $details = array_values($details);
+        // Places are the event's once the details date an event.
+        $places = [];
         foreach ($details as $index => $part) {
             $text = preg_replace('/\.$/u', '', $part['text']) ?? $part['text'];
             $nextText = isset($details[$index + 1]) ? (preg_replace('/\.$/u', '', $details[$index + 1]['text']) ?? '') : null;
-            if (self::inList('places', $text) || ($nextText !== null && self::inList('places', $nextText) && preg_match(self::PLACE_NAME, $text) === 1)) {
+            if (self::inList('places', $text) || preg_match(self::ONLINE, $text) === 1 || ($nextText !== null && self::inList('places', $nextText) && preg_match(self::PLACE_NAME, $text) === 1)) {
                 $result['recognised']++;
+                $places[] = $part['text'];
                 $result['residual'][] = $part['text'];
                 continue;
             }
@@ -876,8 +884,12 @@ final class metcomponents_bibextract
             } elseif (self::test('reportCode', $text) && !isset($fields['number'])) {
                 $fields['number'] = $text;
                 $result['cues'][] = 'report';
-            } elseif (preg_match(self::pattern('eventDate'), $text) === 1 || preg_match(self::PRESENTATION, $text) === 1) {
-                $kept = false;
+            } elseif (preg_match(self::pattern('eventDate'), $text) === 1 && !isset($fields['eventDate'])) {
+                $fields['eventDate'] = $text;
+                $result['cues'][] = 'event';
+            } elseif (preg_match(self::PRESENTATION, $text) === 1 && !isset($fields['presentation'])) {
+                $fields['presentation'] = $text;
+                $result['cues'][] = 'event';
             } elseif (preg_match(self::STATUS_NOTE, $text, $m) === 1 && (($fields['status'] ?? 'preprint') === 'preprint')) {
                 $fields['status'] = self::statusName($m[1]);
                 // "Atmos. Chem. Phys., in press": a bare status stands where the
@@ -898,7 +910,7 @@ final class metcomponents_bibextract
             } elseif (self::test('bracketNote', $text)) {
                 $result['cues'][] = 'note';
                 $kept = false;
-            } elseif (self::publisherLike($text) && !isset($fields['publisher']) && preg_match('/^(?:19|20)\d\d\s/u', $text) !== 1) {
+            } elseif (self::publisherLike($text) && !isset($fields['publisher']) && !self::test('conference', $text) && preg_match('/^(?:19|20)\d\d\s/u', $text) !== 1) {
                 // ("2018 IEEE" names a conference's year and society.)
                 $fields['publisher'] = $text;
             } else {
@@ -912,6 +924,13 @@ final class metcomponents_bibextract
             }
             if ($index === 0) {
                 $result['firstIsLocator'] = $locator;
+            }
+        }
+        if ($places !== [] && isset($fields['eventDate'])) {
+            // Places written together ("Bonn, Germany") are one place.
+            $fields['eventPlace'] = implode(', ', array_map(static fn(string $p): string => preg_replace('/\.$/u', '', $p) ?? $p, $places));
+            foreach ($places as $place) {
+                array_splice($result['residual'], (int) array_search($place, $result['residual'], true), 1);
             }
         }
         // A thesis names its school ("Ph.D. thesis, University of Bonn").
@@ -1340,7 +1359,7 @@ final class metcomponents_bibextract
                     $type = $preprint ? 'preprint' : null;
                     break;
                 case 'inproceedings':
-                    $type = $container !== '' && self::test('conference', $container) ? 'inproceedings' : null;
+                    $type = $container !== '' && (self::test('conference', $container) || (isset($fields['eventDate']) && !isset($fields['volume']))) ? 'inproceedings' : null;
                     break;
                 case 'article':
                     $type = $container !== '' && (isset($fields['volume']) || isset($fields['pages']) || isset($fields['doi'])) ? 'article' : null;

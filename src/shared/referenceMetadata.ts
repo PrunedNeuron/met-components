@@ -46,6 +46,12 @@ export type ReferenceMetadata = {
   publisher?: string;
   /** The kind of work within its type (`Dissertation`, `PhD thesis`). */
   genre?: string;
+  /** When the event the work was given at took place. */
+  eventDate?: string;
+  /** Where it took place (`Bonn, Germany`, `online`). */
+  eventPlace?: string;
+  /** How the work was given (`oral presentation`, `poster`). */
+  presentation?: string;
   editor?: string;
   isbn?: string;
   issn?: string;
@@ -394,6 +400,9 @@ export function referenceRecordFromAttributes(
     bibtexKey: read("bibtex-key"),
     publisher: read("publisher"),
     genre: read("genre"),
+    eventDate: read("event-date"),
+    eventPlace: read("event-place"),
+    presentation: read("presentation"),
     editor: read("editor"),
     isbn: read("isbn"),
     issn: read("issn"),
@@ -1686,6 +1695,15 @@ export function referenceCoverage(
         `${editors} (${splitAuthors(metadata.editor).length > 1 ? "Eds." : "Ed."})`,
       );
       shown.add("editor");
+    }
+  }
+  // "EMS Annual Meeting, 4–9 September 2022, Bonn, Germany, poster":
+  // when, where and how the work was given follow the event's name.
+  for (const field of ["eventDate", "eventPlace", "presentation"] as const) {
+    const value = metadata[field];
+    if (value) {
+      details.push(value);
+      shown.add(field);
     }
   }
   // "Dissertation, University of Leipzig": the kind of degree leads its

@@ -68,6 +68,12 @@ export type ExtractedFields = {
   isbn?: string;
   issn?: string;
   genre?: string;
+  /** When an event took place ("4–9 September 2022"). */
+  eventDate?: string;
+  /** Where it took place ("Bonn, Germany", "online"). */
+  eventPlace?: string;
+  /** How the work was given there ("oral presentation", "poster"). */
+  presentation?: string;
   pmid?: string;
   type?: string;
 };
@@ -705,7 +711,10 @@ const EVENT_DATE = new RegExp(
   "iu",
 );
 const PRESENTATION =
-  /^(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?$|^(?:talk|presentation|abstract)$/iu;
+  /^(?:online\s+)?(?:(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?|talk|presentation|abstract)$/iu;
+/** "online", "virtual", "hybrid": where an event took place. */
+const ONLINE =
+  /^(?:online|virtual|hybrid)(?:\s+(?:event|meeting|conference))?$/iu;
 
 function classifyDetails(
   details: readonly Part[],
@@ -720,16 +729,21 @@ function classifyDetails(
     cues: [],
     firstIsLocator: false,
   };
+  // Places are the event's once the details date an event; otherwise
+  // (a publisher's city) they stay as written.
+  const places: string[] = [];
   details.forEach((part, index) => {
     const text = part.text.replace(/\.$/u, "");
     const nextText = details[index + 1]?.text.replace(/\.$/u, "");
-    // "Ulm, Germany", "Oak Ridge, TN, United States": where an event or
-    // publisher is, which no field of a generated entry represents.
+    // "Ulm, Germany", "Oak Ridge, TN, United States", "online": where an
+    // event or publisher is.
     if (
       PLACES.has(text) ||
+      ONLINE.test(text) ||
       (nextText !== undefined && PLACES.has(nextText) && PLACE_NAME.test(text))
     ) {
       result.recognised += 1;
+      places.push(part.text);
       result.residual.push(part.text);
       return;
     }
@@ -803,8 +817,12 @@ function classifyDetails(
     } else if (REPORT_CODE.test(text) && !fields.number) {
       fields.number = text;
       result.cues.push("report");
-    } else if (EVENT_DATE.test(text) || PRESENTATION.test(text)) {
-      kept = false;
+    } else if (EVENT_DATE.test(text) && !fields.eventDate) {
+      fields.eventDate = text;
+      result.cues.push("event");
+    } else if (PRESENTATION.test(text) && !fields.presentation) {
+      fields.presentation = text;
+      result.cues.push("event");
     } else if (
       hit(STATUS_NOTE) &&
       (!fields.status || fields.status === "preprint")
@@ -829,6 +847,9 @@ function classifyDetails(
     } else if (
       publisherLike(text) &&
       !fields.publisher &&
+      // "102nd AMS Annual Meeting": an event a society holds, not who
+      // published the work.
+      !CONFERENCE.test(text) &&
       // "2018 IEEE": the year and society of a conference's name, not
       // who published it.
       !/^(?:19|20)\d\d\s/u.test(text)
@@ -843,6 +864,12 @@ function classifyDetails(
     if (!kept) result.residual.push(part.text);
     if (index === 0) result.firstIsLocator = locator;
   });
+  if (places.length > 0 && fields.eventDate) {
+    // Places written together ("Bonn, Germany") are one place.
+    fields.eventPlace = places.map((p) => p.replace(/\.$/u, "")).join(", ");
+    for (const place of places)
+      result.residual.splice(result.residual.indexOf(place), 1);
+  }
   // A thesis names its school ("Ph.D. thesis, University of Bonn").
   if (result.cues.includes("thesis") && !fields.publisher) {
     const school = result.residual.findIndex((part) =>
@@ -1373,7 +1400,10 @@ function inferType(
         ? "preprint"
         : undefined,
     inproceedings: () =>
-      container && CONFERENCE.test(container) ? "inproceedings" : undefined,
+      container &&
+      (CONFERENCE.test(container) || (fields.eventDate && !fields.volume))
+        ? "inproceedings"
+        : undefined,
     article: () =>
       container && (fields.volume || fields.pages || fields.doi)
         ? "article"

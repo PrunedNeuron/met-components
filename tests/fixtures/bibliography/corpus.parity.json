@@ -2428,17 +2428,15 @@
         "url": "https://monsun.meteo.uni-leipzig.de/~drops/issw4/",
         "year": "2023",
         "authors": "Ockenfuß, P.",
+        "eventDate": "11 - 13 September 2023",
+        "presentation": "oral presentation",
+        "eventPlace": "Leipzig, Germany",
         "title": "Exploring spatial scales and favorable conditions of riming using long-term cloud radar observations",
         "containerTitle": "4th International Summer Snowfall Workshop",
         "type": "inproceedings"
       },
       "issues": [],
-      "residual": [
-        "11 - 13 September 2023",
-        "Leipzig",
-        "Germany",
-        "oral presentation"
-      ]
+      "residual": []
     },
     {
       "id": "spp2115:hidden/projects/pomodori.txt#ref-pomodori-2025-ockenfuss-2024-iccp",
@@ -2451,12 +2449,14 @@
       "fields": {
         "year": "2024",
         "authors": "Ockenfuß, P.; Kneifel, S.; Gergely, M.; Frech, M.",
+        "eventDate": "14 – 19 July 2024",
+        "eventPlace": "Jeju, South Korea",
         "title": "Spatial and Temporal Scales of Riming Events Derived from Long-term Cloud Radar Observations in Germany",
         "containerTitle": "International Conference on Clouds and Precipitation",
         "type": "inproceedings"
       },
       "issues": [],
-      "residual": ["14 – 19 July 2024", "Jeju", "South Korea"]
+      "residual": []
     },
     {
       "id": "spp2115:hidden/projects/pomodori.txt#ref-pomodori-2025-ockenfuss-2024-erad",
@@ -2498,14 +2498,14 @@
       "fields": {
         "doi": "10.5281/ZENODO.15735778",
         "year": "2025",
-        "authors": "Ockenfuß, P.; Gergely, M.; Kneifel, S.; Frech, M."
+        "authors": "Ockenfuß, P.; Gergely, M.; Kneifel, S.; Frech, M.",
+        "eventDate": "16 - 21 March 2025",
+        "presentation": "oral presentation",
+        "eventPlace": "Germany"
       },
       "issues": ["ambiguous:title", "ambiguous:containerTitle"],
       "residual": [
-        "16 - 21 March 2025",
         "University of Bonn",
-        "Germany",
-        "oral presentation",
         "Book of Abstracts",
         "Melting Layer and Riming Detection from Vertically Pointing C-band Radar Observations",
         "PrePEP - Conference: Precipitation Processes – Estimation and Prediction"
@@ -2522,17 +2522,15 @@
       "fields": {
         "year": "2025",
         "authors": "Ockenfuß, P.; Köcher, G.; Kneifel, S.",
+        "eventDate": "27 April - 2 May 2025",
+        "presentation": "oral presentation",
+        "eventPlace": "Vienna, Austria",
         "title": "Visualizing the Spatial Structure of Strong Riming Events using Scanning Cloud Radars",
         "containerTitle": "EGU General Assembly 2025",
         "type": "inproceedings"
       },
       "issues": [],
-      "residual": [
-        "27 April - 2 May 2025",
-        "Vienna",
-        "Austria",
-        "oral presentation"
-      ]
+      "residual": []
     },
     {
       "id": "spp2115:hidden/projects/pomodori.txt#ref-pomodori-2024-frech-2017",
@@ -7538,12 +7536,12 @@
         "doi": "10.5067/GPMGV/OLYMPEX/DOW/DATA201",
         "year": "2018",
         "authors": "Houze Jr, R. A.; Wurman, J.; Brodzik, S.; Framback, A.",
-        "title": "GPM Ground Validation Doppler on Wheels (DOW) OLYMPEX V2. Dataset available online from the NASA Global Hydrology Resource Center DAAC, Huntsville, Alabama",
-        "containerTitle": "U.S.A",
-        "type": "article"
+        "title": "GPM Ground Validation Doppler on Wheels (DOW) OLYMPEX V2",
+        "containerTitle": "Dataset available online from the NASA Global Hydrology Resource Center DAAC",
+        "type": "dataset"
       },
       "issues": [],
-      "residual": []
+      "residual": ["Huntsville", "Alabama", "U.S.A"]
     },
     {
       "id": "spp2115:projects/police.txt#ref-police-2021-murphy-2020",
@@ -7589,12 +7587,12 @@
         "doi": "10.5067/GPMGV/OLYMPEX/MULTIPLE/DATA201",
         "year": "2017",
         "authors": "Poellot, M. R.; Heymsfield, A. J.; Bansemer, A.",
-        "title": "GPM Ground Validation UND Citation Cloud Microphysics OLYMPEX. Dataset available online from the NASA Global Hydrology Resource Center DAAC, Huntsville, Alabama",
-        "containerTitle": "U.S.A",
-        "type": "article"
+        "title": "GPM Ground Validation UND Citation Cloud Microphysics OLYMPEX",
+        "containerTitle": "Dataset available online from the NASA Global Hydrology Resource Center DAAC",
+        "type": "dataset"
       },
       "issues": [],
-      "residual": []
+      "residual": ["Huntsville", "Alabama", "U.S.A"]
     },
     {
       "id": "spp2115:projects/police.txt#ref-police-2021-ryzhkov-2016",
@@ -7664,15 +7662,14 @@
         "doi": "10.5194/egusphere-egu21-13134",
         "year": "2021",
         "authors": "Voigt, C.; Lelieveld, J.; Schlager, H.; Schneider, J.; Sauer, D.; Meerkötter, R.; Pöhlker, M.; Bugliaro, L.; Curtius, J.; Erbertseder, T.; Hahn, V.; Jöckel, P.; Li, Q.; Marsing, A.; Mertens, M.; Pöhlker, C.; Pöschl, U.; Pozzer, A.; Tomsche, L.; Schumann, U.",
-        "title": "Aerosol and Cloud Changes during the Corona Lockdown in 2020 – First highlights from the BLUESKY campaign"
+        "eventDate": "19–30 April 2021",
+        "eventPlace": "online",
+        "title": "Aerosol and Cloud Changes during the Corona Lockdown in 2020 – First highlights from the BLUESKY campaign",
+        "containerTitle": "EGU General Assembly 2021",
+        "type": "inproceedings"
       },
-      "issues": ["ambiguous:containerTitle"],
-      "residual": [
-        "online",
-        "19–30 April 2021",
-        "EGU21-13134",
-        "EGU General Assembly 2021"
-      ]
+      "issues": [],
+      "residual": ["EGU21-13134"]
     },
     {
       "id": "spp2115:projects/police.txt#ref-police-2020-spec",
@@ -7960,17 +7957,15 @@
         "url": "https://monsun.meteo.uni-leipzig.de/~drops/issw4/",
         "year": "2023",
         "authors": "Ockenfuß, P.",
+        "eventDate": "11 - 13 September 2023",
+        "presentation": "oral presentation",
+        "eventPlace": "Leipzig, Germany",
         "title": "Exploring spatial scales and favorable conditions of riming using long-term cloud radar observations",
         "containerTitle": "4th International Summer Snowfall Workshop",
         "type": "inproceedings"
       },
       "issues": [],
-      "residual": [
-        "11 - 13 September 2023",
-        "Leipzig",
-        "Germany",
-        "oral presentation"
-      ]
+      "residual": []
     },
     {
       "id": "spp2115:projects/pomodori.txt#ref-pomodori-2025-ockenfuss-2024-iccp",
@@ -7983,12 +7978,14 @@
       "fields": {
         "year": "2024",
         "authors": "Ockenfuß, P.; Kneifel, S.; Gergely, M.; Frech, M.",
+        "eventDate": "14 – 19 July 2024",
+        "eventPlace": "Jeju, South Korea",
         "title": "Spatial and Temporal Scales of Riming Events Derived from Long-term Cloud Radar Observations in Germany",
         "containerTitle": "International Conference on Clouds and Precipitation",
         "type": "inproceedings"
       },
       "issues": [],
-      "residual": ["14 – 19 July 2024", "Jeju", "South Korea"]
+      "residual": []
     },
     {
       "id": "spp2115:projects/pomodori.txt#ref-pomodori-2025-ockenfuss-2024-erad",
@@ -8030,14 +8027,14 @@
       "fields": {
         "doi": "10.5281/ZENODO.15735778",
         "year": "2025",
-        "authors": "Ockenfuß, P.; Gergely, M.; Kneifel, S.; Frech, M."
+        "authors": "Ockenfuß, P.; Gergely, M.; Kneifel, S.; Frech, M.",
+        "eventDate": "16 - 21 March 2025",
+        "presentation": "oral presentation",
+        "eventPlace": "Germany"
       },
       "issues": ["ambiguous:title", "ambiguous:containerTitle"],
       "residual": [
-        "16 - 21 March 2025",
         "University of Bonn",
-        "Germany",
-        "oral presentation",
         "Book of Abstracts",
         "Melting Layer and Riming Detection from Vertically Pointing C-band Radar Observations",
         "PrePEP - Conference: Precipitation Processes – Estimation and Prediction"
@@ -8054,17 +8051,15 @@
       "fields": {
         "year": "2025",
         "authors": "Ockenfuß, P.; Köcher, G.; Kneifel, S.",
+        "eventDate": "27 April - 2 May 2025",
+        "presentation": "oral presentation",
+        "eventPlace": "Vienna, Austria",
         "title": "Visualizing the Spatial Structure of Strong Riming Events using Scanning Cloud Radars",
         "containerTitle": "EGU General Assembly 2025",
         "type": "inproceedings"
       },
       "issues": [],
-      "residual": [
-        "27 April - 2 May 2025",
-        "Vienna",
-        "Austria",
-        "oral presentation"
-      ]
+      "residual": []
     },
     {
       "id": "spp2115:projects/pomodori.txt#ref-pomodori-2024-frech-2017",

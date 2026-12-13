@@ -145,3 +145,41 @@ describe("exports agree with the resolved citation year", () => {
     expect(exportReference(resolved, "bibtex")).not.toContain("2019");
   });
 });
+
+describe("event and degree fields in exports", () => {
+  const talk: ReferenceMetadata = {
+    id: "chen-ems",
+    authors: "Chen, J.-Y.",
+    year: "2022",
+    title: "A radar-based QPE algorithm",
+    containerTitle: "EMS Annual Meeting",
+    eventDate: "4–9 September 2022",
+    eventPlace: "Bonn, Germany",
+    presentation: "oral presentation",
+    type: "inproceedings",
+  };
+  it("writes where a contribution was given", () => {
+    expect(referenceToBibtex(talk)).toMatch(/venue = \{Bonn, Germany\}/u);
+    const csl = JSON.parse(exportReference(talk, "csl"))[0];
+    expect(csl["event-place"]).toBe("Bonn, Germany");
+    expect(csl.genre).toBe("oral presentation");
+    const ris = exportReference(talk, "ris");
+    expect(ris).toMatch(/^CY {2}- Bonn, Germany$/mu);
+    expect(ris).toMatch(/^M3 {2}- oral presentation$/mu);
+  });
+  it("writes a thesis's kind of degree", () => {
+    const thesis: ReferenceMetadata = {
+      id: "ockenfuss-2026",
+      authors: "Ockenfuss, P.",
+      year: "2026",
+      title: "Radar-based characterization of riming",
+      genre: "Dissertation",
+      publisher: "Ludwig-Maximilians-University of Munich",
+      type: "phdthesis",
+    };
+    expect(referenceToBibtex(thesis)).toMatch(/type = \{Dissertation\}/u);
+    expect(JSON.parse(exportReference(thesis, "csl"))[0].genre).toBe(
+      "Dissertation",
+    );
+  });
+});
