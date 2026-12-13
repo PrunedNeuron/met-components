@@ -454,7 +454,39 @@ final class metcomponents_bibresolve
         if (is_string($record['title'] ?? null) && self::restatesTitle($segment, $record['title'])) {
             return true;
         }
-        return self::restatesLocators($segment, $record);
+        return self::restatesLocators($segment, $record)
+            || self::labelsOwnLink(implode(' ', self::wordsOf($segment)), $record)
+            || self::restatesLeadAuthor($segment, $record);
+    }
+
+    /** referenceResolve.ts labelsOwnLink(): a label linked to the record's own DOI or URL. */
+    private static function labelsOwnLink(string $folded, array $record): bool
+    {
+        $doi = isset($record['doi']) ? mb_strtolower((string) $record['doi']) : '';
+        $url = (string) ($record['url'] ?? '');
+        foreach ($record['analysis']['links'] ?? [] as $link) {
+            if (implode(' ', self::wordsOf((string) $link['text'])) !== $folded) {
+                continue;
+            }
+            if ($url !== '' && $link['href'] === $url) {
+                return true;
+            }
+            if ($doi !== '' && preg_match('~^https?://(?:dx\.)?doi\.org/(.+)$~iu', (string) $link['href'], $m) === 1
+                && mb_strtolower(rawurldecode($m[1])) === $doi) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** referenceResolve.ts restatesLeadAuthor(): "Chen and colleagues", "Chen et al.". */
+    private static function restatesLeadAuthor(string $segment, array $record): bool
+    {
+        if (preg_match("/^(\\p{L}[\\p{L}'\u{2019}-]*)\\s+(?:et\\s+al\\.?|and\\s+(?:colleagues|co-?authors|others))$/iu", trim($segment), $m) !== 1) {
+            return false;
+        }
+        $family = trim(explode(',', explode(';', (string) ($record['authors'] ?? ''))[0])[0]);
+        return $family !== '' && self::fold($m[1]) === self::fold($family);
     }
 
     /** referenceResolve.ts segmentCorresponds(). */

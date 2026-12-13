@@ -248,3 +248,36 @@ describe("reconcileEnhancements", () => {
     observer.disconnect();
   });
 });
+
+describe("residualRole: restatements of the lead author and own links", () => {
+  const record = {
+    authors: "Chen, J.-Y.; Trömel, S.",
+    doi: "10.1175/JHM-D-20-0299.1",
+    analysis: {
+      residual: [],
+      spans: [],
+      links: [
+        {
+          href: "https://doi.org/10.1175/JHM-D-20-0299.1",
+          text: "read the paper",
+        },
+        { href: "https://example.org/other", text: "see also" },
+      ],
+    },
+  };
+  it("a label linked to the record's own DOI is represented", () => {
+    expect(residualRole("read the paper", record)).toBe("represented");
+  });
+  it("a label linked elsewhere is not", () => {
+    expect(residualRole("see also", record)).not.toBe("represented");
+  });
+  it("the lead author with 'and colleagues' or 'et al.' is represented", () => {
+    expect(residualRole("Chen and colleagues", record)).toBe("represented");
+    expect(residualRole("Chen et al.", record)).toBe("represented");
+  });
+  it("another surname is not", () => {
+    expect(residualRole("Smith and colleagues", record)).not.toBe(
+      "represented",
+    );
+  });
+});

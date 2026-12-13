@@ -553,7 +553,44 @@ function correspondsToOne(segment: string, record: ResolvableRecord): boolean {
   }
   if (typeof record.title === "string" && restatesTitle(segment, record.title))
     return true;
-  return restatesLocators(segment, record);
+  return (
+    restatesLocators(segment, record) ||
+    labelsOwnLink(folded, record) ||
+    restatesLeadAuthor(segment, record)
+  );
+}
+
+/** "read the paper" linked to the record's own DOI or URL: the label of
+ * a link the entry writes, not text of its own. */
+function labelsOwnLink(folded: string, record: ResolvableRecord): boolean {
+  const doi = record.doi?.toLowerCase();
+  const url = record.url;
+  return (record.analysis?.links ?? []).some((link) => {
+    if (wordsOf(link.text).join(" ") !== folded) return false;
+    if (url && link.href === url) return true;
+    const m = /^https?:\/\/(?:dx\.)?doi\.org\/(.+)$/iu.exec(link.href);
+    if (!doi || !m) return false;
+    let target = m[1] as string;
+    try {
+      target = decodeURIComponent(target);
+    } catch {
+      // A malformed escape is compared as written.
+    }
+    return target.toLowerCase() === doi;
+  });
+}
+
+/** "Chen and colleagues", "Chen et al.": the first author and the rest. */
+function restatesLeadAuthor(
+  segment: string,
+  record: ResolvableRecord,
+): boolean {
+  const m =
+    /^(\p{L}[\p{L}'’-]*)\s+(?:et\s+al\.?|and\s+(?:colleagues|co-?authors|others))$/iu.exec(
+      segment.trim(),
+    );
+  const family = record.authors?.split(";")[0]?.split(",")[0]?.trim();
+  return Boolean(m && family && fold(m[1] as string) === fold(family));
 }
 
 /** Whether one segment of left-over text restates one field, or two in
