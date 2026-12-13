@@ -145,12 +145,20 @@
     "markup": "<met bibliography label=\"References\" extract=\"auto\" variant=\"plain\">\n<met reference id=\"doi-link\">\nGrabowski, W. W., 2015: Untangling microphysical impacts on deep convection applying a novel modeling methodology. Journal of the Atmospheric Sciences, 72, 2446–2464, [[https://doi.org/10.1175/JAS-D-14-0307.1|doi]].\n</met>\n</met>"
   },
   {
+    "id": "example:bibliography-system:enhanced",
+    "markup": "<met bibliography label=\"References\" extract=\"auto\">\n<met reference id=\"belleflamme2023\" content-source=\"enhanced\">\nBelleflamme, A., Goergen, K., Kollet, S., and Shrestha, P., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. Front. Water, 5:1183642, doi:10.3389/frwa.2023.1183642\n</met>\n</met>"
+  },
+  {
     "id": "example:bibliography-system:entry-types",
     "markup": "<met bibliography label=\"Types\" extract=\"auto\" variant=\"plain\" exports=\"bibtex ris csl\" actions=\"always\">\n<met reference id=\"type-chapter\">\nRyzhkov, A., and D. Zrnić, 2019: Polarimetric microphysics. In: Bringi, V. N., and M. Thurai (Eds.), Radar Meteorology, Springer, 123-145.\n</met>\n<met reference id=\"type-book\">\nBringi, V. N., and V. Chandrasekar, 2001: Polarimetric Doppler Weather Radar: Principles and Applications. Cambridge University Press, ISBN 978-0-521-62384-1.\n</met>\n<met reference id=\"type-preprint\">\nOckenfuß, P., and S. Kneifel, 2024: Riming from ground-based radar spectra. arXiv:2401.01234.\n</met>\n<met reference id=\"type-thesis\">\nTrömel, S., 2008: Rainfall estimation with polarimetric radar. Ph.D. thesis, University of Bonn, 150 pp.\n</met>\n<met reference id=\"type-dataset\">\nMaahn, M., V. Ettrichrätz, and I. Steinke, 2024: VISSS raw data from SAIL at Gothic [Data set]. Zenodo. [[https://doi.org/10.5281/zenodo.1234567]]\n</met>\n</met>"
   },
   {
     "id": "example:bibliography-system:kept-bodies",
     "markup": "<met bibliography label=\"References\" extract=\"auto\" variant=\"plain\">\n<met reference id=\"kneifel-2020\">\nKneifel, S., and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. J. Atmos. Sci., 77, 3495–3508. Data available on request from the first author.\n</met>\n<met reference id=\"shima-2009\">\nShima, S., K. Kusano, A. Kawano, T. Sugiyama, and S. Kawahara, 2009: The super-droplet method for the numerical simulation of clouds and precipitation. Q. J. R. Meteorol. Soc., 135, 1307–1320, [[https://doi.org/10.1002/qj.441]], PMID: 19000000.\n</met>\n<met reference id=\"smith-2020\">\nSmith, J., 2020: Measuring H<sub>2</sub>O vapour with radar. Atmos. Meas. Tech., 13, 1–10.\n</met>\n<met reference id=\"frech-italic\">\nFrech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. //J. Atmos.// Oceanic Technol., 34, 599–615.\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography-system:lists",
+    "markup": "<met bibliography label=\"References\" extract=\"auto\">\n  * Seifert, A., and K. D. Beheng, 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description. //Meteorology and Atmospheric Physics//, 92, 45–66, [[https://doi.org/10.1007/s00703-005-0112-4]].\n  * Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. //Journal of the Atmospheric Sciences//, 77(10), 3495–3508.\n<met reference id=\"frech2017\">\nFrech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. Journal of Atmospheric and Oceanic Technology, 34, 599–615.\n</met>\n</met>"
   },
   {
     "id": "example:bibliography-system:manual",

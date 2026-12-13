@@ -140,9 +140,10 @@ field not given is read from the text when extraction is on.
 <SpecTable
   head={["content-source", "No body", "Body, extraction on", "Body, extraction off"]}
   rows={[
-    ["`generated` (default)", "constructed from attributes", "constructed from the fields (attributes first, the rest read from the text) when they form an entry; otherwise the text", "constructed when the attributes complete the entry type; otherwise the text"],
-    ["`auto`", "constructed from attributes", "as `generated`", "the text"],
-    ["`manual`", "constructed from attributes", "the text", "the text"],
+    ["`generated` (default)", "constructed from attributes", "constructed from the fields (attributes first, the rest read from the text) when they form an entry without loss; text no field holds and the entry cannot place is left out and noted (`omitted`); otherwise the text, enhanced", "constructed when the attributes complete the entry type; otherwise the text"],
+    ["`auto`", "constructed from attributes", "as `generated`, but text the entry cannot place keeps the authored wording (enhanced)", "the text"],
+    ["`enhanced`", "constructed from attributes", "the text as written, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked)", "the text"],
+    ["`manual`", "constructed from attributes", "the text, exactly as written", "the text"],
   ]}
 />
 
@@ -162,10 +163,18 @@ Nothing in the text is dropped:
 - Every recognised field is printed, whether read from the text or set as
   an attribute: a PMID, an ISSN or ISBN, a full date, an arXiv id or a
   landing page beside a DOI, an issue without a volume.
-- Wording no field holds, such as a note or a place, is carried into the
-  entry as written, before its links (a `residual` note, not a blocker).
-  A left-over link follows the entry's links; a link on text the entry
-  shows (a title linked to its page) stays on that text.
+- Text that only restates a field (an abbreviated journal next to an
+  explicit `container-title`, the volume and pages written again) is
+  stated once (a `represented` note).
+- Short supplementary wording no field holds, such as `[preprint]`, a
+  note or a place, is carried into the entry as written, before its links
+  (a `residual` note, not a blocker). A left-over link follows the
+  entry's links; a link on text the entry shows (a title linked to its
+  page) stays on that text.
+- Longer text the entry cannot place is never appended and never dropped
+  silently: the entry is shown enhanced (`unresolved`), or, with
+  `content-source="generated"` set explicitly, the entry is built from the
+  fields and the text is noted as `omitted`.
 - Subscripts, superscripts, code and emphasis on part of a field are
   carried onto the same text in the entry. Emphasis over a whole field is
   presentation: `title-style` and `container-style` decide it.
@@ -185,9 +194,42 @@ Every reason and note has a name, shown in the
 
 <BlockerTable />
 
+### Enhanced: the authored text, formatted
+
+When an entry cannot be built without loss, the authored text is shown
+with only what was recognised formatted: the journal in `container-style`
+when it occurs exactly once, and a bare `doi:10...` linked. The authored
+text itself is never changed (the body, its fingerprint and the extracted
+metadata stay the same), the formatting is applied again identically on
+every render, and nothing already linked or emphasised is wrapped twice.
+Set `content-source="enhanced"` to always show the authored wording this
+way.
+
+<Example of="bibliography-system/enhanced" />
+
 ### Always the authored text
 
 <Example of="bibliography-system/manual" />
+
+## Lists in a bibliography
+
+A plain DokuWiki list written directly inside a bibliography is read as
+references. There is nothing to convert: each top-level item becomes a
+reference whose body is the item, read and rendered exactly like a
+`<met reference>`.
+
+<Example of="bibliography-system/lists" />
+
+- Ordered (`  - `) and unordered (`  * `) lists are both read, and can be
+  mixed with `<met reference>` entries; the authored order is kept.
+- An item holding a nested list or a component is not an entry: it is
+  kept as written, in place.
+- A listed entry is anonymous. Its anchor is `ref-` and a short hash of
+  its text, unique on the page (`-2` for a repeated entry) and the same on
+  every render, but it changes when the text changes. To cite an entry,
+  write it as `<met reference id="...">`.
+- `ingest="off"` on the bibliography keeps its lists as written.
+- A list outside a bibliography is never touched.
 
 ## Correcting what was read
 
@@ -297,9 +339,21 @@ pretending to be complete.
 **My entry is not formatted.** Open the
 [Reference lab](#try-it-the-reference-lab), paste the text and read the
 reasons. Most often, a required field is missing (`missing`), two readings
-compete for a field (`ambiguous`), or the text has italics inside an
-italic journal (`markup:i`). Each reason has its fix in the
-[table above](#what-carries-over-and-what-keeps-the-text).
+compete for a field (`ambiguous`), part of the text has no field
+(`unresolved`), or the text has italics inside an italic journal
+(`markup:i`). Each reason has its fix in the
+[table above](#what-carries-over-and-what-keeps-the-text). Such an entry
+is shown enhanced: the authored text, with the journal and DOI formatted.
+
+**The journal is read wrongly.** Give it as `container-title`. An
+explicit title or journal also guides how the rest of the text is split,
+when the text contains it (abbreviations count: `container-title="Frontiers
+in Water"` matches `Front. Water`).
+
+**Text appears twice in the entry.** It no longer should: text that
+restates a field is stated once. If it still happens, paste the entry
+into the Reference lab; the `represented` and `residual` notes show how
+each part of the text was placed.
 
 **The year (or a field) is wrong.** Set the attribute: `year="2020"`. It
 corrects that field only.

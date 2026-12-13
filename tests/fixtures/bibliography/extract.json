@@ -735,6 +735,20 @@
         "Recommendation ITU-R P.676-11: Attenuation by atmospheric gases",
         "International Telecommunication Union"
       ]
+    },
+    {
+      "name": "extractor rule: a container with no letter is a locator, so the split is abstained",
+      "input": "Belleflamme, A., Goergen, K., Kollet, S., and Shrestha, P., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. Front. Water, 5:1183642, doi:10.3389/frwa.2023.1183642",
+      "fields": {
+        "doi": "10.3389/frwa.2023.1183642",
+        "year": "2023",
+        "authors": "Belleflamme, A.; Goergen, K.; Kollet, S.; Shrestha, P."
+      },
+      "issues": ["ambiguous:title", "ambiguous:containerTitle"],
+      "residual": [
+        "Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. Front. Water",
+        "5:1183642"
+      ]
     }
   ]
 }

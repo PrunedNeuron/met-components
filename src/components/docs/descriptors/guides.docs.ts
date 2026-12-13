@@ -378,6 +378,30 @@ Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits
 </met>`,
     },
     {
+      id: "enhanced",
+      title: "The authored text, formatted",
+      description:
+        '`content-source="enhanced"` keeps the authored wording and order, and formats only what was recognised: the journal in `container-style` and a bare `doi:` as a link. The body itself is never changed.',
+      markup: `<met bibliography label="References" extract="auto">
+<met reference id="belleflamme2023" content-source="enhanced">
+Belleflamme, A., Goergen, K., Kollet, S., and Shrestha, P., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. Front. Water, 5:1183642, doi:10.3389/frwa.2023.1183642
+</met>
+</met>`,
+    },
+    {
+      id: "lists",
+      title: "A DokuWiki list as a bibliography",
+      description:
+        "Each top-level item of a plain list inside a bibliography is a reference, read like a `<met reference>`; an item with a nested list is kept as written. Listed entries are anonymous: give an entry an `id` with `<met reference>` to cite it.",
+      markup: `<met bibliography label="References" extract="auto">
+  * Seifert, A., and K. D. Beheng, 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description. //Meteorology and Atmospheric Physics//, 92, 45–66, [[https://doi.org/10.1007/s00703-005-0112-4]].
+  * Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. //Journal of the Atmospheric Sciences//, 77(10), 3495–3508.
+<met reference id="frech2017">
+Frech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. Journal of Atmospheric and Oceanic Technology, 34, 599–615.
+</met>
+</met>`,
+    },
+    {
       id: "conventions",
       title: "Citation conventions it reads",
       description:

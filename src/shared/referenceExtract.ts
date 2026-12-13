@@ -1237,9 +1237,18 @@ function decide(candidates: Candidate[]): TailResult {
   const fields: ExtractedFields = { ...winner.fields };
   const issues: string[] = [];
   const residual = [...winner.residual];
+  // "..., Front. Water, 5:1183642": a container is named, so one with no
+  // letter is a locator, and the split that produced it is wrong - the
+  // title and the container are both abstained.
+  const unnamed =
+    winner.fields.containerTitle !== undefined &&
+    !/\p{L}/u.test(winner.fields.containerTitle);
   for (const key of SEGMENT_FIELDS) {
     const values = new Set(competitors.map((c) => c.fields[key] ?? ""));
-    if (values.size > 1) {
+    if (
+      values.size > 1 ||
+      (unnamed && (key === "title" || key === "containerTitle"))
+    ) {
       // The field is left unset, but its text stays on the page.
       const text = winner.fields[key];
       if (typeof text === "string" && text !== "") residual.push(text);

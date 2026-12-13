@@ -1219,9 +1219,13 @@ final class metcomponents_bibextract
         $fields = $winner['fields'];
         $issues = [];
         $residual = $winner['residual'];
+        // A container is named: one with no letter is a locator, and the
+        // split that produced it is wrong (referenceExtract.ts decide()).
+        $unnamed = isset($winner['fields']['containerTitle'])
+            && preg_match('/\p{L}/u', (string) $winner['fields']['containerTitle']) !== 1;
         foreach (self::SEGMENT_FIELDS as $key) {
             $values = array_unique(array_map(static fn(array $c): string => (string) ($c['fields'][$key] ?? ''), $competitors));
-            if (count($values) > 1) {
+            if (count($values) > 1 || ($unnamed && ($key === 'title' || $key === 'containerTitle'))) {
                 // The field is left unset, but its text stays on the page.
                 $text = $winner['fields'][$key] ?? null;
                 if (is_string($text) && $text !== '') {

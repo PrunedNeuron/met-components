@@ -1860,11 +1860,11 @@
         "isbn": "0309064155",
         "year": "1998",
         "publisher": "National Academy Press",
-        "title": "Atmospheric Sciences: Entering the Twenty-First Century,p",
         "type": "book"
       },
       "issues": [
         "authors-ambiguous",
+        "ambiguous:title",
         "ambiguous:containerTitle",
         "ambiguous:volume"
       ],
@@ -1873,6 +1873,7 @@
         "NW Washington",
         "DC 20418 USA",
         "364 pp",
+        "Atmospheric Sciences: Entering the Twenty-First Century,p",
         "181"
       ]
     },
@@ -6899,11 +6900,11 @@
         "isbn": "0309064155",
         "year": "1998",
         "publisher": "National Academy Press",
-        "title": "Atmospheric Sciences: Entering the Twenty-First Century,p",
         "type": "book"
       },
       "issues": [
         "authors-ambiguous",
+        "ambiguous:title",
         "ambiguous:containerTitle",
         "ambiguous:volume"
       ],
@@ -6912,6 +6913,7 @@
         "NW Washington",
         "DC 20418 USA",
         "364 pp",
+        "Atmospheric Sciences: Entering the Twenty-First Century,p",
         "181"
       ]
     },
