@@ -51,6 +51,8 @@ import {
 } from "../../src/shared/referenceMetadata";
 import { canonicalPipeline } from "../../src/shared/referencePipeline.fixture";
 import annotations from "../fixtures/bibliography/corpus.annotations.json";
+import archiveAnnotations from "../fixtures/bibliography/corpus.archive.annotations.json";
+import archiveCorpus from "../fixtures/bibliography/corpus.archive.json";
 import corpus from "../fixtures/bibliography/corpus.json";
 import { wikiPieces } from "./corpusBody";
 
@@ -185,6 +187,60 @@ function tokenDiff(body: string, generated: string) {
   const less = (x: Map<string, number>, y: Map<string, number>) =>
     [...x].flatMap(([t, n]) => Array(Math.max(0, n - (y.get(t) ?? 0))).fill(t));
   return { dropped: less(a, b), added: less(b, a) };
+}
+
+/**
+ * The archive's loss measure. Words are compared after the formatting a
+ * generated entry legitimately applies: locator labels ("Volume128",
+ * "pp."), digit grouping (an ISBN's hyphens) and initials written
+ * together ("Bringi VN" -> "V. N. Bringi"). `dropped`: a word of the
+ * authored text absent from the entry (information loss). `added`: a
+ * word the entry states more often than the text (duplication).
+ */
+function archiveDiff(body: string, generated: string) {
+  const LABELS = new Set([
+    "pp",
+    "p",
+    "vol",
+    "volume",
+    "no",
+    "issue",
+    "eds",
+    "ed",
+  ]);
+  const words = (text: string) =>
+    fold(
+      text
+        .replace(/https?:\/\/(?:dx\.)?doi\.org\//giu, " ")
+        .replace(/\bdoi:\s*/giu, " ")
+        .replace(
+          /\bISBN(?:-1[03])?\s*:?\s*([\dXx][\dXx\s\u2010-\u2015-]{8,})/gu,
+          (_, n: string) => `isbn ${n.replace(/[^\dXx]/gu, "")}`,
+        )
+        .replace(/\b([A-Za-z]+)(\d+)\b/gu, "$1 $2")
+        .replace(/\b([A-Z])\.?\s*([A-Z])\.?(?=[\s,;]|$)/gu, "$1$2"),
+    )
+      .split(" ")
+      .filter(
+        (t) =>
+          t &&
+          !LABELS.has(t) &&
+          !["and", "https", "http", "doi", "in", "et", "al", "to"].includes(t),
+      );
+  const a = words(body);
+  const b = words(generated);
+  const inB = new Set(b);
+  const count = (list: string[]) => {
+    const m = new Map<string, number>();
+    for (const t of list) m.set(t, (m.get(t) ?? 0) + 1);
+    return m;
+  };
+  const ca = count(a);
+  const dropped = [...new Set(a)].filter((t) => !inB.has(t));
+  const added = [...count(b)]
+    .filter(([t, n]) => n > (ca.get(t) ?? 0))
+    .map(([t]) => t);
+  return { dropped, added };
 }
 
 const plain = (segments: unknown[][]) => segments.map((s) => s[1]).join("");
@@ -626,5 +682,73 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     expect(unexpected).toEqual([]);
     expect(inequivalent).toEqual([]);
     expect(fixedKnown).toEqual([]);
+  });
+
+  // The archive: ordinary publication lists outside <met bibliography>
+  // (corpus.archive.json), evaluated on their own. Nothing here is
+  // hand-verified, so a clean generated entry counts as unreviewed, never
+  // as correct; a generated entry that drops or adds words of the
+  // authored text is incorrect (information loss or duplication) unless
+  // it is a reviewed, reported case (corpus.archive.annotations.json).
+  it("reports the publication archive separately", () => {
+    const ACCEPT: Record<string, readonly string[]> = {
+      conference: ["inproceedings", "conference", "presentation", "poster"],
+      article: ["article"],
+      thesis: ["phdthesis", "mastersthesis", "thesis"],
+      dataset: ["dataset"],
+    };
+    const known = archiveAnnotations.entries as Record<
+      string,
+      { known: string }
+    >;
+    const groups: Record<string, Record<string, number>> = {};
+    const lossy: { key: string; dropped: string[]; added: string[] }[] = [];
+    const typeMisses: { key: string; expect: string; got: string }[] = [];
+    for (const entry of archiveCorpus.entries) {
+      const id = `${entry.site}:${entry.page}:${entry.line}`;
+      const group = `${entry.site} ${entry.expect}`;
+      groups[group] ??= {
+        items: 0,
+        generated: 0,
+        enhanced: 0,
+        manual: 0,
+        incorrect: 0,
+        unreviewed: 0,
+        typeCorrect: 0,
+        typeWrong: 0,
+        typeAbstained: 0,
+      };
+      const g = groups[group] as Record<string, number>;
+      g.items += 1;
+      const pieces = wikiPieces(entry.markup);
+      const body = pieces.map((p) => p.text).join("");
+      const result = canonicalPipeline({ id: "a" }, pieces, {
+        extract: "auto",
+      });
+      g[result.content] = (g[result.content] ?? 0) + 1;
+      if (result.content === "generated") {
+        const { dropped, added } = archiveDiff(body, plain(result.segments));
+        if (dropped.length > 0 || added.length > 0) {
+          g.incorrect += 1;
+          if (!known[id]) lossy.push({ key: id, dropped, added });
+        } else g.unreviewed += 1;
+      }
+      const accept = ACCEPT[entry.expect];
+      if (accept) {
+        const got = String((result.record as { type?: string }).type ?? "");
+        if (!got) g.typeAbstained += 1;
+        else if (accept.includes(got)) g.typeCorrect += 1;
+        else {
+          g.typeWrong += 1;
+          typeMisses.push({ key: id, expect: entry.expect, got });
+        }
+      }
+    }
+    const report = { groups, lossy, typeMisses };
+    const out = process.env.MET_EVAL_ARCHIVE_REPORT;
+    if (out) writeFileSync(out, JSON.stringify(report, null, 2));
+    console.table(groups);
+    // Losing or repeating the author's words is never acceptable.
+    expect(lossy).toEqual([]);
   });
 });
