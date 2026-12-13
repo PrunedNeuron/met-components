@@ -111,7 +111,7 @@ final class metcomponents_component_manifest
             return (string) ($defaults[$prop] ?? $allowed[0]);
         };
         return [
-            'contentSource' => $pick('content-source', 'contentSource', ['generated', 'auto', 'manual']),
+            'contentSource' => $pick('content-source', 'contentSource', ['generated', 'auto', 'manual', 'enhanced']),
             'authorStyle' => $pick('author-style', 'authorStyle', ['meteo', 'surname-first', 'initials-first', 'full-name']),
             'authorConjunction' => $pick('author-conjunction', 'authorConjunction', ['and', 'ampersand', 'none']),
             'containerStyle' => $pick('container-style', 'containerStyle', ['italic', 'plain', 'bold']),
@@ -2319,9 +2319,15 @@ final class metcomponents_component_manifest
         }
         $words = [];
         $links = [];
+        $vocabulary = metcomponents_bibresolve::residualVocabulary($record);
         foreach ($record['analysis']['residual'] ?? [] as $raw) {
             $part = trim(preg_replace('/\s+/u', ' ', (string) $raw) ?? '');
             if ($part === '' || isset($seen[metcomponents_bibresolve::fold($part)])) {
+                continue;
+            }
+            // Only what adds to the fields is carried over (residualRole()).
+            if (preg_match('/^(?:link|url|doi):/u', $part) !== 1
+                && metcomponents_bibresolve::residualRole($part, $vocabulary) !== 'supplementary') {
                 continue;
             }
             $seen[metcomponents_bibresolve::fold($part)] = true;
@@ -2502,6 +2508,114 @@ final class metcomponents_component_manifest
      * client's generated slot before upgrade). Empty when there is nothing
      * to show.
      */
+    /** referenceEnhance.ts occurrences(): whole-word byte offsets of $needle. */
+    private static function wholeWordAt(string $text, string $needle): array
+    {
+        return metcomponents_bibresolve::matchesIn($text, $needle);
+    }
+
+    /**
+     * referenceEnhance.ts referenceEnhancements(): what of a body's plain
+     * text can safely be formatted in the enhanced view - the container
+     * where it stands exactly once, and bare `doi:` identifiers.
+     * @return list<array{kind: string, text: string, tag?: string, href?: string}>
+     */
+    public static function referenceEnhancements(string $bodyText, array $record, string $containerStyle): array
+    {
+        $found = [];
+        $tag = ['italic' => 'i', 'bold' => 'b'][$containerStyle] ?? null;
+        if ($tag !== null) {
+            $candidates = [(string) ($record['containerTitle'] ?? '')];
+            foreach ($record['issues'] ?? [] as $issue) {
+                if (($issue['field'] ?? null) === 'containerTitle' && ($issue['detail'] ?? '') !== '') {
+                    $candidates[] = (string) $issue['detail'];
+                }
+            }
+            foreach ($candidates as $raw) {
+                $text = trim($raw);
+                if (mb_strlen($text) >= 3 && count(self::wholeWordAt($bodyText, $text)) === 1) {
+                    $found[] = ['kind' => 'container', 'text' => $text, 'tag' => $tag];
+                    break;
+                }
+            }
+        }
+        if (preg_match_all('~\bdoi:\s*(10\.\d{4,9}/[^\s"<>]+?)(?=[.,;)]?(?:\s|$))~iu', $bodyText, $matches, PREG_SET_ORDER) > 0) {
+            foreach ($matches as $m) {
+                $doi = metcomponents_doi::normalize($m[1]);
+                if ($doi !== '') {
+                    $found[] = ['kind' => 'doi', 'text' => $m[0], 'href' => metcomponents_doi::url($doi)];
+                }
+            }
+        }
+        return $found;
+    }
+
+    /**
+     * referenceEnhance.ts applyEnhancements() over rendered body HTML: each
+     * enhancement wraps its first eligible occurrence (inside one text node,
+     * not already linked or formatted) in a `data-met-enhanced` element,
+     * which the client's body reader looks through. Anything it cannot
+     * place stays as authored.
+     */
+    public static function enhanceReferenceHtml(string $html, array $enhancements): string
+    {
+        if ($enhancements === [] || trim($html) === '' || !class_exists('DOMDocument')) {
+            return $html;
+        }
+        $doc = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $doc->loadHTML('<?xml encoding="utf-8"?><div id="met-enhance-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        $root = $loaded ? $doc->getElementById('met-enhance-root') : null;
+        if ($root === null) {
+            return $html;
+        }
+        $skip = ['a', 'i', 'em', 'cite', 'b', 'strong', 'code', 'tt', 'kbd', 'sub', 'sup', 'script', 'style'];
+        $changed = false;
+        foreach ($enhancements as $enhancement) {
+            $xpath = new DOMXPath($doc);
+            foreach ($xpath->query('.//text()', $root) ?: [] as $node) {
+                $eligible = true;
+                for ($el = $node->parentNode; $el !== null && $el !== $root; $el = $el->parentNode) {
+                    if ($el instanceof DOMElement && (in_array(strtolower($el->tagName), $skip, true) || $el->hasAttribute('data-met-enhanced'))) {
+                        $eligible = false;
+                        break;
+                    }
+                }
+                if (!$eligible) {
+                    continue;
+                }
+                $at = self::wholeWordAt($node->data, $enhancement['text'])[0] ?? null;
+                if ($at === null) {
+                    continue;
+                }
+                $chars = mb_strlen(substr($node->data, 0, $at), 'UTF-8');
+                $middle = $node->splitText($chars);
+                $middle->splitText(mb_strlen($enhancement['text'], 'UTF-8'));
+                $wrapper = $doc->createElement($enhancement['kind'] === 'doi' ? 'a' : $enhancement['tag']);
+                if ($enhancement['kind'] === 'doi') {
+                    $wrapper->setAttribute('href', $enhancement['href']);
+                    $wrapper->setAttribute('class', 'urlextern');
+                    $wrapper->setAttribute('rel', 'ugc nofollow');
+                }
+                $wrapper->setAttribute('data-met-enhanced', $enhancement['kind']);
+                $middle->parentNode->replaceChild($wrapper, $middle);
+                $wrapper->appendChild($middle);
+                $changed = true;
+                break;
+            }
+        }
+        if (!$changed) {
+            return $html;
+        }
+        $out = '';
+        foreach ($root->childNodes as $child) {
+            $out .= $doc->saveHTML($child);
+        }
+        return $out;
+    }
+
     public static function referenceFallbackHtml(array $record, array $presentation = [], ?array &$shown = null, ?array &$unplaced = null): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

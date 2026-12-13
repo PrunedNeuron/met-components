@@ -369,6 +369,92 @@ function addressOf(value: string): string {
     .replace(/[/.,;]+$/u, "");
 }
 
+/** Words that carry no bibliographic content of their own. */
+const FILLER = new Set([
+  "a",
+  "an",
+  "and",
+  "at",
+  "by",
+  "de",
+  "for",
+  "from",
+  "in",
+  "of",
+  "on",
+  "the",
+  "to",
+  "und",
+  "with",
+  "vol",
+  "no",
+  "pp",
+  "p",
+]);
+
+/** What a piece of body text no field took stands for, measured against
+ * the resolved fields (explicit or extracted):
+ * - `represented`: every content word is a field's word, a prefix of one
+ *   (an abbreviation: "J. Hydrometeor." for "Journal of Hydrometeorology")
+ *   or one of its numbers - a variant of what the entry already states
+ *   (an obsolete abbreviated journal, the title as first written). The
+ *   entry states it once, so it is not carried over.
+ * - `unresolved`: it partly restates fields and partly says something
+ *   else, or is too long to be a note - the entry could not state it
+ *   faithfully either way, so it is never appended (and never dropped:
+ *   the body is kept).
+ * - `supplementary`: a short note no field holds ("Berlin, Germany",
+ *   "[preprint]"), carried over as written.
+ * Shared by reconstructionBlockers() and referenceEntry(); MIRRORED by
+ * bibresolve.php residualRole(). */
+export type ResidualRole = "represented" | "supplementary" | "unresolved";
+
+export function residualVocabulary(record: ResolvableRecord): string[] {
+  const words = new Set<string>();
+  for (const field of RESOLVED_FIELDS) {
+    if (field === "type" || field === "url" || field === "doi") continue;
+    const value = record[field];
+    if (typeof value !== "string") continue;
+    for (const word of fold(value).split(/[\s-]+/u)) if (word) words.add(word);
+  }
+  return [...words];
+}
+
+export function residualRole(
+  part: string,
+  vocabulary: readonly string[],
+): ResidualRole {
+  const words = new Set(vocabulary);
+  const tokens = fold(part)
+    .split(/[\s-]+/u)
+    .filter((token) => token && !FILLER.has(token));
+  if (tokens.length === 0) return "represented";
+  let accounted = 0;
+  for (const token of tokens) {
+    if (words.has(token)) accounted += 1;
+    else if (/^\p{N}+$/u.test(token)) {
+      // A number belongs to a field only when it is one of its numbers
+      // (pages "14 072" written with a thin space are two of them).
+      if (
+        vocabulary.some(
+          (word) => word.includes(token) && /^\p{N}+$/u.test(word),
+        )
+      )
+        accounted += 1;
+    } else if (
+      vocabulary.some(
+        (word) => word.length > token.length && word.startsWith(token),
+      )
+    )
+      accounted += 1;
+  }
+  const rest = tokens.length - accounted;
+  if (rest === 0) return "represented";
+  if (rest > 12 || (accounted >= 2 && accounted / tokens.length >= 0.5))
+    return "unresolved";
+  return "supplementary";
+}
+
 /**
  * Why a generated entry would not faithfully stand for the authored body,
  * and what it carries over instead. Only meaningful when the body was
@@ -421,8 +507,21 @@ export function reconstructionBlockers(
       blockers.push("link-mismatch");
   }
   blockers.push(...unplaced);
-  const notes = analysis.residual
-    .filter((part) => part.trim() !== "")
-    .map((part) => `residual:${part}`);
+  // Text no field holds is carried over only when it adds something the
+  // entry does not state (residualRole()); a restatement is left out, and
+  // text the entry could not place faithfully keeps the body.
+  const vocabulary = residualVocabulary(record);
+  const notes: string[] = [];
+  for (const part of analysis.residual) {
+    if (part.trim() === "") continue;
+    if (/^(?:link|url|doi):/u.test(part)) {
+      notes.push(`residual:${part}`);
+      continue;
+    }
+    const role = residualRole(part, vocabulary);
+    if (role === "supplementary") notes.push(`residual:${part}`);
+    else if (role === "represented") notes.push(`represented:${part}`);
+    else blockers.push(`unresolved:${part.replace(/\s+/gu, " ").trim()}`);
+  }
   return { blockers, notes };
 }

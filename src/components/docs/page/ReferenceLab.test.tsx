@@ -28,7 +28,7 @@ describe("Reference lab", () => {
     const family = /\(([\w-]+)\)$/u.exec(preset.label)?.[1];
     if (preset.label.startsWith("Kept: ")) {
       // An entry from the fields would misstate the text: kept as written.
-      expect(result.decision.content).toBe("manual");
+      expect(["manual", "enhanced"]).toContain(result.decision.content);
       expect(families).toContain(family);
     } else {
       // Constructed from the fields, with the props applied; text no

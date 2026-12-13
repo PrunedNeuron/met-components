@@ -1,6 +1,12 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
 import { tabsContract } from "../../../contracts/tabs.contract";
-import type { BodyPiece } from "../../../shared/referenceBody";
+import { type BodyPiece, buildBodyModel } from "../../../shared/referenceBody";
+import {
+  ENHANCE_SKIP,
+  type Enhancement,
+  occurrences,
+  referenceEnhancements,
+} from "../../../shared/referenceEnhance";
 import {
   type ReferenceSegment,
   resolveAuthorConjunction,
@@ -1202,7 +1208,7 @@ class Compiler {
       const element = n.name === "text" ? textElement(n.attrs) : null;
       const content = element
         ? semanticText(element, inner, n.attrs, (text) => this.sectionId(text))
-        : inner;
+        : (reference?.content ?? inner);
       return [
         el(
           tag,
@@ -1456,7 +1462,11 @@ function referenceContent(
   inner: readonly HNode[],
   attrs: Record<string, string>,
   presentation: PipelinePresentation,
-): { attrs: [string, string][]; generated: HNode[] } {
+): {
+  attrs: [string, string][];
+  generated: HNode[];
+  content: readonly HNode[];
+} {
   const result = referencePipeline(
     attrs,
     referenceBodyPieces(inner),
@@ -1471,7 +1481,69 @@ function referenceContent(
     out.push(["data-met-reference-display", "generated"]);
   const payload = extractedPayload(result);
   if (payload) out.push(["data-met-extracted", phpJsonEncode(payload)]);
-  return { attrs: out, generated };
+  const content =
+    result.decision.content === "enhanced"
+      ? enhanceNodes(
+          inner,
+          referenceEnhancements(
+            buildBodyModel(referenceBodyPieces(inner)).text,
+            result.record,
+            presentation.containerStyle ?? "italic",
+          ),
+        )
+      : inner;
+  return { attrs: out, generated, content };
+}
+
+/** component.php enhanceReferenceHtml(), over compiled nodes. */
+function enhanceNodes(
+  inner: readonly HNode[],
+  enhancements: readonly Enhancement[],
+): readonly HNode[] {
+  let nodes = inner;
+  for (const enhancement of enhancements) {
+    let done = false;
+    const visit = (list: readonly HNode[]): HNode[] =>
+      list.flatMap((node): HNode[] => {
+        if (done) return [node];
+        if (node.type === "text") {
+          const at = occurrences(node.value, enhancement.text)[0];
+          if (at === undefined) return [node];
+          done = true;
+          const end = at + enhancement.text.length;
+          const wrapper =
+            enhancement.kind === "doi"
+              ? el(
+                  "a",
+                  [
+                    ["href", enhancement.href],
+                    ["class", "urlextern"],
+                    ["rel", "ugc nofollow"],
+                    ["data-met-enhanced", "doi"],
+                  ],
+                  [txt(enhancement.text)],
+                )
+              : el(
+                  enhancement.tag,
+                  [["data-met-enhanced", "container"]],
+                  [txt(enhancement.text)],
+                );
+          return [
+            ...(at > 0 ? [txt(node.value.slice(0, at))] : []),
+            wrapper,
+            ...(end < node.value.length ? [txt(node.value.slice(end))] : []),
+          ];
+        }
+        if (node.type !== "element" || ENHANCE_SKIP.has(node.tag))
+          return [node];
+        if (node.attrs.some(([name]) => name === "data-met-enhanced"))
+          return [node];
+        return [{ ...node, children: visit(node.children) }];
+      });
+    const next = visit(nodes);
+    if (done) nodes = next;
+  }
+  return nodes;
 }
 
 /** component.php semanticText(), over the compiled content nodes. */

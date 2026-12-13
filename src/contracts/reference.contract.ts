@@ -28,13 +28,13 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
     contentSource: {
       attribute: "content-source",
       kind: "enum",
-      values: ["auto", "manual", "generated"],
+      values: ["auto", "manual", "generated", "enhanced"],
       configurableDefault: false,
       // Bibliography inheritance uses bibliographySettings, not the generic configurable-default mechanism.
       inheritable: false,
       security: "none",
       description:
-        "Override the bibliography's displayed-content source. `generated` (default): a formatted entry when the authored text was read and can be rebuilt without loss (or, with extraction off, when the explicit attributes complete the entry type); otherwise the authored text, with a diagnostic. `auto`: the same, but never without reading the text. `manual`: the authored text. With no body, every source shows the metadata entry.",
+        'Which rendering of an authored reference is shown. `generated` (default): a formatted entry built from the resolved fields when the authored text was read and can be rebuilt faithfully (or, with extraction off, when the explicit attributes complete the entry type); text that only restates the fields is stated once, text it cannot place is left out and noted. Otherwise the authored text is shown `enhanced`. `auto`: the same, but text it cannot place keeps the authored wording (enhanced). `enhanced`: always the authored wording, order and markup, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked). `manual`: the authored text exactly as written. Metadata is read from the text in every case (unless `extract="off"`), for citations, previews and exports. With no body, every source shows the metadata entry.',
     },
     authorStyle: {
       attribute: "author-style",

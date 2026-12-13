@@ -21,6 +21,11 @@ import { isPlainPrimaryClick } from "../../shared/domEvents";
 import type { ExtractMode } from "../../shared/extractMode";
 import { documentAnchor } from "../../shared/fragment";
 import {
+  applyEnhancements,
+  referenceEnhancements,
+  removeEnhancements,
+} from "../../shared/referenceEnhance";
+import {
   type AuthorConjunction,
   type AuthorStyle,
   type ContainerStyle,
@@ -368,6 +373,19 @@ export function Reference({
         syncGeneratedEntry(host, metadata, presentation);
       }
       showReferenceBranch(host, displayedContent);
+      // The enhanced view formats recognised fields of the authored body
+      // in place (marked, so it never reads as authored markup); any other
+      // view shows the body exactly as written.
+      if (displayedContent === "enhanced")
+        applyEnhancements(
+          host,
+          referenceEnhancements(
+            metadata.bodyText ?? "",
+            metadata,
+            presentation.containerStyle,
+          ),
+        );
+      else removeEnhancements(host);
     });
   });
   const strict =
@@ -477,7 +495,9 @@ export function Reference({
       ) : null}
       <div className="met-reference__main">
         <div className="met-reference__content" part="content">
-          {displayedContent === "manual" ? <slot /> : null}
+          {displayedContent === "manual" || displayedContent === "enhanced" ? (
+            <slot />
+          ) : null}
           {displayedContent === "generated" ? (
             <slot name="met-generated" />
           ) : null}

@@ -1,0 +1,165 @@
+/**
+ * Enhanced rendering (`content-source="enhanced"`, and the automatic
+ * fallback when a faithful generated entry cannot be established): the
+ * authored body is shown with its wording, order, punctuation and markup
+ * intact, and only confidently recognised spans gain field formatting - the
+ * container (journal, proceedings) in the entry's container style, and a
+ * bare `doi:` identifier as a link.
+ *
+ * Enhancement is a VIEW of the canonical body, never an edit of it: every
+ * wrapper carries `data-met-enhanced`, which the body reader
+ * (referenceBody.ts domBodyPieces()) looks through, so extraction, the
+ * fingerprint and switching back to another rendering see the body exactly
+ * as authored. Applying it twice changes nothing.
+ *
+ * MIRRORED by component.php enhanceReferenceHtml() (server rendering, no
+ * JavaScript); both read referenceEnhancements() / enhancements().
+ */
+import { doiUrl, normalizeDoi } from "./doi";
+import type { ResolvableRecord } from "./referenceResolve";
+
+export const ENHANCED_ATTRIBUTE = "data-met-enhanced";
+
+export type Enhancement =
+  | { kind: "container"; text: string; tag: "i" | "b" }
+  | { kind: "doi"; text: string; href: string };
+
+const WORD = /[\p{L}\p{N}]/u;
+
+/** Whole-word occurrences of `needle` in `text` (UTF-16 offsets). */
+export function occurrences(text: string, needle: string): number[] {
+  const found: number[] = [];
+  if (!needle) return found;
+  let at = text.indexOf(needle);
+  while (at >= 0) {
+    const before = text.slice(Math.max(0, at - 2), at);
+    const after = text.slice(at + needle.length, at + needle.length + 2);
+    if (
+      !WORD.test(Array.from(before).at(-1) ?? "") &&
+      !WORD.test(Array.from(after)[0] ?? "")
+    )
+      found.push(at);
+    at = text.indexOf(needle, at + 1);
+  }
+  return found;
+}
+
+const BARE_DOI = /\bdoi:\s*(10\.\d{4,9}\/[^\s"<>]+?)(?=[.,;)]?(?:\s|$))/giu;
+
+/**
+ * What can safely be enhanced in a body's plain text: the container where
+ * it stands exactly once (as resolved, or as the body wrote it when an
+ * attribute corrected it), and bare `doi:` identifiers. Text that is not
+ * unique, or that the body does not contain, is left alone.
+ */
+export function referenceEnhancements(
+  bodyText: string,
+  record: Pick<ResolvableRecord, "containerTitle" | "issues">,
+  containerStyle: string,
+): Enhancement[] {
+  const found: Enhancement[] = [];
+  const tag =
+    containerStyle === "italic" ? "i" : containerStyle === "bold" ? "b" : null;
+  if (tag) {
+    const candidates = [
+      record.containerTitle,
+      ...(record.issues ?? [])
+        .filter((issue) => issue.field === "containerTitle" && issue.detail)
+        .map((issue) => issue.detail),
+    ];
+    for (const raw of candidates) {
+      // "J. Hydrometeor." keeps its abbreviation point; a closing comma
+      // or period of the sentence is not part of it.
+      const text = raw?.trim();
+      if (
+        text &&
+        text.length >= 3 &&
+        occurrences(bodyText, text).length === 1
+      ) {
+        found.push({ kind: "container", text, tag });
+        break;
+      }
+    }
+  }
+  for (const match of bodyText.matchAll(BARE_DOI)) {
+    const doi = normalizeDoi(match[1] ?? "");
+    if (doi) found.push({ kind: "doi", text: match[0], href: doiUrl(doi) });
+  }
+  return found;
+}
+
+/** Elements whose text is never enhanced: already linked or formatted,
+ * code, or an enhancement itself. */
+export const ENHANCE_SKIP = new Set([
+  "a",
+  "i",
+  "em",
+  "cite",
+  "b",
+  "strong",
+  "code",
+  "tt",
+  "kbd",
+  "sub",
+  "sup",
+  "script",
+  "style",
+]);
+
+function eligible(node: Text, root: Element): boolean {
+  for (let el = node.parentElement; el && el !== root; el = el.parentElement) {
+    if (ENHANCE_SKIP.has(el.localName) || el.hasAttribute(ENHANCED_ATTRIBUTE))
+      return false;
+    if (el.hasAttribute("data-met-reference-generated")) return false;
+  }
+  return true;
+}
+
+/** Applies `enhancements` to the authored nodes under `root`, in place and
+ * idempotently. A span is wrapped only when it lies inside one eligible
+ * text node; anything else stays as authored. */
+export function applyEnhancements(
+  root: Element,
+  enhancements: readonly Enhancement[],
+): void {
+  if (enhancements.length === 0) return;
+  const doc = root.ownerDocument;
+  for (const enhancement of enhancements) {
+    const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let target: { node: Text; at: number } | undefined;
+    for (
+      let node = walker.nextNode() as Text | null;
+      node;
+      node = walker.nextNode() as Text | null
+    ) {
+      if (!eligible(node, root)) continue;
+      const at = occurrences(node.data, enhancement.text)[0];
+      if (at !== undefined) {
+        target = { node, at };
+        break;
+      }
+    }
+    if (!target) continue;
+    const middle = target.node.splitText(target.at);
+    middle.splitText(enhancement.text.length);
+    const wrapper =
+      enhancement.kind === "doi"
+        ? Object.assign(doc.createElement("a"), { href: enhancement.href })
+        : doc.createElement(enhancement.tag);
+    wrapper.setAttribute(ENHANCED_ATTRIBUTE, enhancement.kind);
+    middle.replaceWith(wrapper);
+    wrapper.append(middle);
+  }
+}
+
+/** Removes every enhancement under `root`, restoring the authored text
+ * nodes (another rendering is about to show the body as written). */
+export function removeEnhancements(root: Element): void {
+  for (const wrapper of Array.from(
+    root.querySelectorAll(`[${ENHANCED_ATTRIBUTE}]`),
+  )) {
+    const parent = wrapper.parentNode;
+    wrapper.replaceWith(...Array.from(wrapper.childNodes));
+    parent?.normalize();
+  }
+}

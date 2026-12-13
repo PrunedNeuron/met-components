@@ -951,7 +951,7 @@
             }
           ]
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["missing:authors", "authors-ambiguous:authors"],
         "segments": [
           ["text", "2026: Title of a paper, "],
@@ -1704,7 +1704,7 @@
             "doi": "extracted"
           }
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["markup:i"],
         "notes": ["residual:Berlin"],
         "segments": [
@@ -2152,7 +2152,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["link-mismatch"],
         "notes": ["residual:link:https://example.org/elsewhere"],
         "segments": [
@@ -4147,7 +4147,7 @@
             }
           ]
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["ambiguous:containerTitle"],
         "notes": ["residual:EGUsphere"],
         "segments": [
@@ -4685,7 +4685,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["markup:sub"],
         "segments": [
           ["text", "Doe, J., 2020: CO2 uptake and CO2 release, "],
@@ -4792,7 +4792,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["markup:sup"],
         "segments": [
           ["text", "Doe, J., 2020: Rates of 10-3 and 10-3 per second, "],
@@ -4899,7 +4899,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["markup:i"],
         "segments": [
           [

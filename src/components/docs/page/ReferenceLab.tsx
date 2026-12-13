@@ -402,7 +402,12 @@ function LabReport({
               ? "Constructed from the fields. Text no field holds is carried into the entry as written:"
               : decision.content === "manual" && decision.blockers.length === 0
                 ? 'Shown as authored (content-source="manual").'
-                : "The authored text is shown as written: an entry built from the fields would misstate or lose part of it, because:"}
+                : decision.content === "enhanced" &&
+                    decision.blockers.length === 0
+                  ? 'The authored wording is kept, with recognised fields formatted (content-source="enhanced").'
+                  : decision.content === "enhanced"
+                    ? "The authored wording is kept, with recognised fields formatted (enhanced): an entry built from the fields would misstate or lose part of it, because:"
+                    : "The authored text is shown as written: an entry built from the fields would misstate or lose part of it, because:"}
         </p>
         {[...decision.blockers, ...(decision.notes ?? [])].length > 0 && (
           <table className="mrl-table">

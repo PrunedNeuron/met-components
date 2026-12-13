@@ -18,6 +18,8 @@ import {
   type ReferenceIssue,
   type ResolvedField,
   reconstructionBlockers,
+  residualRole,
+  residualVocabulary,
   resolveFields,
 } from "./referenceResolve";
 import { getRuntimeConfigOverride } from "./runtimeConfigState";
@@ -69,7 +71,7 @@ export type ReferenceMetadata = {
   analysis?: ReferenceAnalysis;
 };
 
-const CONTENT_SOURCES = ["auto", "manual", "generated"] as const;
+const CONTENT_SOURCES = ["auto", "manual", "generated", "enhanced"] as const;
 export type ContentSource = (typeof CONTENT_SOURCES)[number];
 const AUTHOR_STYLES = [
   "meteo",
@@ -198,7 +200,7 @@ export function parkedBodyHost(node: Node): Element | undefined {
  */
 export function showReferenceBranch(
   element: Element,
-  branch: "manual" | "generated" | "empty",
+  branch: "manual" | "enhanced" | "generated" | "empty",
 ): void {
   const generated = Array.from(element.children).filter((child) =>
     child.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE),
@@ -238,7 +240,7 @@ export function showReferenceBranch(
   }
 }
 
-type ResolvedReferenceContent = "manual" | "generated" | "empty";
+type ResolvedReferenceContent = "manual" | "enhanced" | "generated" | "empty";
 
 export type ContentDecision = {
   content: ResolvedReferenceContent;
@@ -255,19 +257,24 @@ export type ContentDecision = {
  * live entry, the preview, the docs compiler and the server
  * (bibresolve.php decideContent()) share:
  *
- * | content-source | no body          | body, analysed (`extract` on) | body, not analysed           |
- * |----------------|------------------|-------------------------------|------------------------------|
- * | `manual`       | metadata entry   | body                          | body                         |
- * | `auto`         | metadata entry   | generated if reconstructable  | body                         |
- * | `generated`    | metadata entry   | generated if reconstructable  | generated if the explicit    |
- * |                |                  |                               | metadata meets its type's    |
- * |                |                  |                               | required fields, else body   |
+ * | content-source | no body        | body, analysed (`extract` on)        | body, not analysed           |
+ * |----------------|----------------|--------------------------------------|------------------------------|
+ * | `manual`       | metadata entry | body, exactly as authored            | body                         |
+ * | `enhanced`     | metadata entry | body, recognised fields formatted    | body, fields formatted       |
+ * | `auto`         | metadata entry | generated if reconstructable,        | body                         |
+ * |                |                | else enhanced                        |                              |
+ * | `generated`    | metadata entry | generated if reconstructable         | generated if the explicit    |
+ * |                |                | (text it cannot place is left out    | metadata meets its type's    |
+ * |                |                | and noted), else enhanced            | required fields, else body   |
  *
  * "Reconstructable": the type's required fields are present, no
  * unresolved ambiguity touches a field, and nothing of the body is left
- * unrepresented (unparsed text, other links, markup the entry would lose).
+ * unrepresented (unresolved text, other links, markup the entry would
+ * lose). Text that restates the fields is `represented` (left out, it is
+ * stated once); a short note no field holds is carried over (`residual`).
  * Without analysis `generated` trusts explicit metadata (the long-standing
  * metadata-first workflow) but never claims to have checked the body.
+ * Enhancement never edits the body (referenceEnhance.ts).
  */
 export function decideReferenceContent(
   metadata: ReferenceMetadata,
@@ -276,27 +283,38 @@ export function decideReferenceContent(
 ): ContentDecision {
   const { segments, shown, unplaced } = referenceEntry(metadata, presentation);
   const renderable = segments.length > 0;
+  const source = presentation.contentSource;
   if (!hasBody)
     return { content: renderable ? "generated" : "empty", blockers: [] };
-  if (presentation.contentSource === "manual")
-    return { content: "manual", blockers: [] };
+  if (source === "manual") return { content: "manual", blockers: [] };
   if (metadata.analysis) {
     // The entry is constructed from the fields, extracted or explicit
     // alike, unless that would misstate or lose something of the body
-    // (blockers). Text no field holds is carried over as written (notes).
-    const { blockers, notes } = reconstructionBlockers(
-      metadata,
-      shown,
-      unplaced,
-    );
+    // (blockers). A short note no field holds is carried over (notes).
+    const found = reconstructionBlockers(metadata, shown, unplaced);
+    let { blockers } = found;
+    const notes = [...found.notes];
+    if (source === "generated") {
+      // Asked for the fields' entry: text it cannot place is left out
+      // (and noted), never appended - the author chose the fields.
+      notes.push(
+        ...blockers
+          .filter((b) => b.startsWith("unresolved:"))
+          .map((b) => `omitted:${b.slice("unresolved:".length)}`),
+      );
+      blockers = blockers.filter((b) => !b.startsWith("unresolved:"));
+    }
     if (!renderable) blockers.push("empty-entry");
-    return {
-      content: blockers.length === 0 ? "generated" : "manual",
-      blockers,
-      ...(notes.length > 0 ? { notes } : {}),
-    };
+    const content =
+      source === "enhanced"
+        ? "enhanced"
+        : blockers.length === 0
+          ? "generated"
+          : "enhanced";
+    return { content, blockers, ...(notes.length > 0 ? { notes } : {}) };
   }
-  if (presentation.contentSource === "auto")
+  if (source === "enhanced") return { content: "enhanced", blockers: [] };
+  if (source === "auto")
     return { content: "manual", blockers: ["not-analysed"] };
   const blockers = missingRequired(metadata).map((field) => `missing:${field}`);
   if (!renderable) blockers.push("empty-entry");
@@ -1277,9 +1295,16 @@ function referenceEntry(
   }
   const words: string[] = [];
   const links: ReferenceSegment[] = [];
+  const vocabulary = residualVocabulary(metadata);
   for (const raw of metadata.analysis?.residual ?? []) {
     const part = raw.replace(/\s+/gu, " ").trim();
     if (!part || seen.has(fold(part))) continue;
+    // Only what adds to the fields is carried over (residualRole()).
+    if (
+      !/^(?:link|url|doi):/u.test(part) &&
+      residualRole(part, vocabulary) !== "supplementary"
+    )
+      continue;
     seen.add(fold(part));
     // A bare address left in the text is a link too.
     const link =

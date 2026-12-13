@@ -281,13 +281,85 @@ final class metcomponents_bibresolve
         foreach ($unplaced as $marker) {
             $blockers[] = $marker;
         }
+        // Text no field holds is carried over only when it adds to the
+        // entry (residualRole(), referenceResolve.ts).
+        $vocabulary = self::residualVocabulary($record);
         $notes = [];
         foreach ($analysis['residual'] as $part) {
-            if (trim((string) $part) !== '') {
+            $part = (string) $part;
+            if (trim($part) === '') {
+                continue;
+            }
+            if (preg_match('/^(?:link|url|doi):/u', $part) === 1) {
                 $notes[] = 'residual:' . $part;
+                continue;
+            }
+            $role = self::residualRole($part, $vocabulary);
+            if ($role === 'supplementary') {
+                $notes[] = 'residual:' . $part;
+            } elseif ($role === 'represented') {
+                $notes[] = 'represented:' . $part;
+            } else {
+                $blockers[] = 'unresolved:' . trim(preg_replace('/\s+/u', ' ', $part) ?? $part);
             }
         }
         return ['blockers' => $blockers, 'notes' => $notes];
+    }
+
+    private const FILLER = ['a', 'an', 'and', 'at', 'by', 'de', 'for', 'from', 'in', 'of', 'on', 'the', 'to', 'und', 'with', 'vol', 'no', 'pp', 'p'];
+
+    /** referenceResolve.ts residualVocabulary(): the resolved fields' words. */
+    public static function residualVocabulary(array $record): array
+    {
+        $words = [];
+        foreach (self::FIELDS as $field) {
+            if (in_array($field, ['type', 'url', 'doi'], true) || !is_string($record[$field] ?? null)) {
+                continue;
+            }
+            foreach (preg_split('/[\s-]+/u', self::fold($record[$field])) ?: [] as $word) {
+                if ($word !== '') {
+                    $words[$word] = true;
+                }
+            }
+        }
+        return array_keys($words);
+    }
+
+    /** referenceResolve.ts residualRole(): represented | supplementary | unresolved. */
+    public static function residualRole(string $part, array $vocabulary): string
+    {
+        $words = array_flip(array_map('strval', $vocabulary));
+        $tokens = array_values(array_filter(
+            preg_split('/[\s-]+/u', self::fold($part)) ?: [],
+            static fn(string $t): bool => $t !== '' && !in_array($t, self::FILLER, true),
+        ));
+        if ($tokens === []) {
+            return 'represented';
+        }
+        $accounted = 0;
+        foreach ($tokens as $token) {
+            if (isset($words[$token])) {
+                $accounted++;
+                continue;
+            }
+            $numeric = preg_match('/^\p{N}+$/u', $token) === 1;
+            foreach ($vocabulary as $word) {
+                $word = (string) $word;
+                if ($numeric ? (preg_match('/^\p{N}+$/u', $word) === 1 && str_contains($word, $token))
+                    : (mb_strlen($word) > mb_strlen($token) && str_starts_with($word, $token))) {
+                    $accounted++;
+                    break;
+                }
+            }
+        }
+        $rest = count($tokens) - $accounted;
+        if ($rest === 0) {
+            return 'represented';
+        }
+        if ($rest > 12 || ($accounted >= 2 && $accounted / count($tokens) >= 0.5)) {
+            return 'unresolved';
+        }
+        return 'supplementary';
     }
 
     /** referenceMetadata.ts matchesIn(): byte offsets where $needle stands as a whole run of letters and digits. */
@@ -342,8 +414,9 @@ final class metcomponents_bibresolve
 
     /**
      * referenceMetadata.ts decideReferenceContent(): ['content' =>
-     * 'generated'|'manual'|'empty', 'blockers' => [...]]. $renderable is
-     * whether the record yields any entry segment.
+     * 'generated'|'enhanced'|'manual'|'empty', 'blockers' => [...],
+     * 'notes' => [...]]. $renderable is whether the record yields any
+     * entry segment.
      */
     public static function decideContent(array $record, string $contentSource, bool $hasBody, bool $renderable, array $shown = [], array $unplaced = []): array
     {
@@ -354,24 +427,39 @@ final class metcomponents_bibresolve
             return ['content' => 'manual', 'blockers' => []];
         }
         if (isset($record['analysis'])) {
-            // Constructed from the fields, extracted or explicit alike,
-            // unless that would misstate or lose something of the body
-            // (referenceMetadata.ts).
             $found = self::reconstructionBlockers($record, $shown, $unplaced);
             $blockers = $found['blockers'];
+            $notes = $found['notes'];
+            if ($contentSource === 'generated') {
+                // Asked for the fields' entry: text it cannot place is
+                // left out (and noted), never appended.
+                $kept = [];
+                foreach ($blockers as $blocker) {
+                    if (str_starts_with($blocker, 'unresolved:')) {
+                        $notes[] = 'omitted:' . substr($blocker, strlen('unresolved:'));
+                    } else {
+                        $kept[] = $blocker;
+                    }
+                }
+                $blockers = $kept;
+            }
             if (!$renderable) {
                 $blockers[] = 'empty-entry';
             }
-            $decision = ['content' => $blockers === [] ? 'generated' : 'manual', 'blockers' => $blockers];
-            if ($found['notes'] !== []) {
-                $decision['notes'] = $found['notes'];
+            $content = $contentSource === 'enhanced' ? 'enhanced' : ($blockers === [] ? 'generated' : 'enhanced');
+            $decision = ['content' => $content, 'blockers' => $blockers];
+            if ($notes !== []) {
+                $decision['notes'] = $notes;
             }
             return $decision;
-        } elseif ($contentSource === 'auto') {
-            return ['content' => 'manual', 'blockers' => ['not-analysed']];
-        } else {
-            $blockers = array_map(static fn(string $m): string => 'missing:' . $m, self::missingRequired($record));
         }
+        if ($contentSource === 'enhanced') {
+            return ['content' => 'enhanced', 'blockers' => []];
+        }
+        if ($contentSource === 'auto') {
+            return ['content' => 'manual', 'blockers' => ['not-analysed']];
+        }
+        $blockers = array_map(static fn(string $m): string => 'missing:' . $m, self::missingRequired($record));
         if (!$renderable) {
             $blockers[] = 'empty-entry';
         }

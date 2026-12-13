@@ -292,7 +292,7 @@ function CitationLink({
     ).content;
     const triggerLabel = formatCitation([metadata], "bare");
     const citationText =
-      selected === "manual"
+      selected === "manual" || selected === "enhanced"
         ? metadata.bodyText
         : // Exactly the entry the bibliography renders, from the same
           // resolved record and presentation.

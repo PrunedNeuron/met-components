@@ -158,6 +158,12 @@ export function domBodyPieces(nodes: Iterable<Node>): BodyPiece[] {
       return;
     }
     if (!(node instanceof Element)) return;
+    // An enhancement (referenceEnhance.ts) is a view of the body, not
+    // part of it: its text is read as if the wrapper were not there.
+    if (node.hasAttribute("data-met-enhanced")) {
+      for (const child of node.childNodes) walk(child, href, kinds);
+      return;
+    }
     const tag = node.localName;
     if (tag === "br") {
       pieces.push({ text: " " });
