@@ -4069,8 +4069,17 @@ final class metcomponents_component_manifest
             $entryHtml = self::referenceFallbackHtml($resolution['record'], $presentation, $shown, $unplaced);
             $hasBody = $body !== null && metcomponents_bibextract::bodyModel($body)['text'] !== '';
             $content = metcomponents_bibresolve::decideContent($resolution['record'], $presentation['contentSource'], $hasBody, $entryHtml !== '', $shown, $unplaced)['content'];
+            // Field by field (exportableMetadata()): outside a generated
+            // entry an extracted value is recorded only when nothing about
+            // it is unresolved, and the extracted type never.
+            $doubtful = [];
+            foreach (metcomponents_bibresolve::unresolvedIssues($resolution['record']) as $issue) {
+                if (isset($issue['field'])) {
+                    $doubtful[$issue['field']] = true;
+                }
+            }
             foreach ($resolution['record']['provenance'] ?? [] as $field => $_) {
-                if ($field === 'type' && $content !== 'generated') {
+                if ($content !== 'generated' && ($field === 'type' || isset($doubtful[$field]))) {
                     continue;
                 }
                 $key = metcomponents_bibextract::ATTRIBUTES[$field] ?? '';

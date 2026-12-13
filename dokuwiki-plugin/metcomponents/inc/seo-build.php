@@ -510,8 +510,11 @@ final class metcomponents_seo_build
             'software' => 'SoftwareSourceCode', 'code' => 'SoftwareSourceCode',
             'online' => 'WebPage', 'webpage' => 'WebPage', 'electronic' => 'WebPage', 'www' => 'WebPage',
         ];
+        // Untyped: a container with a volume or issue is a journal's
+        // article; a container alone (a proceedings, a report series, a
+        // data repository) says nothing reliable about the kind of work.
         if ($type === '') {
-            return isset($ref['container-title']) ? 'ScholarlyArticle' : 'CreativeWork';
+            return isset($ref['container-title']) && (isset($ref['volume']) || isset($ref['issue'])) ? 'ScholarlyArticle' : 'CreativeWork';
         }
         return $map[$type] ?? 'CreativeWork';
     }

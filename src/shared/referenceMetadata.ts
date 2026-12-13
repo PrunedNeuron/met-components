@@ -273,10 +273,21 @@ export function exportableMetadata(
   metadata: ReferenceMetadata,
   content: ResolvedReferenceContent,
 ): ReferenceMetadata {
-  if (content === "generated" || metadata.provenance?.type !== "extracted")
-    return metadata;
-  const { type: _inferred, ...rest } = metadata;
-  return rest;
+  if (content === "generated") return metadata;
+  // Field by field: an extracted value is exported only when nothing
+  // about it is unresolved; the extracted work type never (the entry was
+  // not checked against the body, so the type is a guess).
+  const doubtful = new Set<string>(
+    (metadata.issues ?? [])
+      .filter((issue) => !issue.resolved && issue.field)
+      .map((issue) => issue.field as string),
+  );
+  const result: ReferenceMetadata = { ...metadata };
+  for (const [field, source] of Object.entries(metadata.provenance ?? {})) {
+    if (source === "extracted" && (field === "type" || doubtful.has(field)))
+      delete result[field as keyof ReferenceMetadata];
+  }
+  return result;
 }
 
 /**
@@ -291,8 +302,8 @@ export function exportableMetadata(
  * | `auto`         | metadata entry | generated if reconstructable,        | body                         |
  * |                |                | else enhanced                        |                              |
  * | `generated`    | metadata entry | generated if reconstructable         | generated if the explicit    |
- * |                |                | (text it cannot place is left out    | metadata meets its type's    |
- * |                |                | and noted), else enhanced            | required fields, else body   |
+ * |                |                | (unresolved text blocks it), else    | metadata meets its type's    |
+ * |                |                | enhanced                             | required fields, else body   |
  *
  * "Reconstructable": the type's required fields are present, no
  * unresolved ambiguity touches a field, and nothing of the body is left

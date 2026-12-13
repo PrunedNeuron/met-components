@@ -212,6 +212,44 @@ describe("exportableMetadata", () => {
       "book",
     );
   });
+  it("drops an extracted field with an unresolved issue, keeps the rest", () => {
+    const doubtful = {
+      id: "r",
+      title: "T",
+      containerTitle: "Faculty of Physics",
+      provenance: {
+        title: "extracted" as const,
+        containerTitle: "extracted" as const,
+      },
+      issues: [
+        {
+          code: "ambiguous",
+          field: "containerTitle" as const,
+          resolved: false,
+        },
+      ],
+    };
+    const out = exportableMetadata(doubtful, "enhanced");
+    expect(out.containerTitle).toBeUndefined();
+    expect(out.title).toBe("T");
+    expect(exportableMetadata(doubtful, "generated").containerTitle).toBe(
+      "Faculty of Physics",
+    );
+  });
+  it("keeps an authored field whatever the issues say", () => {
+    const authored = {
+      id: "r",
+      containerTitle: "ACP",
+      issues: [
+        {
+          code: "ambiguous",
+          field: "containerTitle" as const,
+          resolved: false,
+        },
+      ],
+    };
+    expect(exportableMetadata(authored, "manual").containerTitle).toBe("ACP");
+  });
 });
 
 describe("reconcileEnhancements", () => {
