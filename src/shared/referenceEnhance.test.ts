@@ -10,6 +10,7 @@ import {
   removeEnhancements,
 } from "./referenceEnhance";
 import { extractReference } from "./referenceExtract";
+import { exportableMetadata } from "./referenceMetadata";
 import {
   extractionContext,
   extractionHints,
@@ -149,5 +150,27 @@ describe("explicit metadata informs extraction", () => {
         ),
       ),
     ).toBe(hinted);
+  });
+});
+
+describe("exportableMetadata", () => {
+  const record = {
+    id: "r",
+    title: "T",
+    type: "article",
+    provenance: { type: "extracted" as const, title: "extracted" as const },
+  };
+  it("keeps every field of a generated entry", () => {
+    expect(exportableMetadata(record, "generated").type).toBe("article");
+  });
+  it("drops an inferred type from manual and enhanced entries", () => {
+    expect(exportableMetadata(record, "manual").type).toBeUndefined();
+    expect(exportableMetadata(record, "enhanced").type).toBeUndefined();
+    expect(exportableMetadata(record, "enhanced").title).toBe("T");
+  });
+  it("keeps an authored type", () => {
+    expect(exportableMetadata({ id: "r", type: "book" }, "manual").type).toBe(
+      "book",
+    );
   });
 });

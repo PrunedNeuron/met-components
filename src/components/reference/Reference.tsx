@@ -34,6 +34,7 @@ import {
   type DoiStyle,
   decideReferenceContent,
   doiUrl,
+  exportableMetadata,
   formatCitation,
   type ReferenceMetadata,
   type ReferencePresentation,
@@ -543,7 +544,10 @@ export function Reference({
                   void loadReferenceExport().then(
                     ({ exportReference }) =>
                       copy(
-                        exportReference(metadata, format),
+                        exportReference(
+                          exportableMetadata(metadata, decision.content),
+                          format,
+                        ),
                         `${EXPORT_LABELS[format]} copied`,
                       ),
                     () => setStatus("Copy failed"),

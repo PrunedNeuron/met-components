@@ -255,6 +255,24 @@ export type ContentDecision = {
 };
 
 /**
+ * The metadata an export (BibTeX, RIS, CSL, structured data) may carry.
+ * A generated entry has been checked against its body, so everything
+ * extracted is exported. A manual or enhanced entry has not: its
+ * extracted work type is only a guess from the shape of the body, so it
+ * is left out and the export falls back to the type the explicit fields
+ * imply. Authored attributes are always kept.
+ */
+export function exportableMetadata(
+  metadata: ReferenceMetadata,
+  content: ResolvedReferenceContent,
+): ReferenceMetadata {
+  if (content === "generated" || metadata.provenance?.type !== "extracted")
+    return metadata;
+  const { type: _inferred, ...rest } = metadata;
+  return rest;
+}
+
+/**
  * Which representation of a reference is shown - the ONE decision the
  * live entry, the preview, the docs compiler and the server
  * (bibresolve.php decideContent()) share:

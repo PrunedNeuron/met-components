@@ -3851,12 +3851,21 @@ final class metcomponents_component_manifest
             // (when on) fills the gaps - the same record the entry, the
             // citations and the exports read. An incomplete author list
             // carries the names given only.
-            $resolution = self::resolveReference(
-                $attrs,
-                is_array($attrs['__body'] ?? null) ? $attrs['__body'] : null,
-                self::referencePresentation($renderer, $attrs)['extract'],
-            );
+            $presentation = self::referencePresentation($renderer, $attrs);
+            $body = is_array($attrs['__body'] ?? null) ? $attrs['__body'] : null;
+            $resolution = self::resolveReference($attrs, $body, $presentation['extract']);
+            // Only a generated entry has been checked against its body: for
+            // a manual or enhanced one the extracted work type is a guess,
+            // and is left out (referenceMetadata.ts exportableMetadata()).
+            $shown = [];
+            $unplaced = [];
+            $entryHtml = self::referenceFallbackHtml($resolution['record'], $presentation, $shown, $unplaced);
+            $hasBody = $body !== null && metcomponents_bibextract::bodyModel($body)['text'] !== '';
+            $content = metcomponents_bibresolve::decideContent($resolution['record'], $presentation['contentSource'], $hasBody, $entryHtml !== '', $shown, $unplaced)['content'];
             foreach ($resolution['record']['provenance'] ?? [] as $field => $_) {
+                if ($field === 'type' && $content !== 'generated') {
+                    continue;
+                }
                 $key = metcomponents_bibextract::ATTRIBUTES[$field] ?? '';
                 if (in_array($key, self::REFERENCE_FIELDS, true) && !isset($reference[$key])) {
                     $reference[$key] = (string) $resolution['record'][$field];
