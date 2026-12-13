@@ -18,7 +18,7 @@
 import { doiUrl, normalizeDoi } from "./doi";
 import type { ResolvableRecord } from "./referenceResolve";
 
-export const ENHANCED_ATTRIBUTE = "data-met-enhanced";
+const ENHANCED_ATTRIBUTE = "data-met-enhanced";
 
 export type Enhancement =
   | { kind: "container"; text: string; tag: "i" | "b" }
