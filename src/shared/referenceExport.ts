@@ -196,6 +196,8 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
     ],
     ["pages", metadata.pages && encodePages(metadata.pages)],
     ["publisher", metadata.publisher && escapeText(metadata.publisher)],
+    // A thesis or report states its kind ("Dissertation").
+    ["type", metadata.genre && escapeText(metadata.genre)],
     ["isbn", metadata.isbn && escapeText(metadata.isbn)],
     ["issn", metadata.issn && escapeText(metadata.issn)],
     ["abstract", metadata.abstract && escapeText(metadata.abstract)],
@@ -244,6 +246,7 @@ function referenceToRis(metadata: ReferenceMetadata): string {
   add("SP", start);
   add("EP", end);
   add("PB", metadata.publisher);
+  add("M3", metadata.genre);
   add("SN", metadata.isbn ?? metadata.issn);
   add("AB", metadata.abstract);
   add("LA", metadata.language);
@@ -297,6 +300,7 @@ function referenceToCsl(metadata: ReferenceMetadata): Record<string, unknown> {
     issue: metadata.issue,
     page: metadata.pages,
     publisher: metadata.publisher,
+    genre: metadata.genre,
     DOI: metadata.doi,
     URL: metadata.url,
     ISBN: metadata.isbn,

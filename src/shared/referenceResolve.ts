@@ -32,6 +32,7 @@ export const RESOLVED_FIELDS = [
   "pages",
   "number",
   "publisher",
+  "genre",
   "editor",
   "doi",
   "url",
@@ -396,119 +397,216 @@ export const extractionContext = (hints: {
     ? `t=${hints.title ?? ""}\u0002c=${hints.containerTitle ?? ""}`
     : "";
 
-/** Words that carry no bibliographic content of their own. */
-const FILLER = new Set([
-  "a",
-  "an",
-  "and",
-  "at",
-  "by",
-  "de",
-  "for",
-  "from",
-  "in",
+/** Words an abbreviated name may leave out ("J. of Hydrometeor."). */
+const NAME_FILLER = new Set([
   "of",
-  "on",
   "the",
-  "to",
+  "and",
+  "for",
+  "in",
+  "on",
+  "de",
   "und",
-  "with",
-  "vol",
-  "no",
-  "pp",
-  "p",
+  "&",
 ]);
 
-/** What a piece of body text no field took stands for, measured against
- * the resolved fields (explicit or extracted):
- * - `represented`: every content word is a field's word, a prefix of one
- *   (an abbreviation: "J. Hydrometeor." for "Journal of Hydrometeorology")
- *   or one of its numbers - a variant of what the entry already states
- *   (an obsolete abbreviated journal, the title as first written). The
- *   entry states it once, so it is not carried over.
- * - `unresolved`: it partly restates fields and partly says something
- *   else, or is too long to be a note - the entry could not state it
- *   faithfully either way, so it is never appended (and never dropped:
- *   the body is kept).
- * - `supplementary`: a short note no field holds ("Berlin, Germany",
- *   "[preprint]"), carried over as written.
+/** What a piece of body text no field took stands for, decided by
+ * source correspondence with one specific field - never by shared
+ * vocabulary (a country in a title is not the conference's country).
+ * The part is read in segments (split at commas and semicolons); a
+ * segment corresponds to a field only when it is:
+ * - that field's value (folded);
+ * - the journal, series or publisher abbreviated: the same first word,
+ *   every other word equal or cut short and written with its point;
+ * - a contiguous run of four or more of the title's words, or the title;
+ * - a locator restatement: only digits and punctuation (with `vol`,
+ *   `no`, `pp` labels), every number exactly one of the record's volume,
+ *   issue, number, year or page numbers.
+ * Then:
+ * - `represented`: every segment corresponds - the entry states it once.
+ * - `unresolved`: some segments correspond and others do not, or it is
+ *   too long to be a note: the entry cannot state it faithfully, so it
+ *   blocks generation (the body is shown).
+ * - `supplementary`: no segment corresponds and it is short (a place, a
+ *   date range, "[preprint]"): carried over as written.
  * Shared by reconstructionBlockers() and referenceEntry(); MIRRORED by
  * bibresolve.php residualRole(). */
 export type ResidualRole = "represented" | "supplementary" | "unresolved";
 
-export function residualVocabulary(record: ResolvableRecord): string[] {
-  const words = new Set<string>();
-  for (const field of RESOLVED_FIELDS) {
-    if (field === "type" || field === "url" || field === "doi") continue;
-    const value = record[field];
-    if (typeof value !== "string") continue;
-    // Single letters (initials) are no field's word: a bare "c" in the
-    // text is a label, not a restated initial.
-    for (const word of fold(value).split(/[\s-]+/u))
-      if (word.length > 1 || /^\p{N}$/u.test(word)) words.add(word);
+const TEXT_FIELDS = [
+  "title",
+  "containerTitle",
+  "publisher",
+  "genre",
+  "authors",
+  "editor",
+  "volume",
+  "issue",
+  "pages",
+  "number",
+  "year",
+  "date",
+  "isbn",
+  "issn",
+  "arxiv",
+  "pmid",
+] as const;
+
+/** Words of a text, folded: split at anything not a letter or digit. */
+const wordsOf = (text: string): string[] =>
+  fold(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+function abbreviatesName(segment: string, name: string): boolean {
+  const short = Array.from(segment.matchAll(/([\p{L}\p{N}]+)(\.?)/gu), (m) => ({
+    word: fold(m[1] as string),
+    dotted: m[2] === ".",
+  })).filter((t) => !NAME_FILLER.has(t.word));
+  const long = wordsOf(name).filter((w) => !NAME_FILLER.has(w));
+  if (short.length === 0 || long.length === 0) return false;
+  if (!short.some((t) => t.dotted)) return false;
+  let j = 0;
+  for (const [k, t] of short.entries()) {
+    // Equal, cut short with its point, or inflected ("observation" for
+    // "observations": the same stem, at most two letters more).
+    const fits = (w: string) =>
+      w === t.word ||
+      (t.dotted && w.length > t.word.length && w.startsWith(t.word)) ||
+      (t.word.length >= 4 &&
+        w.startsWith(t.word) &&
+        w.length - t.word.length <= 2);
+    if (k === 0) {
+      // The first word may be cut without its point ("IEE J. Select.")
+      // only when the dotted words after it line up too.
+      const first = long[0] as string;
+      if (
+        !fits(first) &&
+        !(t.word.length >= 3 && first.startsWith(t.word) && short.length > 2)
+      )
+        return false;
+      j = 1;
+      continue;
+    }
+    while (j < long.length && !fits(long[j] as string)) j += 1;
+    if (j >= long.length) return false;
+    j += 1;
   }
-  return [...words];
+  return true;
+}
+
+/** A run of two or more of a name's content words, in order ("and Remote
+ * Sensing" of "... Earth Observations and Remote Sensing"). */
+function continuesName(segment: string, name: string): boolean {
+  const seg = wordsOf(segment).filter((w) => !NAME_FILLER.has(w));
+  if (seg.length < 2) return false;
+  const full = ` ${wordsOf(name)
+    .filter((w) => !NAME_FILLER.has(w))
+    .join(" ")} `;
+  return full.includes(` ${seg.join(" ")} `);
+}
+
+function restatesTitle(segment: string, title: string): boolean {
+  const words = wordsOf(segment);
+  const full = wordsOf(title);
+  if (words.length === 0) return false;
+  if (words.join(" ") === full.join(" ")) return true;
+  if (words.length < 4) return false;
+  return ` ${full.join(" ")} `.includes(` ${words.join(" ")} `);
+}
+
+function restatesLocators(segment: string, record: ResolvableRecord): boolean {
+  const bare = fold(segment).replace(/\b(?:vol|no|pp|p)\b/gu, " ");
+  if (/\p{L}/u.test(bare)) return false;
+  const numbers = bare.match(/\p{N}+/gu);
+  if (!numbers) return false;
+  const known = new Set<string>();
+  for (const field of ["volume", "issue", "number", "year", "pages"] as const) {
+    const value = record[field];
+    if (typeof value === "string")
+      for (const n of value.match(/\p{N}+/gu) ?? []) known.add(n);
+  }
+  return numbers.every((n) => known.has(n));
+}
+
+/** Whether a segment restates exactly one specific field. */
+function correspondsToOne(segment: string, record: ResolvableRecord): boolean {
+  const folded = wordsOf(segment).join(" ");
+  if (folded === "") return false;
+  for (const field of TEXT_FIELDS) {
+    const value = record[field];
+    if (
+      typeof value === "string" &&
+      value &&
+      wordsOf(value).join(" ") === folded
+    )
+      return true;
+  }
+  for (const field of ["containerTitle", "publisher"] as const) {
+    const value = record[field];
+    if (
+      typeof value === "string" &&
+      value &&
+      (abbreviatesName(segment, value) || continuesName(segment, value))
+    )
+      return true;
+  }
+  if (typeof record.title === "string" && restatesTitle(segment, record.title))
+    return true;
+  return restatesLocators(segment, record);
+}
+
+/** Whether one segment of left-over text restates one field, or two in
+ * a row ("Part 1: Model description Meteorol. Atmos. Phys.": the
+ * title's end, then the journal abbreviated). */
+function segmentCorresponds(
+  segment: string,
+  record: ResolvableRecord,
+): boolean {
+  if (correspondsToOne(segment, record)) return true;
+  for (const m of segment.matchAll(/\s+/gu)) {
+    const at = m.index ?? 0;
+    if (
+      correspondsToOne(segment.slice(0, at), record) &&
+      correspondsToOne(segment.slice(at), record)
+    )
+      return true;
+  }
+  return false;
+}
+
+/** A variant of the title (three or more of its words in a row) that
+ * does not restate it: a conflicting reading, never a note. */
+function variesTitle(segment: string, record: ResolvableRecord): boolean {
+  if (typeof record.title !== "string") return false;
+  const seg = wordsOf(segment);
+  const full = ` ${wordsOf(record.title).join(" ")} `;
+  for (let i = 0; i + 3 <= seg.length; i++)
+    if (full.includes(` ${seg.slice(i, i + 3).join(" ")} `)) return true;
+  return false;
 }
 
 export function residualRole(
   part: string,
-  vocabulary: readonly string[],
+  record: ResolvableRecord,
 ): ResidualRole {
-  const words = new Set(vocabulary);
-  const tokens = fold(part)
-    .split(/[\s-]+/u)
-    .filter((token) => token && !FILLER.has(token));
-  // Only punctuation restates nothing; a lone word ("a", "and" - a link
-  // label, a list marker) is still the author's text.
-  if (tokens.length === 0)
-    return /[\p{L}\p{N}]/u.test(part) ? "supplementary" : "represented";
-  const abbreviated = new Set(
-    Array.from(part.matchAll(/(?<![\p{L}\p{N}])(\p{L})\./gu), (m) =>
-      fold(m[1] as string),
-    ),
-  );
-  let accounted = 0;
-  for (const token of tokens) {
-    if (words.has(token)) accounted += 1;
-    else if (/^\p{N}+$/u.test(token)) {
-      // A number belongs to a field only when it is one of its numbers
-      // (pages "14 072" written with a thin space are two of them).
-      if (
-        vocabulary.some(
-          (word) => word.includes(token) && /^\p{N}+$/u.test(word),
-        )
-      )
-        accounted += 1;
-    } else if (
-      // An abbreviation: a prefix of a field's word, written with its
-      // point when it is a single letter ("J." - never a bare "a", a
-      // link label or list marker).
-      (token.length > 1 || abbreviated.has(token)) &&
-      vocabulary.some(
-        (word) => word.length > token.length && word.startsWith(token),
-      )
-    )
-      accounted += 1;
-  }
-  const rest = tokens.length - accounted;
-  if (rest === 0) return "represented";
-  if (rest > 12 || (accounted >= 2 && accounted / tokens.length >= 0.5))
+  // Only punctuation restates nothing.
+  if (!/[\p{L}\p{N}]/u.test(part)) return "represented";
+  const segments = part
+    .split(/[,;]/u)
+    .map((s) => s.trim())
+    .filter((s) => /[\p{L}\p{N}]/u.test(s));
+  const fits = segments.filter((s) => segmentCorresponds(s, record));
+  if (fits.length === segments.length) return "represented";
+  if (
+    fits.length > 0 ||
+    segments.some((s) => !fits.includes(s) && variesTitle(s, record))
+  )
     return "unresolved";
-  return "supplementary";
+  const words = wordsOf(part).length;
+  return words > 16 ? "unresolved" : "supplementary";
 }
 
-/**
- * Why a generated entry would not faithfully stand for the authored body,
- * and what it carries over instead. Only meaningful when the body was
- * analysed.
- * - `blockers` keep the body: a required field is missing, an unresolved
- *   ambiguity or conflict touches a field (the entry could state it
- *   wrongly), a field the body held has no place in the entry, or markup
- *   could not be located in the text the entry shows (`unplaced`, from
- *   referenceEntry()).
- * - `notes` are recoverable: text no field holds, appended to the entry
- *   as written (`residual:*`).
- */
 export function reconstructionBlockers(
   record: ResolvableRecord,
   shown: ReadonlySet<string>,
@@ -552,7 +650,6 @@ export function reconstructionBlockers(
   // Text no field holds is carried over only when it adds something the
   // entry does not state (residualRole()); a restatement is left out, and
   // text the entry could not place faithfully keeps the body.
-  const vocabulary = residualVocabulary(record);
   const notes: string[] = [];
   for (const part of analysis.residual) {
     if (part.trim() === "") continue;
@@ -560,7 +657,7 @@ export function reconstructionBlockers(
       notes.push(`residual:${part}`);
       continue;
     }
-    const role = residualRole(part, vocabulary);
+    const role = residualRole(part, record);
     if (role === "supplementary") notes.push(`residual:${part}`);
     else if (role === "represented") notes.push(`represented:${part}`);
     else blockers.push(`unresolved:${part.replace(/\s+/gu, " ").trim()}`);

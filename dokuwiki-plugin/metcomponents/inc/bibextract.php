@@ -45,6 +45,7 @@ final class metcomponents_bibextract
         'arxiv' => 'arxiv',
         'isbn' => 'isbn',
         'issn' => 'issn',
+        'genre' => 'genre',
         'pmid' => 'pmid',
         'type' => 'type',
     ];
@@ -393,9 +394,18 @@ final class metcomponents_bibextract
         return true;
     }
 
+    /** referenceExtract.ts isThesisStatement(): a part only stating a degree. */
+    private static function isThesisStatement(string $text): bool
+    {
+        if (!self::test('thesis', $text)) {
+            return false;
+        }
+        return trim(preg_replace(self::pattern('thesis'), '', $text, 1) ?? '') === '';
+    }
+
     private static function hasInstitutionWord(string $token): bool
     {
-        foreach (explode(' ', preg_replace('/[(),.]/u', ' ', $token) ?? '') as $word) {
+        foreach (explode(' ', preg_replace('/[(),.-]/u', ' ', $token) ?? '') as $word) {
             if (self::inList('institutionWords', $word)) {
                 return true;
             }
@@ -879,7 +889,12 @@ final class metcomponents_bibextract
                 }
             } elseif (self::test('thesis', $text)) {
                 $result['cues'][] = 'thesis';
-                $kept = false;
+                // "Dissertation", "Ph.D. thesis": the kind of degree, a field.
+                if (!isset($fields['genre']) && self::isThesisStatement(self::stripPeriod($text))) {
+                    $fields['genre'] = self::stripPeriod($text);
+                } else {
+                    $kept = false;
+                }
             } elseif (self::test('bracketNote', $text)) {
                 $result['cues'][] = 'note';
                 $kept = false;
@@ -1120,6 +1135,15 @@ final class metcomponents_bibextract
         foreach ($parts as $i => $p) {
             if ($i > 0 && preg_match('/^In:?\s/u', $p['text']) === 1 && self::test('chapterIn', self::joinParts(array_slice($parts, $i)))) {
                 return self::parseChapter($parts, $i);
+            }
+        }
+        // "Title. Dissertation, University, Faculty, doi": a thesis statement
+        // as its own sentence ends the title; the rest describes the degree.
+        foreach ($parts as $i => $p) {
+            if ($i > 0 && $p['sep'] === '.' && self::isThesisStatement(preg_replace('/\.$/u', '', $p['text']) ?? '')) {
+                $details = self::classifyDetails(array_slice($parts, $i), $year);
+                $details['fields']['title'] = self::stripPeriod(self::joinParts(array_slice($parts, 0, $i)));
+                return ['fields' => $details['fields'], 'residual' => $details['residual'], 'issues' => [], 'cues' => $details['cues']];
             }
         }
         // "Title. Technical report, Institution": the kind of work, written

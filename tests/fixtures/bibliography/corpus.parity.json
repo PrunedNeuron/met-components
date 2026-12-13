@@ -1411,12 +1411,13 @@
       "fields": {
         "year": "2009",
         "authors": "Evaristo, R.",
+        "genre": "PhD Dissertation",
         "publisher": "University of Versailles",
         "title": "Microphysique et dynamique des systèmes précipitants en Afrique de l’Ouest",
         "type": "phdthesis"
       },
       "issues": [],
-      "residual": ["PhD Dissertation"]
+      "residual": []
     },
     {
       "id": "spp2115:hidden/projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2021-matsui-2019",
@@ -1732,12 +1733,13 @@
       "fields": {
         "year": "2013",
         "authors": "Snyder, J.",
+        "genre": "PhD thesis",
         "publisher": "University of Oklahoma",
         "title": "Observations and simulations of polarimetric weather radar signatures in supercells",
         "type": "phdthesis"
       },
       "issues": [],
-      "residual": ["PhD thesis.", "213 pp"]
+      "residual": ["213 pp"]
     },
     {
       "id": "spp2115:hidden/projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2020-straka-2000",
@@ -5775,12 +5777,13 @@
       "fields": {
         "year": "2009",
         "authors": "Evaristo, R.",
+        "genre": "PhD Dissertation",
         "publisher": "University of Versailles",
         "title": "Microphysique et dynamique des systèmes précipitants en Afrique de l’Ouest",
         "type": "phdthesis"
       },
       "issues": [],
-      "residual": ["PhD Dissertation"]
+      "residual": []
     },
     {
       "id": "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2021-matsui-2019",
@@ -6096,12 +6099,13 @@
       "fields": {
         "year": "2013",
         "authors": "Snyder, J.",
+        "genre": "PhD thesis",
         "publisher": "University of Oklahoma",
         "title": "Observations and simulations of polarimetric weather radar signatures in supercells",
         "type": "phdthesis"
       },
       "issues": [],
-      "residual": ["PhD thesis.", "213 pp"]
+      "residual": ["213 pp"]
     },
     {
       "id": "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2020-straka-2000",
@@ -7660,12 +7664,15 @@
         "doi": "10.5194/egusphere-egu21-13134",
         "year": "2021",
         "authors": "Voigt, C.; Lelieveld, J.; Schlager, H.; Schneider, J.; Sauer, D.; Meerkötter, R.; Pöhlker, M.; Bugliaro, L.; Curtius, J.; Erbertseder, T.; Hahn, V.; Jöckel, P.; Li, Q.; Marsing, A.; Mertens, M.; Pöhlker, C.; Pöschl, U.; Pozzer, A.; Tomsche, L.; Schumann, U.",
-        "title": "Aerosol and Cloud Changes during the Corona Lockdown in 2020 – First highlights from the BLUESKY campaign",
-        "containerTitle": "EGU General Assembly 2021",
-        "type": "inproceedings"
+        "title": "Aerosol and Cloud Changes during the Corona Lockdown in 2020 – First highlights from the BLUESKY campaign"
       },
-      "issues": [],
-      "residual": ["19–30 April 2021", "EGU21-13134"]
+      "issues": ["ambiguous:containerTitle"],
+      "residual": [
+        "online",
+        "19–30 April 2021",
+        "EGU21-13134",
+        "EGU General Assembly 2021"
+      ]
     },
     {
       "id": "spp2115:projects/police.txt#ref-police-2020-spec",
@@ -7681,7 +7688,7 @@
       "issues": ["year-not-found"],
       "residual": [
         "link:http://www.specinc.com/high-volume-precipitation-spectrometer",
-        "Stratton Park Engineering Company. SPEC inc"
+        "Stratton Park Engineering Company. SPEC inc. [Online]"
       ]
     },
     {

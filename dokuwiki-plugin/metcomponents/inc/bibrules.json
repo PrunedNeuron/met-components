@@ -154,7 +154,7 @@
     "isbn": "\\bISBN(?:-1[03])?\\s*:?\\s*((?:97[89][- ]?)?(?:\\d[- ]?){9}[\\dXx])\\b",
     "issn": "\\b(?:e|p)?ISSN\\s*:?\\s*(\\d{4}-\\d{3}[\\dXx])\\b",
     "pmid": "\\bPMID\\s*:?\\s*(\\d{1,9})\\b",
-    "identifierLabel": "\\b(?:DOI|URL|Available at|Online|Retrieved from|Abgerufen von)\\s*:?\\s*(?=[,.\\]]|$)",
+    "identifierLabel": "\\b(?:(?:DOI|URL|Available at|Retrieved from|Abgerufen von)\\s*:?|Online\\s*:)\\s*(?=[,.\\]]|$)",
     "anchorMeteo": "(?:,\\s*|\\s+)((?:1[5-9]|20)\\d{2})([a-z])?\\s*[:.]\\s+",
     "anchorApa": "\\s*\\(((?:1[5-9]|20)\\d{2})([a-z])?(?:,\\s*([^()]{3,24}))?\\)\\s*[.,:]?\\s+",
     "anchorStatus": "(?:,\\s*|\\s*\\()(in press|im Druck|forthcoming|accepted|submitted|in review|under review|in preparation|n\\.\\s?d\\.)\\)?\\s*[:.,]?\\s+",

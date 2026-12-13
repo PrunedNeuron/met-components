@@ -15,7 +15,6 @@ import {
   extractionContext,
   extractionHints,
   residualRole,
-  residualVocabulary,
 } from "./referenceResolve";
 
 const body = (html: string) => {
@@ -35,6 +34,17 @@ describe("enhanced rendering (a view of the authored body)", () => {
     applyEnhancements(root, referenceEnhancements(text, record, "italic"));
     expect(root.innerHTML).toBe(
       'Chen, J.-Y., 2021: Title. <i data-met-enhanced="container">J. Hydrometeor.</i>, 22, 2617–2631, <a href="https://doi.org/10.1175/JHM-D-20-0299.1" data-met-enhanced="doi">doi:10.1175/JHM-D-20-0299.1</a>',
+    );
+  });
+
+  it("follows a changed container-style once cleared and applied again", () => {
+    const root = body("A., 2021: Title. J. Hydrometeor., 22.");
+    const text = root.textContent ?? "";
+    applyEnhancements(root, referenceEnhancements(text, record, "italic"));
+    removeEnhancements(root);
+    applyEnhancements(root, referenceEnhancements(text, record, "bold"));
+    expect(root.innerHTML).toBe(
+      'A., 2021: Title. <b data-met-enhanced="container">J. Hydrometeor.</b>, 22.',
     );
   });
 
@@ -78,13 +88,14 @@ describe("enhanced rendering (a view of the authored body)", () => {
 });
 
 describe("residualRole (what unplaced text stands for)", () => {
-  const vocabulary = residualVocabulary({
+  const vocabulary = {
+    id: "r",
     title: "Assessing the Benefits of Specific Attenuation",
     containerTitle: "Journal of Hydrometeorology",
     volume: "22",
     issue: "10",
     authors: "Fuchs, C.; Chen, J.-Y.",
-  });
+  };
   it("a restatement of the fields is represented", () => {
     expect(residualRole("J. of hydrometeor., (22)(10)", vocabulary)).toBe(
       "represented",
@@ -101,6 +112,33 @@ describe("residualRole (what unplaced text stands for)", () => {
     // One-letter labels are never an initial or an abbreviation.
     expect(residualRole("c", vocabulary)).toBe("supplementary");
     expect(residualRole("a", vocabulary)).toBe("supplementary");
+  });
+  it("a bracketed note sharing a word with a field is still supplementary", () => {
+    const words = { id: "r", title: "German weather" };
+    expect(residualRole("(in German)", words)).toBe("supplementary");
+    expect(residualRole("(22)(10)", vocabulary)).toBe("represented");
+  });
+  it("a word shared with an unrelated field never authorizes removal", () => {
+    // realpep conference_contributions, Chen 2022 (EMS Annual Meeting):
+    // Germany in the title is not the meeting's country.
+    const chen = {
+      id: "r",
+      title:
+        "A radar-based quantitative precipitation estimation algorithm to overcome the impact of vertical gradients of warm-rain precipitation: the flood in western Germany on 14 July 2021",
+      year: "2022",
+    };
+    expect(residualRole("4–9 September 2022, Bonn, Germany", chen)).toBe(
+      "supplementary",
+    );
+    expect(residualRole("Germany", chen)).toBe("supplementary");
+    expect(residualRole("14 July", chen)).toBe("supplementary");
+    // Numbers only restate a locator when they are exactly its numbers.
+    expect(residualRole("2", { volume: "22" })).toBe("supplementary");
+  });
+  it("a partial restatement blocks generation", () => {
+    expect(residualRole("J. of hydrometeor., Bonn, Germany", vocabulary)).toBe(
+      "unresolved",
+    );
   });
   it("a partial restatement is unresolved (never appended, never dropped)", () => {
     expect(

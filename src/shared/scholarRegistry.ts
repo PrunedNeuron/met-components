@@ -244,6 +244,7 @@ const OBSERVED_ATTRIBUTES = [
   "type",
   "bibtex-key",
   "publisher",
+  "genre",
   "editor",
   "isbn",
   "issn",

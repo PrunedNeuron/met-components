@@ -315,12 +315,13 @@
       "fields": {
         "year": "2008",
         "authors": "Trömel, S.",
+        "genre": "Ph.D. thesis",
         "publisher": "University of Bonn",
         "title": "Rainfall estimation with polarimetric radar",
         "type": "phdthesis"
       },
       "issues": [],
-      "residual": ["Ph.D. thesis", "150 pp"]
+      "residual": ["150 pp"]
     },
     {
       "name": "arXiv preprint",

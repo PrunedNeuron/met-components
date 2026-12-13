@@ -21,7 +21,6 @@ import {
   type ResolvedField,
   reconstructionBlockers,
   residualRole,
-  residualVocabulary,
   resolveFields,
 } from "./referenceResolve";
 import { getRuntimeConfigOverride } from "./runtimeConfigState";
@@ -45,6 +44,8 @@ export type ReferenceMetadata = {
   type?: string;
   bibtexKey?: string;
   publisher?: string;
+  /** The kind of work within its type (`Dissertation`, `PhD thesis`). */
+  genre?: string;
   editor?: string;
   isbn?: string;
   issn?: string;
@@ -312,18 +313,10 @@ export function decideReferenceContent(
     // alike, unless that would misstate or lose something of the body
     // (blockers). A short note no field holds is carried over (notes).
     const found = reconstructionBlockers(metadata, shown, unplaced);
-    let { blockers } = found;
+    // Unresolved text always blocks: the default never drops what the
+    // author wrote, it shows the authored text (enhanced) instead.
+    const blockers = [...found.blockers];
     const notes = [...found.notes];
-    if (source === "generated") {
-      // Asked for the fields' entry: text it cannot place is left out
-      // (and noted), never appended - the author chose the fields.
-      notes.push(
-        ...blockers
-          .filter((b) => b.startsWith("unresolved:"))
-          .map((b) => `omitted:${b.slice("unresolved:".length)}`),
-      );
-      blockers = blockers.filter((b) => !b.startsWith("unresolved:"));
-    }
     if (!renderable) blockers.push("empty-entry");
     const content =
       source === "enhanced"
@@ -400,6 +393,7 @@ export function referenceRecordFromAttributes(
     type: read("type"),
     bibtexKey: read("bibtex-key"),
     publisher: read("publisher"),
+    genre: read("genre"),
     editor: read("editor"),
     isbn: read("isbn"),
     issn: read("issn"),
@@ -1324,14 +1318,13 @@ function referenceEntry(
   }
   const words: string[] = [];
   const links: ReferenceSegment[] = [];
-  const vocabulary = residualVocabulary(metadata);
   for (const raw of metadata.analysis?.residual ?? []) {
     const part = raw.replace(/\s+/gu, " ").trim();
     if (!part || seen.has(fold(part))) continue;
     // Only what adds to the fields is carried over (residualRole()).
     if (
       !/^(?:link|url|doi):/u.test(part) &&
-      residualRole(part, vocabulary) !== "supplementary"
+      residualRole(part, metadata) !== "supplementary"
     )
       continue;
     seen.add(fold(part));
@@ -1694,6 +1687,12 @@ export function referenceCoverage(
       );
       shown.add("editor");
     }
+  }
+  // "Dissertation, University of Leipzig": the kind of degree leads its
+  // school.
+  if (metadata.genre) {
+    details.push(metadata.genre);
+    shown.add("genre");
   }
   if (metadata.publisher) {
     details.push(metadata.publisher);

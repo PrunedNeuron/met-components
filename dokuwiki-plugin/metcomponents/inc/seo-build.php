@@ -562,6 +562,9 @@ final class metcomponents_seo_build
             if (isset($ref['publisher'])) {
                 $work['publisher'] = ['@type' => 'Organization', 'name' => $ref['publisher']];
             }
+            if (isset($ref['genre'])) {
+                $work['genre'] = $ref['genre'];
+            }
             if (isset($ref['container-title'])) {
                 $container = ['@type' => $type === 'Chapter' ? 'Book' : ($type === 'ScholarlyArticle' && preg_match('/^(?:inproceedings|conference|proceedings)$/', strtolower((string) ($ref['type'] ?? ''))) === 1 ? 'CreativeWork' : 'Periodical'), 'name' => $ref['container-title']];
                 if ($container['@type'] === 'Periodical') {

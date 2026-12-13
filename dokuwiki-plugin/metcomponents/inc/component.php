@@ -2408,6 +2408,11 @@ final class metcomponents_component_manifest
                 $shown[] = 'editor';
             }
         }
+        // "Dissertation, University of Leipzig": the kind of degree leads its school.
+        if ($get('genre') !== '') {
+            $details[] = $get('genre');
+            $shown[] = 'genre';
+        }
         if ($get('publisher') !== '') {
             $details[] = $get('publisher');
             $shown[] = 'publisher';
@@ -2514,7 +2519,6 @@ final class metcomponents_component_manifest
         }
         $words = [];
         $links = [];
-        $vocabulary = metcomponents_bibresolve::residualVocabulary($record);
         foreach ($record['analysis']['residual'] ?? [] as $raw) {
             $part = trim(preg_replace('/\s+/u', ' ', (string) $raw) ?? '');
             if ($part === '' || isset($seen[metcomponents_bibresolve::fold($part)])) {
@@ -2522,7 +2526,7 @@ final class metcomponents_component_manifest
             }
             // Only what adds to the fields is carried over (residualRole()).
             if (preg_match('/^(?:link|url|doi):/u', $part) !== 1
-                && metcomponents_bibresolve::residualRole($part, $vocabulary) !== 'supplementary') {
+                && metcomponents_bibresolve::residualRole($part, $record) !== 'supplementary') {
                 continue;
             }
             $seen[metcomponents_bibresolve::fold($part)] = true;
@@ -4083,7 +4087,7 @@ final class metcomponents_component_manifest
 
     /** The `<met reference>` attributes recorded for a page's structured data. */
     private const REFERENCE_FIELDS = ['publication-title', 'authors', 'year', 'container-title', 'volume', 'issue', 'pages', 'doi', 'url', 'type',
-        'publisher', 'editor', 'isbn', 'issn', 'abstract', 'language', 'date', 'arxiv', 'pmid', 'license', 'keywords'];
+        'publisher', 'genre', 'editor', 'isbn', 'issn', 'abstract', 'language', 'date', 'arxiv', 'pmid', 'license', 'keywords'];
 
     /** @var list<array{first: int, gallery: array<string, mixed>}> figure grids the metadata pass is inside */
     private static array $gridOpen = [];

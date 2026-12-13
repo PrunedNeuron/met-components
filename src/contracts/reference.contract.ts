@@ -34,7 +34,7 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       inheritable: false,
       security: "none",
       description:
-        'Which rendering of an authored reference is shown. `generated` (default): a formatted entry built from the resolved fields when the authored text was read and can be rebuilt faithfully (or, with extraction off, when the explicit attributes complete the entry type); text that only restates the fields is stated once, text it cannot place is left out and noted. Otherwise the authored text is shown `enhanced`. `auto`: the same, but text it cannot place keeps the authored wording (enhanced). `enhanced`: always the authored wording, order and markup, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked). `manual`: the authored text exactly as written. Metadata is read from the text in every case (unless `extract="off"`), for citations, previews and exports. With no body, every source shows the metadata entry.',
+        'Which rendering of an authored reference is shown. `generated` (default): a formatted entry built from the resolved fields when the authored text was read and can be rebuilt faithfully (or, with extraction off, when the explicit attributes complete the entry type); text that only restates a field (matched to that field, never by shared words) is stated once, and a short note no field holds is kept as written. Text it cannot place, a variant of a field, or a missing or ambiguous field keeps the authored text, shown `enhanced`: nothing the author wrote is dropped. `auto`: the same as `generated` (kept for compatibility). `enhanced`: always the authored wording, order and markup, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked). `manual`: the authored text exactly as written. Metadata is read from the text in every case (unless `extract="off"`), for citations, previews and exports. With no body, every source shows the metadata entry.',
     },
     authorStyle: {
       attribute: "author-style",
@@ -141,6 +141,10 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
     publisher: metadata(
       "publisher",
       "Publisher or institution that published the work.",
+    ),
+    genre: metadata(
+      "genre",
+      "Kind of work within its type, written as it should appear (`Dissertation`, `PhD thesis`, `Technical report`).",
     ),
     editor: metadata(
       "editor",

@@ -67,6 +67,7 @@ export type ExtractedFields = {
   arxiv?: string;
   isbn?: string;
   issn?: string;
+  genre?: string;
   pmid?: string;
   type?: string;
 };
@@ -128,6 +129,9 @@ const PREPRINT = pattern("preprint");
 const CONFERENCE = pattern("conference");
 const BRACKET_NOTE = pattern("bracketNote");
 const SHORT_NAME = /^\p{Lu}[\p{L}-]*(?: \p{Lu}[\p{L}-]*){0,2}\.?$/u;
+/** A part that only states a degree ("Dissertation", "Ph.D. thesis"). */
+const isThesisStatement = (text: string) =>
+  THESIS.test(text) && text.replace(THESIS, "").trim() === "";
 const REPORT_KIND =
   /^(?:(?:technical|scientific|internal|final|project)\s+)?report$/iu;
 
@@ -273,7 +277,7 @@ function isFamily(token: string): boolean {
 
 const hasInstitutionWord = (token: string) =>
   token
-    .replace(/[(),.]/gu, " ")
+    .replace(/[(),.-]/gu, " ")
     .split(" ")
     .some((word) => INSTITUTION_WORDS.has(word));
 
@@ -814,7 +818,11 @@ function classifyDetails(
         fields.containerTitle = clean(m?.[2]);
     } else if (THESIS.test(text)) {
       result.cues.push("thesis");
-      kept = false;
+      // "Dissertation", "Ph.D. thesis": the kind of degree, a field; a
+      // longer sentence naming one stays as written.
+      if (!fields.genre && isThesisStatement(stripPeriod(text)))
+        fields.genre = stripPeriod(text);
+      else kept = false;
     } else if (BRACKET_NOTE.test(text)) {
       result.cues.push("note");
       kept = false;
@@ -1150,6 +1158,26 @@ function parseTail(
       CHAPTER_IN.test(joinParts(parts.slice(i))),
   );
   if (inIndex > 0) return parseChapter(parts, inIndex, convention);
+
+  // "Title. Dissertation, University, Faculty of Physics, doi": a thesis
+  // statement written as its own sentence ends the title; what follows
+  // describes the degree (school, faculty, identifiers), never a container.
+  const thesisIndex = parts.findIndex(
+    (p, i) =>
+      i > 0 && p.sep === "." && isThesisStatement(p.text.replace(/\.$/u, "")),
+  );
+  if (thesisIndex > 0) {
+    const details = classifyDetails(parts.slice(thesisIndex), year);
+    return {
+      fields: {
+        ...details.fields,
+        title: stripPeriod(joinParts(parts.slice(0, thesisIndex))),
+      },
+      residual: details.residual,
+      issues: [],
+      cues: details.cues,
+    };
+  }
 
   // "Title. Technical report, Institution": the kind of work, written as
   // its own sentence - neither the title's end nor a container.

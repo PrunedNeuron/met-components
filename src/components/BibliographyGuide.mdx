@@ -140,8 +140,8 @@ field not given is read from the text when extraction is on.
 <SpecTable
   head={["content-source", "No body", "Body, extraction on", "Body, extraction off"]}
   rows={[
-    ["`generated` (default)", "constructed from attributes", "constructed from the fields (attributes first, the rest read from the text) when they form an entry without loss; text no field holds and the entry cannot place is left out and noted (`omitted`); otherwise the text, enhanced", "constructed when the attributes complete the entry type; otherwise the text"],
-    ["`auto`", "constructed from attributes", "as `generated`, but text the entry cannot place keeps the authored wording (enhanced)", "the text"],
+    ["`generated` (default)", "constructed from attributes", "constructed from the fields (attributes first, the rest read from the text) when they form an entry without loss; otherwise the text, enhanced", "constructed when the attributes complete the entry type; otherwise the text"],
+    ["`auto`", "constructed from attributes", "as `generated`", "the text"],
     ["`enhanced`", "constructed from attributes", "the text as written, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked)", "the text"],
     ["`manual`", "constructed from attributes", "the text, exactly as written", "the text"],
   ]}
@@ -171,13 +171,14 @@ Nothing in the text is dropped:
   (a `residual` note, not a blocker). A left-over link follows the
   entry's links; a link on text the entry shows (a title linked to its
   page) stays on that text.
-- Longer text the entry cannot place is never appended and never dropped
-  silently: the entry is shown enhanced (`unresolved`), or, with
-  `content-source="generated"` set explicitly, the entry is built from the
-  fields and the text is noted as `omitted`.
-- Subscripts, superscripts, code and emphasis on part of a field are
-  carried onto the same text in the entry. Emphasis over a whole field is
-  presentation: `title-style` and `container-style` decide it.
+- Text is matched to one specific field before it is treated as stated:
+  the field's value, the journal abbreviated (`Meteorol. Atmos. Phys.`),
+  four or more of the title's words in a row, or exactly the volume,
+  issue and page numbers. Sharing a word is never enough: "Germany" in a
+  title is not the conference's country.
+- Text the entry cannot place (part of it restates a field and part does
+  not, a variant of the title, or a long passage) is never appended and
+  never dropped: the authored text is shown enhanced (`unresolved`).
 
 The text is shown as written when an entry would misstate or lose part of
 it: a required field is missing, two readings compete for a field

@@ -89,6 +89,7 @@ export type ReferenceProps = SchemaProps & {
   type?: string;
   bibtexKey?: string;
   publisher?: string;
+  genre?: string;
   editor?: string;
   isbn?: string;
   issn?: string;
@@ -377,6 +378,9 @@ export function Reference({
       // The enhanced view formats recognised fields of the authored body
       // in place (marked, so it never reads as authored markup); any other
       // view shows the body exactly as written.
+      // Cleared first, so a changed container-style (or server markup
+      // made with other settings) is reconciled, not kept.
+      removeEnhancements(host);
       if (displayedContent === "enhanced")
         applyEnhancements(
           host,
@@ -386,7 +390,6 @@ export function Reference({
             presentation.containerStyle,
           ),
         );
-      else removeEnhancements(host);
     });
   });
   const strict =
