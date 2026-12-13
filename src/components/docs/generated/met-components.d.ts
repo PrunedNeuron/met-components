@@ -1454,6 +1454,10 @@ export interface MetBibliographyAttributes {
    */
   "extract"?: "off" | "auto" | "strict";
   /**
+   * What kind of works the list holds (`inproceedings` for a list of conference contributions, `phdthesis` for theses, `dataset` for datasets). Used only when an entry's own text gives no evidence of its type - evidence and an explicit `type` always win - so it never relabels an entry. Changing it re-reads every entry. A reference's own `type-hint` wins.
+   */
+  "type-hint"?: "article" | "inproceedings" | "incollection" | "book" | "techreport" | "phdthesis" | "thesis" | "dataset" | "software" | "preprint" | "misc";
+  /**
    * DokuWiki lists written directly inside the bibliography. `auto` (default): each top-level item of a `  * ` or `  - ` list becomes a reference, read and rendered exactly like a `<met reference>` with that text as its body, with a stable anchor derived from its text. Items holding a nested list or a component are kept as authored, in a list of their own. To cite an entry, write it as `<met reference id="...">`. `off`: the list is kept as authored.
    */
   "ingest"?: "auto" | "off";
@@ -1507,6 +1511,10 @@ export interface MetReferenceAttributes {
    * Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win); see `content-source` for when the entry is shown formatted.
    */
   "extract"?: "off" | "auto" | "strict";
+  /**
+   * Override the bibliography's `type-hint` for this entry: the work type used only when its text gives no evidence of one.
+   */
+  "type-hint"?: "article" | "inproceedings" | "incollection" | "book" | "techreport" | "phdthesis" | "thesis" | "dataset" | "software" | "preprint" | "misc";
   /**
    * Short author label used for generated inline citations.
    */

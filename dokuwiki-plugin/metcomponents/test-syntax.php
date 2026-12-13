@@ -2977,7 +2977,7 @@ if ($pipelinePath === null) {
         $defaults = metcomponents_bibextract::rules()['presentationDefaults'];
         foreach ($pipelineCases['cases'] as $case) {
             $presentation = $case['presentation'] + $defaults;
-            $resolution = metcomponents_component_manifest::resolveReference($case['attrs'], $case['pieces'], $presentation['extract']);
+            $resolution = metcomponents_component_manifest::resolveReference($case['attrs'], $case['pieces'], $presentation['extract'], (string) ($presentation['typeHint'] ?? ''));
             $record = $resolution['record'];
             $shown = [];
             $unplaced = [];

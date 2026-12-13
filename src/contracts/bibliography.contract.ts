@@ -310,6 +310,28 @@ export const bibliographyContract =
         description:
           "Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off`: attributes only. `auto` (default): confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.",
       },
+      typeHint: {
+        attribute: "type-hint",
+        kind: "enum",
+        values: [
+          "article",
+          "inproceedings",
+          "incollection",
+          "book",
+          "techreport",
+          "phdthesis",
+          "thesis",
+          "dataset",
+          "software",
+          "preprint",
+          "misc",
+        ],
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description:
+          "What kind of works the list holds (`inproceedings` for a list of conference contributions, `phdthesis` for theses, `dataset` for datasets). Used only when an entry's own text gives no evidence of its type - evidence and an explicit `type` always win - so it never relabels an entry. Changing it re-reads every entry. A reference's own `type-hint` wins.",
+      },
       ingest: {
         attribute: "ingest",
         kind: "enum",

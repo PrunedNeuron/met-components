@@ -27,6 +27,7 @@ import {
   resolveTitleStyle,
   type TitleStyle,
 } from "../../shared/referenceMetadata";
+import { resolveTypeHint } from "../../shared/referenceResolve";
 
 export type BibliographyProps = SchemaProps & {
   /** Stable native HTML id for linking to the bibliography as a whole. */
@@ -104,6 +105,8 @@ export type BibliographyProps = SchemaProps & {
   doiStyle?: DoiStyle;
   /** Metadata extraction from authored entries (`auto` by default). */
   extract?: ExtractMode;
+  /** The kind of works the list holds, used when an entry shows none. */
+  typeHint?: string;
   /**
    * DokuWiki only: `auto` (default) turns each item of a plain list
    * written directly inside the bibliography into a reference; `off`
@@ -249,6 +252,7 @@ export function Bibliography(
     titleStyle = "plain",
     doiStyle = "url",
     extract = "auto",
+    typeHint,
     exports = "bibtex",
     container,
   } = props;
@@ -320,6 +324,7 @@ export function Bibliography(
       [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "auto",
       [BIBLIOGRAPHY_DATASET.exports]:
         resolveExports(exports).join(" ") || "none",
+      [BIBLIOGRAPHY_DATASET.typeHint]: resolveTypeHint(typeHint) ?? "",
     };
     for (const [key, value] of Object.entries(next)) {
       if (host.dataset[key] !== value) host.dataset[key] = value;
@@ -342,6 +347,7 @@ export function Bibliography(
     doiStyle,
     extract,
     exports,
+    typeHint,
   ]);
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;

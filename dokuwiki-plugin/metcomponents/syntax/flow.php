@@ -674,7 +674,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                     is_string($data['referenceBody'] ?? null) && trim($data['referenceBody']) !== '' => [['text' => $data['referenceBody']]],
                     default => null,
                 };
-                $resolution = metcomponents_component_manifest::resolveReference($parsedAttrs, $pieces, $referencePresentation['extract']);
+                $resolution = metcomponents_component_manifest::resolveReference($parsedAttrs, $pieces, $referencePresentation['extract'], $referencePresentation['typeHint']);
                 $referenceRecord = $resolution['record'];
                 $extractedJson = metcomponents_component_manifest::extractedAttribute($resolution);
                 $shown = [];

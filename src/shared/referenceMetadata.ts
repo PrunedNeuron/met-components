@@ -22,6 +22,7 @@ import {
   reconstructionBlockers,
   residualRole,
   resolveFields,
+  resolveTypeHint,
 } from "./referenceResolve";
 import { getRuntimeConfigOverride } from "./runtimeConfigState";
 import { isSafeUrl } from "./urlSafety";
@@ -528,6 +529,18 @@ function referenceBodyModel(element: Element): BodyModel {
 const SERVER_EXTRACTED_ATTRIBUTE = "data-met-extracted";
 
 /** A reference's extraction mode: its own `extract`, else its bibliography's. */
+/** The entry's own `type-hint`, else its bibliography's. */
+function referenceTypeHint(element: Element): string | undefined {
+  return (
+    resolveTypeHint(element.getAttribute("type-hint")) ??
+    resolveTypeHint(
+      element.parentElement
+        ?.closest("met-bibliography")
+        ?.getAttribute("data-met-bibliography-type-hint"),
+    )
+  );
+}
+
 function referenceExtractMode(element: Element): ExtractMode {
   return (
     resolveExtractMode(element.getAttribute("extract")) ??
@@ -616,7 +629,7 @@ function extractedFor(
   if (!body.text) return undefined;
   // Keyed by everything the extraction read: the body, the rules and the
   // explicit metadata that informs segmentation - never by presentation.
-  const hints = extractionHints(explicit);
+  const hints = extractionHints(explicit, referenceTypeHint(element));
   const fingerprint = bodyFingerprint(
     body,
     RULES_VERSION,

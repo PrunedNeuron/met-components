@@ -91,6 +91,7 @@ export const BIBLIOGRAPHY_DATASET = {
   titleStyle: "metBibliographyTitleStyle",
   doiStyle: "metBibliographyDoiStyle",
   extract: "metBibliographyExtract",
+  typeHint: "metBibliographyTypeHint",
   exports: "metBibliographyExports",
 } as const;
 
@@ -165,6 +166,8 @@ export type ReferenceSettings = {
   doiStyle: DoiStyle;
   /** Metadata extraction from the authored body; `auto` unless configured. */
   extract: ExtractMode;
+  /** The bibliography's `type-hint` as written (`""`: none). */
+  typeHint: string;
   /** The record formats the actions offer to copy (`bibtex` by default). */
   exports: readonly ExportFormatSetting[];
   /** Whether this reference is a direct child of a `<met-bibliography>` - only then is it a real list item. */
@@ -185,6 +188,7 @@ export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
   titleStyle: "plain",
   doiStyle: "url",
   extract: "auto",
+  typeHint: "",
   exports: ["bibtex"],
   inBibliography: false,
 };
@@ -360,6 +364,7 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
     titleStyle: resolveTitleStyle(data[BIBLIOGRAPHY_DATASET.titleStyle]),
     doiStyle: resolveDoiStyle(data[BIBLIOGRAPHY_DATASET.doiStyle]),
     extract: resolveExtractMode(data[BIBLIOGRAPHY_DATASET.extract]) ?? "auto",
+    typeHint: data[BIBLIOGRAPHY_DATASET.typeHint] ?? "",
     exports: resolveExports(data[BIBLIOGRAPHY_DATASET.exports]),
     inBibliography: host.parentElement === parent,
   };

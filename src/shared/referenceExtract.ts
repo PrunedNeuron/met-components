@@ -1555,7 +1555,12 @@ function liftIdentifiers(
 }
 
 /** Explicit metadata that informs segmentation (see constrainedByHints()). */
-export type ExtractionHints = { title?: string; containerTitle?: string };
+export type ExtractionHints = {
+  title?: string;
+  containerTitle?: string;
+  /** The collection's kind of work, used only when nothing types the entry. */
+  type?: string;
+};
 let hints: ExtractionHints = {};
 /** The texts the authored body sets in italics (container evidence). */
 let italics = new Set<string>();
@@ -1607,6 +1612,23 @@ export function extractReference(
     if (type.type) {
       fields.type = type.type;
       evidence.typeBasis = type.basis;
+    } else if (hints.type) {
+      // The collection says what it holds; the entry says nothing else.
+      fields.type = hints.type;
+      evidence.typeBasis = "hint";
+    }
+    // "..., University of Leipzig": a thesis's institution is its school,
+    // not a container it appeared in.
+    if (
+      /thesis$/u.test(fields.type ?? "") &&
+      !fields.publisher &&
+      fields.containerTitle &&
+      hasInstitutionWord(fields.containerTitle) &&
+      !fields.volume &&
+      !fields.pages
+    ) {
+      fields.publisher = fields.containerTitle;
+      delete fields.containerTitle;
     }
     return { fields, issues, residual, evidence };
   };

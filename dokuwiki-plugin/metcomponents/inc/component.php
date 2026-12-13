@@ -118,6 +118,9 @@ final class metcomponents_component_manifest
             'titleStyle' => $pick('title-style', 'titleStyle', ['plain', 'italic', 'quoted']),
             'doiStyle' => $pick('doi-style', 'doiStyle', ['url', 'doi', 'label', 'identifier', 'link', 'none']),
             'extract' => $pick('extract', 'extract', metcomponents_bibextract::MODES),
+            // Never a site default: what a list holds is the list's to say.
+            'typeHint' => metcomponents_bibresolve::resolveTypeHint($attrs['type-hint'] ?? null)
+                ?? metcomponents_bibresolve::resolveTypeHint($parent['type-hint'] ?? null) ?? '',
         ];
     }
 
@@ -3481,7 +3484,7 @@ final class metcomponents_component_manifest
      * @param list<array>|null $pieces bodyPiecesFromCalls()
      * @return array{record: array, extraction?: array, fp?: string}
      */
-    public static function resolveReference(array $attrs, ?array $pieces, string $extract): array
+    public static function resolveReference(array $attrs, ?array $pieces, string $extract, string $typeHint = ''): array
     {
         $record = self::referenceRecord($attrs);
         if ($extract === 'off' || $pieces === null || $pieces === []) {
@@ -3493,7 +3496,7 @@ final class metcomponents_component_manifest
         }
         // Explicit metadata informs segmentation, and is part of what the
         // extraction's fingerprint covers (referenceMetadata.ts extractedFor()).
-        $hints = metcomponents_bibresolve::extractionHints($record);
+        $hints = metcomponents_bibresolve::extractionHints($record, $typeHint);
         $extraction = metcomponents_bibextract::extract($body, $hints);
         $resolved = metcomponents_bibresolve::resolve($record, $extraction);
         $resolved['analysis'] = metcomponents_bibresolve::analysis($body, $extraction);
@@ -4060,7 +4063,7 @@ final class metcomponents_component_manifest
             // carries the names given only.
             $presentation = self::referencePresentation($renderer, $attrs);
             $body = is_array($attrs['__body'] ?? null) ? $attrs['__body'] : null;
-            $resolution = self::resolveReference($attrs, $body, $presentation['extract']);
+            $resolution = self::resolveReference($attrs, $body, $presentation['extract'], $presentation['typeHint']);
             // Only a generated entry has been checked against its body: for
             // a manual or enhanced one the extracted work type is a guess,
             // and is left out (referenceMetadata.ts exportableMetadata()).

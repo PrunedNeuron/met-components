@@ -5910,6 +5910,138 @@
           ["text", "."]
         ]
       }
+    },
+    {
+      "name": "type-hint: a list's kind types an entry with no evidence of its own",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Hajipour, M., 2024: Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations. University of Leipzig."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "phdthesis"
+      },
+      "expected": {
+        "record": {
+          "authors": "Hajipour, M.",
+          "year": "2024",
+          "title": "Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations",
+          "publisher": "University of Leipzig",
+          "type": "phdthesis",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Hajipour, M., 2024: Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations, University of Leipzig."
+          ]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: the same entry without the hint has no type",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Hajipour, M., 2024: Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations. University of Leipzig."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Hajipour, M.",
+          "year": "2024",
+          "title": "Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations",
+          "containerTitle": "University of Leipzig",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Hajipour, M., 2024: Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations, "
+          ],
+          ["i", "University of Leipzig"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: evidence wins over the list's kind",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "dataset"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
     }
   ]
 }

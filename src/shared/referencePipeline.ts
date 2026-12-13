@@ -32,6 +32,8 @@ import { extractionContext, extractionHints } from "./referenceResolve";
 export type PipelinePresentation = ReferencePresentation & {
   contentSource: ContentSource;
   extract: ExtractMode;
+  /** The inherited `type-hint` (component.php referencePresentation()). */
+  typeHint?: string;
 };
 
 export type PipelineResult = {
@@ -53,7 +55,7 @@ export function referencePipeline(
     (attrs.id ?? "").trim(),
   );
   let extraction: ExtractionResult | undefined;
-  const hints = extractionHints(record);
+  const hints = extractionHints(record, presentation.typeHint);
   if (presentation.extract !== "off" && body.text !== "") {
     extraction = extractReference(body, { hints });
     record = resolveReferenceRecord(record, body, extraction);

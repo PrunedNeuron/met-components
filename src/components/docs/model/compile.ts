@@ -25,6 +25,7 @@ import {
   type PipelinePresentation,
   referencePipeline,
 } from "../../../shared/referencePipeline";
+import { resolveTypeHint } from "../../../shared/referenceResolve";
 import { SLIDER_VARIANTS } from "../../slider/Slider";
 import { isTabIconName } from "../../tabs/tabIconNames";
 
@@ -1204,6 +1205,11 @@ class Compiler {
               extract: pick(
                 (value) => resolveExtractMode(value) ?? "auto",
                 "extract",
+              ),
+              typeHint: pick(
+                (value) =>
+                  resolveTypeHint(typeof value === "string" ? value : "") ?? "",
+                "type-hint",
               ),
             })
           : undefined;

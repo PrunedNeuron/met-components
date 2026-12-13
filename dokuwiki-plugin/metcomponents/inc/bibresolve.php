@@ -305,8 +305,8 @@ final class metcomponents_bibresolve
         return ['blockers' => $blockers, 'notes' => $notes];
     }
 
-    /** referenceResolve.ts extractionHints(): the explicit title and container. */
-    public static function extractionHints(array $record): array
+    /** referenceResolve.ts extractionHints(): the explicit title and container, and the inherited type hint. */
+    public static function extractionHints(array $record, string $typeHint = ''): array
     {
         $hints = [];
         foreach (['title', 'containerTitle'] as $key) {
@@ -315,15 +315,27 @@ final class metcomponents_bibresolve
                 $hints[$key] = $value;
             }
         }
+        $type = self::resolveTypeHint($typeHint);
+        if ($type !== null) {
+            $hints['type'] = $type;
+        }
         return $hints;
+    }
+
+    /** referenceResolve.ts resolveTypeHint(): an entry type with a required-field profile. */
+    public static function resolveTypeHint(?string $value): ?string
+    {
+        $hint = strtolower(trim((string) $value));
+        $required = metcomponents_bibextract::rules()['required'] ?? [];
+        return $hint !== '' && $hint !== '$comment' && array_key_exists($hint, $required) ? $hint : null;
     }
 
     /** referenceResolve.ts extractionContext(). */
     public static function extractionContext(array $hints): string
     {
-        return ($hints['title'] ?? '') !== '' || ($hints['containerTitle'] ?? '') !== ''
+        return (($hints['title'] ?? '') !== '' || ($hints['containerTitle'] ?? '') !== ''
             ? 't=' . ($hints['title'] ?? '') . "\u{2}c=" . ($hints['containerTitle'] ?? '')
-            : '';
+            : '') . (($hints['type'] ?? '') !== '' ? "\u{2}y=" . $hints['type'] : '');
     }
 
     /** Words an abbreviated name may leave out (referenceResolve.ts NAME_FILLER). */

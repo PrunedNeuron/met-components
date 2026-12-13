@@ -380,25 +380,38 @@ function addressOf(value: string): string {
  * re-reads the body while purely presentational changes never do.
  * MIRRORED by bibresolve.php extractionHints().
  */
-export function extractionHints(record: {
-  title?: string;
-  containerTitle?: string;
-}): { title?: string; containerTitle?: string } {
+export function extractionHints(
+  record: { title?: string; containerTitle?: string },
+  typeHint?: string,
+): { title?: string; containerTitle?: string; type?: string } {
   const title = record.title?.replace(/\s+/gu, " ").trim();
   const containerTitle = record.containerTitle?.replace(/\s+/gu, " ").trim();
+  const type = resolveTypeHint(typeHint);
   return {
     ...(title ? { title } : {}),
     ...(containerTitle ? { containerTitle } : {}),
+    ...(type ? { type } : {}),
   };
 }
 
+/** The entry types a `type-hint` may name (the required-field profiles). */
+export function resolveTypeHint(value: string | null | undefined) {
+  const hint = value?.trim().toLowerCase();
+  return hint && hint !== "$comment" && Object.hasOwn(REQUIRED, hint)
+    ? hint
+    : undefined;
+}
+
+/** What, besides the body and the rules, an extraction read - and so what
+ * its fingerprint covers. */
 export const extractionContext = (hints: {
   title?: string;
   containerTitle?: string;
+  type?: string;
 }): string =>
-  hints.title || hints.containerTitle
+  (hints.title || hints.containerTitle
     ? `t=${hints.title ?? ""}\u0002c=${hints.containerTitle ?? ""}`
-    : "";
+    : "") + (hints.type ? `\u0002y=${hints.type}` : "");
 
 /** Words an abbreviated name may leave out ("J. of Hydrometeor."). */
 const NAME_FILLER = new Set([

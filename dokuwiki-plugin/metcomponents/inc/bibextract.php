@@ -1578,6 +1578,17 @@ final class metcomponents_bibextract
             if (isset($type['type'])) {
                 $fields['type'] = $type['type'];
                 $evidence['typeBasis'] = $type['basis'];
+            } elseif ((self::$hints['type'] ?? '') !== '') {
+                // The collection says what it holds; the entry says nothing else.
+                $fields['type'] = self::$hints['type'];
+                $evidence['typeBasis'] = 'hint';
+            }
+            // "..., University of Leipzig": a thesis's institution is its school.
+            if (preg_match('/thesis$/u', (string) ($fields['type'] ?? '')) === 1 && !isset($fields['publisher'])
+                && isset($fields['containerTitle']) && self::hasInstitutionWord($fields['containerTitle'])
+                && !isset($fields['volume']) && !isset($fields['pages'])) {
+                $fields['publisher'] = $fields['containerTitle'];
+                unset($fields['containerTitle']);
             }
             return ['fields' => $fields, 'issues' => $issues, 'residual' => $residual, 'evidence' => $evidence];
         };

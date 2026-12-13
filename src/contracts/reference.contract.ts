@@ -96,6 +96,28 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       description:
         "Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win); see `content-source` for when the entry is shown formatted.",
     },
+    typeHint: {
+      attribute: "type-hint",
+      kind: "enum",
+      values: [
+        "article",
+        "inproceedings",
+        "incollection",
+        "book",
+        "techreport",
+        "phdthesis",
+        "thesis",
+        "dataset",
+        "software",
+        "preprint",
+        "misc",
+      ],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's `type-hint` for this entry: the work type used only when its text gives no evidence of one.",
+    },
     authorShort: metadata(
       "author-short",
       "Short author label used for generated inline citations.",

@@ -281,6 +281,8 @@ const OBSERVED_ATTRIBUTES = [
   "data-met-bibliography-title-style",
   "data-met-bibliography-doi-style",
   "data-met-bibliography-extract",
+  "data-met-bibliography-type-hint",
+  "type-hint",
 ];
 
 function ensureStarted(): void {

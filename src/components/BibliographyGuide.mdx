@@ -69,6 +69,12 @@ site to show text only as written. Nothing is
 fetched from the network and nothing is guessed: where two readings
 compete, the field stays empty.
 
+A list of one kind of work can say so with `type-hint` (`inproceedings`
+for conference contributions, `phdthesis` for theses, `dataset` for
+datasets). The hint types only an entry whose text shows no type of its
+own; anything the text does show, or an explicit `type`, wins. A
+reference's own `type-hint` overrides its bibliography's.
+
 <SpecTable
   head={["extract", "What happens"]}
   rows={[

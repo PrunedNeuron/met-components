@@ -191,6 +191,24 @@ describe("explicit metadata informs extraction", () => {
       ),
     ).toBe(hinted);
   });
+  it("the fingerprint covers the inherited type hint", () => {
+    const model = buildBodyModel([{ text }]);
+    const none = bodyFingerprint(model, 1, extractionContext({}));
+    const typed = bodyFingerprint(
+      model,
+      1,
+      extractionContext(extractionHints({}, "phdthesis")),
+    );
+    expect(typed).not.toBe(none);
+    // An unknown hint is no hint.
+    expect(
+      bodyFingerprint(
+        model,
+        1,
+        extractionContext(extractionHints({}, "novel")),
+      ),
+    ).toBe(none);
+  });
 });
 
 describe("exportableMetadata", () => {
