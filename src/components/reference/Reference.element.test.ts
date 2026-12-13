@@ -716,3 +716,110 @@ describe("a reference inside <met-text>", () => {
     expect(reference.textContent).not.toContain("Evaristo and C.");
   });
 });
+
+describe("<met-reference> enhanced lifecycle", () => {
+  const BODY =
+    "Doe, J., 2020: A study of snow. J. Atmos. Sci., 77, 1–2, doi:10.1175/JAS-D-19-0001.1.";
+
+  function mountEnhanceable(): HTMLElement {
+    const bibliography = document.createElement("met-bibliography");
+    const reference = document.createElement("met-reference");
+    reference.id = "ref-doe-2020";
+    reference.setAttribute("content-source", "enhanced");
+    reference.textContent = BODY;
+    bibliography.append(reference);
+    document.body.append(bibliography);
+    return reference;
+  }
+
+  function assertSound(reference: HTMLElement): void {
+    // No wrapper inside a wrapper, no link inside a link.
+    expect(
+      reference.querySelectorAll("[data-met-enhanced] [data-met-enhanced]"),
+    ).toHaveLength(0);
+    expect(reference.querySelectorAll("a a")).toHaveLength(0);
+    const doiLinks = [...reference.querySelectorAll("a")].filter((a) =>
+      a.href.includes("10.1175/JAS-D-19-0001.1"),
+    );
+    expect(doiLinks.length).toBeLessThanOrEqual(1);
+  }
+
+  it("survives repeated manual, enhanced and generated switching", async () => {
+    const reference = await act(async () => mountEnhanceable());
+    await waitFor(() => expect(reference.textContent).toContain("A study"));
+    await waitFor(() =>
+      expect(
+        reference.querySelectorAll("[data-met-enhanced]").length,
+      ).toBeGreaterThan(0),
+    );
+    const enhancedHtml = reference.innerHTML;
+    assertSound(reference);
+
+    const order = ["manual", "generated", "enhanced", "generated", "manual"];
+    for (let round = 0; round < 3; round++) {
+      for (const source of [...order, "enhanced"]) {
+        await act(async () => reference.setAttribute("content-source", source));
+        assertSound(reference);
+        if (source === "manual") {
+          await waitFor(() =>
+            expect(
+              reference.querySelectorAll("[data-met-enhanced]"),
+            ).toHaveLength(0),
+          );
+          expect(reference.textContent?.trim()).toBe(BODY);
+        }
+      }
+      // Back on enhanced: the same DOM every round, never accumulating.
+      await waitFor(() => expect(reference.innerHTML).toBe(enhancedHtml));
+    }
+  });
+
+  it("settles without a mutation loop", async () => {
+    const reference = await act(async () => mountEnhanceable());
+    await waitFor(() => expect(reference.textContent).toContain("A study"));
+    let mutations = 0;
+    const observer = new MutationObserver((records) => {
+      mutations += records.length;
+    });
+    observer.observe(reference, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    observer.disconnect();
+    expect(mutations).toBe(0);
+  });
+
+  it("re-applies when the DOI changes and drops the stale link", async () => {
+    const reference = await act(async () => mountEnhanceable());
+    await waitFor(() => expect(reference.textContent).toContain("A study"));
+    await act(async () =>
+      reference.setAttribute("doi", "10.1175/JAS-D-19-0001.1"),
+    );
+    assertSound(reference);
+    await act(async () => reference.removeAttribute("doi"));
+    assertSound(reference);
+    expect(reference.textContent?.trim()).toBe(BODY);
+  });
+
+  it("follows a move to another bibliography", async () => {
+    const reference = await act(async () => mountEnhanceable());
+    await waitFor(() => expect(reference.textContent).toContain("A study"));
+    const other = document.createElement("met-bibliography");
+    other.setAttribute("content-source", "manual");
+    await act(async () => {
+      document.body.append(other);
+      other.append(reference);
+    });
+    assertSound(reference);
+    await act(async () => reference.removeAttribute("content-source"));
+    await waitFor(() =>
+      expect(reference.querySelectorAll("[data-met-enhanced]")).toHaveLength(0),
+    );
+    expect(reference.textContent?.trim()).toBe(BODY);
+  });
+});
