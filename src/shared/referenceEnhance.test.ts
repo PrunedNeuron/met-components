@@ -6,6 +6,7 @@ import {
 } from "./referenceBody";
 import {
   applyEnhancements,
+  reconcileEnhancements,
   referenceEnhancements,
   removeEnhancements,
 } from "./referenceEnhance";
@@ -210,5 +211,40 @@ describe("exportableMetadata", () => {
     expect(exportableMetadata({ id: "r", type: "book" }, "manual").type).toBe(
       "book",
     );
+  });
+});
+
+describe("reconcileEnhancements", () => {
+  it("leaves an unchanged view alone and rebuilds a changed one", async () => {
+    const host = document.createElement("div");
+    host.textContent = "Doe, J., 2020: A title, Some Journal, 1, 2-3.";
+    const italic = [
+      { kind: "container" as const, tag: "i" as const, text: "Some Journal" },
+    ];
+    reconcileEnhancements(host, italic);
+    const records: MutationRecord[] = [];
+    const observer = new MutationObserver((r) => records.push(...r));
+    observer.observe(host, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    reconcileEnhancements(host, italic);
+    reconcileEnhancements(host, italic);
+    await Promise.resolve();
+    expect(observer.takeRecords().length + records.length).toBe(0);
+    reconcileEnhancements(host, [
+      { kind: "container", tag: "b", text: "Some Journal" },
+    ]);
+    expect(host.querySelector("b[data-met-enhanced]")?.textContent).toBe(
+      "Some Journal",
+    );
+    expect(host.querySelector("i[data-met-enhanced]")).toBeNull();
+    reconcileEnhancements(host, []);
+    expect(host.querySelector("[data-met-enhanced]")).toBeNull();
+    expect(host.textContent).toBe(
+      "Doe, J., 2020: A title, Some Journal, 1, 2-3.",
+    );
+    observer.disconnect();
   });
 });

@@ -163,3 +163,29 @@ export function removeEnhancements(root: Element): void {
     parent?.normalize();
   }
 }
+
+/** The enhancements each root shows, so an unchanged view is left alone. */
+const shownEnhancements = new WeakMap<Element, string>();
+
+/**
+ * Makes `root` show exactly `enhancements` (none: the body as written).
+ * Touches the DOM only when they differ from what `root` already shows,
+ * so re-rendering an unchanged reference never rebuilds its wrappers -
+ * and never feeds the mutation observers that re-render it.
+ */
+export function reconcileEnhancements(
+  root: Element,
+  enhancements: readonly Enhancement[],
+): void {
+  const key = JSON.stringify(enhancements);
+  const present = root.querySelectorAll(`[${ENHANCED_ATTRIBUTE}]`).length;
+  if (
+    shownEnhancements.get(root) === key &&
+    present <= enhancements.length &&
+    (present > 0 || enhancements.length === 0)
+  )
+    return;
+  if (present > 0) removeEnhancements(root);
+  applyEnhancements(root, enhancements);
+  shownEnhancements.set(root, key);
+}

@@ -21,9 +21,8 @@ import { isPlainPrimaryClick } from "../../shared/domEvents";
 import type { ExtractMode } from "../../shared/extractMode";
 import { documentAnchor } from "../../shared/fragment";
 import {
-  applyEnhancements,
+  reconcileEnhancements,
   referenceEnhancements,
-  removeEnhancements,
 } from "../../shared/referenceEnhance";
 import {
   type AuthorConjunction,
@@ -378,18 +377,18 @@ export function Reference({
       // The enhanced view formats recognised fields of the authored body
       // in place (marked, so it never reads as authored markup); any other
       // view shows the body exactly as written.
-      // Cleared first, so a changed container-style (or server markup
-      // made with other settings) is reconciled, not kept.
-      removeEnhancements(host);
-      if (displayedContent === "enhanced")
-        applyEnhancements(
-          host,
-          referenceEnhancements(
-            metadata.bodyText ?? "",
-            metadata,
-            presentation.containerStyle,
-          ),
-        );
+      // Reconciled, so a changed container-style (or server markup made
+      // with other settings) is rebuilt, and an unchanged view untouched.
+      reconcileEnhancements(
+        host,
+        displayedContent === "enhanced"
+          ? referenceEnhancements(
+              metadata.bodyText ?? "",
+              metadata,
+              presentation.containerStyle,
+            )
+          : [],
+      );
     });
   });
   const strict =
