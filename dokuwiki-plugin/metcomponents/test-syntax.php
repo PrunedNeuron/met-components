@@ -3123,6 +3123,27 @@ assertRenders(
     $ingestSource,
     'id="ref-' . $ingestHash . '-2"',
 );
+$reserved = "<met figure id=\"ref-$ingestHash\">\n</met>\n<met bibliography>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n</met>";
+assertRenders(
+    'an anonymous anchor never reuses an id another component already holds',
+    $reserved,
+    'id="ref-' . $ingestHash . '-2"',
+);
+$triple = "<met bibliography>\n" . str_repeat("  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n", 3) . "</met>";
+assertRenders(
+    'repeats take base, -2, -3 in order',
+    $triple,
+    'id="ref-' . $ingestHash . '-3"',
+);
+$bigStart = microtime(true);
+renderWiki("<met bibliography>\n" . str_repeat("  * Roe, J., 2021: B title.\n", 1500) . "</met>");
+$bigSeconds = microtime(true) - $bigStart;
+if ($bigSeconds < 10) {
+    echo "  PASS  1500 identical items are ingested in " . round($bigSeconds, 2) . "s\n";
+} else {
+    $failures++;
+    echo "  FAIL  1500 identical items took " . round($bigSeconds, 2) . "s\n";
+}
 assertRenders(
     'an item with a nested list is kept as authored, in place',
     $ingestSource,

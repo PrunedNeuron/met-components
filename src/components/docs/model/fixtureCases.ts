@@ -416,6 +416,13 @@ export const FIXTURE_CASES: FixtureCase[] = [
       '<met bibliography>\n<met reference id="a">\nDoe, J., 2020: A title. //J. Atmos. Sci.//, 77, 1-2.\n</met>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Parent\n    * child\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n</met>',
   },
   {
+    // Anonymous anchors skip ids already held by any component or heading,
+    // and repeats count up linearly.
+    id: "bibliography-list-ingestion-collisions",
+    markup:
+      '===== ref-274e1ae9 =====\n<met figure id="ref-274e1ae9-2">\n</met>\n<met bibliography>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n</met>',
+  },
+  {
     id: "bibliography-list-ingest-off",
     markup:
       '<met bibliography ingest="off">\n  * Roe, J., 2021: B title.\n</met>',

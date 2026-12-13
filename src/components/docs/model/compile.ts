@@ -1260,6 +1260,8 @@ class Compiler {
 
   /** Reference anchors already used on the page (component.php ingestBibliographyLists() $taken). */
   takenReferenceIds = new Set<string>();
+  /** The next anchor suffix to try per base (component.php $nextSuffix). */
+  nextSuffix = new Map<string, number>();
 
   /**
    * component.php ingestBibliographyLists(): the lists written directly
@@ -1299,8 +1301,13 @@ class Compiler {
         flush();
         const base = `ref-${textHash(body)}`;
         let id = base;
-        for (let k = 2; this.takenReferenceIds.has(id); k++)
+        if (this.takenReferenceIds.has(id)) {
+          // The next suffix to try per base, so repeats stay linear.
+          let k = this.nextSuffix.get(base) ?? 2;
+          while (this.takenReferenceIds.has(`${base}-${k}`)) k++;
           id = `${base}-${k}`;
+          this.nextSuffix.set(base, k + 1);
+        }
         this.takenReferenceIds.add(id);
         out.push(
           ...this.node({
@@ -2448,11 +2455,14 @@ function prioritizeFirstImage(nodes: HNode[]): void {
   }
 }
 
-/** Every authored `<met reference id>` in the document, as component.php collects them before ingesting lists. */
+/** Every id the document already uses - any component's `id` and every
+ * heading's - as component.php collects them before ingesting lists. */
 function authoredReferenceIds(doc: DocDocument | DocNode): string[] {
   const ids: string[] = [];
+  const headings = new Compiler();
   const visit = (node: DocNode) => {
-    if (node.name === "reference" && node.attrs.id) ids.push(node.attrs.id);
+    const id = node.attrs.id?.trim();
+    if (id) ids.push(id);
     const body = node.body;
     if (body?.type === "components")
       for (const child of body.children)
@@ -2460,8 +2470,11 @@ function authoredReferenceIds(doc: DocDocument | DocNode): string[] {
     if (body?.type === "flow") visitBlocks(body.blocks);
   };
   const visitBlocks = (blocks: readonly Block[]) => {
-    for (const block of blocks)
+    for (const block of blocks) {
       if (block.type === "component") visit(block.node);
+      else if (block.type === "heading")
+        ids.push(headings.sectionId(block.text));
+    }
   };
   if ("blocks" in doc) visitBlocks(doc.blocks);
   else visit(doc);

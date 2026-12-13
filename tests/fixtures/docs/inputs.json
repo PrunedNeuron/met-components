@@ -100,6 +100,10 @@
     "markup": "<met bibliography>\n<met reference id=\"a\">\nDoe, J., 2020: A title. //J. Atmos. Sci.//, 77, 1-2.\n</met>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Parent\n    * child\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n</met>"
   },
   {
+    "id": "bibliography-list-ingestion-collisions",
+    "markup": "===== ref-274e1ae9 =====\n<met figure id=\"ref-274e1ae9-2\">\n</met>\n<met bibliography>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n</met>"
+  },
+  {
     "id": "bibliography-ordered-list",
     "markup": "<met bibliography>\n  - Smith, A., 2019: Rain. //Q. J. R. Meteorol. Soc.//, 145, 10-20.\n  - Smith, A., 2019: Rain. //Q. J. R. Meteorol. Soc.//, 145, 10-20.\n</met>"
   },

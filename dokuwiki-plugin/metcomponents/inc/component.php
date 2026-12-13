@@ -799,14 +799,20 @@ final class metcomponents_component_manifest
      */
     public static function ingestBibliographyLists(array &$calls): void
     {
+        // Every id the page already uses: any component's (a reference, a
+        // figure, a table, a tab...) and a heading's, so a generated anchor
+        // never takes one.
         $taken = [];
+        $headings = [];
+        self::$nextSuffix = [];
         foreach ($calls as $call) {
-            if (($call[0] ?? null) === 'plugin' && ($call[1][1]['state'] ?? null) === DOKU_LEXER_ENTER
-                && ($call[1][1]['name'] ?? null) === 'reference') {
-                $id = self::parseAttrs((string) ($call[1][1]['attrs'] ?? ''))['id'] ?? '';
+            if (($call[0] ?? null) === 'plugin' && is_array($call[1][1] ?? null) && ($call[1][1]['state'] ?? DOKU_LEXER_ENTER) === DOKU_LEXER_ENTER) {
+                $id = trim(self::parseAttrs((string) ($call[1][1]['attrs'] ?? ''))['id'] ?? '');
                 if ($id !== '') {
                     $taken[$id] = true;
                 }
+            } elseif (($call[0] ?? null) === 'header' && is_string($call[1][0] ?? null)) {
+                $taken[sectionID($call[1][0], $headings)] = true;
             }
         }
         $out = [];
@@ -950,13 +956,21 @@ final class metcomponents_component_manifest
      * @param array<string, true> $taken
      * @return list<array>
      */
+    /** @var array<string, int> the next suffix to try per anchor base, so repeats stay linear */
+    private static array $nextSuffix = [];
+
     private static function listItemReference(array $inline, int $pos, array &$taken): array
     {
         $body = self::bodyPiecesFromCalls($inline);
         $base = 'ref-' . metcomponents_bibextract::textHash(metcomponents_bibextract::bodyModel($body)['text']);
         $id = $base;
-        for ($n = 2; isset($taken[$id]); $n++) {
+        if (isset($taken[$id])) {
+            $n = self::$nextSuffix[$base] ?? 2;
+            while (isset($taken[$base . '-' . $n])) {
+                $n++;
+            }
             $id = $base . '-' . $n;
+            self::$nextSuffix[$base] = $n + 1;
         }
         $taken[$id] = true;
         $enter = ['state' => DOKU_LEXER_ENTER, 'name' => 'reference', 'attrs' => 'id="' . $id . '"', 'valid' => true,
