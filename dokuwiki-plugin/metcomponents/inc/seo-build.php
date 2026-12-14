@@ -124,7 +124,9 @@ final class metcomponents_seo_build
         $images = $this->imageNodes();
         $galleries = $this->galleryNodes();
         $parts = array_merge($galleries, $this->tableNodes(), $this->tabNodes(), $this->sectionNodes());
-        $citations = $this->referenceNodes();
+        // Works the page cites; a publication archive lists its works
+        // (bibliographyNodes()) without citing them.
+        $citations = array_diff_key($this->referenceNodes(), $this->archivedReferences());
         $parts = array_merge($parts, $this->bibliographyNodes());
         $lists = ($ctx['cards'] ?? true) === false ? [] : $this->cardLists();
 
@@ -637,6 +639,40 @@ final class metcomponents_seo_build
         }
         $this->referenceIds = $ids;
         return $ids;
+    }
+
+    /**
+     * The references held by publication archives: bibliographies marked
+     * `kind="archive"`, or (`auto`) that no citation on the page points
+     * into. Keyed by reference index.
+     *
+     * @return array<int, true>
+     */
+    private function archivedReferences(): array
+    {
+        $cites = array_flip(array_map('strval', is_array($this->rec['cites'] ?? null) ? $this->rec['cites'] : []));
+        $references = is_array($this->rec['references'] ?? null) ? $this->rec['references'] : [];
+        $out = [];
+        foreach (is_array($this->rec['bibliographies'] ?? null) ? $this->rec['bibliographies'] : [] as $bibliography) {
+            $refs = is_array($bibliography['refs'] ?? null) ? $bibliography['refs'] : [];
+            $kind = $bibliography['kind'] ?? 'auto';
+            if ($kind === 'auto') {
+                $cited = false;
+                foreach ($refs as $index) {
+                    if (isset($references[$index]['id'], $cites[(string) $references[$index]['id']])) {
+                        $cited = true;
+                        break;
+                    }
+                }
+                $kind = $cited ? 'cited' : 'archive';
+            }
+            if ($kind === 'archive') {
+                foreach ($refs as $index) {
+                    $out[(int) $index] = true;
+                }
+            }
+        }
+        return $out;
     }
 
     /**

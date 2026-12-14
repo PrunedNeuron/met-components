@@ -75,6 +75,11 @@ datasets). The hint types only an entry whose text shows no type of its
 own; anything the text does show, or an explicit `type`, wins. A
 reference's own `type-hint` overrides its bibliography's.
 
+For search engines, a bibliography that a `<met cite>` on the page points
+into lists the works the page cites; one nothing points into is read as a
+list of publications (an archive) - the page presents those works without
+citing them. Set `kind="cited"` or `kind="archive"` to say which it is.
+
 Links the bibliography renders - in generated and enhanced entries and
 the DOI action - open in a new tab. Set `link-target="same-tab"` on the
 bibliography (or on one reference) to keep them in the same tab. Links

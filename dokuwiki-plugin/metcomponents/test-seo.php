@@ -250,7 +250,7 @@ foreach ($list as $n) {
 $check('removing a dangling reference from a list leaves a list, not a sparse object', json_encode($cited) === '[{"@id":"https:\/\/w\/#r"}]' || json_encode($cited) === '{"@id":"https:\/\/w\/#r"}', json_encode($cited));
 
 echo "\nreferences and bibliographies\n";
-$out = $buildFrom("<met bibliography id=\"bib\" label=\"Literature\">\n"
+$out = $buildFrom("As shown by <met cite ref=\"k\">.\n\n<met bibliography id=\"bib\" label=\"Literature\">\n"
     . "<met reference id=\"k\" authors=\"Kötsche, A.; {World Meteorological Organization}\" year=\"2026\" publication-title=\"Snow in turbulence\" container-title=\"ACP\" volume=\"26\" issue=\"3\" pages=\"1-2\" doi=\"https://doi.org/10.5194/acp-26-3277-2026\" license=\"CC BY 4.0\" language=\"en\">\nBody.\n</met>\n"
     . "<met reference id=\"b\" type=\"book\" authors=\"Author, B.\" year=\"2020\" publication-title=\"A Book\" publisher=\"Springer\" isbn=\"978-3-16-148410-0\" url=\"https://example.org/book\">\n</met>\n"
     . "<met reference id=\"t\" type=\"phdthesis\" authors=\"Student, S.\" year=\"2019\" publication-title=\"A Thesis\" container-title=\"University of Bonn\">\n</met>\n"
@@ -283,6 +283,19 @@ $collection = $g['https://wiki.example/p#/schema/bibliography/bib'] ?? [];
 $check('the bibliography is a Collection of its references (by reference, each once)', ($collection['@type'] ?? '') === 'Collection' && ($collection['name'] ?? '') === 'Literature' && count($collection['hasPart'] ?? []) >= 4);
 $page = $g['https://wiki.example/p#webpage'] ?? [];
 $check('the page cites them by reference', count($page['citation'] ?? []) >= 4 && isset($page['citation'][0]['@id']));
+
+echo "\npublication archives and cited works\n";
+$refA = "<met reference id=\"pa\" type=\"article\" authors=\"Doe, J.\" year=\"2020\" publication-title=\"Archived\" container-title=\"JAS\" doi=\"10.1000/pa\">\n</met>\n";
+$refB = "<met reference id=\"pb\" type=\"article\" authors=\"Roe, J.\" year=\"2021\" publication-title=\"Cited\" container-title=\"JAS\" doi=\"10.1000/pb\">\n</met>\n";
+$citedIds = static function (array $g): array {
+    return array_map(static fn($r) => $r['@id'] ?? '', $g['https://wiki.example/p#webpage']['citation'] ?? []);
+};
+$g = $graphOf($buildFrom("<met bibliography id=\"pubs\" label=\"Publications\">\n" . $refA . "</met>\n\nAs shown by <met cite ref=\"pb\">.\n\n<met bibliography id=\"lit\">\n" . $refB . "</met>"));
+$check('a bibliography no citation points into is an archive: listed, not cited', !in_array('https://doi.org/10.1000/pa', $citedIds($g), true)
+    && in_array(['@id' => 'https://doi.org/10.1000/pa'], $g['https://wiki.example/p#/schema/bibliography/pubs']['hasPart'] ?? [], true), json_encode($citedIds($g)));
+$check('a bibliography the page cites into is cited', in_array('https://doi.org/10.1000/pb', $citedIds($g), true), json_encode($citedIds($g)));
+$g = $graphOf($buildFrom("<met bibliography kind=\"cited\">\n" . $refA . "</met>\n<met bibliography kind=\"archive\">\n" . $refB . "</met>\nSee <met cite ref=\"pb\">."));
+$check('kind="cited" and kind="archive" override what the citations suggest', $citedIds($g) === ['https://doi.org/10.1000/pa'], json_encode($citedIds($g)));
 
 echo "\nextracted reference metadata\n";
 $out = $buildFrom("<met bibliography id=\"ex\" extract=\"auto\">\n<met reference id=\"chen\" year=\"2021\">\n"

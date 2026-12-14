@@ -4107,6 +4107,16 @@ final class metcomponents_component_manifest
             }
             return;
         }
+        if ($name === 'cite') {
+            // What the page cites: a bibliography nothing points into is a
+            // list of publications, not of cited works (seo-build.php).
+            foreach (preg_split('/[\t\n\f\r ,]+/', self::trimHtmlSpace($attrs['ref'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $target) {
+                if (count($meta['cites'] ?? []) < $limit * 4 && !in_array($target, $meta['cites'] ?? [], true)) {
+                    $meta['cites'][] = $target;
+                }
+            }
+            return;
+        }
         if ($name === 'xref') {
             $target = self::trimHtmlSpace($attrs['target'] ?? '');
             if ($target !== '' && count($meta['xrefs'] ?? []) < $limit * 4) {
@@ -4283,6 +4293,10 @@ final class metcomponents_component_manifest
         $label = self::plainText($open['attrs']['label'] ?? '');
         if ($label !== '') {
             $entry['label'] = $label;
+        }
+        $kind = strtolower(self::plainText($open['attrs']['kind'] ?? ''));
+        if ($kind === 'cited' || $kind === 'archive') {
+            $entry['kind'] = $kind;
         }
         $meta['bibliographies'][] = $entry;
     }

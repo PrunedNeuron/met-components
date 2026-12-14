@@ -1466,6 +1466,10 @@ export interface MetBibliographyAttributes {
    */
   "ingest"?: "auto" | "off";
   /**
+   * What the list is, for search engines' structured data: `cited` - works the page cites (each a schema.org `citation` of the page); `archive` - a list of publications the page presents without citing them (a `Collection` only). `auto` (default): `cited` when a `<met cite>` on the page points into the list, else `archive`.
+   */
+  "kind"?: "auto" | "cited" | "archive";
+  /**
    * Record formats each entry's actions offer to copy, space-separated: `bibtex` (default), `ris`, `csl` (CSL-JSON), or `none`.
    */
   "exports"?: string;

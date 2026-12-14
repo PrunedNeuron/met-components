@@ -354,6 +354,17 @@ export const bibliographyContract =
         description:
           'DokuWiki lists written directly inside the bibliography. `auto` (default): each top-level item of a `  * ` or `  - ` list becomes a reference, read and rendered exactly like a `<met reference>` with that text as its body, with a stable anchor derived from its text. Items holding a nested list or a component are kept as authored, in a list of their own. To cite an entry, write it as `<met reference id="...">`. `off`: the list is kept as authored.',
       },
+      listKind: {
+        attribute: "kind",
+        kind: "enum",
+        values: ["auto", "cited", "archive"],
+        default: "auto",
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description:
+          "What the list is, for search engines' structured data: `cited` - works the page cites (each a schema.org `citation` of the page); `archive` - a list of publications the page presents without citing them (a `Collection` only). `auto` (default): `cited` when a `<met cite>` on the page points into the list, else `archive`.",
+      },
       exports: {
         attribute: "exports",
         kind: "string",
