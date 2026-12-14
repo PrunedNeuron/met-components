@@ -1233,7 +1233,17 @@ assertRenders(
     'Seifert, A., F. Jakub, &amp; S. Kneifel, 2026: Title',
 );
 assertRenders(
-    'profile="apa" on the bibliography gives surname-first authors joined with &',
+    'profile="surname-ampersand" on the bibliography gives surname-first authors joined with &',
+    $referenceWithAuthors(' profile="surname-ampersand"', ''),
+    'Seifert, A., Jakub, F., &amp; Kneifel, S., 2026: Title',
+);
+assertRenders(
+    'profile="\$aliases" is no profile',
+    $referenceWithAuthors(' profile="\$aliases"', ''),
+    'Seifert, A., F. Jakub, and S. Kneifel, 2026: Title',
+);
+assertRenders(
+    'profile="apa" on the bibliography (the former name) gives surname-first authors joined with &',
     $referenceWithAuthors(' profile="apa"', ''),
     'Seifert, A., Jakub, F., &amp; Kneifel, S., 2026: Title',
 );

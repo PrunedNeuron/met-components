@@ -39,12 +39,12 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
     profile: {
       attribute: "profile",
       kind: "enum",
-      values: ["meteo", "apa", "compact"],
+      values: ["meteo", "surname-ampersand", "apa", "compact"],
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        "A named bundle of formatting settings for this reference: `meteo`, `apa` (surname-first authors joined with &) or `compact` (DOIs as a short link). The reference's own settings win over its profile, which wins over the bibliography's settings.",
+        "A named bundle of formatting settings for this reference: `meteo`, `surname-ampersand` (surname-first authors joined with &; `apa` is accepted as a former name and sets only these author-list conventions, not full APA style) or `compact` (DOIs as a short link). The reference's own settings win over its profile, which wins over the bibliography's settings.",
     },
     authorStyle: {
       attribute: "author-style",

@@ -106,7 +106,11 @@ final class metcomponents_component_manifest
         $defaults = metcomponents_bibextract::rules()['presentationDefaults'] ?? [];
         $formats = metcomponents_bibextract::rules()['formats'] ?? [];
         $profiled = static function ($name, string $prop) use ($formats) {
-            return is_string($name) && is_array($formats[$name] ?? null) ? ($formats[$name][$prop] ?? null) : null;
+            // A former name ("apa") resolves to its profile ("surname-ampersand").
+            if (is_string($name) && is_string($formats['$aliases'][$name] ?? null) && $name[0] !== '$') {
+                $name = $formats['$aliases'][$name];
+            }
+            return is_string($name) && $name !== '' && $name[0] !== '$' && is_array($formats[$name] ?? null) ? ($formats[$name][$prop] ?? null) : null;
         };
         $pick = static function (string $key, string $prop, array $allowed) use ($attrs, $parent, $defaults, $profiled): string {
             $candidates = [

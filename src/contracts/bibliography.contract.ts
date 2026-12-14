@@ -307,14 +307,14 @@ export const bibliographyContract =
       profile: {
         attribute: "profile",
         kind: "enum",
-        values: ["meteo", "apa", "compact"],
+        values: ["meteo", "surname-ampersand", "apa", "compact"],
         default: "meteo",
         configurableDefault: true,
         contextDependent: true,
         inheritable: false,
         security: "none",
         description:
-          "A named bundle of the formatting settings: `meteo` (the built-in style), `apa` (surname-first authors joined with &) or `compact` (DOIs as a short link). A setting given on the list wins over its profile; the list's profile wins over the site's settings. A reference's own settings and profile win over the list's.",
+          "A named bundle of the formatting settings: `meteo` (the built-in style), `surname-ampersand` (surname-first authors joined with &; `apa` is accepted as a former name and sets only these author-list conventions, not full APA style) or `compact` (DOIs as a short link). A setting given on the list wins over its profile; the list's profile wins over the site's settings. A reference's own settings and profile win over the list's.",
       },
       linkTarget: {
         attribute: "link-target",

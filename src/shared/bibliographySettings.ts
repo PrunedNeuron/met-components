@@ -44,14 +44,27 @@ export type ProfiledSetting =
 const FORMAT_PROFILES = Object.fromEntries(
   Object.entries(profilesJson.formats).filter(
     (entry): entry is [string, Record<ProfiledSetting, string>] =>
-      typeof entry[1] === "object",
+      !entry[0].startsWith("$") && typeof entry[1] === "object",
   ),
 );
-/** A known profile's name, else undefined. */
-export const resolveFormatProfile = (value: unknown): string | undefined =>
-  typeof value === "string" && Object.hasOwn(FORMAT_PROFILES, value)
-    ? value
+/** Former profile names: `apa` is `surname-ampersand` (author-list
+ * conventions only, not full APA style). */
+const FORMAT_ALIASES: Record<string, string> = Object.fromEntries(
+  Object.entries(profilesJson.formats.$aliases).filter(
+    (entry): entry is [string, string] =>
+      !entry[0].startsWith("$") && typeof entry[1] === "string",
+  ),
+);
+/** A known profile's name (an alias resolved), else undefined. */
+export const resolveFormatProfile = (value: unknown): string | undefined => {
+  if (typeof value !== "string") return undefined;
+  const name = Object.hasOwn(FORMAT_ALIASES, value)
+    ? FORMAT_ALIASES[value]
+    : value;
+  return name && !name.startsWith("$") && Object.hasOwn(FORMAT_PROFILES, name)
+    ? name
     : undefined;
+};
 /** What a profile sets a setting to (undefined: no such profile). */
 export const profileSetting = (
   profile: unknown,

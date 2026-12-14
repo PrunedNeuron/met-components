@@ -123,7 +123,13 @@ describe("bibliography settings", () => {
 
 describe("formatting profiles", () => {
   it("knows only its named profiles", () => {
-    expect(resolveFormatProfile("apa")).toBe("apa");
+    expect(resolveFormatProfile("surname-ampersand")).toBe("surname-ampersand");
+    // The former name resolves to the profile it was renamed to.
+    expect(resolveFormatProfile("apa")).toBe("surname-ampersand");
+    expect(resolveFormatProfile("$aliases")).toBeUndefined();
+    expect(profileSetting("surname-ampersand", "authorConjunction")).toBe(
+      "ampersand",
+    );
     expect(resolveFormatProfile("constructor")).toBeUndefined();
     expect(resolveFormatProfile("$comment")).toBeUndefined();
     expect(profileSetting("apa", "authorStyle")).toBe("surname-first");

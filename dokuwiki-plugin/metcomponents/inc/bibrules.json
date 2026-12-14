@@ -681,7 +681,7 @@
       "titleStyle": "plain",
       "doiStyle": "url"
     },
-    "apa": {
+    "surname-ampersand": {
       "authorStyle": "surname-first",
       "authorConjunction": "ampersand",
       "containerStyle": "italic",
@@ -694,6 +694,10 @@
       "containerStyle": "italic",
       "titleStyle": "plain",
       "doiStyle": "link"
+    },
+    "$aliases": {
+      "$comment": "Former names kept working. `apa` sets only the author list's conventions (surname first, joined with &); it is not full APA style.",
+      "apa": "surname-ampersand"
     }
   }
 }

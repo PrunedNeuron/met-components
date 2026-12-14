@@ -1450,9 +1450,9 @@ export interface MetBibliographyAttributes {
    */
   "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
   /**
-   * A named bundle of the formatting settings: `meteo` (the built-in style), `apa` (surname-first authors joined with &) or `compact` (DOIs as a short link). A setting given on the list wins over its profile; the list's profile wins over the site's settings. A reference's own settings and profile win over the list's.
+   * A named bundle of the formatting settings: `meteo` (the built-in style), `surname-ampersand` (surname-first authors joined with &; `apa` is accepted as a former name and sets only these author-list conventions, not full APA style) or `compact` (DOIs as a short link). A setting given on the list wins over its profile; the list's profile wins over the site's settings. A reference's own settings and profile win over the list's.
    */
-  "profile"?: "meteo" | "apa" | "compact";
+  "profile"?: "meteo" | "surname-ampersand" | "apa" | "compact";
   /**
    * Where the links the bibliography renders open (generated and enhanced entries, the DOI action): `new-tab` (default) or `same-tab`. Links written in a manual body are left as authored. A reference's own `link-target` wins.
    */
@@ -1500,9 +1500,9 @@ export interface MetReferenceAttributes {
    */
   "content-source"?: "auto" | "manual" | "generated" | "enhanced";
   /**
-   * A named bundle of formatting settings for this reference: `meteo`, `apa` (surname-first authors joined with &) or `compact` (DOIs as a short link). The reference's own settings win over its profile, which wins over the bibliography's settings.
+   * A named bundle of formatting settings for this reference: `meteo`, `surname-ampersand` (surname-first authors joined with &; `apa` is accepted as a former name and sets only these author-list conventions, not full APA style) or `compact` (DOIs as a short link). The reference's own settings win over its profile, which wins over the bibliography's settings.
    */
-  "profile"?: "meteo" | "apa" | "compact";
+  "profile"?: "meteo" | "surname-ampersand" | "apa" | "compact";
   /**
    * Override the bibliography's author order for metadata-generated entries.
    */
