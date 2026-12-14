@@ -987,6 +987,39 @@
       },
       "issues": [],
       "residual": []
+    },
+    {
+      "name": "type: a data-repository DOI (GFZ Data Services / TR32DB) with no volume or pages is no journal article",
+      "input": "Shrestha, P., 2021: High resolution hydrological simulations over Bonn Radar Domain. CRC/TR32 Database (TR32DB), https://dx.doi.org/10.5880/TR32DB.40.",
+      "fields": {
+        "doi": "10.5880/TR32DB.40",
+        "year": "2021",
+        "authors": "Shrestha, P.",
+        "title": "High resolution hydrological simulations over Bonn Radar Domain",
+        "containerTitle": "CRC/TR32 Database (TR32DB)"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "type: a talk with an event date and an ISBN is not a book",
+      "input": "Evaristo, R., R. Reinoso-Rondinel, S. Trömel, C. Simmer, 2021: Validation of Wind Fields Retrieved by Dual-Doppler Techniques Using a Vertically Pointing Radar, Proc. 21st International Radar Symposium (IRS), 21–22 June 2021, ONLINE. Organizer DGON Germany. Publisher IEEE ISBN: 978-3-944976-31-0. https://ieeexplore.ieee.org/document/9466173.",
+      "fields": {
+        "url": "https://ieeexplore.ieee.org/document/9466173",
+        "isbn": "9783944976310",
+        "year": "2021",
+        "authors": "Evaristo, R.; Reinoso-Rondinel, R.; Trömel, S.; Simmer, C.",
+        "eventDate": "21–22 June 2021",
+        "publisher": "Publisher IEEE",
+        "eventPlace": "ONLINE"
+      },
+      "issues": ["ambiguous:title", "ambiguous:containerTitle"],
+      "residual": [
+        "21st International Radar Symposium (IRS)",
+        "Organizer DGON Germany.",
+        "Validation of Wind Fields Retrieved by Dual-Doppler Techniques Using a Vertically Pointing Radar",
+        "Proc."
+      ]
     }
   ]
 }

@@ -483,7 +483,7 @@
     "Wyoming"
   ],
   "repositoryDoiPrefixes": {
-    "$comment": "DOI prefixes of data and software repositories (Zenodo, PANGAEA, NASA EOSDIS, WDCC, figshare, Dryad, DKRZ/DOKU, KITopen, Mendeley Data). A work there with no volume or pages is no journal article.",
+    "$comment": "DOI prefixes of data and software repositories (Zenodo, PANGAEA, NASA EOSDIS, WDCC, figshare, Dryad, DKRZ/DOKU, KITopen, Mendeley Data, GFZ Data Services incl. TR32DB). A work there with no volume or pages is no journal article.",
     "prefixes": [
       "10.5281",
       "10.1594",
@@ -493,7 +493,8 @@
       "10.5061",
       "10.35095",
       "10.5445",
-      "10.17632"
+      "10.17632",
+      "10.5880"
     ]
   },
   "relatedRoles": {

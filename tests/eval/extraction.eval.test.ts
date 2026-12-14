@@ -507,6 +507,30 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       reviewOf.set(signature, annotation);
     }
     const halves = split(corpus.entries);
+    // Production: what visitors read. Hidden, testing, backup, ignored and
+    // playground pages, and byte-identical copies of an earlier production
+    // entry, are non-production - still judged and gated (regression
+    // coverage), reported apart so they do not inflate the numbers.
+    const NON_PRODUCTION =
+      /(?:^|\/)(?:hidden|testing|backup|ignore[^/]*|playground)(?:\/|$)/iu;
+    const productionSignatures = new Set<string>();
+    const scope = (entry: (typeof entries)[number]) => {
+      const signature = JSON.stringify([entry.markup, entry.attrs]);
+      if (NON_PRODUCTION.test(entry.page)) return "nonProduction";
+      if (productionSignatures.has(signature)) return "nonProduction";
+      productionSignatures.add(signature);
+      return "production";
+    };
+    const byScope = {
+      production: { entries: 0, correct: 0, incorrect: 0, review: 0, kept: 0 },
+      nonProduction: {
+        entries: 0,
+        correct: 0,
+        incorrect: 0,
+        review: 0,
+        kept: 0,
+      },
+    };
     type Tally = {
       correct: number;
       wrong: number;
@@ -554,6 +578,8 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     for (const entry of entries) {
       const id = key(entry);
       const half = halves.get(id) ?? "dev";
+      const s = byScope[scope(entry)];
+      s.entries += 1;
       const annotation =
         ANNOTATIONS[id] ??
         reviewOf.get(JSON.stringify([entry.markup, entry.attrs])) ??
@@ -626,6 +652,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
           ? { kind: "incorrect", why: `known: ${annotation.known}` }
           : judged;
         if (annotation.known && judged.kind === "correct") fixedKnown.push(id);
+        s[verdict.kind] += 1;
         if (verdict.kind === "correct") {
           r.correct += 1;
           // Same fields, same entry: the fields read from the text, given
@@ -666,6 +693,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
           );
         }
       } else {
+        s.kept += 1;
         r.kept += 1;
         // Kept wording, recognised fields formatted in place (a safe
         // fallback, never counted as a regeneration).
@@ -685,6 +713,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     const report = {
       fields: fieldTally,
       regeneration: regen,
+      scope: byScope,
       types,
       blockers,
       incorrect,
@@ -705,6 +734,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       ),
     );
     console.table(regen);
+    console.table(byScope);
     console.log(JSON.stringify({ blockers, types }, null, 1));
     // Every shown field of every regeneration has reviewed ground truth,
     // and the only incorrect regenerations are the reviewed, reported ones
@@ -728,10 +758,21 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       thesis: ["phdthesis", "mastersthesis", "thesis"],
       dataset: ["dataset"],
     };
+    // A page's heading is a prior, not ground truth: a "peer-reviewed
+    // publications" list also holds preprints, proceedings papers and
+    // chapters. Those types are plausible there - counted apart, never as
+    // correct and never as wrong. Only a reviewed type (`fields.type`)
+    // is ground truth.
+    const PLAUSIBLE: Record<string, readonly string[]> = {
+      article: ["preprint", "inproceedings", "incollection"],
+    };
     const known = archiveAnnotations.entries as Record<
       string,
-      { known: string }
+      { known?: string; fields?: Record<string, string>; note?: string }
     >;
+    // Reviewed fields that disagree with the extraction (a field the
+    // extraction left out is an abstention, not a disagreement).
+    const fieldMisses: string[] = [];
     const groups: Record<string, Record<string, number>> = {};
     const lossy: { key: string; dropped: string[]; added: string[] }[] = [];
     const typeMisses: { key: string; expect: string; got: string }[] = [];
@@ -745,8 +786,11 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         enhanced: 0,
         manual: 0,
         incorrect: 0,
-        unreviewed: 0,
+        structural: 0,
+        verified: 0,
+        needsReview: 0,
         typeCorrect: 0,
+        typePlausible: 0,
         typeWrong: 0,
         typeAbstained: 0,
       };
@@ -774,25 +818,44 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         );
         if (dropped.length > 0 || added.length > 0) {
           g.incorrect += 1;
-          if (!known[id]) lossy.push({ key: id, dropped, added });
-        } else g.unreviewed += 1;
+          if (!known[id]?.known) lossy.push({ key: id, dropped, added });
+        } else {
+          // Every word kept (structurally preserved); verified when a
+          // person has checked its fields, else it still needs review.
+          g.structural += 1;
+          if (known[id]?.fields) g.verified += 1;
+          else g.needsReview += 1;
+        }
       }
-      const accept = ACCEPT[entry.expect];
+      const record = result.record as Record<string, unknown>;
+      for (const [field, value] of Object.entries(known[id]?.fields ?? {})) {
+        const got = record[field];
+        if (got !== undefined && got !== value)
+          fieldMisses.push(
+            `${id} ${field}: ${JSON.stringify(value)} -> ${JSON.stringify(got)}`,
+          );
+      }
+      const reviewedType = known[id]?.fields?.type;
+      const accept = reviewedType ? [reviewedType] : ACCEPT[entry.expect];
       if (accept) {
-        const got = String((result.record as { type?: string }).type ?? "");
+        const got = String(record.type ?? "");
         if (!got) g.typeAbstained += 1;
         else if (accept.includes(got)) g.typeCorrect += 1;
+        else if (!reviewedType && PLAUSIBLE[entry.expect]?.includes(got))
+          g.typePlausible += 1;
         else {
           g.typeWrong += 1;
           typeMisses.push({ key: id, expect: entry.expect, got });
         }
       }
     }
-    const report = { groups, lossy, typeMisses, contents };
+    const report = { groups, lossy, typeMisses, fieldMisses, contents };
     const out = process.env.MET_EVAL_ARCHIVE_REPORT;
     if (out) writeFileSync(out, JSON.stringify(report, null, 2));
     console.table(groups);
     // Losing or repeating the author's words is never acceptable.
     expect(lossy).toEqual([]);
+    // A reviewed field the extraction now reads differently is a regression.
+    expect(fieldMisses).toEqual([]);
   });
 });

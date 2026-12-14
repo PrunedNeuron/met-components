@@ -1514,7 +1514,8 @@ final class metcomponents_bibextract
                     $type = isset($fields['arxiv']) && $container === '' ? 'preprint' : null;
                     break;
                 case 'book':
-                    $type = $container === '' && (isset($fields['isbn']) || isset($fields['publisher'])) ? 'book' : null;
+                    // An event date: a talk or a proceedings paper, not a book.
+                    $type = $container === '' && !isset($fields['eventDate']) && (isset($fields['isbn']) || isset($fields['publisher'])) ? 'book' : null;
                     break;
             }
             if ($type === '') {

@@ -1,4 +1,86 @@
 {
-  "$comment": "Reviewed, reported cases of the archive evaluation (extraction.eval.test.ts), keyed site:page:line. Only a case a person has checked belongs here, with what is wrong in `known`.",
-  "entries": {}
+  "$comment": "Reviewed archive entries (extraction.eval.test.ts), keyed site:page:line. Only an entry a person has checked against its source line belongs here. `fields`: the reviewed values of the fields listed (ground truth: a disagreeing extraction fails the run; a field left out is an abstention). `known`: what is wrong with a reviewed, reported case.",
+  "entries": {
+    "spp2115:conference_contributions.txt:17": {
+      "note": "Ordinal event name ends the title; place and presentation stay out of the container.",
+      "fields": {
+        "title": "Xradar in Practice: Making Interoperable, Standards-Based Radar Data Exchange Work in an Open-Source Ecosystem",
+        "containerTitle": "13th European Conference on Radar in Meteorology and Hydrology (ERAD 2026)",
+        "eventDate": "24 – 28 August 2026",
+        "presentation": "oral presentation",
+        "type": "inproceedings"
+      }
+    },
+    "spp2115:conference_contributions.txt:83": {
+      "note": "Book of Extended Abstracts joined to its event; labelled editor list; the university is not the container.",
+      "fields": {
+        "title": "Postprocessing methods to characterize multimodal precipitation in Doppler spectra from DWD’s C-band radar birdbath scan",
+        "containerTitle": "12th European conference on Radar in Meteorology and Hydrology (ERAD 2024). Book of Extended Abstracts",
+        "editor": "Baldini, L.; Montopoli, M.; Adirosi, E.; Bracci, A.; Napolitano, F.; Pierdicca, N.",
+        "doi": "10.5281/zenodo.14170845",
+        "type": "inproceedings"
+      }
+    },
+    "spp2115:conference_contributions.txt:293": {
+      "fields": {
+        "title": "Polarimetric radar forward operator for model validation and data assimilation",
+        "containerTitle": "ICCARUS 2021",
+        "eventDate": "08–12 March 2021",
+        "eventPlace": "online",
+        "type": "inproceedings"
+      }
+    },
+    "spp2115:conference_contributions.txt:297": {
+      "note": "The meeting is the container; its session is not.",
+      "fields": {
+        "title": "Recent developments in the radar forward operator EMVORADO: Polarimetric upgrade and technical changes",
+        "containerTitle": "23rd COSMO General Meeting",
+        "eventDate": "6 September 2021",
+        "type": "inproceedings"
+      }
+    },
+    "spp2115:datasets.txt:50": {
+      "note": "A TR32DB (GFZ Data Services) record: a dataset.",
+      "fields": {
+        "title": "High resolution hydrological simulations over Bonn Radar Domain",
+        "containerTitle": "CRC/TR32 Database (TR32DB)",
+        "doi": "10.5880/TR32DB.40",
+        "type": "dataset"
+      }
+    },
+    "spp2115:peer_reviewed_publications.txt:195": {
+      "note": "The same TR32DB dataset listed among peer-reviewed publications: the page heading is not its type.",
+      "fields": {
+        "doi": "10.5880/TR32DB.40",
+        "type": "dataset"
+      }
+    },
+    "spp2115:theses.txt:13": {
+      "fields": {
+        "title": "Radar-based characterization of riming in non-convective clouds",
+        "publisher": "Ludwig-Maximilians-University of Munich",
+        "genre": "Dissertation",
+        "doi": "10.5282/edoc.37599",
+        "type": "phdthesis"
+      }
+    },
+    "realpep:theses.txt:16": {
+      "fields": {
+        "title": "Assimilation of 3D Polarimetric Microphysical Retrievals with an Ensemble Kalman Filter in Germany",
+        "publisher": "University of Bonn",
+        "genre": "Dissertation",
+        "type": "phdthesis"
+      }
+    },
+    "realpep:conference_contributions.txt:60": {
+      "note": "Kept enhanced for its bold author markup; fields reviewed all the same.",
+      "fields": {
+        "containerTitle": "12th European conference on Radar in Meteorology and Hydrology (ERAD 2024). Book of Extended Abstracts",
+        "editor": "Baldini, L.; Montopoli, M.; Adirosi, E.; Bracci, A.; Napolitano, F.; Pierdicca, N.",
+        "pages": "114–118",
+        "doi": "10.5281/zenodo.14170845",
+        "type": "inproceedings"
+      }
+    }
+  }
 }

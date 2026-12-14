@@ -1646,8 +1646,11 @@ function inferType(
         : undefined,
     "preprint-identifier": () =>
       fields.arxiv && !container ? "preprint" : undefined,
+    // An event date: a talk or a proceedings paper, not a book.
     book: () =>
-      !container && (fields.isbn || fields.publisher) ? "book" : undefined,
+      !container && !fields.eventDate && (fields.isbn || fields.publisher)
+        ? "book"
+        : undefined,
   };
   for (const basis of rules.types.order) {
     const type = tests[basis]?.();
