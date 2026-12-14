@@ -3,6 +3,7 @@
  * on demand (the export actions import it when used), so pages pay
  * nothing for it until a reader copies a record.
  */
+import { eventDateIso, parseEventDate } from "./eventDate";
 import {
   parseAuthorName,
   type ReferenceMetadata,
@@ -150,6 +151,21 @@ function containerField(type: string): string | undefined {
   }
 }
 
+/**
+ * What a format has no field for, kept as notes rather than lost: an
+ * event date that could not be read into date parts (the text as
+ * written), and a dataset's processing level. An event date is never
+ * written as the publication date.
+ */
+function recordNotes(metadata: ReferenceMetadata): string[] {
+  const notes: string[] = [];
+  if (metadata.eventDate && !parseEventDate(metadata.eventDate))
+    notes.push(`Event date: ${metadata.eventDate}`);
+  if (metadata.processingLevel)
+    notes.push(`Processing level: ${metadata.processingLevel}`);
+  return notes;
+}
+
 /** Surname-based key: "chen2021", "vonterzi2022a", "worldmeteorological2017". */
 function bibtexKey(metadata: ReferenceMetadata): string {
   if (metadata.bibtexKey) {
@@ -230,6 +246,27 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
     ["version", metadata.version && escapeText(metadata.version)],
     // Where a conference contribution was given (biblatex `venue`).
     ["venue", metadata.eventPlace && escapeText(metadata.eventPlace)],
+    // When it was given (biblatex `eventdate`, ISO 8601).
+    [
+      "eventdate",
+      (() => {
+        const date = parseEventDate(metadata.eventDate);
+        return date ? eventDateIso(date) : undefined;
+      })(),
+    ],
+    // How it was given ("oral presentation", "poster"), and what has no
+    // field of its own.
+    [
+      "note",
+      [
+        ...(!metadata.genre && metadata.presentation
+          ? [metadata.presentation]
+          : []),
+        ...recordNotes(metadata),
+      ]
+        .map(escapeText)
+        .join(". ") || undefined,
+    ],
     ["isbn", metadata.isbn && escapeText(metadata.isbn)],
     ["issn", metadata.issn && escapeText(metadata.issn)],
     ["abstract", metadata.abstract && escapeText(metadata.abstract)],
@@ -281,6 +318,10 @@ function referenceToRis(metadata: ReferenceMetadata): string {
   add("M3", metadata.genre ?? metadata.presentation);
   add("ET", metadata.version);
   add("CY", metadata.eventPlace);
+  // RIS has no event-date tag: the date as written, as a note.
+  if (metadata.eventDate) add("N1", `Event date: ${metadata.eventDate}`);
+  if (metadata.processingLevel)
+    add("N1", `Processing level: ${metadata.processingLevel}`);
   add("SN", metadata.isbn ?? metadata.issn);
   add("AB", metadata.abstract);
   add("LA", metadata.language);
@@ -350,10 +391,20 @@ function referenceToCsl(metadata: ReferenceMetadata): Record<string, unknown> {
     "year-suffix": metadata.yearSuffix,
     number: metadata.number,
     status: !metadata.year ? metadata.status : undefined,
-    note: metadata.authorsIncomplete
-      ? "Author list incomplete (et al.)"
-      : undefined,
+    note:
+      [
+        ...(metadata.authorsIncomplete
+          ? ["Author list incomplete (et al.)"]
+          : []),
+        ...recordNotes(metadata),
+      ].join(". ") || undefined,
   };
+  if (metadata.eventDate) {
+    const date = parseEventDate(metadata.eventDate);
+    item["event-date"] = date
+      ? { "date-parts": date.end ? [date.start, date.end] : [date.start] }
+      : { literal: metadata.eventDate };
+  }
   const dateParts = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(
     metadata.date ?? metadata.year ?? "",
   );

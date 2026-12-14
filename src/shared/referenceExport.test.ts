@@ -284,6 +284,87 @@ describe("event and degree fields in exports", () => {
     );
     expect(bib).toContain("school = {University of Bonn}");
   });
+  // Real PROM conference records, as the extractor reads them.
+  const mendrok: ReferenceMetadata = {
+    id: "mendrok-2021",
+    authors: "Mendrok, J.; Blahak, U.",
+    year: "2021",
+    title:
+      "Recent developments in the radar forward operator EMVORADO: Polarimetric upgrade and technical changes",
+    containerTitle: "23rd COSMO General Meeting",
+    eventDate: "6 September 2021",
+    eventPlace: "online",
+    presentation: "oral presentation",
+    type: "inproceedings",
+  };
+  const erad: ReferenceMetadata = {
+    id: "muhlbauer-2026",
+    authors: "Mühlbauer, K.",
+    year: "2026",
+    title: "Open Source Software Tools for Radar Data Processing",
+    containerTitle:
+      "13th European Conference on Radar in Meteorology and Hydrology (ERAD 2026)",
+    eventDate: "24 – 28 August 2026",
+    type: "inproceedings",
+  };
+  it("exports an event's date as the event's, never as the publication date", () => {
+    const bib = exportReference(mendrok, "bibtex");
+    expect(bib).toContain("booktitle = {23rd COSMO General Meeting}");
+    expect(bib).toContain("year = {2021}");
+    expect(bib).toContain("eventdate = {2021-09-06}");
+    expect(bib).toContain("venue = {online}");
+    expect(bib).toContain("note = {oral presentation}");
+    expect(exportReference(erad, "bibtex")).toContain(
+      "eventdate = {2026-08-24/2026-08-28}",
+    );
+    const csl = JSON.parse(exportReference(erad, "csl"))[0];
+    expect(csl["event-date"]).toEqual({
+      "date-parts": [
+        [2026, 8, 24],
+        [2026, 8, 28],
+      ],
+    });
+    expect(csl.issued).toEqual({ "date-parts": [[2026]] });
+    expect(csl["container-title"]).toBe(erad.containerTitle);
+    const ris = exportReference(mendrok, "ris");
+    expect(ris).toContain("PY  - 2021");
+    expect(ris).toContain("N1  - Event date: 6 September 2021");
+    expect(ris).toContain("CY  - online");
+    expect(ris).toContain("M3  - oral presentation");
+    expect(ris).not.toContain("DA  -");
+  });
+  it("keeps an event date it cannot read as written", () => {
+    const odd = { ...erad, eventDate: "28 December 2025 – 2 January 2026" };
+    const bib = exportReference(odd, "bibtex");
+    expect(bib).not.toContain("eventdate");
+    expect(bib).toContain(
+      "note = {Event date: 28 December 2025 – 2 January 2026}",
+    );
+    const csl = JSON.parse(exportReference(odd, "csl"))[0];
+    expect(csl["event-date"]).toEqual({
+      literal: "28 December 2025 – 2 January 2026",
+    });
+    expect(csl.issued).toEqual({ "date-parts": [[2026]] });
+  });
+  it("exports a dataset's processing level as a note", () => {
+    const level: ReferenceMetadata = {
+      id: "x",
+      title: "Cloud radar data",
+      processingLevel: "2",
+      authorsIncomplete: true,
+      authors: "Doe, J.",
+      type: "dataset",
+    };
+    expect(exportReference(level, "bibtex")).toContain(
+      "note = {Processing level: 2}",
+    );
+    expect(exportReference(level, "ris")).toContain(
+      "N1  - Processing level: 2",
+    );
+    expect(JSON.parse(exportReference(level, "csl"))[0].note).toBe(
+      "Author list incomplete (et al.). Processing level: 2",
+    );
+  });
   it("exports a bachelor's thesis as a generic thesis that keeps its degree", () => {
     const thesis: ReferenceMetadata = {
       id: "roe-2022",
