@@ -1061,6 +1061,9 @@ function scoreCandidate(
       (/\p{Lu}{2,}/u.test(part.text) || hasInstitutionWord(part.text))
     )
       score += EVIDENCE.titleAbsorbsPublisher;
+    // "..., 23rd COSMO General Meeting": an ordinal event name ends the
+    // title - it names where the work was presented.
+    if (EVENT_OPENING.test(part.text)) score += EVIDENCE.titleAbsorbsPublisher;
     // "... Scans. In 12th European conference ...": a sentence opening
     // with "In" names where the work appeared.
     if (part.sep === "." && /^In:?\s+\S/u.test(part.text))
@@ -1199,6 +1202,29 @@ function scoreCandidate(
     score += containerEvidence(container);
     // "Cambridge University Press" names a publisher, not a container.
     if (publisherLike(container)) score += EVIDENCE.containerPublisherLexicon;
+    // "WG1 Radar Data Session": a session is part of an event, not where
+    // the work appeared.
+    if (/\b[Ss]ession$/u.test(container))
+      score += EVIDENCE.containerPublisherLexicon;
+    // "Citta Universitaria Sapienza University of Rome": an institution
+    // (with no journal or proceedings words) hosts or publishes, it does
+    // not hold the work.
+    // (Only where the tail names an event: a report's institution is
+    // where it appeared.)
+    const eventTail = parts.some(
+      (p) => EVENT_OPENING.test(p.text) || CONFERENCE.test(p.text),
+    );
+    if (
+      eventTail &&
+      hasInstitutionWord(container) &&
+      !containerWordsIn(container)
+    )
+      score += EVIDENCE.containerPublisherLexicon;
+    // ..., nor does a container run on into one ("Book of Abstracts,
+    // Sapienza University of Rome").
+    for (const part of eventTail ? containerParts.slice(1) : [])
+      if (hasInstitutionWord(part.text) && !containerWordsIn(part.text))
+        score += EVIDENCE.containerPublisherLexicon;
     // "and Cloud Properties. Bulletin ...": a cut inside a coordinated
     // phrase - a name does not open with a lowercase function word.
     if (FUNCTION_WORDS.has(container.split(" ")[0] ?? ""))
@@ -1248,13 +1274,103 @@ type TailResult = {
   cues: string[];
 };
 
-/** Every segmentation of the tail, scored; competitors' disagreements abstained. */
+/** "12th European Conference on ... (ERAD 2024)": a part opening with an
+ * ordinal and naming a kind of event is the event's name. */
+const EVENT_OPENING =
+  /^\d{1,3}(?:st|nd|rd|th)\s+\S.*\b(?:[Cc]onference|[Ww]orkshop|[Mm]eeting|[Aa]ssembly|[Ss]ymposium|[Cc]ongress|[Cc]olloquium|[Cc]onvention|[Ss]chool)\b/u;
+
+/** "(ERAD 2024). Book of Extended Abstracts": the book an event's
+ * contributions appeared in is named after the event - one container. */
+function joinEventBooks(parts: Part[]): Part[] {
+  const out: Part[] = [];
+  for (const part of parts) {
+    const previous = out[out.length - 1];
+    if (
+      previous &&
+      part.sep === "." &&
+      // "In <event>" keeps its existing handling: only a bare event name
+      // followed by its book is joined.
+      !/^In\b/u.test(previous.text) &&
+      /^(?:Book|Volume) of (?:Extended |Short )?Abstracts\b|^Proceedings\b/u.test(
+        part.text,
+      ) &&
+      (EVENT_OPENING.test(previous.text) || CONFERENCE.test(previous.text))
+    ) {
+      out[out.length - 1] = {
+        text: `${previous.text.replace(/\.$/u, "")}. ${part.text}`,
+        sep: previous.sep,
+      };
+      continue;
+    }
+    out.push(part);
+  }
+  return out;
+}
+
+/** "..., Editors: Baldini, L., M. Montopoli, and N. Pierdicca, ...": a
+ * labelled editor list inside a conference entry's tail. */
+const EDITORS_LABEL = /(?:^|[,.;]\s+)(?:Editors?|Eds?\.)\s*:\s*/u;
+
+/**
+ * Lifts a labelled editor list out of the tail: the longest run after the
+ * label that reads completely as names (ending on a name) is the editor
+ * list; what follows (a publisher, a place) stays in the tail. A label
+ * whose names cannot be read raises `editors-ambiguous`.
+ * MIRRORED by bibextract.php liftEditors().
+ */
+function liftEditors(rest: string): {
+  rest: string;
+  editor?: string;
+  issues: string[];
+} {
+  const label = EDITORS_LABEL.exec(rest);
+  if (!label) return { rest, issues: [] };
+  const start = label.index + label[0].length;
+  const after = rest.slice(start);
+  const cuts = [...after.matchAll(/,\s+/gu)].map((m) => m.index as number);
+  cuts.push(after.replace(/\.$/u, "").length);
+  for (const cut of cuts.reverse()) {
+    const run = after.slice(0, cut);
+    if (!/\p{Lu}[\p{Ll}-]*\.?$/u.test(run)) continue;
+    const names = parseAuthorRun(run);
+    // An institution read as a braced organisation is the publisher
+    // that follows the list, not one of its editors.
+    if (
+      names &&
+      "names" in names &&
+      !names.incomplete &&
+      !names.names.some((name) => name.startsWith("{"))
+    )
+      return {
+        rest: rest.slice(0, label.index) + after.slice(cut),
+        editor: names.names.join("; "),
+        issues: [],
+      };
+  }
+  return { rest, issues: ["editors-ambiguous"] };
+}
+
+/** Every segmentation of the tail, scored; competitors' disagreements
+ * abstained - after a labelled editor list is lifted out. */
 function parseTail(
   rest: string,
   convention: string,
   year?: string,
 ): TailResult {
-  const parts = splitParts(rest);
+  const lifted = liftEditors(rest);
+  const tail = segmentTail(lifted.rest, convention, year);
+  if (lifted.editor && !tail.fields.editor)
+    tail.fields = { ...tail.fields, editor: lifted.editor };
+  tail.issues = [...tail.issues, ...lifted.issues];
+  return tail;
+}
+
+function segmentTail(
+  rest: string,
+  convention: string,
+  year?: string,
+): TailResult {
+  const parts = joinEventBooks(splitParts(rest));
   if (parts.length === 0)
     return { fields: {}, residual: [], issues: [], cues: [] };
   if (parts.length > LIMITS.maxParts) {

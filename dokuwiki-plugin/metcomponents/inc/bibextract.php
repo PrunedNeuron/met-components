@@ -1057,6 +1057,10 @@ final class metcomponents_bibextract
                 && (preg_match('/\p{Lu}{2,}/u', $part['text']) === 1 || self::hasInstitutionWord($part['text']))) {
                 $score += $evidence['titleAbsorbsPublisher'];
             }
+            // "..., 23rd COSMO General Meeting": an ordinal event name ends the title.
+            if (preg_match(self::EVENT_OPENING, $part['text']) === 1) {
+                $score += $evidence['titleAbsorbsPublisher'];
+            }
             // A sentence opening with "In" names where the work appeared.
             if ($part['sep'] === '.' && preg_match('/^In:?\s+\S/u', $part['text']) === 1) {
                 $score += $evidence['titleAbsorbsPublisher'];
@@ -1156,6 +1160,28 @@ final class metcomponents_bibextract
             if (self::publisherLike($container)) {
                 $score += $evidence['containerPublisherLexicon'];
             }
+            // "WG1 Radar Data Session": a session is part of an event.
+            if (preg_match('/\b[Ss]ession$/u', $container) === 1) {
+                $score += $evidence['containerPublisherLexicon'];
+            }
+            // In an event's tail an institution hosts or publishes; it does
+            // not hold the work, nor does a container run on into one.
+            $eventTail = false;
+            foreach ($parts as $p) {
+                if (preg_match(self::EVENT_OPENING, $p['text']) === 1 || self::test('conference', $p['text'])) {
+                    $eventTail = true;
+                }
+            }
+            if ($eventTail) {
+                if (self::hasInstitutionWord($container) && !self::containerWordsIn($container)) {
+                    $score += $evidence['containerPublisherLexicon'];
+                }
+                foreach (array_slice($containerParts, 1) as $p) {
+                    if (self::hasInstitutionWord($p['text']) && !self::containerWordsIn($p['text'])) {
+                        $score += $evidence['containerPublisherLexicon'];
+                    }
+                }
+            }
             if (in_array(explode(' ', $container)[0], self::FUNCTION_WORDS, true)) {
                 $score += $evidence['containerOpensWithFunctionWord'];
             }
@@ -1185,9 +1211,72 @@ final class metcomponents_bibextract
 
     private const SEGMENT_FIELDS = ['title', 'containerTitle', 'volume', 'issue', 'pages', 'number', 'publisher'];
 
+    /** "12th European Conference on ...": an ordinal event name (referenceExtract.ts EVENT_OPENING). */
+    private const EVENT_OPENING = '/^\d{1,3}(?:st|nd|rd|th)\s+\S.*\b(?:[Cc]onference|[Ww]orkshop|[Mm]eeting|[Aa]ssembly|[Ss]ymposium|[Cc]ongress|[Cc]olloquium|[Cc]onvention|[Ss]chool)\b/u';
+
+    /** "(ERAD 2024). Book of Extended Abstracts": one container (referenceExtract.ts joinEventBooks). */
+    private static function joinEventBooks(array $parts): array
+    {
+        $out = [];
+        foreach ($parts as $part) {
+            $n = count($out);
+            if ($n > 0 && $part['sep'] === '.' && preg_match('/^In\b/u', $out[$n - 1]['text']) !== 1
+                && preg_match('/^(?:Book|Volume) of (?:Extended |Short )?Abstracts\b|^Proceedings\b/u', $part['text']) === 1
+                && (preg_match(self::EVENT_OPENING, $out[$n - 1]['text']) === 1 || self::test('conference', $out[$n - 1]['text']))) {
+                $out[$n - 1] = ['text' => (preg_replace('/\.$/u', '', $out[$n - 1]['text']) ?? '') . '. ' . $part['text'], 'sep' => $out[$n - 1]['sep']];
+                continue;
+            }
+            $out[] = $part;
+        }
+        return $out;
+    }
+
+    /** A labelled editor list lifted out of the tail (referenceExtract.ts liftEditors). */
+    private static function liftEditors(string $rest): array
+    {
+        if (preg_match('/(?:^|[,.;]\s+)(?:Editors?|Eds?\.)\s*:\s*/u', $rest, $m, PREG_OFFSET_CAPTURE) !== 1) {
+            return ['rest' => $rest, 'editor' => null, 'issues' => []];
+        }
+        $start = $m[0][1] + strlen($m[0][0]);
+        $after = substr($rest, $start);
+        preg_match_all('/,\s+/u', $after, $cm, PREG_OFFSET_CAPTURE);
+        $cuts = array_map(static fn ($c) => $c[1], $cm[0]);
+        $cuts[] = strlen(preg_replace('/\.$/u', '', $after) ?? $after);
+        foreach (array_reverse($cuts) as $cut) {
+            $run = substr($after, 0, $cut);
+            if (preg_match('/\p{Lu}[\p{Ll}-]*\.?$/u', $run) !== 1) {
+                continue;
+            }
+            $names = self::parseAuthorRun($run);
+            if ($names !== null && isset($names['names']) && !$names['incomplete']) {
+                $braced = false;
+                foreach ($names['names'] as $name) {
+                    if (str_starts_with($name, '{')) {
+                        $braced = true;
+                    }
+                }
+                if (!$braced) {
+                    return ['rest' => substr($rest, 0, $m[0][1]) . substr($after, $cut), 'editor' => implode('; ', $names['names']), 'issues' => []];
+                }
+            }
+        }
+        return ['rest' => $rest, 'editor' => null, 'issues' => ['editors-ambiguous']];
+    }
+
     private static function parseTail(string $rest, string $convention, ?string $year = null): array
     {
-        $parts = self::splitParts($rest);
+        $lifted = self::liftEditors($rest);
+        $tail = self::segmentTail($lifted['rest'], $convention, $year);
+        if ($lifted['editor'] !== null && !isset($tail['fields']['editor'])) {
+            $tail['fields']['editor'] = $lifted['editor'];
+        }
+        $tail['issues'] = array_merge($tail['issues'], $lifted['issues']);
+        return $tail;
+    }
+
+    private static function segmentTail(string $rest, string $convention, ?string $year = null): array
+    {
+        $parts = self::joinEventBooks(self::splitParts($rest));
         if ($parts === []) {
             return ['fields' => [], 'residual' => [], 'issues' => [], 'cues' => []];
         }

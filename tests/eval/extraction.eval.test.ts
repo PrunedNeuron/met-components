@@ -210,6 +210,9 @@ function archiveDiff(body: string, generated: string, linked = "") {
     "issue",
     "eds",
     "ed",
+    // "Editors:" is the same label as "(Eds.)", spelled out.
+    "editors",
+    "editor",
   ]);
   const words = (text: string) =>
     fold(

@@ -910,6 +910,83 @@
       },
       "issues": [],
       "residual": []
+    },
+    {
+      "name": "conference: an ordinal event, its book of abstracts and a labelled editor list (ERAD 2024)",
+      "input": "Gergely, M., P. Ockenfuß, S. Kneifel, and M. Frech, 2024: Postprocessing methods to characterize multimodal precipitation in Doppler spectra from DWD’s C-band radar birdbath scan, 12th European conference on Radar in Meteorology and Hydrology (ERAD 2024). Book of Extended Abstracts, Editors: Baldini, L., M. Montopoli, E. Adirosi, A. Bracci, F. Napolitano, and N. Pierdicca, Citta Universitaria Sapienza University of Rome, Italy, https://doi.org/10.5281/zenodo.14170845.",
+      "fields": {
+        "doi": "10.5281/zenodo.14170845",
+        "year": "2024",
+        "authors": "Gergely, M.; Ockenfuß, P.; Kneifel, S.; Frech, M.",
+        "title": "Postprocessing methods to characterize multimodal precipitation in Doppler spectra from DWD’s C-band radar birdbath scan",
+        "containerTitle": "12th European conference on Radar in Meteorology and Hydrology (ERAD 2024). Book of Extended Abstracts",
+        "editor": "Baldini, L.; Montopoli, M.; Adirosi, E.; Bracci, A.; Napolitano, F.; Pierdicca, N.",
+        "type": "inproceedings"
+      },
+      "issues": [],
+      "residual": ["Citta Universitaria Sapienza University of Rome", "Italy"]
+    },
+    {
+      "name": "conference: an ordinal meeting ends the title and its session is not the container",
+      "input": "Mendrok, J., and U. Blahak, 2021: Recent developments in the radar forward operator EMVORADO: Polarimetric upgrade and technical changes, 23rd COSMO General Meeting, WG1 Radar Data Session, 6 September 2021, online, oral presentation.",
+      "fields": {
+        "year": "2021",
+        "authors": "Mendrok, J.; Blahak, U.",
+        "eventDate": "6 September 2021",
+        "presentation": "oral presentation",
+        "eventPlace": "online",
+        "title": "Recent developments in the radar forward operator EMVORADO: Polarimetric upgrade and technical changes",
+        "containerTitle": "23rd COSMO General Meeting",
+        "type": "inproceedings"
+      },
+      "issues": [],
+      "residual": ["WG1 Radar Data Session"]
+    },
+    {
+      "name": "conference: a named event without an ordinal",
+      "input": "Mendrok, J., and U. Blahak, 2021: Polarimetric radar forward operator for model validation and data assimilation, ICCARUS 2021, 08–12 March 2021, online, poster.",
+      "fields": {
+        "year": "2021",
+        "authors": "Mendrok, J.; Blahak, U.",
+        "eventDate": "08–12 March 2021",
+        "presentation": "poster",
+        "eventPlace": "online",
+        "title": "Polarimetric radar forward operator for model validation and data assimilation",
+        "containerTitle": "ICCARUS 2021",
+        "type": "inproceedings"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "conference lookalike: a title naming a conference without an ordinal stays the title",
+      "input": "Doe, J., 2020: Lessons from the conference on cloud seeding. Journal of Weather, 12, 1–10.",
+      "fields": {
+        "year": "2020",
+        "authors": "Doe, J.",
+        "volume": "12",
+        "pages": "1–10",
+        "title": "Lessons from the conference on cloud seeding",
+        "containerTitle": "Journal of Weather",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "conference lookalike: a title naming proceedings stays the title",
+      "input": "Doe, J., 2020: Proceedings of nature: snow growth revisited. Journal of Weather, 12, 1–10.",
+      "fields": {
+        "year": "2020",
+        "authors": "Doe, J.",
+        "volume": "12",
+        "pages": "1–10",
+        "title": "Proceedings of nature: snow growth revisited",
+        "containerTitle": "Journal of Weather",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
     }
   ]
 }
