@@ -532,7 +532,7 @@
       "recording"
     ]
   },
-  "version": 11,
+  "version": 12,
   "required": {
     "$comment": "Fields a generated entry of each type needs to stand for the publication. `anyOf` lists alternatives (one suffices). A missing optional field is never an extraction failure.",
     "article": {

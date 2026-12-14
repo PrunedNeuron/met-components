@@ -3,16 +3,49 @@
 
 type RelatedResource = { role: string; label: string; url: string };
 
-/** Two addresses name the same destination (scheme, host case, trailing
- * slash, fragment and the doi.org mirrors do not matter). */
+const URL_PARTS =
+  /^([A-Za-z][A-Za-z0-9+.-]*):\/\/([^/?#]*)([^?#]*)(\?[^#]*)?(#.*)?$/u;
+const DEFAULT_PORT: Record<string, string> = { http: "80", https: "443" };
+
+/**
+ * Two addresses name the same destination only when they are equivalent
+ * (RFC 3986): scheme and host case, a default port and an empty path do
+ * not matter. Path, query and fragment are kept as written, and http and
+ * https stay distinct. doi.org and dx.doi.org name one DOI (DOI names are
+ * case-insensitive). MIRRORED by bibresolve.php relatedKey().
+ */
 export function relatedKey(url: string): string {
-  return url
-    .trim()
-    .replace(/#.*$/u, "")
-    .replace(/^https?:\/\/(?:dx\.)?doi\.org\//iu, "doi:")
-    .replace(/^https?:\/\//iu, "")
-    .replace(/^([^/]+)/u, (host) => host.toLowerCase())
-    .replace(/\/+$/u, "");
+  const trimmed = url.trim();
+  const parts = URL_PARTS.exec(trimmed);
+  if (!parts) return trimmed;
+  const scheme = (parts[1] as string).toLowerCase();
+  const authority = parts[2] as string;
+  const at = authority.lastIndexOf("@");
+  const userinfo = at >= 0 ? authority.slice(0, at + 1) : "";
+  let host = authority.slice(at + 1).toLowerCase();
+  const port = /:(\d*)$/u.exec(host);
+  if (port && (port[1] === "" || port[1] === DEFAULT_PORT[scheme]))
+    host = host.slice(0, -port[0].length);
+  const path = parts[3] || "/";
+  const query = parts[4] ?? "";
+  const fragment = parts[5] ?? "";
+  if (
+    (scheme === "http" || scheme === "https") &&
+    !userinfo &&
+    (host === "doi.org" || host === "dx.doi.org") &&
+    !query &&
+    !fragment &&
+    path.length > 1
+  ) {
+    let doi = path.slice(1);
+    try {
+      doi = decodeURIComponent(doi);
+    } catch {
+      // Malformed escapes: compared as written.
+    }
+    return `doi:${doi.toLowerCase()}`;
+  }
+  return `${scheme}://${userinfo}${host}${path}${query}${fragment}`;
 }
 
 const serializeRelated = (resources: readonly RelatedResource[]) =>

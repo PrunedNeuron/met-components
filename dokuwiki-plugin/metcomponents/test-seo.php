@@ -259,6 +259,7 @@ $out = $buildFrom("As shown by <met cite ref=\"k\">.\n\n<met bibliography id=\"b
     . "<met reference id=\"ds\" type=\"dataset\" publication-title=\"Cloud mask\" container-title=\"PANGAEA\" year=\"2022\" version=\"2.0\" doi=\"10.1594/PANGAEA.900000\">\n</met>\n"
     . "<met reference id=\"gap\" type=\"article\" publication-title=\"Gapped\" container-title=\"J. Atmos. Sci.\" year=\"2023\" doi=\"10.1175/gap\" authors=\"Doe, J.; Roe, A.; …; Zoe, Z.\">\n</met>\n"
     . "<met reference id=\"rl\" type=\"article\" publication-title=\"Snowfall retrievals\" container-title=\"J. Atmos. Sci.\" year=\"2023\" doi=\"10.1175/rl\" related-url=\"https://doi.org/10.5281/zenodo.1\" related-role=\"data\" related-2-url=\"https://example.org/slides\" related-2-role=\"slides\">\n</met>\n"
+    . "<met reference id=\"rf\" related-url=\"https://example.org/files#processed\" related-role=\"data\" related-label=\"Processed\">\nSmith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, https://doi.org/10.1234/rf. Data: https://example.org/files#raw\n</met>\n"
     . "<met reference id=\"rb\" related-url=\"https://doi.org/10.5281/zenodo.7\" related-role=\"data\">\nSmith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, https://doi.org/10.1234/rb. Code: https://example.org/code\n</met>\n"
     . "<met reference id=\"pc\" publication-title=\"A talk\" container-title=\"EGU General Assembly 2022\" year=\"2022\">\n</met>\n"
     . "<met reference id=\"n\">\nNo metadata at all.\n</met>\n</met>");
@@ -280,6 +281,8 @@ $check('a related data address is what the work is based on; slides are not', ($
 $rb = $g['https://doi.org/10.1234/rb'] ?? [];
 $rbBased = array_map(static fn($n) => $n['url'] ?? '', $rb['isBasedOn'] ?? []);
 $check('an attribute\'s related data link and the code link the text names are both kept', in_array('https://doi.org/10.5281/zenodo.7', $rbBased, true) && in_array('https://example.org/code', $rbBased, true), json_encode($rb));
+$rfBased = array_map(static fn($n) => $n['url'] ?? '', $g['https://doi.org/10.1234/rf']['isBasedOn'] ?? []);
+$check('two fragments of one page are two data resources, neither dropped', $rfBased === ['https://example.org/files#raw', 'https://example.org/files#processed'], json_encode($rfBased));
 $check('a dataset reference carries its version', ($g['https://doi.org/10.1594/PANGAEA.900000']['version'] ?? '') === '2.0', json_encode($g['https://doi.org/10.1594/PANGAEA.900000'] ?? null));
 $check('an untyped reference with only a container is a CreativeWork, not a ScholarlyArticle', ($g['https://wiki.example/p#/schema/reference/pc']['@type'] ?? '') === 'CreativeWork', json_encode($g['https://wiki.example/p#/schema/reference/pc'] ?? null));
 $check('two references with one DOI are one node', count(array_filter($g, static function ($n) { return ($n['@id'] ?? '') === 'https://doi.org/10.5194/acp-26-3277-2026'; })) === 1);

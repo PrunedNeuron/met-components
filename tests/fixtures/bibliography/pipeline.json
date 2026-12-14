@@ -7357,72 +7357,6 @@
       }
     },
     {
-      "name": "related: the same address given as an attribute is one resource, its label wins",
-      "attrs": {
-        "id": "x",
-        "related-url": "https://example.org/code/",
-        "related-role": "code",
-        "related-label": "Source code"
-      },
-      "pieces": [
-        {
-          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
-        },
-        {
-          "text": "https://doi.org/10.1234/abc",
-          "href": "https://doi.org/10.1234/abc"
-        },
-        {
-          "text": ". Code: "
-        },
-        {
-          "text": "https://example.org/code",
-          "href": "https://example.org/code"
-        },
-        {
-          "text": "."
-        }
-      ],
-      "presentation": {
-        "contentSource": "auto"
-      },
-      "expected": {
-        "record": {
-          "authors": "Smith, J.",
-          "year": "2024",
-          "title": "Radar observations",
-          "containerTitle": "Journal of Climate",
-          "volume": "12",
-          "pages": "100-110",
-          "related": "code\tSource code\thttps://example.org/code",
-          "doi": "10.1234/abc",
-          "type": "article",
-          "provenance": {
-            "authors": "extracted",
-            "year": "extracted",
-            "title": "extracted",
-            "containerTitle": "extracted",
-            "volume": "extracted",
-            "pages": "extracted",
-            "related": "extracted",
-            "doi": "extracted",
-            "type": "extracted"
-          }
-        },
-        "content": "generated",
-        "blockers": [],
-        "segments": [
-          ["text", "Smith, J., 2024: Radar observations, "],
-          ["i", "Journal of Climate"],
-          ["text", ", 12, 100-110, "],
-          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
-          ["text", ", Source code: "],
-          ["a", "https://example.org/code", "https://example.org/code"],
-          ["text", "."]
-        ]
-      }
-    },
-    {
       "name": "related: two roles for one address block, nothing is dropped",
       "attrs": {
         "id": "x",
@@ -7788,6 +7722,574 @@
             "a",
             "https://doi.org/10.5880/TR32DB.40",
             "https://doi.org/10.5880/TR32DB.40"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: an equivalent spelling of the same address (host case, default port) is one resource, its label wins",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://EXAMPLE.org:443/code",
+        "related-role": "code",
+        "related-label": "Source code"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Code: "
+        },
+        {
+          "text": "https://example.org/code",
+          "href": "https://example.org/code"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "code\tSource code\thttps://example.org/code",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Source code: "],
+          ["a", "https://example.org/code", "https://example.org/code"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: two fragments of one page are two resources, each keeps its own label",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://example.org/files#processed",
+        "related-role": "data",
+        "related-label": "Processed"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/files#raw",
+          "href": "https://example.org/files#raw"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/files#raw\ndata\tProcessed\thttps://example.org/files#processed",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://example.org/files#raw",
+            "https://example.org/files#raw"
+          ],
+          ["text", ", Processed: "],
+          [
+            "a",
+            "https://example.org/files#processed",
+            "https://example.org/files#processed"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: query values differing only in case are two resources",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://example.org/get?id=a",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/get?id=A",
+          "href": "https://example.org/get?id=A"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/get?id=A\ndata\tData\thttps://example.org/get?id=a",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/get?id=A", "https://example.org/get?id=A"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/get?id=a", "https://example.org/get?id=a"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: a trailing slash makes a different address",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://example.org/files/",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/files",
+          "href": "https://example.org/files"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/files\ndata\tData\thttps://example.org/files/",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/files", "https://example.org/files"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/files/", "https://example.org/files/"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: http and https are different addresses",
+      "attrs": {
+        "id": "x",
+        "related-url": "http://example.org/data",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/data",
+          "href": "https://example.org/data"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/data\ndata\tData\thttp://example.org/data",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/data", "https://example.org/data"],
+          ["text", ", Data: "],
+          ["a", "http://example.org/data", "http://example.org/data"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: dx.doi.org and doi.org name one DOI, the attribute label wins",
+      "attrs": {
+        "id": "x",
+        "related-url": "http://dx.doi.org/10.5281/ZENODO.7",
+        "related-role": "data",
+        "related-label": "Archived data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://doi.org/10.5281/zenodo.7",
+          "href": "https://doi.org/10.5281/zenodo.7"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tArchived data\thttps://doi.org/10.5281/zenodo.7",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Archived data: "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.7",
+            "https://doi.org/10.5281/zenodo.7"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: two different DOIs are two resources",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://doi.org/10.5281/zenodo.8",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://doi.org/10.5281/zenodo.7",
+          "href": "https://doi.org/10.5281/zenodo.7"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://doi.org/10.5281/zenodo.7\ndata\tData\thttps://doi.org/10.5281/zenodo.8",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.7",
+            "https://doi.org/10.5281/zenodo.7"
+          ],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.8",
+            "https://doi.org/10.5281/zenodo.8"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: two data links differing only in fragment are both kept, in order",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/files#raw",
+          "href": "https://example.org/files#raw"
+        },
+        {
+          "text": ", Data: "
+        },
+        {
+          "text": "https://example.org/files#processed",
+          "href": "https://example.org/files#processed"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/files#raw\ndata\tData\thttps://example.org/files#processed",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://example.org/files#raw",
+            "https://example.org/files#raw"
+          ],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://example.org/files#processed",
+            "https://example.org/files#processed"
           ],
           ["text", "."]
         ]

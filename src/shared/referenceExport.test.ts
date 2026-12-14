@@ -243,6 +243,19 @@ describe("event and degree fields in exports", () => {
     for (const url of ["d1", "d2", "c"])
       expect(ris).toContain(`UR  - https://example.org/${url}`);
   });
+  it("exports two fragments of one page as two resources", () => {
+    const ris = exportReference(
+      {
+        id: "doe-2023",
+        title: "Snowfall retrievals",
+        related:
+          "data\tData\thttps://example.org/files#raw\ndata\tProcessed\thttps://example.org/files#processed",
+      },
+      "ris",
+    );
+    expect(ris).toContain("UR  - https://example.org/files#raw");
+    expect(ris).toContain("UR  - https://example.org/files#processed");
+  });
   it("exports a list with a gap as the names given, marked incomplete", () => {
     const gapped: ReferenceMetadata = {
       id: "doe-2023",

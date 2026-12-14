@@ -112,11 +112,30 @@ final class metcomponents_bibresolve
     /** Two addresses name the same destination (referenceRelated.ts relatedKey()). */
     public static function relatedKey(string $url): string
     {
-        $key = preg_replace('/#.*$/u', '', trim($url));
-        $key = preg_replace('~^https?://(?:dx\.)?doi\.org/~iu', 'doi:', $key);
-        $key = preg_replace('~^https?://~iu', '', $key);
-        $key = preg_replace_callback('~^([^/]+)~u', static fn($m) => strtolower($m[1]), $key);
-        return preg_replace('~/+$~u', '', $key);
+        // Equivalent addresses only (referenceRelated.ts relatedKey()):
+        // scheme and host case, a default port and an empty path do not
+        // matter; path, query and fragment are kept as written.
+        $trimmed = trim($url);
+        if (preg_match('~^([A-Za-z][A-Za-z0-9+.-]*)://([^/?#]*)([^?#]*)(\?[^#]*)?(#.*)?$~u', $trimmed, $m) !== 1) {
+            return $trimmed;
+        }
+        $scheme = strtolower($m[1]);
+        $authority = $m[2];
+        $at = strrpos($authority, '@');
+        $userinfo = $at === false ? '' : substr($authority, 0, $at + 1);
+        $host = strtolower($at === false ? $authority : substr($authority, $at + 1));
+        $defaults = ['http' => '80', 'https' => '443'];
+        if (preg_match('/:(\d*)$/', $host, $port) === 1 && ($port[1] === '' || $port[1] === ($defaults[$scheme] ?? null))) {
+            $host = substr($host, 0, -strlen($port[0]));
+        }
+        $path = $m[3] !== '' ? $m[3] : '/';
+        $query = $m[4] ?? '';
+        $fragment = $m[5] ?? '';
+        if (($scheme === 'http' || $scheme === 'https') && $userinfo === '' && ($host === 'doi.org' || $host === 'dx.doi.org')
+            && $query === '' && $fragment === '' && strlen($path) > 1) {
+            return 'doi:' . mb_strtolower(rawurldecode(substr($path, 1)));
+        }
+        return $scheme . '://' . $userinfo . $host . $path . $query . $fragment;
     }
 
     /**
