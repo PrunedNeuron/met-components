@@ -135,6 +135,22 @@ const BARE_NUMBER = pattern("bareNumber");
 const REPORT_NUMBER = pattern("reportNumber");
 const REPORT_CODE = pattern("reportCode");
 const THESIS = pattern("thesis");
+
+/**
+ * The thesis type its own words name ("Bachelor's thesis", "B.Sc.
+ * thesis", "Masterarbeit", "PhD dissertation"), whatever their case. Only
+ * the degree words attached to the thesis phrase count, never a "Master"
+ * elsewhere in the entry. A bachelor's thesis has no BibTeX type of its
+ * own: it is the generic `thesis` (its words stay in `genre`).
+ * MIRRORED by bibextract.php thesisType().
+ */
+export function thesisType(phrase: string): string {
+  if (/\b(?:bachelor|b\.?\s?sc\b|b\.?\s?a\.)/iu.test(phrase)) return "thesis";
+  if (/\b(?:master|m\.?\s?sc\b|diplom)/iu.test(phrase)) return "mastersthesis";
+  if (/\b(?:ph\.?\s?d|doctoral|doktor)|^dissertation/iu.test(phrase))
+    return "phdthesis";
+  return "thesis";
+}
 const CHAPTER_IN = pattern("chapterIn");
 const DATASET = pattern("dataset", "iu");
 const SOFTWARE = pattern("software");
@@ -1474,11 +1490,7 @@ function inferType(
         : undefined,
     phdthesis: () => {
       if (!has("thesis") && !THESIS.test(text)) return undefined;
-      if (/Master|M\.?Sc|Diplom|Bachelor|B\.?Sc/u.test(text))
-        return "mastersthesis";
-      return /Ph\.?\s?D|Dissertation|Doktor|Doctoral/u.test(text)
-        ? "phdthesis"
-        : "thesis";
+      return thesisType(THESIS.exec(text)?.[0] ?? "");
     },
     techreport: () =>
       has("report") ||

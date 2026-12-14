@@ -209,6 +209,26 @@ describe("event and degree fields in exports", () => {
     );
     expect(ris).toMatch(/^UR {2}- https:\/\/doi\.org\/10\.5281\/zenodo\.1$/mu);
   });
+  it("exports a bachelor's thesis as a generic thesis that keeps its degree", () => {
+    const thesis: ReferenceMetadata = {
+      id: "roe-2022",
+      authors: "Roe, A.",
+      year: "2022",
+      title: "Snow on radar",
+      type: "thesis",
+      genre: "Bachelor's thesis",
+      publisher: "University of Bonn",
+    };
+    const bib = referenceToBibtex(thesis);
+    expect(bib).toMatch(/^@thesis\{/u);
+    expect(bib).toMatch(/type = \{Bachelor's thesis\}/u);
+    expect(exportReference(thesis, "ris")).toMatch(/^TY {2}- THES$/mu);
+    expect(exportReference(thesis, "ris")).toMatch(
+      /^M3 {2}- Bachelor's thesis$/mu,
+    );
+    const csl = JSON.parse(exportReference(thesis, "csl"))[0];
+    expect([csl.type, csl.genre]).toEqual(["thesis", "Bachelor's thesis"]);
+  });
   it("exports every related resource, several of one role included", () => {
     const ris = exportReference(
       {

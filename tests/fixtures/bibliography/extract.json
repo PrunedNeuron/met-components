@@ -812,6 +812,104 @@
       },
       "issues": [],
       "residual": []
+    },
+    {
+      "name": "a lowercase bachelor thesis is a generic thesis",
+      "input": "Roe, A., 2022: Snow on radar, bachelor thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "bachelor thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "thesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a B.Sc. thesis is a generic thesis",
+      "input": "Roe, A., 2022: Snow on radar, B.Sc. thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "B.Sc. thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "thesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a Bachelor's thesis is a generic thesis",
+      "input": "Roe, A., 2022: Snow on radar, Bachelor's thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "Bachelor's thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "thesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a master's thesis (any case) is a master's thesis",
+      "input": "Roe, A., 2022: Snow on radar, master's thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "master's thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "mastersthesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a Ph.D. thesis is a doctoral thesis",
+      "input": "Roe, A., 2022: Snow on radar, Ph.D. thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "Ph.D. thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "phdthesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a dissertation is a doctoral thesis",
+      "input": "Roe, A., 2022: Snow on radar, Dissertation, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "Dissertation",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "phdthesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a Master elsewhere in a doctoral entry does not make it a master's thesis",
+      "input": "Master, A., 2022: Snow on radar, PhD thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Master, A.",
+        "genre": "PhD thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "phdthesis"
+      },
+      "issues": [],
+      "residual": []
     }
   ]
 }

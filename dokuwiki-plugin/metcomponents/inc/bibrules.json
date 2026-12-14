@@ -173,7 +173,7 @@
     "bareNumber": "^\\d{1,6}$",
     "reportNumber": "^(.*?)\\s*\\b(?:Tech(?:nical)?\\.?\\s*(?:Rep(?:ort)?|Note|Memo(?:randum)?)\\.?|Report|Rep\\.|Technical Note|Note)\\s*(?:No\\.?\\s*)?([A-Z0-9][\\w./-]*)$",
     "reportCode": "^(?:[A-Z]{2,}[/-])+[A-Z]*-?\\d[\\w./+-]*$",
-    "thesis": "\\b(?:Ph\\.?\\s?D\\.?|Doctoral|Master'?s?|Diploma|Bachelor'?s?|M\\.?Sc\\.?|B\\.?Sc\\.?)?\\s*(?:[Tt]hesis|[Dd]issertation|Dissertation|Masterarbeit|Diplomarbeit|Doktorarbeit)\\b",
+    "thesis": "\\b(?:(?:[Pp]h\\.?\\s?[Dd]\\.?|[Dd]octoral|[Mm]aster(?:'?s)?|[Dd]iploma|[Bb]achelor(?:'?s)?|[MmBb]\\.?\\s?[Ss]c\\.?|[Bb]\\.?\\s?A\\.)\\s*)?(?:[Tt]hesis|[Dd]issertation|Masterarbeit|Bachelorarbeit|Diplomarbeit|Doktorarbeit)\\b",
     "edition": "^(\\d+)(?:st|nd|rd|th|\\.)\\s*(?:ed(?:ition)?|Aufl(?:age)?)\\.?$",
     "chapterIn": "^In:?\\s+(.+?)\\s*\\((?:eds?|Eds?|Hrsg|Hg)\\.?\\)\\s*[:.,]?\\s*(.+)$",
     "dataset": "\\[(?:Data\\s?set|Dataset|Data)\\]|\\bdata\\s?set\\b",

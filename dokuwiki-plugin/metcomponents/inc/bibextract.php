@@ -83,6 +83,21 @@ final class metcomponents_bibextract
     private static array $compiled = [];
 
     /** The shared rules (bibrules.json). */
+    /** The thesis type its own degree words name (referenceExtract.ts thesisType()). */
+    public static function thesisType(string $phrase): string
+    {
+        if (preg_match('/\b(?:bachelor|b\.?\s?sc\b|b\.?\s?a\.)/iu', $phrase) === 1) {
+            return 'thesis';
+        }
+        if (preg_match('/\b(?:master|m\.?\s?sc\b|diplom)/iu', $phrase) === 1) {
+            return 'mastersthesis';
+        }
+        if (preg_match('/\b(?:ph\.?\s?d|doctoral|doktor)|^dissertation/iu', $phrase) === 1) {
+            return 'phdthesis';
+        }
+        return 'thesis';
+    }
+
     public static function rules(): array
     {
         if (self::$rules === null) {
@@ -1368,11 +1383,8 @@ final class metcomponents_bibextract
                     break;
                 case 'phdthesis':
                     if ($has('thesis') || self::test('thesis', $text)) {
-                        if (preg_match('/Master|M\.?Sc|Diplom|Bachelor|B\.?Sc/u', $text) === 1) {
-                            $type = 'mastersthesis';
-                        } else {
-                            $type = preg_match('/Ph\.?\s?D|Dissertation|Doktor|Doctoral/u', $text) === 1 ? 'phdthesis' : 'thesis';
-                        }
+                        $phrase = preg_match(self::pattern('thesis'), $text, $m) === 1 ? $m[0] : '';
+                        $type = self::thesisType($phrase);
                     }
                     break;
                 case 'techreport':
