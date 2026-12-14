@@ -1432,7 +1432,11 @@ final class metcomponents_bibextract
                 return [];
             }
             if ($type !== null) {
-                return ['type' => $type, 'basis' => $basis];
+                // A container with only a DOI, or a bare publisher: generic
+                // evidence (referenceExtract.ts inferType()).
+                $weak = ($basis === 'article' && !isset($fields['volume']) && !isset($fields['pages']))
+                    || ($basis === 'book' && !isset($fields['isbn']));
+                return ['type' => $type, 'basis' => $basis] + ($weak ? ['weak' => true] : []);
             }
         }
         return [];
@@ -1700,8 +1704,13 @@ final class metcomponents_bibextract
                 $fields['processingLevel'] = $lm[1];
                 $cues[] = 'dataset';
             }
+            // Specific evidence, then the collection's hint, then weak
+            // generic evidence, then abstention (referenceExtract.ts).
             $type = self::inferType($fields, $cues, $cueText);
-            if (isset($type['type'])) {
+            if (isset($type['type']) && !empty($type['weak']) && (self::$hints['type'] ?? '') !== '') {
+                $fields['type'] = self::$hints['type'];
+                $evidence['typeBasis'] = 'hint';
+            } elseif (isset($type['type'])) {
                 $fields['type'] = $type['type'];
                 $evidence['typeBasis'] = $type['basis'];
             } elseif ((self::$hints['type'] ?? '') !== '') {

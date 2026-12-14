@@ -7569,6 +7569,229 @@
           ["text", "."]
         ]
       }
+    },
+    {
+      "name": "type-hint: a container with only a DOI is the collection's dataset (Shrestha 2021, TR32DB)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Shrestha, P., 2021: High resolution hydrological simulations over Bonn Radar Domain. CRC/TR32 Database (TR32DB), "
+        },
+        {
+          "text": "https://dx.doi.org/10.5880/TR32DB.40",
+          "href": "https://dx.doi.org/10.5880/TR32DB.40"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "dataset"
+      },
+      "expected": {
+        "record": {
+          "authors": "Shrestha, P.",
+          "year": "2021",
+          "title": "High resolution hydrological simulations over Bonn Radar Domain",
+          "containerTitle": "CRC/TR32 Database (TR32DB)",
+          "doi": "10.5880/TR32DB.40",
+          "type": "dataset",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Shrestha, P., 2021: High resolution hydrological simulations over Bonn Radar Domain, "
+          ],
+          ["i", "CRC/TR32 Database (TR32DB)"],
+          ["text", ", "],
+          [
+            "a",
+            "https://doi.org/10.5880/TR32DB.40",
+            "https://doi.org/10.5880/TR32DB.40"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: a journal with volume and pages stays an article in a dataset list",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Roe, A., 2020: A title, J. Atmos. Sci., 77, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-20-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-20-0001.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "dataset"
+      },
+      "expected": {
+        "record": {
+          "authors": "Roe, A.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "77",
+          "pages": "1-20",
+          "doi": "10.1175/JAS-D-20-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Roe, A., 2020: A title, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 77, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-20-0001.1",
+            "https://doi.org/10.1175/JAS-D-20-0001.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: a preprint stays a preprint in a dataset list",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Roe, A., 2024: A title, EGUsphere [preprint], "
+        },
+        {
+          "text": "https://doi.org/10.5194/egusphere-2024-1",
+          "href": "https://doi.org/10.5194/egusphere-2024-1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "dataset"
+      },
+      "expected": {
+        "record": {
+          "authors": "Roe, A.",
+          "year": "2024",
+          "title": "A title",
+          "containerTitle": "EGUsphere",
+          "doi": "10.5194/egusphere-2024-1",
+          "type": "preprint",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:[preprint]"],
+        "segments": [
+          ["text", "Roe, A., 2024: A title, "],
+          ["i", "EGUsphere"],
+          ["text", ", [preprint], "],
+          [
+            "a",
+            "https://doi.org/10.5194/egusphere-2024-1",
+            "https://doi.org/10.5194/egusphere-2024-1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: an explicit type outranks the collection's hint",
+      "attrs": {
+        "id": "x",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Shrestha, P., 2021: High resolution hydrological simulations over Bonn Radar Domain. CRC/TR32 Database (TR32DB), "
+        },
+        {
+          "text": "https://dx.doi.org/10.5880/TR32DB.40",
+          "href": "https://dx.doi.org/10.5880/TR32DB.40"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "dataset"
+      },
+      "expected": {
+        "record": {
+          "authors": "Shrestha, P.",
+          "year": "2021",
+          "title": "High resolution hydrological simulations over Bonn Radar Domain",
+          "containerTitle": "CRC/TR32 Database (TR32DB)",
+          "doi": "10.5880/TR32DB.40",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "doi": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Shrestha, P., 2021: High resolution hydrological simulations over Bonn Radar Domain, "
+          ],
+          ["i", "CRC/TR32 Database (TR32DB)"],
+          ["text", ", "],
+          [
+            "a",
+            "https://doi.org/10.5880/TR32DB.40",
+            "https://doi.org/10.5880/TR32DB.40"
+          ],
+          ["text", "."]
+        ]
+      }
     }
   ]
 }

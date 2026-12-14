@@ -1478,7 +1478,7 @@ function inferType(
   fields: ExtractedFields,
   cues: readonly string[],
   text: string,
-): { type?: string; basis?: string } {
+): { type?: string; basis?: string; weak?: boolean } {
   const container = fields.containerTitle ?? "";
   const has = (cue: string) => cues.includes(cue);
   const tests: Record<string, () => string | undefined> = {
@@ -1536,7 +1536,11 @@ function inferType(
   for (const basis of rules.types.order) {
     const type = tests[basis]?.();
     if (type === "") return {};
-    if (type) return { type, basis };
+    // A container with only a DOI, or a bare publisher: generic evidence.
+    const weak =
+      (basis === "article" && !fields.volume && !fields.pages) ||
+      (basis === "book" && !fields.isbn);
+    if (type) return { type, basis, ...(weak ? { weak } : {}) };
   }
   return {};
 }
@@ -1778,8 +1782,15 @@ export function extractReference(
       fields.processingLevel = level;
       cues.push("dataset");
     }
+    // Precedence: specific evidence in the entry, then the collection's
+    // hint, then weak generic evidence (a container with only a DOI is not
+    // enough to call a work a journal article), then abstention. (An
+    // explicit `type` attribute outranks all of these in resolveFields().)
     const type = inferType(fields, cues, cueText);
-    if (type.type) {
+    if (type.type && type.weak && hints.type) {
+      fields.type = hints.type;
+      evidence.typeBasis = "hint";
+    } else if (type.type) {
       fields.type = type.type;
       evidence.typeBasis = type.basis;
     } else if (hints.type) {
