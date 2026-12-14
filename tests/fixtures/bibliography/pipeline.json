@@ -7068,6 +7068,226 @@
           ["text", ", 80, 1-20."]
         ]
       }
+    },
+    {
+      "name": "status: a submitted thesis keeps its type; the status closes its details",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2024: Radar-based characterization of riming. Dissertation, University of Leipzig, submitted."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2024",
+          "status": "submitted",
+          "title": "Radar-based characterization of riming",
+          "publisher": "University of Leipzig",
+          "genre": "Dissertation",
+          "type": "phdthesis",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "genre": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Doe, J., 2024: Radar-based characterization of riming, Dissertation, University of Leipzig, submitted."
+          ]
+        ]
+      }
+    },
+    {
+      "name": "status: a dataset in preparation stays a dataset",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., in preparation: Cloud mask product. Zenodo, Version 1.0, "
+        },
+        {
+          "text": "https://doi.org/10.5281/zenodo.9.",
+          "href": "https://doi.org/10.5281/zenodo.9."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "status": "in preparation",
+          "title": "Cloud mask product",
+          "containerTitle": "Zenodo",
+          "version": "Version 1.0",
+          "doi": "10.5281/zenodo.9",
+          "type": "dataset",
+          "provenance": {
+            "authors": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "version": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., in preparation: Cloud mask product, "],
+          ["i", "Zenodo"],
+          ["text", ", Version 1.0, "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.9",
+            "https://doi.org/10.5281/zenodo.9"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "status: 'submitted to' a journal keeps the journal's abbreviation dot",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2024: Snowfall retrievals, submitted to "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2024",
+          "status": "submitted",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2024: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", " (submitted)."]
+        ]
+      }
+    },
+    {
+      "name": "chapter: a book title before its editors is the book, not an editor",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., in press: Riming in models. In: Clouds and Climate, A. Roe (Ed.), Springer, 1-20."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "status": "in press",
+          "title": "Riming in models",
+          "containerTitle": "Clouds and Climate",
+          "pages": "1-20",
+          "publisher": "Springer",
+          "editor": "Roe, A.",
+          "type": "incollection",
+          "provenance": {
+            "authors": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "pages": "extracted",
+            "publisher": "extracted",
+            "editor": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., in press: Riming in models, In: A. Roe (Ed.), "],
+          ["i", "Clouds and Climate"],
+          ["text", ", 1-20, Springer."]
+        ]
+      }
+    },
+    {
+      "name": "chapter: editors before the book title",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Riming. In: A. Roe and B. Poe (Eds.), Clouds and Climate, Springer, 1-20."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Riming",
+          "containerTitle": "Clouds and Climate",
+          "pages": "1-20",
+          "publisher": "Springer",
+          "editor": "Roe, A.; Poe, B.",
+          "type": "incollection",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "pages": "extracted",
+            "publisher": "extracted",
+            "editor": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: Riming, In: A. Roe and B. Poe (Eds.), "],
+          ["i", "Clouds and Climate"],
+          ["text", ", 1-20, Springer."]
+        ]
+      }
     }
   ]
 }

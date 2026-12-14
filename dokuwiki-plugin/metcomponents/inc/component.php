@@ -2388,8 +2388,10 @@ final class metcomponents_component_manifest
             }
         }
         // "in press", "accepted": shown where the year does not already hold it.
-        if ($get('year') !== '' && $get('status') !== '') {
-            $push(['text', '(' . $get('status') . ')'], $container !== '' ? ' ' : ', ');
+        // A status qualifies the container it was sent to; with none it
+        // closes the details (referenceMetadata.ts).
+        if ($get('year') !== '' && $get('status') !== '' && $container !== '') {
+            $push(['text', '(' . $get('status') . ')'], ' ');
         }
         $details = [];
         if ($type === 'techreport' && $get('number') !== '' && $container === '') {
@@ -2474,6 +2476,9 @@ final class metcomponents_component_manifest
         if ($get('issn') !== '') {
             $details[] = 'ISSN ' . $get('issn');
             $shown[] = 'issn';
+        }
+        if ($get('year') !== '' && $get('status') !== '' && $container === '') {
+            $details[] = $get('status');
         }
         if ($details !== []) {
             $push(['text', implode(', ', $details)], ', ');

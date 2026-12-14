@@ -1317,14 +1317,18 @@ final class metcomponents_bibextract
         $issues = [];
         $residual = [];
         if (self::test('chapterIn', $after, $m)) {
-            $editors = self::parseAuthorRun($m[1]);
+            // "In: Clouds and Climate, A. Roe (Ed.), Springer": the book's
+            // title leads its editors (referenceExtract.ts BOOK_BEFORE_EDITORS).
+            $lead = preg_match('/^((?:(?!\b\p{Lu}\.)[^,])+?\s[^,]+?),\s+(\p{Lu}\.(?:\s?-?\p{Lu}\.)*\s+\p{Lu}.*)$/u', $m[1], $lm) === 1;
+            $run = $lead ? $lm[2] : $m[1];
+            $editors = self::parseAuthorRun($run);
             if ($editors !== null && isset($editors['names']) && !$editors['incomplete']) {
                 $fields['editor'] = implode('; ', $editors['names']);
             } else {
                 $issues[] = 'editors-ambiguous';
-                $residual[] = $m[1];
+                $residual[] = $run;
             }
-            $book = $m[2];
+            $book = $lead ? $lm[1] . ', ' . $m[2] : $m[2];
         } else {
             $book = preg_replace('/^In:?\s+/u', '', $after) ?? $after;
         }
@@ -1659,6 +1663,11 @@ final class metcomponents_bibextract
             }
             // Type cue words count outside the title only: "A dataset of
             // ..." or "... of a preprint" names the subject, not the kind.
+            // The entry's closing period took the abbreviation's; the authored
+            // italics show it belongs to the name (referenceExtract.ts).
+            if (isset($fields['containerTitle']) && !str_ends_with($fields['containerTitle'], '.') && isset(self::$italics[$fields['containerTitle'] . '.'])) {
+                $fields['containerTitle'] .= '.';
+            }
             $cueText = isset($fields['title']) ? self::replaceFirst($fields['title'], ' ', $text) : $text;
             $cues = $tail['cues'] ?? [];
             // "Level 0 data for: ...": the title names the processing level

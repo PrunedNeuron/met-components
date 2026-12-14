@@ -907,7 +907,7 @@ function classifyDetails(
       // to Tellus" names the container itself).
       locator = !m?.[2];
       if (m?.[2] && !fields.containerTitle)
-        fields.containerTitle = clean(m?.[2]);
+        fields.containerTitle = containerName(clean(m?.[2]));
     } else if (THESIS.test(text)) {
       result.cues.push("thesis");
       // "Dissertation", "Ph.D. thesis": the kind of degree, a field; a
@@ -1394,6 +1394,11 @@ function decide(candidates: Candidate[]): TailResult {
   };
 }
 
+/** "Clouds and Climate, A. Roe": a title of several words, no initials,
+ * then the editors from their first initial. */
+const BOOK_BEFORE_EDITORS =
+  /^((?:(?!\b\p{Lu}\.)[^,])+?\s[^,]+?),\s+(\p{Lu}\.(?:\s?-?\p{Lu}\.)*\s+\p{Lu}.*)$/u;
+
 function parseChapter(
   parts: readonly Part[],
   inIndex: number,
@@ -1407,14 +1412,19 @@ function parseChapter(
   const m = CHAPTER_IN.exec(after);
   let book: string;
   if (m) {
-    const editors = parseAuthorRun(m[1] as string);
+    // "In: Clouds and Climate, A. Roe (Ed.), Springer": the book's title
+    // leads, its editors follow - a lead of several words with no
+    // initials is no name.
+    const lead = BOOK_BEFORE_EDITORS.exec(m[1] as string);
+    const run = lead ? (lead[2] as string) : (m[1] as string);
+    const editors = parseAuthorRun(run);
     if (editors && "names" in editors && !editors.incomplete)
       fields.editor = editors.names.join("; ");
     else {
       issues.push("editors-ambiguous");
-      residual.push(m[1] as string);
+      residual.push(run);
     }
-    book = m[2] as string;
+    book = lead ? `${lead[1]}, ${m[2]}` : (m[2] as string);
   } else {
     book = after.replace(/^In:?\s+/u, "");
   }
@@ -1723,6 +1733,14 @@ export function extractReference(
     }
     // Type cue words count outside the title only: "A dataset of ..." or
     // "... of a preprint" names the subject, not the kind of work.
+    // "submitted to //J. Atmos. Sci.//": the entry's closing period took
+    // the abbreviation's; the authored italics show it belongs to the name.
+    if (
+      fields.containerTitle &&
+      !fields.containerTitle.endsWith(".") &&
+      italics.has(`${fields.containerTitle}.`)
+    )
+      fields.containerTitle = `${fields.containerTitle}.`;
     const cueText = fields.title ? text.replace(fields.title, " ") : text;
     const cues = [...(tail?.cues ?? [])];
     // "Level 0 data for: A Microwave Scattering Database ...": the title

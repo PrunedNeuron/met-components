@@ -1701,11 +1701,11 @@ export function referenceCoverage(
   }
 
   // "in press", "accepted": shown where the year does not already hold it.
-  if (metadata.year && metadata.status)
-    push(
-      { kind: "text", value: `(${metadata.status})` },
-      container ? " " : ", ",
-    );
+  // "J. Atmos. Sci. (submitted)": a status qualifies the container it was
+  // sent to; with none it closes the details ("..., University of
+  // Leipzig, submitted").
+  if (metadata.year && metadata.status && container)
+    push({ kind: "text", value: `(${metadata.status})` }, " ");
 
   const details: string[] = [];
   if (type === "techreport" && metadata.number && !container) {
@@ -1798,6 +1798,8 @@ export function referenceCoverage(
     details.push(`ISSN ${metadata.issn}`);
     shown.add("issn");
   }
+  if (metadata.year && metadata.status && !container)
+    details.push(metadata.status);
   if (details.length > 0)
     push({ kind: "text", value: details.join(", ") }, ", ");
 
