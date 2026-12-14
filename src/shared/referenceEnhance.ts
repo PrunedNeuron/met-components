@@ -164,28 +164,43 @@ export function removeEnhancements(root: Element): void {
   }
 }
 
-/** The enhancements each root shows, so an unchanged view is left alone. */
-const shownEnhancements = new WeakMap<Element, string>();
+/** What each root shows: the enhancements asked for and the wrappers
+ * that applying them produced, so an unchanged view is left alone. */
+const shownEnhancements = new WeakMap<
+  Element,
+  { key: string; wrappers: string }
+>();
+
+/** The enhancement wrappers under `root`, in document order: kind,
+ * target and text of each. An enhancement whose text is absent is never
+ * applied, so this - not the request - is what "already shown" means. */
+const wrapperSignature = (root: Element): string =>
+  JSON.stringify(
+    Array.from(root.querySelectorAll(`[${ENHANCED_ATTRIBUTE}]`), (el) => [
+      el.getAttribute(ENHANCED_ATTRIBUTE),
+      el.localName,
+      el.getAttribute("href"),
+      el.textContent,
+    ]),
+  );
 
 /**
  * Makes `root` show exactly `enhancements` (none: the body as written).
- * Touches the DOM only when they differ from what `root` already shows,
- * so re-rendering an unchanged reference never rebuilds its wrappers -
- * and never feeds the mutation observers that re-render it.
+ * Touches the DOM only when what it shows differs from what applying
+ * them produced last time: a wrapper removed, edited, duplicated or
+ * stale - even while others remain - rebuilds them all; an unchanged
+ * reference is never rewritten, so it never feeds the mutation observers
+ * that re-render it.
  */
 export function reconcileEnhancements(
   root: Element,
   enhancements: readonly Enhancement[],
 ): void {
   const key = JSON.stringify(enhancements);
-  const present = root.querySelectorAll(`[${ENHANCED_ATTRIBUTE}]`).length;
-  if (
-    shownEnhancements.get(root) === key &&
-    present <= enhancements.length &&
-    (present > 0 || enhancements.length === 0)
-  )
-    return;
-  if (present > 0) removeEnhancements(root);
+  const shown = shownEnhancements.get(root);
+  const current = wrapperSignature(root);
+  if (shown?.key === key && shown.wrappers === current) return;
+  if (current !== "[]") removeEnhancements(root);
   applyEnhancements(root, enhancements);
-  shownEnhancements.set(root, key);
+  shownEnhancements.set(root, { key, wrappers: wrapperSignature(root) });
 }

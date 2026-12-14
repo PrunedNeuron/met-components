@@ -306,6 +306,83 @@ describe("reconcileEnhancements", () => {
   });
 });
 
+describe("reconcileEnhancements: partial DOM changes", () => {
+  const BODY = "Doe, J., 2020: A title, Some Journal, 1, 2-3, doi:10.1000/xyz.";
+  const both = [
+    { kind: "container" as const, tag: "i" as const, text: "Some Journal" },
+    {
+      kind: "doi" as const,
+      text: "doi:10.1000/xyz",
+      href: "https://doi.org/10.1000/xyz",
+    },
+  ];
+  const setup = () => {
+    const host = document.createElement("div");
+    host.textContent = BODY;
+    reconcileEnhancements(host, both);
+    expect(host.querySelectorAll("[data-met-enhanced]")).toHaveLength(2);
+    return host;
+  };
+  const expectBoth = (host: Element) => {
+    expect(host.querySelector("i[data-met-enhanced]")?.textContent).toBe(
+      "Some Journal",
+    );
+    expect(
+      host.querySelector("a[data-met-enhanced]")?.getAttribute("href"),
+    ).toBe("https://doi.org/10.1000/xyz");
+    expect(host.querySelectorAll("[data-met-enhanced]")).toHaveLength(2);
+    expect(host.textContent).toBe(BODY);
+  };
+
+  it("restores a wrapper that disappeared while the other remains", () => {
+    const host = setup();
+    const link = host.querySelector("a[data-met-enhanced]") as Element;
+    link.replaceWith(...Array.from(link.childNodes));
+    reconcileEnhancements(host, both);
+    expectBoth(host);
+  });
+
+  it("rebuilds a wrapper whose text went stale", () => {
+    const host = setup();
+    (host.querySelector("i[data-met-enhanced]") as Element).textContent =
+      "Other Journal";
+    reconcileEnhancements(host, both);
+    // The edited text is the body now: the stale wrapper is unwrapped and
+    // the container, no longer in the text, is not wrapped again.
+    expect(host.querySelector("i[data-met-enhanced]")).toBeNull();
+    expect(host.querySelector("a[data-met-enhanced]")).not.toBeNull();
+    expect(host.textContent).toContain("Other Journal");
+  });
+
+  it("removes a duplicated wrapper", () => {
+    const host = setup();
+    const extra = host.querySelector("i[data-met-enhanced]")?.cloneNode(true);
+    host.append(extra as Node);
+    reconcileEnhancements(host, both);
+    expect(host.querySelectorAll("i[data-met-enhanced]")).toHaveLength(1);
+  });
+
+  it("is idempotent and silent once reconciled", async () => {
+    const host = setup();
+    const link = host.querySelector("a[data-met-enhanced]") as Element;
+    link.replaceWith(...Array.from(link.childNodes));
+    reconcileEnhancements(host, both);
+    const records: MutationRecord[] = [];
+    const observer = new MutationObserver((r) => records.push(...r));
+    observer.observe(host, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    reconcileEnhancements(host, both);
+    reconcileEnhancements(host, both);
+    await Promise.resolve();
+    expect(observer.takeRecords().length + records.length).toBe(0);
+    observer.disconnect();
+    expectBoth(host);
+  });
+});
+
 describe("residualRole: restatements of the lead author and own links", () => {
   const record = {
     authors: "Chen, J.-Y.; Trömel, S.",
