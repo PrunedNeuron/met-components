@@ -522,6 +522,57 @@ final class metcomponents_seo_build
     }
 
     /**
+     * Where a cited work appeared, as its type allows - never guessed: a
+     * journal (Periodical > Volume > Issue) only for an article, or an
+     * untyped work with a volume or issue; proceedings and book series as
+     * plain creative works; a chapter's book; a dataset's repository as a
+     * data catalogue. A thesis's university is its sourceOrganization and
+     * software's repository is no container, so neither gets one here.
+     */
+    private function referenceContainer(array &$work, array $ref, string $type): void
+    {
+        $name = $ref['container-title'];
+        $bibType = strtolower(preg_replace('/[^a-z]/i', '', (string) ($ref['type'] ?? '')) ?? '');
+        $journal = in_array($bibType, ['article', 'journal', 'journalarticle'], true)
+            || ($bibType === '' && (isset($ref['volume']) || isset($ref['issue'])));
+        if ($type === 'Thesis' || $type === 'SoftwareSourceCode') {
+            return;
+        }
+        if ($type === 'Dataset') {
+            $work['includedInDataCatalog'] = ['@type' => 'DataCatalog', 'name' => $name];
+            return;
+        }
+        if ($type === 'Chapter') {
+            $work['isPartOf'] = ['@type' => 'Book', 'name' => $name];
+            return;
+        }
+        if ($type === 'Report') {
+            // A report's container is its issuing institution, or a series.
+            if (preg_match('/\b(?:Institut[a-z]*|Universit[a-z]*|Laborator[a-z]*|Agency|Service|Centre|Center|Office|Organi[sz]ation|Administration|Wetterdienst|Survey)\b/u', $name) === 1) {
+                $work['publisher'] ??= ['@type' => 'Organization', 'name' => $name];
+            } else {
+                $work['isPartOf'] = ['@type' => 'CreativeWorkSeries', 'name' => $name];
+            }
+            return;
+        }
+        if (!$journal) {
+            $work['isPartOf'] = ['@type' => 'CreativeWork', 'name' => $name];
+            return;
+        }
+        $container = ['@type' => 'Periodical', 'name' => $name];
+        if (isset($ref['issn'])) {
+            $container['issn'] = $ref['issn'];
+        }
+        if (isset($ref['volume'])) {
+            $container = ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $container];
+        }
+        if (isset($ref['issue'])) {
+            $container = ['@type' => 'PublicationIssue', 'issueNumber' => $ref['issue'], 'isPartOf' => $container];
+        }
+        $work['isPartOf'] = $container;
+    }
+
+    /**
      * Each recorded reference as a cited work. A reference's identity is its
      * DOI URL (search engines merge every page citing it), else a page-scoped
      * id from its anchor - the one citations link to.
@@ -564,7 +615,9 @@ final class metcomponents_seo_build
                 $date = $ref['year'];
             }
             $work['datePublished'] = $date;
-            if (isset($ref['publisher'])) {
+            // A thesis's university grants it (sourceOrganization, below);
+            // it is not the thesis's publisher.
+            if (isset($ref['publisher']) && $type !== 'Thesis') {
                 $work['publisher'] = ['@type' => 'Organization', 'name' => $ref['publisher']];
             }
             if (isset($ref['version'])) {
@@ -585,20 +638,7 @@ final class metcomponents_seo_build
                 $work['genre'] = $ref['genre'];
             }
             if (isset($ref['container-title'])) {
-                $container = ['@type' => $type === 'Chapter' ? 'Book' : ($type === 'ScholarlyArticle' && preg_match('/^(?:inproceedings|conference|proceedings)$/', strtolower((string) ($ref['type'] ?? ''))) === 1 ? 'CreativeWork' : 'Periodical'), 'name' => $ref['container-title']];
-                if ($container['@type'] === 'Periodical') {
-                    // Periodical > PublicationVolume > PublicationIssue, as deep as the metadata goes.
-                    if (isset($ref['issn'])) {
-                        $container['issn'] = $ref['issn'];
-                    }
-                    if (isset($ref['volume'])) {
-                        $container = ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $container];
-                    }
-                    if (isset($ref['issue'])) {
-                        $container = ['@type' => 'PublicationIssue', 'issueNumber' => $ref['issue'], 'isPartOf' => $container];
-                    }
-                }
-                $work['isPartOf'] = $container;
+                $this->referenceContainer($work, $ref, $type);
             }
             if (isset($ref['pages'])) {
                 $work['pagination'] = $ref['pages'];
@@ -628,8 +668,11 @@ final class metcomponents_seo_build
             $licence = metcomponents_seo::license($ref['license'] ?? '');
             $work['license'] = $licence['url'];
             $work['keywords'] = isset($ref['keywords']) ? implode(', ', metcomponents_seo::listOf($ref['keywords'], ',', 20)) : null;
-            if ($type === 'Thesis' && isset($ref['container-title'])) {
-                $work['sourceOrganization'] = ['@type' => 'Organization', 'name' => $ref['container-title']];
+            // The university a thesis was written at: the extracted
+            // publisher, else an authored container.
+            $institution = $ref['publisher'] ?? $ref['container-title'] ?? null;
+            if ($type === 'Thesis' && $institution !== null) {
+                $work['sourceOrganization'] = ['@type' => 'Organization', 'name' => $institution];
             }
             $this->add($work);
             if ($anchor !== null) {

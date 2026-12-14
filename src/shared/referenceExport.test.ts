@@ -209,6 +209,81 @@ describe("event and degree fields in exports", () => {
     );
     expect(ris).toMatch(/^UR {2}- https:\/\/doi\.org\/10\.5281\/zenodo\.1$/mu);
   });
+  // The real PROM records, as the extractor reads them (theses.txt).
+  const ockenfuss: ReferenceMetadata = {
+    id: "ockenfuss-2026",
+    authors: "Ockenfuss, P.",
+    year: "2026",
+    title: "Radar-based characterization of riming in non-convective clouds",
+    publisher: "Ludwig-Maximilians-University of Munich",
+    genre: "Dissertation",
+    doi: "10.5282/edoc.37599",
+    type: "phdthesis",
+  };
+  const kocher: ReferenceMetadata = {
+    id: "kocher-2023",
+    authors: "Köcher, G.",
+    year: "2023",
+    title:
+      "Convective cloud microphysical parameterizations in a numerical weather prediction model: an evaluation with polarimetric radar observations",
+    publisher: "Ludwig-Maximilians-University of Munich",
+    genre: "Dissertation",
+    doi: "10.5282/edoc.32170",
+    type: "phdthesis",
+  };
+  it("exports a dissertation's university as its school, once", () => {
+    expect(exportReference(ockenfuss, "bibtex")).toBe(
+      [
+        "@phdthesis{ockenfuss2026,",
+        "  author = {Ockenfuss, P.},",
+        "  title = {{Radar-based characterization of riming in non-convective clouds}},",
+        "  school = {Ludwig-Maximilians-University of Munich},",
+        "  year = {2026},",
+        "  type = {Dissertation},",
+        "  doi = {10.5282/edoc.37599},",
+        "}",
+      ].join("\n"),
+    );
+    const bib = exportReference(kocher, "bibtex");
+    expect(bib).toMatch(/^@phdthesis\{kocher2023,/u);
+    expect(bib).toContain("school = {Ludwig-Maximilians-University of Munich}");
+    expect(bib).not.toMatch(/\bpublisher =/u);
+    expect(bib).toContain("type = {Dissertation}");
+    const ris = exportReference(kocher, "ris");
+    for (const line of [
+      "TY  - THES",
+      "AU  - Köcher, G.",
+      "PY  - 2023",
+      "PB  - Ludwig-Maximilians-University of Munich",
+      "M3  - Dissertation",
+      "DO  - 10.5282/edoc.32170",
+    ])
+      expect(ris).toContain(line);
+    const csl = JSON.parse(exportReference(ockenfuss, "csl"))[0];
+    expect(csl).toMatchObject({
+      type: "thesis",
+      publisher: "Ludwig-Maximilians-University of Munich",
+      genre: "Dissertation",
+      DOI: "10.5282/edoc.37599",
+      issued: { "date-parts": [[2026]] },
+    });
+  });
+  it("keeps a thesis's container when it also names a university", () => {
+    const bib = exportReference(
+      { ...ockenfuss, containerTitle: "Faculty of Physics series" },
+      "bibtex",
+    );
+    expect(bib).toContain("school = {Ludwig-Maximilians-University of Munich}");
+    expect(bib).toContain("howpublished = {Faculty of Physics series}");
+  });
+  it("takes a thesis's school from its container when no publisher is known", () => {
+    const { publisher: _, ...rest } = ockenfuss;
+    const bib = exportReference(
+      { ...rest, containerTitle: "University of Bonn" },
+      "bibtex",
+    );
+    expect(bib).toContain("school = {University of Bonn}");
+  });
   it("exports a bachelor's thesis as a generic thesis that keeps its degree", () => {
     const thesis: ReferenceMetadata = {
       id: "roe-2022",

@@ -183,14 +183,32 @@ function bibtexKey(metadata: ReferenceMetadata): string {
 export function referenceToBibtex(metadata: ReferenceMetadata): string {
   const type = entryType(metadata);
   const container = containerField(type);
+  // A thesis names its university once, as `school`: the extractor reads
+  // it as the publisher, an author may give it as the container.
+  const thesis = container === "school";
+  const school = thesis
+    ? (metadata.publisher ?? metadata.containerTitle)
+    : undefined;
   const fields: Array<[string, string | undefined]> = [
     ["author", encodeNames(metadata.authors, metadata.authorsIncomplete)],
     ["editor", encodeNames(metadata.editor)],
     // Double braces keep "C-band", "PAMTRA" and "Doppler" as written.
     ["title", metadata.title ? `{${escapeText(metadata.title)}}` : undefined],
+    thesis
+      ? ["school", school && escapeText(school)]
+      : [
+          container ?? "howpublished",
+          metadata.containerTitle && escapeText(metadata.containerTitle),
+        ],
+    // A container given besides the university is not lost.
     [
-      container ?? "howpublished",
-      metadata.containerTitle && escapeText(metadata.containerTitle),
+      "howpublished",
+      thesis &&
+      metadata.publisher &&
+      metadata.containerTitle &&
+      metadata.containerTitle !== metadata.publisher
+        ? escapeText(metadata.containerTitle)
+        : undefined,
     ],
     ["year", metadata.year?.replace(/[a-z]$/i, "")],
     ["volume", metadata.volume && escapeText(metadata.volume)],
@@ -201,7 +219,12 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
         escapeText((metadata.issue ?? metadata.number) as string),
     ],
     ["pages", metadata.pages && encodePages(metadata.pages)],
-    ["publisher", metadata.publisher && escapeText(metadata.publisher)],
+    [
+      "publisher",
+      !thesis && metadata.publisher
+        ? escapeText(metadata.publisher)
+        : undefined,
+    ],
     // A thesis or report states its kind ("Dissertation").
     ["type", metadata.genre && escapeText(metadata.genre)],
     ["version", metadata.version && escapeText(metadata.version)],
