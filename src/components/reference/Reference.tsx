@@ -62,6 +62,8 @@ export type ReferenceProps = SchemaProps & {
   id: string;
   /** Override the bibliography's displayed-content source. */
   contentSource?: ContentSource;
+  /** A named bundle of formatting settings (`meteo`, `apa`, `compact`); this reference's own settings win over it, and it wins over the bibliography's. */
+  profile?: string;
   /** Override the bibliography's generated author formatting. */
   authorStyle?: AuthorStyle;
   /** Override the bibliography's word before the last generated author (`and`, `ampersand`, `none`). */
@@ -368,6 +370,7 @@ export function Reference({
   titleStyle,
   doiStyle,
   linkTarget,
+  profile,
   container,
 }: ReferenceProps & { container?: ShadowRoot }) {
   const host =
@@ -395,6 +398,7 @@ export function Reference({
     titleStyle,
     doiStyle,
     linkTarget,
+    profile,
   });
   const decision = decideReferenceContent(metadata, presentation, hasBody);
   const displayedContent = decision.content;

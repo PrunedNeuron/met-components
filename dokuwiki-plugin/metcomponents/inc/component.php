@@ -101,9 +101,20 @@ final class metcomponents_component_manifest
         // the site's runtime config (conf/metcomponents.json), the built-in
         // default (bibrules.json presentationDefaults, shared with the
         // client). An invalid value falls through to the next level.
+        // A named profile (bibliographyProfiles.json "formats") sits just
+        // below the explicit settings of the level that names it.
         $defaults = metcomponents_bibextract::rules()['presentationDefaults'] ?? [];
-        $pick = static function (string $key, string $prop, array $allowed) use ($attrs, $parent, $defaults): string {
-            foreach ([$attrs[$key] ?? null, $parent[$key] ?? null, self::siteBibliographyDefault($prop, '')] as $value) {
+        $formats = metcomponents_bibextract::rules()['formats'] ?? [];
+        $profiled = static function ($name, string $prop) use ($formats) {
+            return is_string($name) && is_array($formats[$name] ?? null) ? ($formats[$name][$prop] ?? null) : null;
+        };
+        $pick = static function (string $key, string $prop, array $allowed) use ($attrs, $parent, $defaults, $profiled): string {
+            $candidates = [
+                $attrs[$key] ?? null, $profiled($attrs['profile'] ?? null, $prop),
+                $parent[$key] ?? null, $profiled($parent['profile'] ?? null, $prop),
+                self::siteBibliographyDefault($prop, ''), $profiled(self::siteBibliographyDefault('profile', ''), $prop),
+            ];
+            foreach ($candidates as $value) {
                 if (is_string($value) && in_array($value, $allowed, true)) {
                     return $value;
                 }

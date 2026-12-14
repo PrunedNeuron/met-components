@@ -1,6 +1,10 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
 import { tabsContract } from "../../../contracts/tabs.contract";
 import {
+  type ProfiledSetting,
+  profileSetting,
+} from "../../../shared/bibliographySettings";
+import {
   type BodyPiece,
   buildBodyModel,
   textHash,
@@ -1186,8 +1190,18 @@ class Compiler {
       // component.php referencePresentation(): the reference, then its
       // bibliography, then the built-in default (the docs have no site
       // config); an invalid value falls through.
+      // A level's named profile sits just below that level's own setting.
       const pick = <T>(resolve: (value: unknown) => T, key: string): T => {
-        for (const value of [n.attrs[key], owner?.[key]])
+        const prop = key.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+        // Unprofiled keys (link target, extract, ...) read as undefined.
+        const profiled = (name: unknown) =>
+          profileSetting(name, prop as ProfiledSetting);
+        for (const value of [
+          n.attrs[key],
+          profiled(n.attrs.profile),
+          owner?.[key],
+          profiled(owner?.profile),
+        ])
           if (value !== undefined && resolve(value) === value)
             return value as T;
         return resolve(undefined);

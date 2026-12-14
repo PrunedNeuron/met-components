@@ -1450,6 +1450,10 @@ export interface MetBibliographyAttributes {
    */
   "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
   /**
+   * A named bundle of the formatting settings: `meteo` (the built-in style), `apa` (surname-first authors joined with &) or `compact` (DOIs as a short link). A setting given on the list wins over its profile; the list's profile wins over the site's settings. A reference's own settings and profile win over the list's.
+   */
+  "profile"?: "meteo" | "apa" | "compact";
+  /**
    * Where the links the bibliography renders open (generated and enhanced entries, the DOI action): `new-tab` (default) or `same-tab`. Links written in a manual body are left as authored. A reference's own `link-target` wins.
    */
   "link-target"?: "new-tab" | "same-tab";
@@ -1495,6 +1499,10 @@ export interface MetReferenceAttributes {
    * Which rendering of an authored reference is shown. `generated` (default): a formatted entry built from the resolved fields when the authored text was read and can be rebuilt faithfully (or, with extraction off, when the explicit attributes complete the entry type); text that only restates a field (matched to that field, never by shared words) is stated once, and a short note no field holds is kept as written. Text it cannot place, a variant of a field, or a missing or ambiguous field keeps the authored text, shown `enhanced`: nothing the author wrote is dropped. `auto`: the same as `generated` (kept for compatibility). `enhanced`: always the authored wording, order and markup, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked). `manual`: the authored text exactly as written. Metadata is read from the text in every case (unless `extract="off"`), for citations, previews and exports. With no body, every source shows the metadata entry.
    */
   "content-source"?: "auto" | "manual" | "generated" | "enhanced";
+  /**
+   * A named bundle of formatting settings for this reference: `meteo`, `apa` (surname-first authors joined with &) or `compact` (DOIs as a short link). The reference's own settings win over its profile, which wins over the bibliography's settings.
+   */
+  "profile"?: "meteo" | "apa" | "compact";
   /**
    * Override the bibliography's author order for metadata-generated entries.
    */

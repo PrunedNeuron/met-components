@@ -14,6 +14,7 @@
  * every slotted reference - no JavaScript or observer involved.
  */
 
+import profilesJson from "./bibliographyProfiles.json";
 import { type ExtractMode, resolveExtractMode } from "./extractMode";
 import {
   type AuthorConjunction,
@@ -32,6 +33,33 @@ import {
   type TitleStyle,
 } from "./referenceMetadata";
 import { getRuntimeConfigOverride } from "./runtimeConfigState";
+
+/** The presentation settings a formatting profile bundles. */
+export type ProfiledSetting =
+  | "authorStyle"
+  | "authorConjunction"
+  | "containerStyle"
+  | "titleStyle"
+  | "doiStyle";
+const FORMAT_PROFILES = Object.fromEntries(
+  Object.entries(profilesJson.formats).filter(
+    (entry): entry is [string, Record<ProfiledSetting, string>] =>
+      typeof entry[1] === "object",
+  ),
+);
+/** A known profile's name, else undefined. */
+export const resolveFormatProfile = (value: unknown): string | undefined =>
+  typeof value === "string" && Object.hasOwn(FORMAT_PROFILES, value)
+    ? value
+    : undefined;
+/** What a profile sets a setting to (undefined: no such profile). */
+export const profileSetting = (
+  profile: unknown,
+  key: ProfiledSetting,
+): string | undefined => {
+  const name = resolveFormatProfile(profile);
+  return name ? FORMAT_PROFILES[name]?.[key] : undefined;
+};
 
 const BIBLIOGRAPHY_VARIANTS = ["plain", "soft", "legacy", "cards"] as const;
 export type BibliographyVariant = (typeof BIBLIOGRAPHY_VARIANTS)[number];
@@ -201,7 +229,7 @@ export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
 
 /** The first value a resolver accepts as it is (an invalid value at one
  * level falls through to the next, as on the server). */
-function firstValid<T>(
+export function firstValid<T>(
   resolve: (value: unknown) => T,
   ...values: unknown[]
 ): T | undefined {
@@ -222,22 +250,22 @@ function standaloneReferenceSettings(): ReferenceSettings {
     | undefined;
   if (!site) return STANDALONE_REFERENCE_SETTINGS;
   const base = STANDALONE_REFERENCE_SETTINGS;
+  // Each setting: the site's own value, else its profile's, else built-in.
+  const pick = <T>(resolve: (value: unknown) => T, key: ProfiledSetting) =>
+    firstValid(resolve, site[key], profileSetting(site.profile, key));
   return {
     ...base,
     contentSource:
       firstValid(resolveContentSource, site.contentSource) ??
       base.contentSource,
-    authorStyle:
-      firstValid(resolveAuthorStyle, site.authorStyle) ?? base.authorStyle,
+    authorStyle: pick(resolveAuthorStyle, "authorStyle") ?? base.authorStyle,
     authorConjunction:
-      firstValid(resolveAuthorConjunction, site.authorConjunction) ??
+      pick(resolveAuthorConjunction, "authorConjunction") ??
       base.authorConjunction,
     containerStyle:
-      firstValid(resolveContainerStyle, site.containerStyle) ??
-      base.containerStyle,
-    titleStyle:
-      firstValid(resolveTitleStyle, site.titleStyle) ?? base.titleStyle,
-    doiStyle: firstValid(resolveDoiStyle, site.doiStyle) ?? base.doiStyle,
+      pick(resolveContainerStyle, "containerStyle") ?? base.containerStyle,
+    titleStyle: pick(resolveTitleStyle, "titleStyle") ?? base.titleStyle,
+    doiStyle: pick(resolveDoiStyle, "doiStyle") ?? base.doiStyle,
     linkTarget:
       firstValid(resolveLinkTarget, site.linkTarget) ?? base.linkTarget,
     extract: resolveExtractMode(site.extract) ?? base.extract,
@@ -255,6 +283,8 @@ export function resolveReferencePresentation(
     titleStyle?: string | null;
     doiStyle?: string | null;
     linkTarget?: string | null;
+    /** The reference's own formatting profile. */
+    profile?: string | null;
   },
 ): {
   contentSource: ContentSource;
@@ -267,23 +297,40 @@ export function resolveReferencePresentation(
 } {
   return {
     doiStyle:
-      firstValid(resolveDoiStyle, explicit.doiStyle) ?? settings.doiStyle,
+      firstValid(
+        resolveDoiStyle,
+        explicit.doiStyle,
+        profileSetting(explicit.profile, "doiStyle"),
+      ) ?? settings.doiStyle,
     linkTarget:
       firstValid(resolveLinkTarget, explicit.linkTarget) ?? settings.linkTarget,
     containerStyle:
-      firstValid(resolveContainerStyle, explicit.containerStyle) ??
-      settings.containerStyle,
+      firstValid(
+        resolveContainerStyle,
+        explicit.containerStyle,
+        profileSetting(explicit.profile, "containerStyle"),
+      ) ?? settings.containerStyle,
     titleStyle:
-      firstValid(resolveTitleStyle, explicit.titleStyle) ?? settings.titleStyle,
+      firstValid(
+        resolveTitleStyle,
+        explicit.titleStyle,
+        profileSetting(explicit.profile, "titleStyle"),
+      ) ?? settings.titleStyle,
     contentSource:
       firstValid(resolveContentSource, explicit.contentSource) ??
       settings.contentSource,
     authorStyle:
-      firstValid(resolveAuthorStyle, explicit.authorStyle) ??
-      settings.authorStyle,
+      firstValid(
+        resolveAuthorStyle,
+        explicit.authorStyle,
+        profileSetting(explicit.profile, "authorStyle"),
+      ) ?? settings.authorStyle,
     authorConjunction:
-      firstValid(resolveAuthorConjunction, explicit.authorConjunction) ??
-      settings.authorConjunction,
+      firstValid(
+        resolveAuthorConjunction,
+        explicit.authorConjunction,
+        profileSetting(explicit.profile, "authorConjunction"),
+      ) ?? settings.authorConjunction,
   };
 }
 

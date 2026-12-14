@@ -284,6 +284,7 @@ export const bibliographyDefaults: BibliographyDefaults = {
   titleStyle: "plain",
   doiStyle: "url",
   linkTarget: "new-tab",
+  profile: "meteo",
   extract: "auto",
   exports: "bibtex",
 };

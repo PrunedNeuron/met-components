@@ -671,5 +671,29 @@
     "doiStyle": "url",
     "linkTarget": "new-tab",
     "extract": "auto"
+  },
+  "formats": {
+    "$comment": "Named formatting profiles: a bundle of presentation settings. A setting given at a level beats that level's profile, which beats the level above (reference, bibliography, site, built-in).",
+    "meteo": {
+      "authorStyle": "meteo",
+      "authorConjunction": "and",
+      "containerStyle": "italic",
+      "titleStyle": "plain",
+      "doiStyle": "url"
+    },
+    "apa": {
+      "authorStyle": "surname-first",
+      "authorConjunction": "ampersand",
+      "containerStyle": "italic",
+      "titleStyle": "plain",
+      "doiStyle": "url"
+    },
+    "compact": {
+      "authorStyle": "meteo",
+      "authorConjunction": "and",
+      "containerStyle": "italic",
+      "titleStyle": "plain",
+      "doiStyle": "link"
+    }
   }
 }

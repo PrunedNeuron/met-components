@@ -280,6 +280,7 @@ const OBSERVED_ATTRIBUTES = [
   "title-style",
   "doi-style",
   "link-target",
+  "profile",
   "extract",
   "data-met-extracted",
   "src",

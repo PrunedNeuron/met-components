@@ -69,6 +69,7 @@ export const bibliographyContract =
         values: ["meteo", "surname-first", "initials-first", "full-name"],
         default: "meteo",
         configurableDefault: true,
+        contextDependent: true,
         inheritable: false,
         security: "none",
         description:
@@ -80,6 +81,7 @@ export const bibliographyContract =
         values: ["and", "ampersand", "none"],
         default: "and",
         configurableDefault: true,
+        contextDependent: true,
         inheritable: false,
         security: "none",
         description:
@@ -272,6 +274,7 @@ export const bibliographyContract =
         values: ["italic", "plain", "bold"],
         default: "italic",
         configurableDefault: true,
+        contextDependent: true,
         inheritable: false,
         security: "none",
         description:
@@ -283,6 +286,7 @@ export const bibliographyContract =
         values: ["plain", "italic", "quoted"],
         default: "plain",
         configurableDefault: true,
+        contextDependent: true,
         inheritable: false,
         security: "none",
         description:
@@ -294,10 +298,23 @@ export const bibliographyContract =
         values: ["url", "doi", "label", "identifier", "link", "none"],
         default: "url",
         configurableDefault: true,
+        contextDependent: true,
         inheritable: false,
         security: "none",
         description:
           "How a DOI is written in generated entries: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org. A reference's own `doi-style` wins.",
+      },
+      profile: {
+        attribute: "profile",
+        kind: "enum",
+        values: ["meteo", "apa", "compact"],
+        default: "meteo",
+        configurableDefault: true,
+        contextDependent: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "A named bundle of the formatting settings: `meteo` (the built-in style), `apa` (surname-first authors joined with &) or `compact` (DOIs as a short link). A setting given on the list wins over its profile; the list's profile wins over the site's settings. A reference's own settings and profile win over the list's.",
       },
       linkTarget: {
         attribute: "link-target",

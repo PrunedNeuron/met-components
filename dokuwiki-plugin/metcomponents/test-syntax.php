@@ -1233,6 +1233,21 @@ assertRenders(
     'Seifert, A., F. Jakub, &amp; S. Kneifel, 2026: Title',
 );
 assertRenders(
+    'profile="apa" on the bibliography gives surname-first authors joined with &',
+    $referenceWithAuthors(' profile="apa"', ''),
+    'Seifert, A., Jakub, F., &amp; Kneifel, S., 2026: Title',
+);
+assertRenders(
+    'a bibliography\'s own author-style beats its profile',
+    $referenceWithAuthors(' profile="apa" author-style="meteo"', ''),
+    'Seifert, A., F. Jakub, &amp; S. Kneifel, 2026: Title',
+);
+assertRenders(
+    'a reference\'s profile beats its bibliography\'s settings, and an unknown profile is ignored',
+    $referenceWithAuthors(' author-conjunction="none" profile="nope"', ' profile="apa"'),
+    'Seifert, A., Jakub, F., &amp; Kneifel, S., 2026: Title',
+);
+assertRenders(
     'two generated authors read "A and B" without a comma',
     "<met reference id=\"two\" authors=\"Seifert, A.; Kneifel, S.\" year=\"2026\" publication-title=\"Title\">\n</met>",
     'Seifert, A. and S. Kneifel, 2026: Title',

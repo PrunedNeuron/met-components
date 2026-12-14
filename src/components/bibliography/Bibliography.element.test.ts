@@ -429,3 +429,35 @@ describe("<met-bibliography> density default", () => {
     );
   });
 });
+
+describe("<met-bibliography> formatting profile", () => {
+  it("applies a named profile, with the list's own settings winning", async () => {
+    const el = document.createElement("met-bibliography");
+    await act(async () => {
+      el.setAttribute("profile", "apa");
+      el.setAttribute("doi-style", "label");
+      document.body.append(el);
+    });
+    await waitFor(() =>
+      expect(el.dataset.metBibliographyAuthorStyle).toBe("surname-first"),
+    );
+    expect(el.dataset.metBibliographyAuthorConjunction).toBe("ampersand");
+    expect(el.dataset.metBibliographyDoiStyle).toBe("label");
+
+    await act(async () => {
+      el.setAttribute("author-style", "full-name");
+    });
+    await waitFor(() =>
+      expect(el.dataset.metBibliographyAuthorStyle).toBe("full-name"),
+    );
+
+    await act(async () => {
+      el.removeAttribute("profile");
+      el.removeAttribute("author-style");
+    });
+    await waitFor(() =>
+      expect(el.dataset.metBibliographyAuthorStyle).toBe("meteo"),
+    );
+    expect(el.dataset.metBibliographyAuthorConjunction).toBe("and");
+  });
+});

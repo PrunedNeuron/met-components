@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   BIBLIOGRAPHY_DATASET_ATTRIBUTES,
+  profileSetting,
   readReferenceSettings,
   resolveActions,
   resolveDividers,
+  resolveFormatProfile,
   resolveMarker,
   resolveReferencePresentation,
   STANDALONE_REFERENCE_SETTINGS,
@@ -116,6 +118,40 @@ describe("bibliography settings", () => {
         { authorConjunction: "ampersand" },
       ).authorConjunction,
     ).toBe("ampersand");
+  });
+});
+
+describe("formatting profiles", () => {
+  it("knows only its named profiles", () => {
+    expect(resolveFormatProfile("apa")).toBe("apa");
+    expect(resolveFormatProfile("constructor")).toBeUndefined();
+    expect(resolveFormatProfile("$comment")).toBeUndefined();
+    expect(profileSetting("apa", "authorStyle")).toBe("surname-first");
+    expect(profileSetting("compact", "doiStyle")).toBe("link");
+    expect(profileSetting("nope", "doiStyle")).toBeUndefined();
+  });
+
+  it("puts a reference's profile under its own settings and over the bibliography's", () => {
+    const settings = {
+      ...STANDALONE_REFERENCE_SETTINGS,
+      authorStyle: "initials-first" as const,
+    };
+    expect(
+      resolveReferencePresentation(settings, { profile: "apa" }),
+    ).toMatchObject({
+      authorStyle: "surname-first",
+      authorConjunction: "ampersand",
+    });
+    expect(
+      resolveReferencePresentation(settings, {
+        profile: "apa",
+        authorStyle: "full-name",
+      }).authorStyle,
+    ).toBe("full-name");
+    // An unknown profile is ignored, not an error.
+    expect(
+      resolveReferencePresentation(settings, { profile: "nope" }).authorStyle,
+    ).toBe("initials-first");
   });
 });
 

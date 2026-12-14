@@ -6,6 +6,9 @@ import {
   type BibliographyMarker,
   type BibliographyVariant,
   type CitationStyleSetting,
+  firstValid,
+  type ProfiledSetting,
+  profileSetting,
   resolveActions,
   resolveDividers,
   resolveExports,
@@ -105,6 +108,8 @@ export type BibliographyProps = SchemaProps & {
   titleStyle?: TitleStyle;
   /** How a DOI is written in generated entries (`url` by default). */
   doiStyle?: DoiStyle;
+  /** A named bundle of the formatting settings (`meteo`, `apa`, `compact`); a setting given here wins over it. */
+  profile?: string;
   /** Where the links of generated and enhanced entries open: `new-tab` (default) or `same-tab`. */
   linkTarget?: LinkTarget;
   /** Metadata extraction from authored entries (`auto` by default). */
@@ -234,15 +239,19 @@ const VARIANTS = new Set<BibliographyVariant>([
 ]);
 
 export function Bibliography(
-  props: BibliographyProps & { container?: ShadowRoot },
+  props: BibliographyProps & {
+    container?: ShadowRoot;
+    // Injected by defineMetElement.ts: the site's bibliography defaults.
+    // The formatting settings are contextDependent (a list's own profile
+    // outranks the site's value), so they are resolved here instead.
+    runtimeDefaults?: Record<string, unknown>;
+  },
 ) {
   const {
     label,
     variant: rawVariant = "plain",
     citationStyle = "author-year",
     contentSource: rawContentSource = "generated",
-    authorStyle: rawAuthorStyle = "meteo",
-    authorConjunction: rawAuthorConjunction = "and",
     marker = "auto",
     numbered = true,
     actions = "auto",
@@ -252,9 +261,8 @@ export function Bibliography(
     columns = "1",
     headingLevel = "none",
     previews = true,
-    containerStyle = "italic",
-    titleStyle = "plain",
-    doiStyle = "url",
+    profile,
+    runtimeDefaults,
     linkTarget = "new-tab",
     extract = "auto",
     typeHint,
@@ -265,8 +273,25 @@ export function Bibliography(
     ? rawVariant
     : "plain";
   const contentSource = resolveContentSource(rawContentSource);
-  const authorStyle = resolveAuthorStyle(rawAuthorStyle);
-  const authorConjunction = resolveAuthorConjunction(rawAuthorConjunction);
+  // Each formatting setting: this list's own value, else its profile's,
+  // else the site's value, else the site's profile's, else built-in.
+  const site = (runtimeDefaults ?? {}) as Record<string, unknown>;
+  const cascade = <T,>(resolve: (value: unknown) => T, key: ProfiledSetting) =>
+    firstValid(
+      resolve,
+      props[key],
+      profileSetting(profile, key),
+      site[key],
+      profileSetting(site.profile, key),
+    ) ?? resolve(undefined);
+  const authorStyle = cascade(resolveAuthorStyle, "authorStyle");
+  const authorConjunction = cascade(
+    resolveAuthorConjunction,
+    "authorConjunction",
+  );
+  const containerStyle = cascade(resolveContainerStyle, "containerStyle");
+  const titleStyle = cascade(resolveTitleStyle, "titleStyle");
+  const doiStyle = cascade(resolveDoiStyle, "doiStyle");
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
   // Unset density is per variant: the list-like legacy layout gets the
