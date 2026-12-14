@@ -77,6 +77,12 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
     trigger: "The title cannot be told apart from what follows it.",
     fix: "Set `publication-title`.",
   },
+  "address-introduced": {
+    label: "address-introduced",
+    trigger:
+      'Words run straight into a link\'s address ("code https://...") and say what it holds, without a colon or a phrase such as "available at": what they mean for the link is not the entry\'s to guess.',
+    fix: "Write `Code: https://...`, or set `related-url` and `related-role`.",
+  },
   "editors-ambiguous": {
     label: "editors-ambiguous",
     trigger: "A chapter's editor list cannot be read with certainty.",

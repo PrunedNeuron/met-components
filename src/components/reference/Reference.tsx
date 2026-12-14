@@ -94,6 +94,10 @@ export type ReferenceProps = SchemaProps & {
   genre?: string;
   version?: string;
   processingLevel?: string;
+  /** A related address (data, code, supplement, ...): `related-url`, `related-role`, `related-label`; `related-2-*`, `related-3-*` for more. */
+  relatedUrl?: string;
+  relatedRole?: string;
+  relatedLabel?: string;
   eventDate?: string;
   eventPlace?: string;
   presentation?: string;

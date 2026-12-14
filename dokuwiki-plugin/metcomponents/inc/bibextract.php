@@ -1417,7 +1417,35 @@ final class metcomponents_bibextract
         return preg_replace('~[/.,;]+$~u', '', $key) ?? $key;
     }
 
-    private static function liftIdentifiers(array $body, array &$fields, array &$residual): string
+    /** referenceExtract.ts relatedRoleBefore(): the role a phrase right
+     * before an address names ("..., Data: "), with where it starts. */
+    private static function relatedRoleBefore(array $chars, int $at): ?array
+    {
+        static $pattern = null;
+        static $roles = null;
+        if ($pattern === null) {
+            $roles = array_filter(self::rules()['relatedRoles'] ?? [], 'is_array');
+            $words = array_merge(...array_values($roles));
+            usort($words, static fn($a, $b) => mb_strlen($b, 'UTF-8') <=> mb_strlen($a, 'UTF-8'));
+            $alternatives = array_map(static fn($w) => str_replace(' ', '\s+', preg_quote((string) $w, '~')), $words);
+            $pattern = '~(^|[\s,.;(])((' . implode('|', $alternatives) . ')((?:\s+(?:is|are))?\s+(?:available|accessible|archived|deposited)\s+(?:at|from|on|in|via))?)(\s*:)?\s*$~iu';
+        }
+        $from = max(0, $at - 60);
+        $before = implode('', array_slice($chars, $from, $at - $from));
+        if (preg_match($pattern, $before, $m, PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL) !== 1 || (($m[4][0] ?? '') === '' && ($m[5][0] ?? '') === '')) {
+            return null;
+        }
+        $label = $m[2][0];
+        $folded = preg_replace('/\s+/u', ' ', mb_strtolower($m[3][0], 'UTF-8'));
+        foreach ($roles as $role => $words) {
+            if (in_array($folded, $words, true)) {
+                return ['role' => $role, 'label' => $label, 'start' => $from + mb_strlen(substr($before, 0, $m[2][1]), 'UTF-8')];
+            }
+        }
+        return null;
+    }
+
+    private static function liftIdentifiers(array $body, array &$fields, array &$residual, array &$issues = []): string
     {
         $chars = self::codePoints($body['text']);
         $drop = [];
@@ -1432,6 +1460,25 @@ final class metcomponents_bibextract
             $labelIsAddress = preg_match('/^(?:doi|link|here|online|pdf|full ?text|url|web(?:site)?)$/iu', self::clean($label)) === 1
                 || $label === $href
                 || (preg_match('~^(?:https?://|www\.|doi:|10\.\d)~iu', $label) === 1 && self::addressKey($label) === self::addressKey($href));
+            // "Data: https://...": a related link, its words kept.
+            $related = $labelIsAddress ? self::relatedRoleBefore($chars, $link['start']) : null;
+            // "..., code [[https://...]]": words run straight into the
+            // address (referenceExtract.ts ADDRESS_LEAD_IN).
+            if ($related === null && $labelIsAddress) {
+                $from = max(0, $link['start'] - 40);
+                $before = implode('', array_slice($chars, $from, $link['start'] - $from));
+                if (preg_match('/\p{L}\s*$/u', $before) === 1 && preg_match('/(?:^|[\s(])(?:doi|url|online|see|available(?:\s+online)?\s+(?:at|from|via)|(?:retrieved|accessed|abgerufen)(?:\s+(?:online|on|am))?(?:\s+[\p{L}\d.]+,?){0,4}?\s+(?:from|at|via|von))\s*$/iu', $before) !== 1) {
+                    $issues[] = 'address-introduced';
+                }
+            }
+            if ($related !== null && preg_match('~^https?://~iu', $href) === 1) {
+                $line = $related['role'] . "\t" . $related['label'] . "\t" . self::trimIdentifier($href);
+                $fields['related'] = isset($fields['related']) ? $fields['related'] . "\n" . $line : $line;
+                for ($i = $related['start']; $i < $link['end']; $i++) {
+                    $drop[$i] = true;
+                }
+                continue;
+            }
             if ($doi) {
                 $value = self::normalizeDoi(self::trimIdentifier($dm[1]));
                 if (!isset($fields['doi'])) {
@@ -1583,7 +1630,7 @@ final class metcomponents_bibextract
         if (self::cpLength($body['text']) > self::rules()['limits']['maxLength']) {
             return ['fields' => [], 'issues' => ['too-long'], 'residual' => [$body['text']], 'evidence' => []];
         }
-        $text = self::liftIdentifiers($body, $fields, $residual);
+        $text = self::liftIdentifiers($body, $fields, $residual, $issues);
         $done = static function (?array $tail) use (&$fields, &$issues, &$residual, &$evidence, $text): array {
             // A year in parentheses among the locators that differs from
             // the one read after the authors (referenceExtract.ts).

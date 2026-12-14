@@ -568,6 +568,17 @@ final class metcomponents_seo_build
             if (isset($ref['version'])) {
                 $work['version'] = $ref['version'];
             }
+            // The data and code a work rests on (related-role data/code).
+            $basedOn = [];
+            foreach (explode("\n", (string) ($ref['related'] ?? '')) as $line) {
+                $parts = explode("\t", $line);
+                if (count($parts) === 3 && in_array($parts[0], ['data', 'code'], true) && metcomponents_seo::isHttpUrl($parts[2])) {
+                    $basedOn[] = ['@type' => $parts[0] === 'data' ? 'Dataset' : 'SoftwareSourceCode', 'url' => $parts[2]];
+                }
+            }
+            if ($basedOn !== []) {
+                $work['isBasedOn'] = $basedOn;
+            }
             if (isset($ref['genre'])) {
                 $work['genre'] = $ref['genre'];
             }

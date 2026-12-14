@@ -3,7 +3,11 @@
  * on demand (the export actions import it when used), so pages pay
  * nothing for it until a reader copies a record.
  */
-import { parseAuthorName, type ReferenceMetadata } from "./referenceMetadata";
+import {
+  parseAuthorName,
+  type ReferenceMetadata,
+  relatedLinks,
+} from "./referenceMetadata";
 
 const splitNames = (value: string | undefined) =>
   (value ?? "")
@@ -260,6 +264,8 @@ function referenceToRis(metadata: ReferenceMetadata): string {
   }
   add("DO", metadata.doi);
   add("UR", metadata.url);
+  // Related addresses are further links of the record.
+  for (const link of relatedLinks(metadata)) add("UR", link.url);
   lines.push("ER  - ");
   return `${lines.join("\r\n")}\r\n`;
 }

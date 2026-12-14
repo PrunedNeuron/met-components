@@ -72,6 +72,9 @@ export type ExtractedFields = {
   version?: string;
   /** "Level 2", "L1B": how far a dataset has been processed. */
   processingLevel?: string;
+  /** Related addresses, one per line: `role\tlabel as written\turl`
+   * ("Data: https://..." -> `data\tData\thttps://...`). */
+  related?: string;
   /** When an event took place ("4–9 September 2022"). */
   eventDate?: string;
   /** Where it took place ("Bonn, Germany", "online"). */
@@ -701,6 +704,39 @@ function pagesRange(raw: string): string | undefined {
 
 const escapeRegExp = (value: string) =>
   value.replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&");
+
+const RELATED_ROLES = Object.entries(rules.relatedRoles).filter(
+  (entry): entry is [string, string[]] => Array.isArray(entry[1]),
+);
+/** A role phrase ending right before an address: "..., Data: " or
+ * "..., data are available at ". Without the verb a colon is required. */
+const RELATED_BEFORE = new RegExp(
+  `(^|[\\s,.;(])((${RELATED_ROLES.flatMap(([, words]) => words)
+    .sort((a, b) => b.length - a.length)
+    .map((word) => escapeRegExp(word).replace(/ /gu, "\\s+"))
+    .join(
+      "|",
+    )})((?:\\s+(?:is|are))?\\s+(?:available|accessible|archived|deposited)\\s+(?:at|from|on|in|via))?)(\\s*:)?\\s*$`,
+  "iu",
+);
+
+/** The role a phrase right before an address names, with where it starts. */
+function relatedRoleBefore(
+  chars: readonly string[],
+  at: number,
+): { role: string; label: string; start: number } | undefined {
+  const from = Math.max(0, at - 60);
+  const before = chars.slice(from, at).join("");
+  const m = RELATED_BEFORE.exec(before);
+  if (!m || (!m[4] && !m[5])) return undefined;
+  const folded = (m[3] as string).toLowerCase().replace(/\s+/gu, " ");
+  const role = RELATED_ROLES.find(([, words]) => words.includes(folded))?.[0];
+  if (!role) return undefined;
+  const offset = codePoints(
+    before.slice(0, m.index + (m[1] as string).length),
+  ).length;
+  return { role, label: m[2] as string, start: from + offset };
+}
 
 function publisherLike(text: string): boolean {
   return PUBLISHER_WORDS.some((word) =>
@@ -1480,10 +1516,16 @@ function addressKey(value: string): string {
 }
 
 /** Lifts identifiers from link destinations and from the text. */
+/** What may lead into an address and say nothing more: "doi", "URL",
+ * "available at", "retrieved from", "see". */
+const ADDRESS_LEAD_IN =
+  /(?:^|[\s(])(?:doi|url|online|see|available(?:\s+online)?\s+(?:at|from|via)|(?:retrieved|accessed|abgerufen)(?:\s+(?:online|on|am))?(?:\s+[\p{L}\d.]+,?){0,4}?\s+(?:from|at|via|von))\s*$/iu;
+
 function liftIdentifiers(
   body: BodyModel,
   fields: ExtractedFields,
   residual: string[],
+  issues: string[] = [],
 ): string {
   let chars = codePoints(body.text);
   const ranges: Range[] = [];
@@ -1502,6 +1544,26 @@ function liftIdentifiers(
       label === href ||
       (/^(?:https?:\/\/|www\.|doi:|10\.\d)/iu.test(label) &&
         addressKey(label) === addressKey(href));
+    // "Data: https://...": an address the text says holds something
+    // besides the work itself - a related link, its words kept.
+    const related = labelIsAddress
+      ? relatedRoleBefore(chars, link.start)
+      : undefined;
+    // "..., code [[https://...]]": words run straight into the address
+    // and introduce it; what they say of it is not the entry's to guess.
+    if (!related && labelIsAddress) {
+      const before = chars
+        .slice(Math.max(0, link.start - 40), link.start)
+        .join("");
+      if (/\p{L}\s*$/u.test(before) && !ADDRESS_LEAD_IN.test(before))
+        issues.push("address-introduced");
+    }
+    if (related && /^https?:\/\//iu.test(href)) {
+      const line = `${related.role}\t${related.label}\t${trimIdentifier(href)}`;
+      fields.related = fields.related ? `${fields.related}\n${line}` : line;
+      ranges.push([related.start, link.end]);
+      continue;
+    }
     if (doi) {
       const value = normalizeDoi(trimIdentifier(doi[1] as string));
       if (!fields.doi) fields.doi = value;
@@ -1618,7 +1680,7 @@ export function extractReference(
   if (codePoints(body.text).length > LIMITS.maxLength)
     return { fields, issues: ["too-long"], residual: [body.text], evidence };
 
-  const text = liftIdentifiers(body, fields, residual);
+  const text = liftIdentifiers(body, fields, residual, issues);
   const done = (tail: TailResult | undefined) => {
     if (options.explain) evidence.steps = steps;
     if (options.explain && tail?.ranked)

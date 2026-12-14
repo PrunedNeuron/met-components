@@ -18,7 +18,7 @@ final class metcomponents_bibresolve
 {
     /** referenceResolve.ts RESOLVED_FIELDS, in attribute order. */
     public const FIELDS = ['authors', 'year', 'yearSuffix', 'date', 'status', 'title', 'containerTitle', 'volume',
-        'issue', 'pages', 'number', 'publisher', 'genre', 'version', 'processingLevel', 'eventDate', 'eventPlace', 'presentation', 'editor', 'doi', 'url', 'arxiv', 'isbn', 'issn', 'pmid', 'type'];
+        'issue', 'pages', 'number', 'publisher', 'genre', 'version', 'processingLevel', 'related', 'eventDate', 'eventPlace', 'presentation', 'editor', 'doi', 'url', 'arxiv', 'isbn', 'issn', 'pmid', 'type'];
 
     private const TYPE_ALIASES = [
         'article-journal' => 'article', 'journal' => 'article', 'paper-conference' => 'inproceedings',

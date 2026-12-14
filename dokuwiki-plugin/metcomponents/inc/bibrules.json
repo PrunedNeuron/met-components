@@ -496,7 +496,42 @@
       "10.17632"
     ]
   },
-  "version": 6,
+  "relatedRoles": {
+    "$comment": "Words that, written right before an address ('Data: https://...'), name what the address holds besides the work itself. Key: the role; values: how it is written.",
+    "data": [
+      "data",
+      "dataset",
+      "data set",
+      "data availability",
+      "data access"
+    ],
+    "code": [
+      "code",
+      "software",
+      "source code"
+    ],
+    "supplement": [
+      "supplement",
+      "supplementary material",
+      "supplementary information",
+      "supporting information"
+    ],
+    "preprint": [
+      "preprint"
+    ],
+    "slides": [
+      "slides",
+      "presentation slides"
+    ],
+    "poster": [
+      "poster"
+    ],
+    "video": [
+      "video",
+      "recording"
+    ]
+  },
+  "version": 7,
   "required": {
     "$comment": "Fields a generated entry of each type needs to stand for the publication. `anyOf` lists alternatives (one suffices). A missing optional field is never an extraction failure.",
     "article": {

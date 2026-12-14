@@ -2510,6 +2510,17 @@ final class metcomponents_component_manifest
             $push(['a', 'arXiv:' . $arxiv, 'https://arxiv.org/abs/' . $arxiv], ', ');
             $shown[] = 'arxiv';
         }
+        // "Data: https://...": what else the work comes with, labelled as
+        // written (referenceMetadata.ts relatedLinks()).
+        foreach (explode("\n", (string) ($record['related'] ?? '')) as $line) {
+            $parts = explode("\t", $line);
+            if (count($parts) !== 3 || $parts[0] === '' || $parts[1] === '' || $parts[2] === '' || !self::isSafeUrl($parts[2], false)) {
+                continue;
+            }
+            $push(['text', $parts[1] . (preg_match('/\s(?:at|from|on|in|via)$/iu', $parts[1]) === 1 ? ' ' : ': ')], ', ');
+            $segments[] = ['a', metcomponents_doi::displayLink($parts[2]), $parts[2]];
+            $shown[] = 'related';
+        }
         $pmid = $get('pmid');
         if ($pmid !== '' && preg_match('/^\d+$/u', $pmid) === 1) {
             $push(['a', 'PMID: ' . $pmid, 'https://pubmed.ncbi.nlm.nih.gov/' . $pmid . '/'], ', ');
@@ -3483,6 +3494,21 @@ final class metcomponents_component_manifest
                 $record[$field] = $value;
             }
         }
+        // related-url/-role/-label, related-2-*, related-3-* (referenceMetadata.ts relatedAttributes()).
+        $lines = [];
+        foreach (['related', 'related-2', 'related-3'] as $slot) {
+            $url = $clean($slot . '-url');
+            if ($url === '') {
+                continue;
+            }
+            $role = strtolower($clean($slot . '-role'));
+            $known = in_array($role, ['data', 'code', 'supplement', 'preprint', 'slides', 'poster', 'video'], true) ? $role : 'related';
+            $label = $clean($slot . '-label');
+            $lines[] = $known . "\t" . ($label !== '' ? $label : ucfirst($known)) . "\t" . $url;
+        }
+        if ($lines !== []) {
+            $record['related'] = implode("\n", $lines);
+        }
         if (isset($record['doi'])) {
             $record['doi'] = metcomponents_doi::normalize($record['doi']);
             if ($record['doi'] === '') {
@@ -4127,6 +4153,11 @@ final class metcomponents_component_manifest
             }
             if (!empty($resolution['record']['authorsIncomplete']) && isset($resolution['record']['authors'])) {
                 $reference['authors'] = $resolution['record']['authors'];
+            }
+            // Related addresses (data, code, ...): authored, or found in a
+            // checked (generated) entry.
+            if (isset($resolution['record']['related']) && (($resolution['record']['provenance']['related'] ?? '') !== 'extracted' || $content === 'generated')) {
+                $reference['related'] = (string) $resolution['record']['related'];
             }
             $id = self::trimHtmlSpace($attrs['id'] ?? '');
             if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {

@@ -1600,6 +1600,42 @@ export interface MetReferenceAttributes {
    */
   "processing-level"?: string;
   /**
+   * Address of a related resource shown after the identifiers (`Data: https://...`).
+   */
+  "related-url"?: string;
+  /**
+   * What the related address holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).
+   */
+  "related-role"?: string;
+  /**
+   * How the related address is introduced, as written (defaults to its role: `Data`).
+   */
+  "related-label"?: string;
+  /**
+   * Address of a related resource (second) shown after the identifiers (`Data: https://...`).
+   */
+  "related-2-url"?: string;
+  /**
+   * What the related address (second) holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).
+   */
+  "related-2-role"?: string;
+  /**
+   * How the related address (second) is introduced, as written (defaults to its role: `Data`).
+   */
+  "related-2-label"?: string;
+  /**
+   * Address of a related resource (third) shown after the identifiers (`Data: https://...`).
+   */
+  "related-3-url"?: string;
+  /**
+   * What the related address (third) holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).
+   */
+  "related-3-role"?: string;
+  /**
+   * How the related address (third) is introduced, as written (defaults to its role: `Data`).
+   */
+  "related-3-label"?: string;
+  /**
    * When the event the work was given at took place, as written (`4–9 September 2022`).
    */
   "event-date"?: string;

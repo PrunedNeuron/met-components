@@ -186,6 +186,42 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       "processing-level",
       "How far a dataset has been processed, as written (`Level 2`, `L1B`).",
     ),
+    relatedUrl: metadata(
+      "related-url",
+      "Address of a related resource shown after the identifiers (`Data: https://...`).",
+    ),
+    relatedRole: metadata(
+      "related-role",
+      "What the related address holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).",
+    ),
+    relatedLabel: metadata(
+      "related-label",
+      "How the related address is introduced, as written (defaults to its role: `Data`).",
+    ),
+    related2Url: metadata(
+      "related-2-url",
+      "Address of a related resource (second) shown after the identifiers (`Data: https://...`).",
+    ),
+    related2Role: metadata(
+      "related-2-role",
+      "What the related address (second) holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).",
+    ),
+    related2Label: metadata(
+      "related-2-label",
+      "How the related address (second) is introduced, as written (defaults to its role: `Data`).",
+    ),
+    related3Url: metadata(
+      "related-3-url",
+      "Address of a related resource (third) shown after the identifiers (`Data: https://...`).",
+    ),
+    related3Role: metadata(
+      "related-3-role",
+      "What the related address (third) holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).",
+    ),
+    related3Label: metadata(
+      "related-3-label",
+      "How the related address (third) is introduced, as written (defaults to its role: `Data`).",
+    ),
     eventDate: metadata(
       "event-date",
       "When the event the work was given at took place, as written (`4–9 September 2022`).",

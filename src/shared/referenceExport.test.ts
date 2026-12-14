@@ -197,4 +197,16 @@ describe("event and degree fields in exports", () => {
     expect(exportReference(dataset, "ris")).toMatch(/^ET {2}- 2\.0$/mu);
     expect(JSON.parse(exportReference(dataset, "csl"))[0].version).toBe("2.0");
   });
+  it("lists related addresses as further RIS links", () => {
+    const ris = exportReference(
+      {
+        id: "doe-2023",
+        title: "Snowfall retrievals",
+        doi: "10.1175/x",
+        related: "data\tData\thttps://doi.org/10.5281/zenodo.1",
+      },
+      "ris",
+    );
+    expect(ris).toMatch(/^UR {2}- https:\/\/doi\.org\/10\.5281\/zenodo\.1$/mu);
+  });
 });

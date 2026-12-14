@@ -51,6 +51,8 @@ export type ReferenceMetadata = {
   version?: string;
   /** How far a dataset is processed (`processing-level`: `Level 2`). */
   processingLevel?: string;
+  /** Related addresses, one per line: `role\tlabel\turl` (see relatedLinks()). */
+  related?: string;
   /** When the event the work was given at took place. */
   eventDate?: string;
   /** Where it took place (`Bonn, Germany`, `online`). */
@@ -418,6 +420,7 @@ export function referenceRecordFromAttributes(
     genre: read("genre"),
     version: read("version"),
     processingLevel: read("processing-level"),
+    related: relatedAttributes(read),
     eventDate: read("event-date"),
     eventPlace: read("event-place"),
     presentation: read("presentation"),
@@ -1854,6 +1857,20 @@ export function referenceCoverage(
     );
     shown.add("arxiv");
   }
+  // "Data: https://...": what else the work comes with, labelled as
+  // written.
+  for (const link of relatedLinks(metadata)) {
+    if (!isSafeUrl(link.url, false)) continue;
+    // "Data: ..." - or "data are available at ...", as written.
+    const joiner = /\s(?:at|from|on|in|via)$/iu.test(link.label) ? " " : ": ";
+    push({ kind: "text", value: `${link.label}${joiner}` }, ", ");
+    segments.push({
+      kind: "link",
+      value: displayUrl(link.url),
+      href: link.url,
+    });
+    shown.add("related");
+  }
   if (metadata.pmid && /^\d+$/u.test(metadata.pmid)) {
     push(
       {
@@ -1903,4 +1920,45 @@ export function formatReferenceFallback(
 /** "1.2" reads "Version 1.2"; "v1.2" or "Version 1.2" stays as written. */
 function versionLabel(version: string): string {
   return /^\d/u.test(version) ? `Version ${version}` : version;
+}
+
+const RELATED_ROLE_NAMES = [
+  "data",
+  "code",
+  "supplement",
+  "preprint",
+  "slides",
+  "poster",
+  "video",
+] as const;
+const RELATED_SLOTS = ["related", "related-2", "related-3"] as const;
+
+/** `related-url`/`related-role`/`related-label` (and `related-2-*`,
+ * `related-3-*`) as the record's `related` lines. */
+function relatedAttributes(
+  read: (name: string) => string | undefined,
+): string | undefined {
+  const lines = RELATED_SLOTS.flatMap((slot) => {
+    const url = read(`${slot}-url`)?.trim();
+    if (!url) return [];
+    const role = (read(`${slot}-role`) ?? "").trim().toLowerCase();
+    const known = (RELATED_ROLE_NAMES as readonly string[]).includes(role)
+      ? role
+      : "related";
+    const label =
+      read(`${slot}-label`)?.trim() ||
+      known.charAt(0).toUpperCase() + known.slice(1);
+    return [`${known}\t${label}\t${url}`];
+  });
+  return lines.length > 0 ? lines.join("\n") : undefined;
+}
+
+/** A record's related addresses: what each holds, its label, where. */
+export function relatedLinks(
+  metadata: Pick<ReferenceMetadata, "related">,
+): { role: string; label: string; url: string }[] {
+  return (metadata.related ?? "").split("\n").flatMap((line) => {
+    const [role, label, url] = line.split("\t");
+    return role && label && url ? [{ role, label, url }] : [];
+  });
 }

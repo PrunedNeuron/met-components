@@ -35,6 +35,7 @@ export const RESOLVED_FIELDS = [
   "genre",
   "version",
   "processingLevel",
+  "related",
   "eventDate",
   "eventPlace",
   "presentation",

@@ -6311,6 +6311,589 @@
           ["text", ", 13, 1975-1998."]
         ]
       }
+    },
+    {
+      "name": "related: 'Data:' and 'Code:' before addresses are related links, words kept",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., and A. Roe, 2023: Snowfall retrievals from radar. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ", Data: "
+        },
+        {
+          "text": "https://doi.org/10.5281/zenodo.123",
+          "href": "https://doi.org/10.5281/zenodo.123"
+        },
+        {
+          "text": ", Code: "
+        },
+        {
+          "text": "https://github.com/example/retrieval",
+          "href": "https://github.com/example/retrieval"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, A.",
+          "year": "2023",
+          "title": "Snowfall retrievals from radar",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "related": "data\tData\thttps://doi.org/10.5281/zenodo.123\ncode\tCode\thttps://github.com/example/retrieval",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Doe, J. and A. Roe, 2023: Snowfall retrievals from radar, "
+          ],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.123",
+            "https://doi.org/10.5281/zenodo.123"
+          ],
+          ["text", ", Code: "],
+          [
+            "a",
+            "https://github.com/example/retrieval",
+            "https://github.com/example/retrieval"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: a longer role phrase is kept as written",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ", supplementary material: "
+        },
+        {
+          "text": "https://example.org/supp.pdf",
+          "href": "https://example.org/supp.pdf"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "related": "supplement\tsupplementary material\thttps://example.org/supp.pdf",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", supplementary material: "],
+          ["a", "https://example.org/supp.pdf", "https://example.org/supp.pdf"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: a second bare address beside a DOI stays the landing page",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://example.org/landing",
+          "href": "https://example.org/landing"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "url": "https://example.org/landing",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "url": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", "],
+          ["a", "https://example.org/landing", "https://example.org/landing"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: a role word inside the title is the title",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Data: a tale of radar. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Data: a tale of radar",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Data: a tale of radar, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: 'data available at' introduces its address, as written",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ", data available at "
+        },
+        {
+          "text": "https://example.org/d",
+          "href": "https://example.org/d"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "related": "data\tdata available at\thttps://example.org/d",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", data available at "],
+          ["a", "https://example.org/d", "https://example.org/d"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: 'Code is available from' introduces its address",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ". Code is available from "
+        },
+        {
+          "text": "https://github.com/x/y",
+          "href": "https://github.com/x/y"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "related": "code\tCode is available from\thttps://github.com/x/y",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", Code is available from "],
+          ["a", "https://github.com/x/y", "https://github.com/x/y"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: a word running into an address with no colon blocks generation",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ", code "
+        },
+        {
+          "text": "https://github.com/x/y",
+          "href": "https://github.com/x/y"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "url": "https://github.com/x/y",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "url": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "address-introduced",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "enhanced",
+        "blockers": ["address-introduced"],
+        "notes": ["residual:code"],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, code, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", "],
+          ["a", "https://github.com/x/y", "https://github.com/x/y"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: authored related-url/-role/-label attributes",
+      "attrs": {
+        "id": "x",
+        "authors": "Doe, J.",
+        "year": "2023",
+        "publication-title": "Snowfall retrievals",
+        "container-title": "J. Atmos. Sci.",
+        "volume": "80",
+        "pages": "1-20",
+        "related-url": "https://doi.org/10.5281/zenodo.1",
+        "related-role": "data",
+        "related-2-url": "https://github.com/x/y",
+        "related-2-role": "code",
+        "related-2-label": "Retrieval code",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "contentSource": "generated"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "related": "data\tData\thttps://doi.org/10.5281/zenodo.1\ncode\tRetrieval code\thttps://github.com/x/y",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, Data: "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.1",
+            "https://doi.org/10.5281/zenodo.1"
+          ],
+          ["text", ", Retrieval code: "],
+          ["a", "https://github.com/x/y", "https://github.com/x/y"],
+          ["text", "."]
+        ]
+      }
     }
   ]
 }
