@@ -258,6 +258,57 @@ describe("<met-cite> bibliography-level previews", () => {
     return { bibliography: bib, reference: ref };
   }
 
+  it("previews a reference with its own profile, as its entry renders", async () => {
+    const { bibliography, reference: ref } = await act(async () =>
+      bibliographyWithReference(),
+    );
+    await act(async () => {
+      bibliography.setAttribute("profile", "meteo");
+      bibliography.setAttribute("content-source", "generated");
+      ref.setAttribute("authors", "Chen, Jian-Yu; Trömel, Silke");
+      ref.setAttribute("profile", "surname-ampersand");
+    });
+    const element = await act(async () =>
+      citation({ ref: "ref-bib-previews" }),
+    );
+    const entry = () =>
+      element.shadowRoot?.querySelector(".met-scholar-preview__entry");
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    fireEvent.focus(element.shadowRoot?.querySelector("a") as HTMLElement);
+    // The reference's profile wins over its bibliography's ...
+    await waitFor(() =>
+      expect(entry()).toHaveTextContent("Chen, J.-Y. & Trömel, S., 2020."),
+    );
+    // ... the entry says the same ...
+    await waitFor(() =>
+      expect(
+        `${ref.shadowRoot?.textContent ?? ""} ${ref.textContent ?? ""}`,
+      ).toContain("Chen, J.-Y. & Trömel, S."),
+    );
+    // ... an explicit setting beats both profiles ...
+    await act(async () => ref.setAttribute("author-conjunction", "and"));
+    await waitFor(() =>
+      expect(entry()).toHaveTextContent("Chen, J.-Y. and Trömel, S., 2020."),
+    );
+    // ... and without its own profile the bibliography's is inherited.
+    await act(async () => {
+      ref.removeAttribute("author-conjunction");
+      ref.removeAttribute("profile");
+    });
+    await waitFor(() =>
+      expect(entry()).toHaveTextContent("Chen, J.-Y. and S. Trömel, 2020."),
+    );
+    // A bibliography profile reaches the preview too.
+    await act(async () =>
+      bibliography.setAttribute("profile", "surname-ampersand"),
+    );
+    await waitFor(() =>
+      expect(entry()).toHaveTextContent("Chen, J.-Y. & Trömel, S., 2020."),
+    );
+  });
+
   it("keeps preview text and authors aligned with the selected presentation", async () => {
     const { bibliography, reference: ref } = await act(async () =>
       bibliographyWithReference(),

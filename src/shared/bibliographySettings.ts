@@ -285,20 +285,47 @@ function standaloneReferenceSettings(): ReferenceSettings {
   };
 }
 
+/** Each presentation setting a reference may give itself, and the
+ * attribute that gives it: the one list every consumer reads. */
+export const REFERENCE_PRESENTATION_ATTRIBUTES = {
+  contentSource: "content-source",
+  authorStyle: "author-style",
+  authorConjunction: "author-conjunction",
+  containerStyle: "container-style",
+  titleStyle: "title-style",
+  doiStyle: "doi-style",
+  linkTarget: "link-target",
+  profile: "profile",
+} as const;
+
+type ExplicitPresentation = {
+  -readonly [K in keyof typeof REFERENCE_PRESENTATION_ATTRIBUTES]?:
+    | string
+    | null;
+};
+
+/**
+ * A reference element's effective presentation: its own attributes and
+ * profile over its bibliography's (or the site's) settings - exactly what
+ * the entry renders, for every other consumer (citation previews, ...).
+ */
+export function referencePresentationFor(element: HTMLElement) {
+  const explicit: ExplicitPresentation = {};
+  for (const [key, attribute] of Object.entries(
+    REFERENCE_PRESENTATION_ATTRIBUTES,
+  ) as [keyof ExplicitPresentation, string][])
+    explicit[key] = element.getAttribute(attribute);
+  return resolveReferencePresentation(readReferenceSettings(element), explicit);
+}
+
+/** The presentation of a reference with no element (site defaults). */
+export const defaultReferencePresentation = () =>
+  resolveReferencePresentation(standaloneReferenceSettings(), {});
+
 /** A reference's explicit presentation values take precedence over its owner. */
 export function resolveReferencePresentation(
   settings: ReferenceSettings,
-  explicit: {
-    contentSource?: string | null;
-    authorStyle?: string | null;
-    authorConjunction?: string | null;
-    containerStyle?: string | null;
-    titleStyle?: string | null;
-    doiStyle?: string | null;
-    linkTarget?: string | null;
-    /** The reference's own formatting profile. */
-    profile?: string | null;
-  },
+  explicit: ExplicitPresentation,
 ): {
   contentSource: ContentSource;
   authorStyle: AuthorStyle;

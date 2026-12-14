@@ -363,15 +363,8 @@ function loadReferenceExport() {
 }
 
 export function Reference({
-  contentSource,
-  authorStyle,
-  authorConjunction,
-  containerStyle,
-  titleStyle,
-  doiStyle,
-  linkTarget,
-  profile,
   container,
+  ...props
 }: ReferenceProps & { container?: ShadowRoot }) {
   const host =
     container?.host instanceof HTMLElement ? container.host : undefined;
@@ -390,16 +383,9 @@ export function Reference({
     ? getElementMetadata(host)
     : { id: "" };
   const number = host ? getReferenceNumber(host) : undefined;
-  const presentation = resolveReferencePresentation(settings, {
-    contentSource,
-    authorStyle,
-    authorConjunction,
-    containerStyle,
-    titleStyle,
-    doiStyle,
-    linkTarget,
-    profile,
-  });
+  // The same resolution every other consumer of this reference uses
+  // (bibliographySettings.ts REFERENCE_PRESENTATION_ATTRIBUTES).
+  const presentation = resolveReferencePresentation(settings, props);
   const decision = decideReferenceContent(metadata, presentation, hasBody);
   const displayedContent = decision.content;
   useLayoutEffect(() => {

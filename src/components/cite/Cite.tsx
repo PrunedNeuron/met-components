@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import {
   bibliographyCitationStyle,
+  defaultReferencePresentation,
   owningBibliography,
-  readReferenceSettings,
-  resolveReferencePresentation,
+  referencePresentationFor,
 } from "../../shared/bibliographySettings";
 import {
   buildCitationParts,
@@ -263,28 +263,21 @@ function CitationLink({
   // bibliography. Both it and the per-citation `preview` prop must allow
   // the popover.
   const previewEnabled = preview && isCitationPreviewEnabled(target);
+  // The reference's own effective presentation - the same resolution its
+  // entry uses (its attributes and profile over its bibliography's). Read
+  // on every render (the registry re-renders citations when a reference's
+  // or bibliography's settings change) and compared by value.
+  const element = getReferenceElement(target);
+  const presentationKey = JSON.stringify(
+    element
+      ? referencePresentationFor(element)
+      : defaultReferencePresentation(),
+  );
   const previewModel = useMemo<ScholarPreviewModel | undefined>(() => {
     if (!metadata) return undefined;
-    const element = getReferenceElement(target);
-    const settings = element ? readReferenceSettings(element) : undefined;
-    const presentation =
-      settings && element
-        ? resolveReferencePresentation(settings, {
-            contentSource: element.getAttribute("content-source"),
-            authorStyle: element.getAttribute("author-style"),
-            authorConjunction: element.getAttribute("author-conjunction"),
-            containerStyle: element.getAttribute("container-style"),
-            titleStyle: element.getAttribute("title-style"),
-            doiStyle: element.getAttribute("doi-style"),
-          })
-        : {
-            contentSource: "generated" as const,
-            authorStyle: "meteo" as const,
-            authorConjunction: "and" as const,
-            containerStyle: "italic" as const,
-            titleStyle: "plain" as const,
-            doiStyle: "url" as const,
-          };
+    const presentation = JSON.parse(presentationKey) as ReturnType<
+      typeof defaultReferencePresentation
+    >;
     const selected = decideReferenceContent(
       metadata,
       presentation,
@@ -335,7 +328,7 @@ function CitationLink({
       citationText,
       entryHref: `#${encodeURIComponent(target)}`,
     };
-  }, [metadata, target]);
+  }, [metadata, target, presentationKey]);
   return (
     <ScholarLink
       href={`#${encodeURIComponent(target)}`}
