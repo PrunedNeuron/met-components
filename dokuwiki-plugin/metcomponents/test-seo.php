@@ -257,6 +257,7 @@ $out = $buildFrom("<met bibliography id=\"bib\" label=\"Literature\">\n"
     . "<met reference id=\"r\" type=\"techreport\" publication-title=\"A Report\" year=\"2018\">\n</met>\n"
     . "<met reference id=\"dup\" doi=\"10.5194/acp-26-3277-2026\" publication-title=\"Snow in turbulence\">\n</met>\n"
     . "<met reference id=\"ds\" type=\"dataset\" publication-title=\"Cloud mask\" container-title=\"PANGAEA\" year=\"2022\" version=\"2.0\" doi=\"10.1594/PANGAEA.900000\">\n</met>\n"
+    . "<met reference id=\"gap\" type=\"article\" publication-title=\"Gapped\" container-title=\"J. Atmos. Sci.\" year=\"2023\" doi=\"10.1175/gap\" authors=\"Doe, J.; Roe, A.; …; Zoe, Z.\">\n</met>\n"
     . "<met reference id=\"rl\" type=\"article\" publication-title=\"Snowfall retrievals\" container-title=\"J. Atmos. Sci.\" year=\"2023\" doi=\"10.1175/rl\" related-url=\"https://doi.org/10.5281/zenodo.1\" related-role=\"data\" related-2-url=\"https://example.org/slides\" related-2-role=\"slides\">\n</met>\n"
     . "<met reference id=\"pc\" publication-title=\"A talk\" container-title=\"EGU General Assembly 2022\" year=\"2022\">\n</met>\n"
     . "<met reference id=\"n\">\nNo metadata at all.\n</met>\n</met>");
@@ -271,6 +272,8 @@ $book = $g['https://wiki.example/p#/schema/reference/b'] ?? [];
 $check('a reference without a DOI gets a page-scoped @id from its anchor', ($book['@type'] ?? '') === 'Book' && ($book['publisher']['name'] ?? '') === 'Springer' && ($book['isbn'] ?? '') === '978-3-16-148410-0' && ($book['url'] ?? '') === 'https://example.org/book');
 $check('a thesis, a report and a metadata-less reference', ($g['https://wiki.example/p#/schema/reference/t']['@type'] ?? '') === 'Thesis'
     && ($g['https://wiki.example/p#/schema/reference/r']['@type'] ?? '') === 'Report' && !isset($g['https://wiki.example/p#/schema/reference/n']));
+$gapAuthors = array_map(static fn($a) => $a['familyName'] ?? $a['name'] ?? '', $g['https://doi.org/10.1175/gap']['author'] ?? []);
+$check('a gap in an author list names no one in structured data', $gapAuthors === ['Doe', 'Roe', 'Zoe'], json_encode($gapAuthors));
 $rl = $g['https://doi.org/10.1175/rl'] ?? [];
 $check('a related data address is what the work is based on; slides are not', ($rl['isBasedOn'][0]['@type'] ?? '') === 'Dataset' && ($rl['isBasedOn'][0]['url'] ?? '') === 'https://doi.org/10.5281/zenodo.1' && count($rl['isBasedOn'] ?? []) === 1, json_encode($rl));
 $check('a dataset reference carries its version', ($g['https://doi.org/10.1594/PANGAEA.900000']['version'] ?? '') === '2.0', json_encode($g['https://doi.org/10.1594/PANGAEA.900000'] ?? null));

@@ -536,6 +536,23 @@ final class metcomponents_bibextract
      */
     public static function parseAuthorRun(string $run): ?array
     {
+        // "B. Poe, …, and Z. Zoe": names left out between named ones keep
+        // their place (referenceExtract.ts AUTHOR_GAP).
+        if (preg_match('/\s*[,;]?\s*(?:\[(?:\.\.\.|\x{2026})\]|\.\.\.|\x{2026})\s*[,;]?\s*(?:(?:and|&|und)\s+)?/u', $run, $gap, PREG_OFFSET_CAPTURE) === 1) {
+            $left = substr($run, 0, $gap[0][1]);
+            $right = substr($run, $gap[0][1] + strlen($gap[0][0]));
+            if (preg_match('/\p{L}/u', $left) === 1 && preg_match('/\p{L}{2}/u', $right) === 1) {
+                $before = self::parseAuthorRun($left);
+                $after = self::parseAuthorRun($right);
+                if ($before === null || $after === null) {
+                    return null;
+                }
+                if (!empty($before['ambiguous']) || !empty($after['ambiguous'])) {
+                    return ['ambiguous' => true];
+                }
+                return ['names' => array_merge($before['names'], ["\u{2026}"], $after['names']), 'incomplete' => true];
+            }
+        }
         $text = self::clean($run);
         $text = preg_replace('/[,;:]\s*$/u', '', $text) ?? $text;
         $text = preg_replace('/(\p{Lu}\.)(?=\p{Lu}\p{Ll})/u', '$1 ', $text) ?? $text;

@@ -404,7 +404,29 @@ type AuthorParse =
  * found (two kept per position): one distinct parse is the answer, two
  * mean the run is ambiguous, none means it is not an author run.
  */
+/** "B. Poe, …, and Z. Zoe": names left out in the middle of a list. */
+const AUTHOR_GAP =
+  /\s*[,;]?\s*(?:\[(?:\.\.\.|\u2026)\]|\.\.\.|\u2026)\s*[,;]?\s*(?:(?:and|&|und)\s+)?/u;
+
 export function parseAuthorRun(run: string): AuthorParse {
+  // Names left out between named ones: each side is a list of its own,
+  // and the gap keeps its place ("…") so no name moves.
+  const gap = AUTHOR_GAP.exec(run);
+  if (gap) {
+    const left = run.slice(0, gap.index);
+    const right = run.slice(gap.index + gap[0].length);
+    if (/\p{L}/u.test(left) && /\p{L}{2}/u.test(right)) {
+      const before = parseAuthorRun(left);
+      const after = parseAuthorRun(right);
+      if (!before || !after) return undefined;
+      if ("ambiguous" in before || "ambiguous" in after)
+        return { ambiguous: true };
+      return {
+        names: [...before.names, "\u2026", ...after.names],
+        incomplete: true,
+      };
+    }
+  }
   let text = clean(run)
     .replace(/[,;:]\s*$/u, "")
     // "F. E.Scarsi": a missing space after an initial.

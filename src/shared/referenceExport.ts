@@ -9,11 +9,13 @@ import {
   relatedLinks,
 } from "./referenceMetadata";
 
+/** The named entries of a list; a "…" gap names no one (the list is
+ * marked incomplete instead). */
 const splitNames = (value: string | undefined) =>
   (value ?? "")
     .split(";")
     .map((part) => part.trim())
-    .filter(Boolean);
+    .filter((part) => part && part !== "\u2026");
 
 const asciiFold = (value: string) =>
   value.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");

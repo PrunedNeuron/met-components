@@ -2259,6 +2259,11 @@ final class metcomponents_component_manifest
             if ($author === '') {
                 continue;
             }
+            // "…": names left out here; the gap keeps its place.
+            if ($author === "\u{2026}") {
+                $out[] = $author;
+                continue;
+            }
             if (preg_match('/^\{(.+)\}$/su', $author, $literal) === 1) {
                 // An institution: one name, shown without its braces.
                 $out[] = $literal[1];
@@ -2281,7 +2286,7 @@ final class metcomponents_component_manifest
                 : $natural;
         }
         // An incomplete list is never joined as if it were complete.
-        if ($incomplete && $out !== []) {
+        if ($incomplete && $out !== [] && !in_array("\u{2026}", $out, true)) {
             return implode(', ', $out) . ', et al.';
         }
         // `A`, `A and B`, `A, B, and C` (shared with referenceMetadata.ts joinAuthors()).

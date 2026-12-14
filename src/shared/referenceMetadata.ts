@@ -758,6 +758,8 @@ export function formatAuthors(
   incomplete = false,
 ): string | undefined {
   const formatted = splitAuthors(authors).map((author, index) => {
+    // "…": names left out here; the gap keeps its place.
+    if (author === "\u2026") return author;
     const literal = /^\{(.+)\}$/su.exec(author)?.[1];
     if (literal) return literal;
     const [family, given, ...suffixParts] = author
@@ -774,8 +776,10 @@ export function formatAuthors(
     return natural;
   });
   if (formatted.length === 0) return undefined;
-  // An incomplete list is never joined as if it were complete.
-  if (incomplete) return `${formatted.join(", ")}, et al.`;
+  // An incomplete list is never joined as if it were complete; one whose
+  // gap is shown in place ("…") already says so.
+  if (incomplete && !formatted.includes("\u2026"))
+    return `${formatted.join(", ")}, et al.`;
   return joinAuthors(formatted, conjunction);
 }
 
@@ -803,7 +807,10 @@ export function deriveAuthorShort(
   authors: string | undefined,
   incomplete = false,
 ): string | undefined {
-  const names = splitAuthors(authors).map(familyName).filter(Boolean);
+  const names = splitAuthors(authors)
+    .filter((author) => author !== "\u2026")
+    .map(familyName)
+    .filter(Boolean);
   const [first, second] = names;
   if (!first) return undefined;
   // An incomplete list never reads as a complete one.

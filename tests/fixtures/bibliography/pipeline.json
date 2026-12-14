@@ -6894,6 +6894,180 @@
           ["text", "."]
         ]
       }
+    },
+    {
+      "name": "omitted authors: a gap before the last author keeps its place",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., A. Roe, B. Poe, …, and Z. Zoe, 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, A.; Poe, B.; …; Zoe, Z.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Doe, J., A. Roe, B. Poe, …, and Z. Zoe, 2023: Snowfall retrievals, "
+          ],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20."]
+        ]
+      }
+    },
+    {
+      "name": "omitted authors: three dots and a bracketed gap read the same",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., A. Roe, B. Poe [...] Z. Zoe, 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, A.; Poe, B.; …; Zoe, Z.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Doe, J., A. Roe, B. Poe, …, and Z. Zoe, 2023: Snowfall retrievals, "
+          ],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20."]
+        ]
+      }
+    },
+    {
+      "name": "omitted authors: a trailing et al. is still an incomplete list",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., A. Roe, et al., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, A.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., A. Roe, et al., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20."]
+        ]
+      }
     }
   ]
 }

@@ -209,4 +209,23 @@ describe("event and degree fields in exports", () => {
     );
     expect(ris).toMatch(/^UR {2}- https:\/\/doi\.org\/10\.5281\/zenodo\.1$/mu);
   });
+  it("exports a list with a gap as the names given, marked incomplete", () => {
+    const gapped: ReferenceMetadata = {
+      id: "doe-2023",
+      authors: "Doe, J.; Roe, A.; \u2026; Zoe, Z.",
+      authorsIncomplete: true,
+      year: "2023",
+      title: "Snowfall retrievals",
+      type: "article",
+    };
+    expect(referenceToBibtex(gapped)).toMatch(
+      /author = \{Doe, J\. and Roe, A\. and Zoe, Z\. and others\}/u,
+    );
+    expect(
+      JSON.parse(exportReference(gapped, "csl"))[0].author.map(
+        (a: { family: string }) => a.family,
+      ),
+    ).toEqual(["Doe", "Roe", "Zoe"]);
+    expect(exportReference(gapped, "ris")).not.toContain("\u2026");
+  });
 });
