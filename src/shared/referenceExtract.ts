@@ -144,7 +144,7 @@ const THESIS = pattern("thesis");
  * own: it is the generic `thesis` (its words stay in `genre`).
  * MIRRORED by bibextract.php thesisType().
  */
-export function thesisType(phrase: string): string {
+function thesisType(phrase: string): string {
   if (/\b(?:bachelor|b\.?\s?sc\b|b\.?\s?a\.)/iu.test(phrase)) return "thesis";
   if (/\b(?:master|m\.?\s?sc\b|diplom)/iu.test(phrase)) return "mastersthesis";
   if (/\b(?:ph\.?\s?d|doctoral|doktor)|^dissertation/iu.test(phrase))
