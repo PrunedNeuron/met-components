@@ -127,5 +127,55 @@
       "input": "https://example.org/plain",
       "display": "https://example.org/plain"
     }
+  ],
+  "bareDois": [
+    {
+      "body": "Smith, J., 2024: Radar. doi:10.1234/abc(2024)",
+      "links": [
+        {
+          "text": "doi:10.1234/abc(2024)",
+          "href": "https://doi.org/10.1234/abc%282024%29"
+        }
+      ]
+    },
+    {
+      "body": "Smith, J., 2024: Radar (doi:10.1234/abc).",
+      "links": [
+        {
+          "text": "doi:10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        }
+      ]
+    },
+    {
+      "body": "Old paper, doi:10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2.",
+      "links": [
+        {
+          "text": "doi:10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2",
+          "href": "https://doi.org/10.1175/1520-0426%281990%29007%3C0197%3AFAMMAT%3E2.0.CO%3B2"
+        }
+      ]
+    },
+    {
+      "body": "See doi:10.1234/xyz; and doi: 10.5194/acp-1-2-2020, then [doi:10.1234/q].",
+      "links": [
+        {
+          "text": "doi:10.1234/xyz",
+          "href": "https://doi.org/10.1234/xyz"
+        },
+        {
+          "text": "doi: 10.5194/acp-1-2-2020",
+          "href": "https://doi.org/10.5194/acp-1-2-2020"
+        },
+        {
+          "text": "doi:10.1234/q",
+          "href": "https://doi.org/10.1234/q"
+        }
+      ]
+    },
+    {
+      "body": "Not an identifier: doi:10.1234/).",
+      "links": []
+    }
   ]
 }

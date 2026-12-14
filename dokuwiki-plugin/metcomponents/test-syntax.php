@@ -3128,9 +3128,21 @@ if ($doiPath === null) {
                 echo '  FAIL  link text: ' . $case['input'] . "\n";
             }
         }
+        foreach ($doiCases['bareDois'] ?? [] as $case) {
+            $got = [];
+            foreach (metcomponents_component_manifest::referenceEnhancements($case['body'], [], 'italic') as $e) {
+                if ($e['kind'] === 'doi') {
+                    $got[] = ['text' => $e['text'], 'href' => $e['href']];
+                }
+            }
+            if ($got !== $case['links']) {
+                $doiFailures++;
+                echo '  FAIL  bare DOI: ' . $case['body'] . "\n        got: " . json_encode($got, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            }
+        }
         $failures += $doiFailures;
         if ($doiFailures === 0) {
-            echo '  PASS  all ' . (count($doiCases['dois']) + count($doiCases['links'])) . " shared DOI fixtures\n";
+            echo '  PASS  all ' . (count($doiCases['dois']) + count($doiCases['links']) + count($doiCases['bareDois'] ?? [])) . " shared DOI fixtures\n";
         }
     }
 }

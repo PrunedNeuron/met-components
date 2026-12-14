@@ -36,7 +36,7 @@
  */
 
 import rules from "./bibliographyRules.json";
-import { normalizeDoi } from "./doi";
+import { normalizeDoi, trimIdentifier } from "./doi";
 import { type BodyModel, bodyModelFromText } from "./referenceBody";
 import { abbreviates, fold } from "./referenceResolve";
 
@@ -206,30 +206,6 @@ const FUNCTION_WORDS = new Set([
 
 const clean = (value: string) => value.replace(/\s+/gu, " ").trim();
 const codePoints = (value: string) => Array.from(value);
-
-/** Drops sentence punctuation after an identifier, and a closing bracket
- * with no opening partner (`(..., doi:10.1/x)`), but keeps legitimate DOI
- * punctuation such as `10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2`. */
-export function trimIdentifier(value: string): string {
-  let out = value;
-  for (;;) {
-    const before = out;
-    out = out.replace(/[.,;:]+$/u, "");
-    for (const [open, close] of [
-      ["(", ")"],
-      ["[", "]"],
-      ["<", ">"],
-    ] as const) {
-      if (
-        out.endsWith(close) &&
-        out.split(open).length < out.split(close).length
-      ) {
-        out = out.slice(0, -1);
-      }
-    }
-    if (out === before) return out;
-  }
-}
 
 /** ISBN-10/13 checksum. */
 function validIsbn(raw: string): string | undefined {

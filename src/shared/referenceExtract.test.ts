@@ -2,12 +2,9 @@ import { describe, expect, it } from "vitest";
 import fixtures from "../../tests/fixtures/bibliography/extract.json";
 import profiles from "./bibliographyProfiles.json";
 import rules from "./bibliographyRules.json";
+import { trimIdentifier } from "./doi";
 import { bodyFingerprint, buildBodyModel } from "./referenceBody";
-import {
-  extractReference,
-  parseAuthorRun,
-  trimIdentifier,
-} from "./referenceExtract";
+import { extractReference, parseAuthorRun } from "./referenceExtract";
 
 describe("extractReference (shared fixtures, mirrored by bibextract.php)", () => {
   for (const fixture of fixtures.cases) {

@@ -299,22 +299,10 @@ final class metcomponents_bibextract
 
     // ----------------------------------------------------------- identifiers
 
-    /** referenceExtract.ts trimIdentifier(). */
+    /** referenceExtract.ts trimIdentifier(), shared via metcomponents_doi. */
     public static function trimIdentifier(string $value): string
     {
-        $out = $value;
-        for (;;) {
-            $before = $out;
-            $out = preg_replace('/[.,;:]+$/u', '', $out) ?? $out;
-            foreach ([['(', ')'], ['[', ']'], ['<', '>']] as [$open, $close]) {
-                if (str_ends_with($out, $close) && substr_count($out, $open) < substr_count($out, $close)) {
-                    $out = substr($out, 0, -1);
-                }
-            }
-            if ($out === $before) {
-                return $out;
-            }
-        }
+        return metcomponents_doi::trimIdentifier($value);
     }
 
     private static function validIsbn(string $raw): ?string

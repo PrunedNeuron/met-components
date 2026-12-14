@@ -2813,11 +2813,15 @@ final class metcomponents_component_manifest
                 }
             }
         }
-        if (preg_match_all('~\bdoi:\s*(10\.\d{4,9}/[^\s"<>]+?)(?=[.,;)]?(?:\s|$))~iu', $bodyText, $matches, PREG_SET_ORDER) > 0) {
+        // A bare doi: up to whitespace; trimIdentifier() gives back sentence
+        // punctuation and an unpartnered bracket (referenceEnhance.ts).
+        if (preg_match_all('~\bdoi:\s*(10\.\d{4,9}/[^\s"]+)~iu', $bodyText, $matches, PREG_SET_ORDER) > 0) {
             foreach ($matches as $m) {
-                $doi = metcomponents_doi::normalize($m[1]);
+                $kept = metcomponents_doi::trimIdentifier($m[1]);
+                $doi = preg_match('~^10\.\d{4,9}/.~u', $kept) === 1 ? metcomponents_doi::normalize($kept) : '';
                 if ($doi !== '') {
-                    $found[] = ['kind' => 'doi', 'text' => $m[0], 'href' => metcomponents_doi::url($doi)];
+                    $text = substr($m[0], 0, strlen($m[0]) - (strlen($m[1]) - strlen($kept)));
+                    $found[] = ['kind' => 'doi', 'text' => $text, 'href' => metcomponents_doi::url($doi)];
                 }
             }
         }

@@ -15,7 +15,7 @@
  * MIRRORED by component.php enhanceReferenceHtml() (server rendering, no
  * JavaScript); both read referenceEnhancements() / enhancements().
  */
-import { doiUrl, normalizeDoi } from "./doi";
+import { doiUrl, normalizeDoi, trimIdentifier } from "./doi";
 import type { ResolvableRecord } from "./referenceResolve";
 
 const ENHANCED_ATTRIBUTE = "data-met-enhanced";
@@ -44,7 +44,9 @@ export function occurrences(text: string, needle: string): number[] {
   return found;
 }
 
-const BARE_DOI = /\bdoi:\s*(10\.\d{4,9}\/[^\s"<>]+?)(?=[.,;)]?(?:\s|$))/giu;
+/** A bare `doi:` and everything up to whitespace; trimIdentifier() then
+ * gives back sentence punctuation and an unpartnered bracket. */
+const BARE_DOI = /\bdoi:\s*(10\.\d{4,9}\/[^\s"]+)/giu;
 
 /**
  * What can safely be enhanced in a body's plain text: the container where
@@ -82,8 +84,16 @@ export function referenceEnhancements(
     }
   }
   for (const match of bodyText.matchAll(BARE_DOI)) {
-    const doi = normalizeDoi(match[1] ?? "");
-    if (doi) found.push({ kind: "doi", text: match[0], href: doiUrl(doi) });
+    const raw = match[1] ?? "";
+    const kept = trimIdentifier(raw);
+    const doi = /^10\.\d{4,9}\/./u.test(kept) ? normalizeDoi(kept) : undefined;
+    // The link covers `doi:` and the identifier; what was trimmed stays
+    // authored text outside it.
+    const text = match[0].slice(
+      0,
+      match[0].length - (raw.length - kept.length),
+    );
+    if (doi) found.push({ kind: "doi", text, href: doiUrl(doi) });
   }
   return found;
 }
