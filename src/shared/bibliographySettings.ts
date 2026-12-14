@@ -287,7 +287,7 @@ function standaloneReferenceSettings(): ReferenceSettings {
 
 /** Each presentation setting a reference may give itself, and the
  * attribute that gives it: the one list every consumer reads. */
-export const REFERENCE_PRESENTATION_ATTRIBUTES = {
+const REFERENCE_PRESENTATION_ATTRIBUTES = {
   contentSource: "content-source",
   authorStyle: "author-style",
   authorConjunction: "author-conjunction",
