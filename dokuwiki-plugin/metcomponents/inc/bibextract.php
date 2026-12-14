@@ -1292,11 +1292,16 @@ final class metcomponents_bibextract
         $residual = $winner['residual'];
         // A container is named: one with no letter is a locator, and the
         // split that produced it is wrong (referenceExtract.ts decide()).
+        // A phrase saying where the work can be had is not the name of
+        // what holds it (referenceExtract.ts).
+        $leadIn = isset($winner['fields']['containerTitle'])
+            && preg_match('/\bavailable (?:online |electronically )?(?:from|at|via)\b/u', $winner['fields']['containerTitle']) === 1;
         $unnamed = isset($winner['fields']['containerTitle'])
             && preg_match('/\p{L}/u', (string) $winner['fields']['containerTitle']) !== 1;
         foreach (self::SEGMENT_FIELDS as $key) {
             $values = array_unique(array_map(static fn(array $c): string => (string) ($c['fields'][$key] ?? ''), $competitors));
-            if (count($values) > 1 || ($unnamed && ($key === 'title' || $key === 'containerTitle'))) {
+            if (count($values) > 1 || ($unnamed && ($key === 'title' || $key === 'containerTitle'))
+                || ($leadIn && $key === 'containerTitle')) {
                 // The field is left unset, but its text stays on the page.
                 $text = $winner['fields'][$key] ?? null;
                 if (is_string($text) && $text !== '') {
@@ -1660,6 +1665,13 @@ final class metcomponents_bibextract
                 if (preg_match('/\((1[6-9]\d\d|20\d\d)\)/u', $after, $other) === 1 && $other[1] !== $fields['year']) {
                     $issues[] = 'ambiguous:year';
                 }
+            }
+            // A second year written as the author-year separator inside
+            // the title ("..., 2025: rest of title").
+            if (isset($fields['year'], $fields['title'])
+                && preg_match('/, (1[6-9]\d\d|20\d\d)[a-z]?: /u', $fields['title'], $inTitle) === 1
+                && $inTitle[1] !== $fields['year']) {
+                $issues[] = 'ambiguous:year';
             }
             // Type cue words count outside the title only: "A dataset of
             // ..." or "... of a preprint" names the subject, not the kind.

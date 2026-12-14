@@ -750,6 +750,68 @@
         "Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. Front. Water",
         "5:1183642"
       ]
+    },
+    {
+      "name": "a second author-year date inside the title is ambiguous (Heske 2020/2025)",
+      "input": "Heske, C., F. Ewald, and S. Groß, 2020: Augmenting the German weather radar network with vertically pointing cloud radars, 2025: implications of resolution and attenuation, EGUsphere [preprint], https://doi.org/10.5194/egusphere-2025-691.",
+      "fields": {
+        "doi": "10.5194/egusphere-2025-691",
+        "year": "2020",
+        "authors": "Heske, C.; Ewald, F.; Groß, S.",
+        "title": "Augmenting the German weather radar network with vertically pointing cloud radars, 2025: implications of resolution and attenuation",
+        "containerTitle": "EGUsphere",
+        "type": "preprint"
+      },
+      "issues": ["ambiguous:year"],
+      "residual": ["[preprint]"]
+    },
+    {
+      "name": "a year that only starts a title part is not a second date",
+      "input": "Roe, A., 2021: Climate 2030: scenarios for the Rhine, Hydrol. Earth Syst. Sci., 25, 1–20.",
+      "fields": {
+        "year": "2021",
+        "authors": "Roe, A.",
+        "volume": "25",
+        "pages": "1–20",
+        "title": "Climate 2030: scenarios for the Rhine",
+        "containerTitle": "Hydrol. Earth Syst. Sci.",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "an availability phrase is not a container (Houze 2018)",
+      "input": "Houze Jr, R. A., Wurman, J., Brodzik, S. and Framback, A., 2018: GPM Ground Validation Doppler on Wheels (DOW) OLYMPEX V2. Dataset available online from the NASA Global Hydrology Resource Center DAAC, Huntsville, Alabama, U.S.A., http://dx.doi.org/10.5067/GPMGV/OLYMPEX/DOW/DATA201.",
+      "fields": {
+        "doi": "10.5067/GPMGV/OLYMPEX/DOW/DATA201",
+        "year": "2018",
+        "authors": "Houze Jr, R. A.; Wurman, J.; Brodzik, S.; Framback, A.",
+        "title": "GPM Ground Validation Doppler on Wheels (DOW) OLYMPEX V2",
+        "type": "dataset"
+      },
+      "issues": ["ambiguous:containerTitle"],
+      "residual": [
+        "Huntsville",
+        "Alabama",
+        "U.S.A",
+        "Dataset available online from the NASA Global Hydrology Resource Center DAAC"
+      ]
+    },
+    {
+      "name": "a capitalised word Available in a journal name is not an availability phrase",
+      "input": "Roe, A., 2020: A title, Open Access Available Journal, 3, 1–9.",
+      "fields": {
+        "year": "2020",
+        "authors": "Roe, A.",
+        "volume": "3",
+        "pages": "1–9",
+        "title": "A title",
+        "containerTitle": "Open Access Available Journal",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
     }
   ]
 }

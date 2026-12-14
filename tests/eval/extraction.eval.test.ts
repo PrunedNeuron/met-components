@@ -270,6 +270,12 @@ const ATTRIBUTE_OF: Record<string, string> = {
   isbn: "isbn",
   issn: "issn",
   pmid: "pmid",
+  genre: "genre",
+  version: "version",
+  processingLevel: "processing-level",
+  eventDate: "event-date",
+  eventPlace: "event-place",
+  presentation: "presentation",
 };
 
 /** The display order of fields in a generated entry. */
@@ -481,6 +487,22 @@ function judge(
 describe.skipIf(!ENABLED)("corpus evaluation", () => {
   it("reports field accuracy, types and regeneration outcomes", () => {
     const entries = corpus.entries.filter((e) => e.markup);
+    // The verdict depends only on an entry's markup and attributes, so a
+    // review of one entry holds for every byte-identical copy of it (the
+    // same reference repeated on a hidden or testing copy of a page).
+    // Two different reviews of identical input are a contradiction.
+    const reviewOf = new Map<string, Annotation>();
+    for (const entry of entries) {
+      const annotation = ANNOTATIONS[key(entry)];
+      if (!annotation) continue;
+      const signature = JSON.stringify([entry.markup, entry.attrs]);
+      const other = reviewOf.get(signature);
+      if (other && JSON.stringify(other) !== JSON.stringify(annotation))
+        throw new Error(
+          `conflicting reviews of identical input: ${key(entry)}`,
+        );
+      reviewOf.set(signature, annotation);
+    }
     const halves = split(corpus.entries);
     type Tally = {
       correct: number;
@@ -529,7 +551,10 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     for (const entry of entries) {
       const id = key(entry);
       const half = halves.get(id) ?? "dev";
-      const annotation = ANNOTATIONS[id] ?? {};
+      const annotation =
+        ANNOTATIONS[id] ??
+        reviewOf.get(JSON.stringify([entry.markup, entry.attrs])) ??
+        {};
       const pieces = wikiPieces(entry.markup as string);
       const body = pieces.map((p) => p.text).join("");
       // Extraction alone (no authored attributes): what an author who

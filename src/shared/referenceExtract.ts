@@ -1372,11 +1372,20 @@ function decide(candidates: Candidate[]): TailResult {
   const unnamed =
     winner.fields.containerTitle !== undefined &&
     !/\p{L}/u.test(winner.fields.containerTitle);
+  // "Dataset available online from the NASA ... DAAC": a phrase saying
+  // where the work can be had is not the name of what holds it, and who
+  // holds it (publisher? archive?) is not the text's to say - abstained.
+  const leadIn =
+    winner.fields.containerTitle !== undefined &&
+    /\bavailable (?:online |electronically )?(?:from|at|via)\b/u.test(
+      winner.fields.containerTitle,
+    );
   for (const key of SEGMENT_FIELDS) {
     const values = new Set(competitors.map((c) => c.fields[key] ?? ""));
     if (
       values.size > 1 ||
-      (unnamed && (key === "title" || key === "containerTitle"))
+      (unnamed && (key === "title" || key === "containerTitle")) ||
+      (leadIn && key === "containerTitle")
     ) {
       // The field is left unset, but its text stays on the page.
       const text = winner.fields[key];
@@ -1730,6 +1739,13 @@ export function extractReference(
       );
       const other = /\((1[6-9]\d\d|20\d\d)\)/u.exec(after)?.[1];
       if (other && other !== fields.year) issues.push("ambiguous:year");
+    }
+    // "..., 2020: Title part, 2025: rest of title": a second year written
+    // as the author-year separator inside the title - the text dates the
+    // work twice, and which date is right is not the text's to say.
+    if (fields.year && fields.title) {
+      const inTitle = /, (1[6-9]\d\d|20\d\d)[a-z]?: /u.exec(fields.title)?.[1];
+      if (inTitle && inTitle !== fields.year) issues.push("ambiguous:year");
     }
     // Type cue words count outside the title only: "A dataset of ..." or
     // "... of a preprint" names the subject, not the kind of work.
