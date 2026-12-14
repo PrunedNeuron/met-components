@@ -182,4 +182,19 @@ describe("event and degree fields in exports", () => {
       "Dissertation",
     );
   });
+  it("writes a dataset's version", () => {
+    const dataset: ReferenceMetadata = {
+      id: "doe-2022",
+      authors: "Doe, J.",
+      year: "2022",
+      title: "Cloud mask",
+      containerTitle: "PANGAEA",
+      version: "2.0",
+      processingLevel: "L1B",
+      type: "dataset",
+    };
+    expect(referenceToBibtex(dataset)).toMatch(/version = \{2\.0\}/u);
+    expect(exportReference(dataset, "ris")).toMatch(/^ET {2}- 2\.0$/mu);
+    expect(JSON.parse(exportReference(dataset, "csl"))[0].version).toBe("2.0");
+  });
 });

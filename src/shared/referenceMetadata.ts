@@ -47,6 +47,10 @@ export type ReferenceMetadata = {
   publisher?: string;
   /** The kind of work within its type (`Dissertation`, `PhD thesis`). */
   genre?: string;
+  /** Release of a dataset or software (`version`: `1.2`, `v3.0`). */
+  version?: string;
+  /** How far a dataset is processed (`processing-level`: `Level 2`). */
+  processingLevel?: string;
   /** When the event the work was given at took place. */
   eventDate?: string;
   /** Where it took place (`Bonn, Germany`, `online`). */
@@ -412,6 +416,8 @@ export function referenceRecordFromAttributes(
     bibtexKey: read("bibtex-key"),
     publisher: read("publisher"),
     genre: read("genre"),
+    version: read("version"),
+    processingLevel: read("processing-level"),
     eventDate: read("event-date"),
     eventPlace: read("event-place"),
     presentation: read("presentation"),
@@ -1734,6 +1740,22 @@ export function referenceCoverage(
   }
   // "Dissertation, University of Leipzig": the kind of degree leads its
   // school.
+  // "Version 1.2, Level 2": which release and product of a dataset.
+  if (metadata.version) {
+    details.push(versionLabel(metadata.version));
+    shown.add("version");
+  }
+  // A level the title already states ("Level 0 data for: ...") is shown
+  // there and not repeated.
+  if (metadata.processingLevel) {
+    if (
+      !(metadata.title ?? "")
+        .toLowerCase()
+        .includes(metadata.processingLevel.toLowerCase())
+    )
+      details.push(metadata.processingLevel);
+    shown.add("processingLevel");
+  }
   if (metadata.genre) {
     details.push(metadata.genre);
     shown.add("genre");
@@ -1866,4 +1888,9 @@ export function formatReferenceFallback(
   })
     .map((segment) => segment.value)
     .join("");
+}
+
+/** "1.2" reads "Version 1.2"; "v1.2" or "Version 1.2" stays as written. */
+function versionLabel(version: string): string {
+  return /^\d/u.test(version) ? `Version ${version}` : version;
 }

@@ -68,6 +68,10 @@ export type ExtractedFields = {
   isbn?: string;
   issn?: string;
   genre?: string;
+  /** "Version 1.2", "v3.0": the release of a dataset or software. */
+  version?: string;
+  /** "Level 2", "L1B": how far a dataset has been processed. */
+  processingLevel?: string;
   /** When an event took place ("4–9 September 2022"). */
   eventDate?: string;
   /** Where it took place ("Bonn, Germany", "online"). */
@@ -712,6 +716,13 @@ const EVENT_DATE = new RegExp(
 );
 const PRESENTATION =
   /^(?:online\s+)?(?:(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?|talk|presentation|abstract)$/iu;
+/** "Version 1.2", "ver. 3", "v2.0.1" standing alone among the details. */
+const VERSION = /^(?:version|ver\.?|v)\s?\d+(?:\.\d+)*[a-z]?$/iu;
+/** "Level 2", "processing level 1B", "L1B" standing alone. */
+const PROCESSING_LEVEL =
+  /^(?:(?:processing\s+)?level[-\s]?\d[a-z]?|L[0-4][a-c]?)(?:\s+data)?$/iu;
+/** "Level 0 data for: ...": a dataset title led by its processing level. */
+const TITLE_LEVEL = /^(level[-\s]?\d[a-z]?)\s+data\s+(?:for|of)\b/iu;
 /** "online", "virtual", "hybrid": where an event took place. */
 const ONLINE =
   /^(?:online|virtual|hybrid)(?:\s+(?:event|meeting|conference))?$/iu;
@@ -817,6 +828,11 @@ function classifyDetails(
     } else if (REPORT_CODE.test(text) && !fields.number) {
       fields.number = text;
       result.cues.push("report");
+    } else if (VERSION.test(text) && !fields.version) {
+      fields.version = text;
+    } else if (PROCESSING_LEVEL.test(text) && !fields.processingLevel) {
+      fields.processingLevel = text;
+      result.cues.push("dataset");
     } else if (EVENT_DATE.test(text) && !fields.eventDate) {
       fields.eventDate = text;
       result.cues.push("event");
@@ -1392,13 +1408,28 @@ function inferType(
       /\b(?:Technical Report|Tech\. Rep\.|Technical Note)\b/u.test(text)
         ? "techreport"
         : undefined,
-    dataset: () => (DATASET.test(text) ? "dataset" : undefined),
+    dataset: () =>
+      DATASET.test(text) || has("dataset") ? "dataset" : undefined,
     software: () => (SOFTWARE.test(text) ? "software" : undefined),
     "preprint-cue": () =>
       PREPRINT.test(text) ||
       PREPRINT_CONTAINERS.some((name) => container.startsWith(name))
         ? "preprint"
         : undefined,
+    // A repository DOI (Zenodo, PANGAEA, ...) with no volume or pages: no
+    // journal article. A version or processing level makes it a dataset;
+    // with neither the kind is not the text's to say ("" abstains).
+    repository: () => {
+      const prefix = fields.doi?.split("/")[0];
+      if (
+        !prefix ||
+        !rules.repositoryDoiPrefixes.prefixes.includes(prefix) ||
+        fields.volume ||
+        fields.pages
+      )
+        return undefined;
+      return fields.version || fields.processingLevel ? "dataset" : "";
+    },
     inproceedings: () =>
       container &&
       (CONFERENCE.test(container) || (fields.eventDate && !fields.volume))
@@ -1415,6 +1446,7 @@ function inferType(
   };
   for (const basis of rules.types.order) {
     const type = tests[basis]?.();
+    if (type === "") return {};
     if (type) return { type, basis };
   }
   return {};
@@ -1608,7 +1640,15 @@ export function extractReference(
     // Type cue words count outside the title only: "A dataset of ..." or
     // "... of a preprint" names the subject, not the kind of work.
     const cueText = fields.title ? text.replace(fields.title, " ") : text;
-    const type = inferType(fields, tail?.cues ?? [], cueText);
+    const cues = [...(tail?.cues ?? [])];
+    // "Level 0 data for: A Microwave Scattering Database ...": the title
+    // names the product's processing level; it stays in the title.
+    const level = TITLE_LEVEL.exec(fields.title ?? "")?.[1];
+    if (level && !fields.processingLevel) {
+      fields.processingLevel = level;
+      cues.push("dataset");
+    }
+    const type = inferType(fields, cues, cueText);
     if (type.type) {
       fields.type = type.type;
       evidence.typeBasis = type.basis;

@@ -373,6 +373,7 @@
       "software",
       "preprint-cue",
       "inproceedings",
+      "repository",
       "article",
       "preprint-identifier",
       "book"
@@ -481,7 +482,21 @@
     "Wisconsin",
     "Wyoming"
   ],
-  "version": 5,
+  "repositoryDoiPrefixes": {
+    "$comment": "DOI prefixes of data and software repositories (Zenodo, PANGAEA, NASA EOSDIS, WDCC, figshare, Dryad, DKRZ/DOKU, KITopen, Mendeley Data). A work there with no volume or pages is no journal article.",
+    "prefixes": [
+      "10.5281",
+      "10.1594",
+      "10.5067",
+      "10.26050",
+      "10.6084",
+      "10.5061",
+      "10.35095",
+      "10.5445",
+      "10.17632"
+    ]
+  },
+  "version": 6,
   "required": {
     "$comment": "Fields a generated entry of each type needs to stand for the publication. `anyOf` lists alternatives (one suffices). A missing optional field is never an extraction failure.",
     "article": {

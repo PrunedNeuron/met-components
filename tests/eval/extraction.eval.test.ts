@@ -707,6 +707,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     const groups: Record<string, Record<string, number>> = {};
     const lossy: { key: string; dropped: string[]; added: string[] }[] = [];
     const typeMisses: { key: string; expect: string; got: string }[] = [];
+    const contents: Record<string, string> = {};
     for (const entry of archiveCorpus.entries) {
       const id = `${entry.site}:${entry.page}:${entry.line}`;
       const group = `${entry.site} ${entry.expect}`;
@@ -729,6 +730,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         extract: "auto",
       });
       g[result.content] = (g[result.content] ?? 0) + 1;
+      contents[id] = result.content;
       if (result.content === "generated") {
         const linked = pieces
           .flatMap((p) =>
@@ -758,7 +760,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         }
       }
     }
-    const report = { groups, lossy, typeMisses };
+    const report = { groups, lossy, typeMisses, contents };
     const out = process.env.MET_EVAL_ARCHIVE_REPORT;
     if (out) writeFileSync(out, JSON.stringify(report, null, 2));
     console.table(groups);

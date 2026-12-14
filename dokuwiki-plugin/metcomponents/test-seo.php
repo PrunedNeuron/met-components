@@ -256,6 +256,7 @@ $out = $buildFrom("<met bibliography id=\"bib\" label=\"Literature\">\n"
     . "<met reference id=\"t\" type=\"phdthesis\" authors=\"Student, S.\" year=\"2019\" publication-title=\"A Thesis\" container-title=\"University of Bonn\">\n</met>\n"
     . "<met reference id=\"r\" type=\"techreport\" publication-title=\"A Report\" year=\"2018\">\n</met>\n"
     . "<met reference id=\"dup\" doi=\"10.5194/acp-26-3277-2026\" publication-title=\"Snow in turbulence\">\n</met>\n"
+    . "<met reference id=\"ds\" type=\"dataset\" publication-title=\"Cloud mask\" container-title=\"PANGAEA\" year=\"2022\" version=\"2.0\" doi=\"10.1594/PANGAEA.900000\">\n</met>\n"
     . "<met reference id=\"pc\" publication-title=\"A talk\" container-title=\"EGU General Assembly 2022\" year=\"2022\">\n</met>\n"
     . "<met reference id=\"n\">\nNo metadata at all.\n</met>\n</met>");
 $g = $graphOf($out);
@@ -269,6 +270,7 @@ $book = $g['https://wiki.example/p#/schema/reference/b'] ?? [];
 $check('a reference without a DOI gets a page-scoped @id from its anchor', ($book['@type'] ?? '') === 'Book' && ($book['publisher']['name'] ?? '') === 'Springer' && ($book['isbn'] ?? '') === '978-3-16-148410-0' && ($book['url'] ?? '') === 'https://example.org/book');
 $check('a thesis, a report and a metadata-less reference', ($g['https://wiki.example/p#/schema/reference/t']['@type'] ?? '') === 'Thesis'
     && ($g['https://wiki.example/p#/schema/reference/r']['@type'] ?? '') === 'Report' && !isset($g['https://wiki.example/p#/schema/reference/n']));
+$check('a dataset reference carries its version', ($g['https://doi.org/10.1594/PANGAEA.900000']['version'] ?? '') === '2.0', json_encode($g['https://doi.org/10.1594/PANGAEA.900000'] ?? null));
 $check('an untyped reference with only a container is a CreativeWork, not a ScholarlyArticle', ($g['https://wiki.example/p#/schema/reference/pc']['@type'] ?? '') === 'CreativeWork', json_encode($g['https://wiki.example/p#/schema/reference/pc'] ?? null));
 $check('two references with one DOI are one node', count(array_filter($g, static function ($n) { return ($n['@id'] ?? '') === 'https://doi.org/10.5194/acp-26-3277-2026'; })) === 1);
 $collection = $g['https://wiki.example/p#/schema/bibliography/bib'] ?? [];

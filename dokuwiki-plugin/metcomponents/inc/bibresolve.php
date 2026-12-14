@@ -18,7 +18,7 @@ final class metcomponents_bibresolve
 {
     /** referenceResolve.ts RESOLVED_FIELDS, in attribute order. */
     public const FIELDS = ['authors', 'year', 'yearSuffix', 'date', 'status', 'title', 'containerTitle', 'volume',
-        'issue', 'pages', 'number', 'publisher', 'genre', 'eventDate', 'eventPlace', 'presentation', 'editor', 'doi', 'url', 'arxiv', 'isbn', 'issn', 'pmid', 'type'];
+        'issue', 'pages', 'number', 'publisher', 'genre', 'version', 'processingLevel', 'eventDate', 'eventPlace', 'presentation', 'editor', 'doi', 'url', 'arxiv', 'isbn', 'issn', 'pmid', 'type'];
 
     private const TYPE_ALIASES = [
         'article-journal' => 'article', 'journal' => 'article', 'paper-conference' => 'inproceedings',
@@ -342,7 +342,7 @@ final class metcomponents_bibresolve
     private const NAME_FILLER = ['of', 'the', 'and', 'for', 'in', 'on', 'de', 'und', '&'];
 
     /** referenceResolve.ts TEXT_FIELDS: fields a segment may restate by value. */
-    private const TEXT_FIELDS = ['title', 'containerTitle', 'publisher', 'genre', 'eventDate', 'eventPlace', 'presentation', 'authors', 'editor', 'volume', 'issue', 'pages', 'number', 'year', 'date', 'isbn', 'issn', 'arxiv', 'pmid'];
+    private const TEXT_FIELDS = ['title', 'containerTitle', 'publisher', 'genre', 'version', 'processingLevel', 'eventDate', 'eventPlace', 'presentation', 'authors', 'editor', 'volume', 'issue', 'pages', 'number', 'year', 'date', 'isbn', 'issn', 'arxiv', 'pmid'];
 
     /** referenceResolve.ts wordsOf(). */
     private static function wordsOf(string $text): array

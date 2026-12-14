@@ -2433,6 +2433,19 @@ final class metcomponents_component_manifest
                 $shown[] = $field;
             }
         }
+        // "Version 1.2, Level 2": which release and product of a dataset; a
+        // level the title already states is not repeated.
+        if ($get('version') !== '') {
+            $v = $get('version');
+            $details[] = preg_match('/^\d/u', $v) === 1 ? 'Version ' . $v : $v;
+            $shown[] = 'version';
+        }
+        if ($get('processingLevel') !== '') {
+            if (mb_stripos($get('title'), $get('processingLevel')) === false) {
+                $details[] = $get('processingLevel');
+            }
+            $shown[] = 'processingLevel';
+        }
         // "Dissertation, University of Leipzig": the kind of degree leads its school.
         if ($get('genre') !== '') {
             $details[] = $get('genre');
@@ -4121,7 +4134,7 @@ final class metcomponents_component_manifest
 
     /** The `<met reference>` attributes recorded for a page's structured data. */
     private const REFERENCE_FIELDS = ['publication-title', 'authors', 'year', 'container-title', 'volume', 'issue', 'pages', 'doi', 'url', 'type',
-        'publisher', 'genre', 'event-date', 'event-place', 'presentation', 'editor', 'isbn', 'issn', 'abstract', 'language', 'date', 'arxiv', 'pmid', 'license', 'keywords'];
+        'publisher', 'genre', 'version', 'processing-level', 'event-date', 'event-place', 'presentation', 'editor', 'isbn', 'issn', 'abstract', 'language', 'date', 'arxiv', 'pmid', 'license', 'keywords'];
 
     /** @var list<array{first: int, gallery: array<string, mixed>}> figure grids the metadata pass is inside */
     private static array $gridOpen = [];

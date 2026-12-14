@@ -565,6 +565,9 @@ final class metcomponents_seo_build
             if (isset($ref['publisher'])) {
                 $work['publisher'] = ['@type' => 'Organization', 'name' => $ref['publisher']];
             }
+            if (isset($ref['version'])) {
+                $work['version'] = $ref['version'];
+            }
             if (isset($ref['genre'])) {
                 $work['genre'] = $ref['genre'];
             }

@@ -6042,6 +6042,275 @@
           ["text", "."]
         ]
       }
+    },
+    {
+      "name": "version: a standalone release segment is the dataset's version",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, A., and B. Jones, 2023: Radar precipitation composite. Zenodo, Version 1.2, https://doi.org/10.5281/zenodo.123456."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, A.; Jones, B.",
+          "year": "2023",
+          "title": "Radar precipitation composite",
+          "containerTitle": "Zenodo",
+          "version": "Version 1.2",
+          "doi": "10.5281/zenodo.123456",
+          "type": "dataset",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "version": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Smith, A. and B. Jones, 2023: Radar precipitation composite, "
+          ],
+          ["i", "Zenodo"],
+          ["text", ", Version 1.2, "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.123456",
+            "https://doi.org/10.5281/zenodo.123456"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "processing level: a standalone level segment types a dataset",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2022: Cloud mask product. PANGAEA, Level 2, https://doi.org/10.1594/PANGAEA.900000."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2022",
+          "title": "Cloud mask product",
+          "containerTitle": "PANGAEA",
+          "processingLevel": "Level 2",
+          "doi": "10.1594/PANGAEA.900000",
+          "type": "dataset",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "processingLevel": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2022: Cloud mask product, "],
+          ["i", "PANGAEA"],
+          ["text", ", Level 2, "],
+          [
+            "a",
+            "https://doi.org/10.1594/PANGAEA.900000",
+            "https://doi.org/10.1594/PANGAEA.900000"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "processing level: a level the title states is not repeated",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "von Terzi, L., 2025: Level 0 data for: A Microwave Scattering Database. Zenodo, https://doi.org/10.5281/zenodo.1."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "von Terzi, L.",
+          "year": "2025",
+          "title": "Level 0 data for: A Microwave Scattering Database",
+          "containerTitle": "Zenodo",
+          "processingLevel": "Level 0",
+          "doi": "10.5281/zenodo.1",
+          "type": "dataset",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "processingLevel": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "von Terzi, L., 2025: Level 0 data for: A Microwave Scattering Database, "
+          ],
+          ["i", "Zenodo"],
+          ["text", ", "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.1",
+            "https://doi.org/10.5281/zenodo.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "version and level attributes are formatted after the container",
+      "attrs": {
+        "id": "x",
+        "authors": "Doe, J.",
+        "year": "2022",
+        "publication-title": "Cloud mask",
+        "container-title": "PANGAEA",
+        "version": "2.0",
+        "processing-level": "L1B",
+        "type": "dataset"
+      },
+      "pieces": [],
+      "presentation": {
+        "contentSource": "generated"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2022",
+          "title": "Cloud mask",
+          "containerTitle": "PANGAEA",
+          "version": "2.0",
+          "processingLevel": "L1B",
+          "type": "dataset"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2022: Cloud mask, "],
+          ["i", "PANGAEA"],
+          ["text", ", Version 2.0, L1B."]
+        ]
+      }
+    },
+    {
+      "name": "repository: a Zenodo record with no version, volume or pages is no article",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Roe, J., 2024: Slides on radar calibration. Zenodo, https://doi.org/10.5281/zenodo.777."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Roe, J.",
+          "year": "2024",
+          "title": "Slides on radar calibration",
+          "containerTitle": "Zenodo",
+          "doi": "10.5281/zenodo.777",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "doi": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Roe, J., 2024: Slides on radar calibration, "],
+          ["i", "Zenodo"],
+          ["text", ", "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.777",
+            "https://doi.org/10.5281/zenodo.777"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "version: a version inside a title stays in the title",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Oue, M., 2020: The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3: description and applications. Geosci. Model Dev., 13, 1975-1998."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Oue, M.",
+          "year": "2020",
+          "title": "The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3: description and applications",
+          "containerTitle": "Geosci. Model Dev.",
+          "volume": "13",
+          "pages": "1975-1998",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Oue, M., 2020: The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3: description and applications, "
+          ],
+          ["i", "Geosci. Model Dev."],
+          ["text", ", 13, 1975-1998."]
+        ]
+      }
     }
   ]
 }

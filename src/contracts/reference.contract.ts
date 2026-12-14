@@ -168,6 +168,14 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       "genre",
       "Kind of work within its type, written as it should appear (`Dissertation`, `PhD thesis`, `Technical report`).",
     ),
+    version: metadata(
+      "version",
+      "Release of a dataset or software (`1.2` reads `Version 1.2`; `v3.0` is shown as written).",
+    ),
+    processingLevel: metadata(
+      "processing-level",
+      "How far a dataset has been processed, as written (`Level 2`, `L1B`).",
+    ),
     eventDate: metadata(
       "event-date",
       "When the event the work was given at took place, as written (`4–9 September 2022`).",

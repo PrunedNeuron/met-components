@@ -1584,6 +1584,14 @@ export interface MetReferenceAttributes {
    */
   "genre"?: string;
   /**
+   * Release of a dataset or software (`1.2` reads `Version 1.2`; `v3.0` is shown as written).
+   */
+  "version"?: string;
+  /**
+   * How far a dataset has been processed, as written (`Level 2`, `L1B`).
+   */
+  "processing-level"?: string;
+  /**
    * When the event the work was given at took place, as written (`4–9 September 2022`).
    */
   "event-date"?: string;

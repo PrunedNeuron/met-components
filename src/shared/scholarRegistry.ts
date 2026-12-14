@@ -245,6 +245,8 @@ const OBSERVED_ATTRIBUTES = [
   "bibtex-key",
   "publisher",
   "genre",
+  "version",
+  "processing-level",
   "event-date",
   "event-place",
   "presentation",

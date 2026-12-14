@@ -46,6 +46,8 @@ final class metcomponents_bibextract
         'isbn' => 'isbn',
         'issn' => 'issn',
         'genre' => 'genre',
+        'version' => 'version',
+        'processingLevel' => 'processing-level',
         'eventDate' => 'event-date',
         'eventPlace' => 'event-place',
         'presentation' => 'presentation',
@@ -69,6 +71,10 @@ final class metcomponents_bibextract
     private const PLACE_NAME = "~^\\p{Lu}[\\p{L}.'’-]*(?:\\s+\\p{Lu}[\\p{L}.'’-]*){0,2}(?:\\s+\\([^()]+\\))?$~u";
     private const STATUS_NOTE = '~^(?:\(?(in press|im Druck|forthcoming|accepted|submitted|in review|under review|in preparation)\)?)(?:\s+(?:to|in|for|at)\s+(.+))?$~iu';
     private const PRESENTATION = '~^(?:online\s+)?(?:(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?|talk|presentation|abstract)$~iu';
+    /** referenceExtract.ts VERSION. */
+    private const VERSION = '~^(?:version|ver\.?|v)\s?\d+(?:\.\d+)*[a-z]?$~iu';
+    /** referenceExtract.ts PROCESSING_LEVEL. */
+    private const PROCESSING_LEVEL = '~^(?:(?:processing\s+)?level[-\s]?\d[a-z]?|L[0-4][a-c]?)(?:\s+data)?$~iu';
     /** referenceExtract.ts ONLINE. */
     private const ONLINE = '~^(?:online|virtual|hybrid)(?:\s+(?:event|meeting|conference))?$~iu';
 
@@ -884,6 +890,11 @@ final class metcomponents_bibextract
             } elseif (self::test('reportCode', $text) && !isset($fields['number'])) {
                 $fields['number'] = $text;
                 $result['cues'][] = 'report';
+            } elseif (preg_match(self::VERSION, $text) === 1 && !isset($fields['version'])) {
+                $fields['version'] = $text;
+            } elseif (preg_match(self::PROCESSING_LEVEL, $text) === 1 && !isset($fields['processingLevel'])) {
+                $fields['processingLevel'] = $text;
+                $result['cues'][] = 'dataset';
             } elseif (preg_match(self::pattern('eventDate'), $text) === 1 && !isset($fields['eventDate'])) {
                 $fields['eventDate'] = $text;
                 $result['cues'][] = 'event';
@@ -1343,8 +1354,16 @@ final class metcomponents_bibextract
                         $type = 'techreport';
                     }
                     break;
+                case 'repository':
+                    // referenceExtract.ts: a repository DOI with no volume or
+                    // pages is no article; "" abstains.
+                    $prefix = isset($fields['doi']) ? explode('/', (string) $fields['doi'])[0] : '';
+                    if ($prefix !== '' && in_array($prefix, self::rules()['repositoryDoiPrefixes']['prefixes'], true) && !isset($fields['volume']) && !isset($fields['pages'])) {
+                        $type = isset($fields['version']) || isset($fields['processingLevel']) ? 'dataset' : '';
+                    }
+                    break;
                 case 'dataset':
-                    $type = self::test('dataset', $text) ? 'dataset' : null;
+                    $type = self::test('dataset', $text) || $has('dataset') ? 'dataset' : null;
                     break;
                 case 'software':
                     $type = self::test('software', $text) ? 'software' : null;
@@ -1370,6 +1389,9 @@ final class metcomponents_bibextract
                 case 'book':
                     $type = $container === '' && (isset($fields['isbn']) || isset($fields['publisher'])) ? 'book' : null;
                     break;
+            }
+            if ($type === '') {
+                return [];
             }
             if ($type !== null) {
                 return ['type' => $type, 'basis' => $basis];
@@ -1574,7 +1596,14 @@ final class metcomponents_bibextract
             // Type cue words count outside the title only: "A dataset of
             // ..." or "... of a preprint" names the subject, not the kind.
             $cueText = isset($fields['title']) ? self::replaceFirst($fields['title'], ' ', $text) : $text;
-            $type = self::inferType($fields, $tail['cues'] ?? [], $cueText);
+            $cues = $tail['cues'] ?? [];
+            // "Level 0 data for: ...": the title names the processing level
+            // and keeps it (referenceExtract.ts TITLE_LEVEL).
+            if (isset($fields['title']) && !isset($fields['processingLevel']) && preg_match('~^(level[-\s]?\d[a-z]?)\s+data\s+(?:for|of)\b~iu', $fields['title'], $lm) === 1) {
+                $fields['processingLevel'] = $lm[1];
+                $cues[] = 'dataset';
+            }
+            $type = self::inferType($fields, $cues, $cueText);
             if (isset($type['type'])) {
                 $fields['type'] = $type['type'];
                 $evidence['typeBasis'] = $type['basis'];
