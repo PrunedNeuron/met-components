@@ -1450,6 +1450,10 @@ export interface MetBibliographyAttributes {
    */
   "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
   /**
+   * Where the links the bibliography renders open (generated and enhanced entries, the DOI action): `new-tab` (default) or `same-tab`. Links written in a manual body are left as authored. A reference's own `link-target` wins.
+   */
+  "link-target"?: "new-tab" | "same-tab";
+  /**
    * Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off`: attributes only. `auto` (default): confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.
    */
   "extract"?: "off" | "auto" | "strict";
@@ -1507,6 +1511,10 @@ export interface MetReferenceAttributes {
    * Override the bibliography's DOI form in a generated entry: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org.
    */
   "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
+  /**
+   * Override the bibliography's choice of where this entry's rendered links (generated and enhanced entries, the DOI action) open: `new-tab` (default) or `same-tab`. Links written in a manual body are left as authored.
+   */
+  "link-target"?: "new-tab" | "same-tab";
   /**
    * Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win); see `content-source` for when the entry is shown formatted.
    */

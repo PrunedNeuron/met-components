@@ -299,6 +299,17 @@ export const bibliographyContract =
         description:
           "How a DOI is written in generated entries: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org. A reference's own `doi-style` wins.",
       },
+      linkTarget: {
+        attribute: "link-target",
+        kind: "enum",
+        values: ["new-tab", "same-tab"],
+        default: "new-tab",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Where the links the bibliography renders open (generated and enhanced entries, the DOI action): `new-tab` (default) or `same-tab`. Links written in a manual body are left as authored. A reference's own `link-target` wins.",
+      },
       extract: {
         attribute: "extract",
         kind: "enum",

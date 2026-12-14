@@ -1283,12 +1283,22 @@ export const resolveDoiStyle = (value: unknown): DoiStyle =>
 
 /** Everything that shapes a generated entry's text, with the defaults
  * that reproduce the department's convention exactly. */
+const LINK_TARGETS = ["new-tab", "same-tab"] as const;
+/** Where the links a reference renders open: a new tab unless asked. */
+export type LinkTarget = (typeof LINK_TARGETS)[number];
+export const resolveLinkTarget = (value: unknown): LinkTarget =>
+  LINK_TARGETS.includes(value as LinkTarget)
+    ? (value as LinkTarget)
+    : "new-tab";
+
 export type ReferencePresentation = {
   authorStyle?: AuthorStyle;
   authorConjunction?: AuthorConjunction;
   containerStyle?: ContainerStyle;
   titleStyle?: TitleStyle;
   doiStyle?: DoiStyle;
+  /** Where rendered links open (`new-tab` by default). */
+  linkTarget?: LinkTarget;
 };
 
 /**

@@ -2895,9 +2895,9 @@ assertHtml('a body that cannot be reconstructed stays as written', $html, ['not 
 $html = renderWiki('<met bibliography container-style="plain" title-style="quoted"><met reference id="r1" authors="Doe, J." year="2020" publication-title="A title" container-title="A Journal" volume="1" pages="2-3"></met></met>');
 assertHtml('container-style and title-style shape the generated entry', $html, ['Doe, J., 2020: “A title”, A Journal, 1, 2-3.'], ['<i>A Journal</i>'], false);
 $html = renderWiki('<met bibliography doi-style="label"><met reference id="r3" year="2020" doi="10.1/x"></met><met reference id="r4" year="2020" doi="10.1/y" doi-style="link"></met></met>');
-assertHtml('doi-style sets the DOI text and keeps the doi.org link', $html, ['2020, DOI:<a class="urlextern" href="https://doi.org/10.1/x">10.1/x</a>.', '2020,<a class="urlextern" href="https://doi.org/10.1/y">DOI</a>.'], ['>https://doi.org/10.1/x<'], false);
+assertHtml('doi-style sets the DOI text and keeps the doi.org link', $html, ['2020, DOI:<a class="urlextern" href="https://doi.org/10.1/x" target="_blank" rel="noopener noreferrer">10.1/x</a>.', '2020,<a class="urlextern" href="https://doi.org/10.1/y" target="_blank" rel="noopener noreferrer">DOI</a>.'], ['>https://doi.org/10.1/x<'], false);
 $html = renderWiki('<met bibliography><met reference id="r5" year="1985" doi="https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2"></met><met reference id="r6" year="2020" url="https://example.org/caf%C3%A9%2Fx"></met></met>');
-assertHtml('an escaped DOI or URL reads unescaped and links encoded', $html, ['href="https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2">https://doi.org/10.1175/1520-0426(1985)002&lt;0357:DRSLIC&gt;2.0.CO;2</a>', 'href="https://example.org/caf%C3%A9%2Fx">https://example.org/café%2Fx</a>'], ['%25'], false);
+assertHtml('an escaped DOI or URL reads unescaped and links encoded', $html, ['href="https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2" target="_blank" rel="noopener noreferrer">https://doi.org/10.1175/1520-0426(1985)002&lt;0357:DRSLIC&gt;2.0.CO;2</a>', 'href="https://example.org/caf%C3%A9%2Fx" target="_blank" rel="noopener noreferrer">https://example.org/café%2Fx</a>'], ['%25'], false);
 $html = renderWiki('<met bibliography><met reference id="r2" authors="{World Meteorological Organization}" year="2017" publication-title="International Cloud Atlas"></met></met>');
 assertHtml('an institutional author is shown without its braces', $html, ['World Meteorological Organization, 2017: International Cloud Atlas.'], ['">{World'], false);
 
@@ -3109,6 +3109,25 @@ if ($doiPath === null) {
         }
     }
 }
+
+echo "reference link target\n";
+$linkRef = '<met reference id="lt" authors="Doe, J." year="2020" publication-title="A study" container-title="J. Atmos. Sci." doi="10.1175/x" type="article">' . "\n</met>";
+assertRenders(
+    'generated reference links open in a new tab by default',
+    "<met bibliography>\n$linkRef\n</met>",
+    'href="https://doi.org/10.1175/x" target="_blank" rel="noopener noreferrer"',
+);
+assertRenders(
+    'link-target="same-tab" on the bibliography keeps links in the same tab',
+    "<met bibliography link-target=\"same-tab\">\n$linkRef\n</met>",
+    'href="https://doi.org/10.1175/x">',
+    ['target="_blank"'],
+);
+assertRenders(
+    'a reference\'s own link-target wins over its bibliography',
+    "<met bibliography link-target=\"same-tab\">\n" . str_replace('type="article"', 'type="article" link-target="new-tab"', $linkRef) . "\n</met>",
+    'target="_blank"',
+);
 
 echo "bibliography list ingestion\n";
 $ingestSource = "<met bibliography>\n<met reference id=\"a\">\nDoe, J., 2020: A title. //J. Atmos. Sci.//, 77, 1-2.\n</met>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n  * Parent\n    * child\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n</met>";

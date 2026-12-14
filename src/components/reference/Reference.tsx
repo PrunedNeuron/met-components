@@ -35,6 +35,7 @@ import {
   doiUrl,
   exportableMetadata,
   formatCitation,
+  type LinkTarget,
   type ReferenceMetadata,
   type ReferencePresentation,
   referenceAuthoredBodyText,
@@ -71,6 +72,8 @@ export type ReferenceProps = SchemaProps & {
   titleStyle?: TitleStyle;
   /** Override the bibliography's DOI form in a generated entry. */
   doiStyle?: DoiStyle;
+  /** Override where this entry's rendered links open: `new-tab` (default) or `same-tab`. */
+  linkTarget?: LinkTarget;
   /** Override the bibliography's metadata extraction from this entry's authored text. */
   extract?: ExtractMode;
   /** Short author label for citations; derived from `authors` (A / A and B / A et al.) when omitted. */
@@ -267,10 +270,28 @@ function referenceDiagnostics(
 /** Keep generated content in light DOM so the page's ordinary link styles apply. */
 const generatedEntryKeys = new WeakMap<Element, string>();
 
+/** Opens a rendered link in a new tab, or not; untouched when already so. */
+function applyLinkTarget(link: Element, target: LinkTarget): void {
+  // Other rel tokens (the server's `ugc nofollow`) are kept.
+  const rel = (link.getAttribute("rel") ?? "")
+    .split(/\s+/u)
+    .filter((token) => token && token !== "noopener" && token !== "noreferrer");
+  if (target === "new-tab") rel.push("noopener", "noreferrer");
+  const nextRel = rel.join(" ");
+  if (target === "new-tab") {
+    if (link.getAttribute("target") !== "_blank")
+      link.setAttribute("target", "_blank");
+  } else if (link.hasAttribute("target")) link.removeAttribute("target");
+  if (nextRel) {
+    if (link.getAttribute("rel") !== nextRel) link.setAttribute("rel", nextRel);
+  } else if (link.hasAttribute("rel")) link.removeAttribute("rel");
+}
+
 function syncGeneratedEntry(
   host: HTMLElement,
   metadata: ReferenceMetadata,
   presentation: ReferencePresentation,
+  linkTarget: LinkTarget,
 ): void {
   // Built from the resolved record: explicit attributes and, where the
   // body was analysed, the fields extracted from it.
@@ -284,7 +305,7 @@ function syncGeneratedEntry(
     entry.setAttribute("slot", "met-generated");
     host.append(entry);
   }
-  const key = JSON.stringify(segments);
+  const key = JSON.stringify([segments, linkTarget]);
   if (generatedEntryKeys.get(entry) === key) return;
 
   const content = document.createDocumentFragment();
@@ -305,6 +326,7 @@ function syncGeneratedEntry(
       link.className = "urlextern";
       link.href = segment.href;
       link.textContent = segment.value;
+      applyLinkTarget(link, linkTarget);
       // A link on a styled field's text: <i><a>Journal</a></i>.
       if (segment.outer) {
         const outer = document.createElement(segment.outer);
@@ -341,6 +363,7 @@ export function Reference({
   containerStyle,
   titleStyle,
   doiStyle,
+  linkTarget,
   container,
 }: ReferenceProps & { container?: ShadowRoot }) {
   const host =
@@ -367,6 +390,7 @@ export function Reference({
     containerStyle,
     titleStyle,
     doiStyle,
+    linkTarget,
   });
   const decision = decideReferenceContent(metadata, presentation, hasBody);
   const displayedContent = decision.content;
@@ -376,7 +400,12 @@ export function Reference({
     // ignores it, so it never re-extracts or re-renders in a loop.
     withOwnReferenceMutations(host, () => {
       if (displayedContent === "generated") {
-        syncGeneratedEntry(host, metadata, presentation);
+        syncGeneratedEntry(
+          host,
+          metadata,
+          presentation,
+          presentation.linkTarget,
+        );
       }
       showReferenceBranch(host, displayedContent);
       // The enhanced view formats recognised fields of the authored body
@@ -394,6 +423,8 @@ export function Reference({
             )
           : [],
       );
+      for (const link of host.querySelectorAll("a[data-met-enhanced]"))
+        applyLinkTarget(link, presentation.linkTarget);
     });
   });
   const strict =
@@ -517,9 +548,10 @@ export function Reference({
                 <a
                   className="met-reference__action"
                   href={doiUrl(metadata.doi)}
-                  target="_blank"
-                  rel="noopener"
-                  aria-label={`DOI${about} (opens in a new tab)`}
+                  {...(presentation.linkTarget === "new-tab"
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                  aria-label={`DOI${about}${presentation.linkTarget === "new-tab" ? " (opens in a new tab)" : ""}`}
                 >
                   <ExternalIcon />
                   DOI

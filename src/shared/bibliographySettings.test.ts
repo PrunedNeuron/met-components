@@ -86,6 +86,7 @@ describe("bibliography settings", () => {
       containerStyle: "italic",
       titleStyle: "plain",
       doiStyle: "url",
+      linkTarget: "new-tab",
     });
     expect(
       resolveReferencePresentation(

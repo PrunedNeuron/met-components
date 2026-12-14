@@ -823,3 +823,58 @@ describe("<met-reference> enhanced lifecycle", () => {
     expect(reference.textContent?.trim()).toBe(BODY);
   });
 });
+
+describe("<met-reference> link target", () => {
+  function mountLinked(bibAttrs: Record<string, string> = {}): HTMLElement {
+    const bibliography = document.createElement("met-bibliography");
+    bibliography.setAttribute("extract", "off");
+    for (const [k, v] of Object.entries(bibAttrs))
+      bibliography.setAttribute(k, v);
+    const reference = document.createElement("met-reference");
+    reference.id = "ref-link";
+    reference.setAttribute("authors", "Doe, J.");
+    reference.setAttribute("year", "2020");
+    reference.setAttribute("publication-title", "A study");
+    reference.setAttribute("container-title", "J. Atmos. Sci.");
+    reference.setAttribute("doi", "10.1175/JAS-D-19-0001.1");
+    reference.setAttribute("type", "article");
+    bibliography.append(reference);
+    document.body.append(bibliography);
+    return reference;
+  }
+  const entryLink = (reference: HTMLElement) =>
+    reference.querySelector("[data-met-reference-generated] a");
+
+  it("opens generated links in a new tab by default", async () => {
+    const reference = await act(async () => mountLinked());
+    await waitFor(() => expect(entryLink(reference)).not.toBeNull());
+    expect(entryLink(reference)?.getAttribute("target")).toBe("_blank");
+    expect(entryLink(reference)?.getAttribute("rel")).toBe(
+      "noopener noreferrer",
+    );
+    const doiAction = reference.shadowRoot?.querySelector(
+      "a.met-reference__action",
+    );
+    expect(doiAction?.getAttribute("target")).toBe("_blank");
+  });
+
+  it("follows the bibliography's same-tab and a reference's own override", async () => {
+    const reference = await act(async () =>
+      mountLinked({ "link-target": "same-tab" }),
+    );
+    await waitFor(() => expect(entryLink(reference)).not.toBeNull());
+    await waitFor(() =>
+      expect(entryLink(reference)?.hasAttribute("target")).toBe(false),
+    );
+    expect(entryLink(reference)?.hasAttribute("rel")).toBe(false);
+    expect(
+      reference.shadowRoot
+        ?.querySelector("a.met-reference__action")
+        ?.hasAttribute("target"),
+    ).toBe(false);
+    await act(async () => reference.setAttribute("link-target", "new-tab"));
+    await waitFor(() =>
+      expect(entryLink(reference)?.getAttribute("target")).toBe("_blank"),
+    );
+  });
+});

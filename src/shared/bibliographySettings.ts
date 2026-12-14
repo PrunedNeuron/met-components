@@ -21,11 +21,13 @@ import {
   type ContainerStyle,
   type ContentSource,
   type DoiStyle,
+  type LinkTarget,
   resolveAuthorConjunction,
   resolveAuthorStyle,
   resolveContainerStyle,
   resolveContentSource,
   resolveDoiStyle,
+  resolveLinkTarget,
   resolveTitleStyle,
   type TitleStyle,
 } from "./referenceMetadata";
@@ -90,6 +92,7 @@ export const BIBLIOGRAPHY_DATASET = {
   containerStyle: "metBibliographyContainerStyle",
   titleStyle: "metBibliographyTitleStyle",
   doiStyle: "metBibliographyDoiStyle",
+  linkTarget: "metBibliographyLinkTarget",
   extract: "metBibliographyExtract",
   typeHint: "metBibliographyTypeHint",
   exports: "metBibliographyExports",
@@ -164,6 +167,8 @@ export type ReferenceSettings = {
   containerStyle: ContainerStyle;
   titleStyle: TitleStyle;
   doiStyle: DoiStyle;
+  /** Where rendered links open (`new-tab` by default). */
+  linkTarget: LinkTarget;
   /** Metadata extraction from the authored body; `auto` unless configured. */
   extract: ExtractMode;
   /** The bibliography's `type-hint` as written (`""`: none). */
@@ -187,6 +192,7 @@ export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
   containerStyle: "italic",
   titleStyle: "plain",
   doiStyle: "url",
+  linkTarget: "new-tab",
   extract: "auto",
   typeHint: "",
   exports: ["bibtex"],
@@ -232,6 +238,8 @@ function standaloneReferenceSettings(): ReferenceSettings {
     titleStyle:
       firstValid(resolveTitleStyle, site.titleStyle) ?? base.titleStyle,
     doiStyle: firstValid(resolveDoiStyle, site.doiStyle) ?? base.doiStyle,
+    linkTarget:
+      firstValid(resolveLinkTarget, site.linkTarget) ?? base.linkTarget,
     extract: resolveExtractMode(site.extract) ?? base.extract,
   };
 }
@@ -246,6 +254,7 @@ export function resolveReferencePresentation(
     containerStyle?: string | null;
     titleStyle?: string | null;
     doiStyle?: string | null;
+    linkTarget?: string | null;
   },
 ): {
   contentSource: ContentSource;
@@ -254,10 +263,13 @@ export function resolveReferencePresentation(
   containerStyle: ContainerStyle;
   titleStyle: TitleStyle;
   doiStyle: DoiStyle;
+  linkTarget: LinkTarget;
 } {
   return {
     doiStyle:
       firstValid(resolveDoiStyle, explicit.doiStyle) ?? settings.doiStyle,
+    linkTarget:
+      firstValid(resolveLinkTarget, explicit.linkTarget) ?? settings.linkTarget,
     containerStyle:
       firstValid(resolveContainerStyle, explicit.containerStyle) ??
       settings.containerStyle,
@@ -363,6 +375,7 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
     ),
     titleStyle: resolveTitleStyle(data[BIBLIOGRAPHY_DATASET.titleStyle]),
     doiStyle: resolveDoiStyle(data[BIBLIOGRAPHY_DATASET.doiStyle]),
+    linkTarget: resolveLinkTarget(data[BIBLIOGRAPHY_DATASET.linkTarget]),
     extract: resolveExtractMode(data[BIBLIOGRAPHY_DATASET.extract]) ?? "auto",
     typeHint: data[BIBLIOGRAPHY_DATASET.typeHint] ?? "",
     exports: resolveExports(data[BIBLIOGRAPHY_DATASET.exports]),

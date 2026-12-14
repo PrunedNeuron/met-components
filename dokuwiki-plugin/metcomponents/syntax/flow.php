@@ -780,7 +780,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 // formatted in place (component.php enhanceReferenceHtml()).
                 if ($enhancements !== [] && $start <= strlen($renderer->doc)) {
                     $renderer->doc = substr($renderer->doc, 0, $start)
-                        . metcomponents_component_manifest::enhanceReferenceHtml(substr($renderer->doc, $start), $enhancements);
+                        . metcomponents_component_manifest::enhanceReferenceHtml(substr($renderer->doc, $start), $enhancements, (string) ($presentation['linkTarget'] ?? 'new-tab'));
                 }
                 $hasBody = $start <= strlen($renderer->doc)
                     && trim(strip_tags(substr($renderer->doc, $start))) !== '';

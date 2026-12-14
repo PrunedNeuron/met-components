@@ -19,11 +19,13 @@ import {
   type ContainerStyle,
   type ContentSource,
   type DoiStyle,
+  type LinkTarget,
   resolveAuthorConjunction,
   resolveAuthorStyle,
   resolveContainerStyle,
   resolveContentSource,
   resolveDoiStyle,
+  resolveLinkTarget,
   resolveTitleStyle,
   type TitleStyle,
 } from "../../shared/referenceMetadata";
@@ -103,6 +105,8 @@ export type BibliographyProps = SchemaProps & {
   titleStyle?: TitleStyle;
   /** How a DOI is written in generated entries (`url` by default). */
   doiStyle?: DoiStyle;
+  /** Where the links of generated and enhanced entries open: `new-tab` (default) or `same-tab`. */
+  linkTarget?: LinkTarget;
   /** Metadata extraction from authored entries (`auto` by default). */
   extract?: ExtractMode;
   /** The kind of works the list holds, used when an entry shows none. */
@@ -251,6 +255,7 @@ export function Bibliography(
     containerStyle = "italic",
     titleStyle = "plain",
     doiStyle = "url",
+    linkTarget = "new-tab",
     extract = "auto",
     typeHint,
     exports = "bibtex",
@@ -321,6 +326,7 @@ export function Bibliography(
         resolveContainerStyle(containerStyle),
       [BIBLIOGRAPHY_DATASET.titleStyle]: resolveTitleStyle(titleStyle),
       [BIBLIOGRAPHY_DATASET.doiStyle]: resolveDoiStyle(doiStyle),
+      [BIBLIOGRAPHY_DATASET.linkTarget]: resolveLinkTarget(linkTarget),
       [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "auto",
       [BIBLIOGRAPHY_DATASET.exports]:
         resolveExports(exports).join(" ") || "none",
@@ -345,6 +351,7 @@ export function Bibliography(
     containerStyle,
     titleStyle,
     doiStyle,
+    linkTarget,
     extract,
     exports,
     typeHint,

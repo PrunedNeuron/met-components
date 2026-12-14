@@ -86,6 +86,16 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       description:
         "Override the bibliography's DOI form in a generated entry: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org.",
     },
+    linkTarget: {
+      attribute: "link-target",
+      kind: "enum",
+      values: ["new-tab", "same-tab"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's choice of where this entry's rendered links (generated and enhanced entries, the DOI action) open: `new-tab` (default) or `same-tab`. Links written in a manual body are left as authored.",
+    },
     extract: {
       attribute: "extract",
       kind: "enum",

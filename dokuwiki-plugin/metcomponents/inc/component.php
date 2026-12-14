@@ -117,6 +117,7 @@ final class metcomponents_component_manifest
             'containerStyle' => $pick('container-style', 'containerStyle', ['italic', 'plain', 'bold']),
             'titleStyle' => $pick('title-style', 'titleStyle', ['plain', 'italic', 'quoted']),
             'doiStyle' => $pick('doi-style', 'doiStyle', ['url', 'doi', 'label', 'identifier', 'link', 'none']),
+            'linkTarget' => $pick('link-target', 'linkTarget', ['new-tab', 'same-tab']),
             'extract' => $pick('extract', 'extract', metcomponents_bibextract::MODES),
             // Never a site default: what a list holds is the list's to say.
             'typeHint' => metcomponents_bibresolve::resolveTypeHint($attrs['type-hint'] ?? null)
@@ -2794,7 +2795,7 @@ final class metcomponents_component_manifest
      * which the client's body reader looks through. Anything it cannot
      * place stays as authored.
      */
-    public static function enhanceReferenceHtml(string $html, array $enhancements): string
+    public static function enhanceReferenceHtml(string $html, array $enhancements, string $linkTarget = 'new-tab'): string
     {
         if ($enhancements === [] || trim($html) === '' || !class_exists('DOMDocument')) {
             return $html;
@@ -2834,7 +2835,12 @@ final class metcomponents_component_manifest
                 if ($enhancement['kind'] === 'doi') {
                     $wrapper->setAttribute('href', $enhancement['href']);
                     $wrapper->setAttribute('class', 'urlextern');
-                    $wrapper->setAttribute('rel', 'ugc nofollow');
+                    if ($linkTarget === 'same-tab') {
+                        $wrapper->setAttribute('rel', 'ugc nofollow');
+                    } else {
+                        $wrapper->setAttribute('target', '_blank');
+                        $wrapper->setAttribute('rel', 'ugc nofollow noopener noreferrer');
+                    }
                 }
                 $wrapper->setAttribute('data-met-enhanced', $enhancement['kind']);
                 $middle->parentNode->replaceChild($wrapper, $middle);
@@ -2861,13 +2867,15 @@ final class metcomponents_component_manifest
             return '';
         }
         $html = '';
+        // Links open in a new tab unless the presentation says otherwise.
+        $target = ($presentation['linkTarget'] ?? 'new-tab') === 'same-tab' ? '' : ' target="_blank" rel="noopener noreferrer"';
         foreach ($segments as $segment) {
             [$kind, $value] = $segment;
             $html .= match ($kind) {
                 'text' => $escape($value),
                 'a' => isset($segment[3])
-                    ? '<' . $segment[3] . '><a class="urlextern" href="' . $escape($segment[2] ?? $value) . '">' . $escape($value) . '</a></' . $segment[3] . '>'
-                    : '<a class="urlextern" href="' . $escape($segment[2] ?? $value) . '">' . $escape($value) . '</a>',
+                    ? '<' . $segment[3] . '><a class="urlextern" href="' . $escape($segment[2] ?? $value) . '"' . $target . '>' . $escape($value) . '</a></' . $segment[3] . '>'
+                    : '<a class="urlextern" href="' . $escape($segment[2] ?? $value) . '"' . $target . '>' . $escape($value) . '</a>',
                 // Authored markup inside a styled field: <i><sub>2</sub></i>.
                 default => isset($segment[2])
                     ? '<' . $segment[2] . '><' . $kind . '>' . $escape($value) . '</' . $kind . '></' . $segment[2] . '>'

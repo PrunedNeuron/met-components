@@ -12,12 +12,14 @@ import {
   referenceEnhancements,
 } from "../../../shared/referenceEnhance";
 import {
+  type LinkTarget,
   type ReferenceSegment,
   resolveAuthorConjunction,
   resolveAuthorStyle,
   resolveContainerStyle,
   resolveContentSource,
   resolveDoiStyle,
+  resolveLinkTarget,
   resolveTitleStyle,
 } from "../../../shared/referenceMetadata";
 import {
@@ -1202,6 +1204,7 @@ class Compiler {
               containerStyle: pick(resolveContainerStyle, "container-style"),
               titleStyle: pick(resolveTitleStyle, "title-style"),
               doiStyle: pick(resolveDoiStyle, "doi-style"),
+              linkTarget: pick(resolveLinkTarget, "link-target"),
               extract: pick(
                 (value) => resolveExtractMode(value) ?? "auto",
                 "extract",
@@ -1560,7 +1563,7 @@ function referenceContent(
   const out: [string, string][] = [];
   const generated =
     result.decision.content === "generated"
-      ? referenceFallback(result.segments)
+      ? referenceFallback(result.segments, presentation.linkTarget)
       : [];
   if (generated.length > 0)
     out.push(["data-met-reference-display", "generated"]);
@@ -1575,6 +1578,7 @@ function referenceContent(
             result.record,
             presentation.containerStyle ?? "italic",
           ),
+          presentation.linkTarget,
         )
       : inner;
   return { attrs: out, generated, content };
@@ -1584,6 +1588,7 @@ function referenceContent(
 function enhanceNodes(
   inner: readonly HNode[],
   enhancements: readonly Enhancement[],
+  linkTarget: LinkTarget = "new-tab",
 ): readonly HNode[] {
   let nodes = inner;
   for (const enhancement of enhancements) {
@@ -1603,7 +1608,12 @@ function enhanceNodes(
                   [
                     ["href", enhancement.href],
                     ["class", "urlextern"],
-                    ["rel", "ugc nofollow"],
+                    ...(linkTarget === "same-tab"
+                      ? ([["rel", "ugc nofollow"]] as [string, string][])
+                      : ([
+                          ["target", "_blank"],
+                          ["rel", "ugc nofollow noopener noreferrer"],
+                        ] as [string, string][])),
                     ["data-met-enhanced", "doi"],
                   ],
                   [txt(enhancement.text)],
@@ -1678,19 +1688,33 @@ function semanticText(
  * the live component; this port only provides the server HTML structure.
  */
 /** A generated entry's link; on a styled field's text, inside its style. */
-function referenceLink(href: string, value: string, outer?: "i" | "b"): HNode {
+function referenceLink(
+  href: string,
+  value: string,
+  linkTarget: LinkTarget,
+  outer?: "i" | "b",
+): HNode {
   const link = el(
     "a",
     [
       ["class", "urlextern"],
       ["href", href],
+      ...(linkTarget === "same-tab"
+        ? []
+        : ([
+            ["target", "_blank"],
+            ["rel", "noopener noreferrer"],
+          ] as [string, string][])),
     ],
     [txt(value)],
   );
   return outer ? el(outer, [], [link]) : link;
 }
 
-function referenceFallback(segments: readonly ReferenceSegment[]): HNode[] {
+function referenceFallback(
+  segments: readonly ReferenceSegment[],
+  linkTarget: LinkTarget = "new-tab",
+): HNode[] {
   if (segments.length === 0) return [];
   const children: HNode[] = segments.map((segment) =>
     segment.kind === "text"
@@ -1699,7 +1723,7 @@ function referenceFallback(segments: readonly ReferenceSegment[]): HNode[] {
         ? segment.outer
           ? el(segment.outer, [], [el(segment.tag, [], [txt(segment.value)])])
           : el(segment.tag, [], [txt(segment.value)])
-        : referenceLink(segment.href, segment.value, segment.outer),
+        : referenceLink(segment.href, segment.value, linkTarget, segment.outer),
   );
   return [
     el(
