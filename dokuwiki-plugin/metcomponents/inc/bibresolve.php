@@ -109,6 +109,58 @@ final class metcomponents_bibresolve
      * referenceResolve.ts resolveFields(): $explicit (camelCase record)
      * merged with an extraction result.
      */
+    /** Two addresses name the same destination (referenceRelated.ts relatedKey()). */
+    public static function relatedKey(string $url): string
+    {
+        $key = preg_replace('/#.*$/u', '', trim($url));
+        $key = preg_replace('~^https?://(?:dx\.)?doi\.org/~iu', 'doi:', $key);
+        $key = preg_replace('~^https?://~iu', '', $key);
+        $key = preg_replace_callback('~^([^/]+)~u', static fn($m) => strtolower($m[1]), $key);
+        return preg_replace('~/+$~u', '', $key);
+    }
+
+    /**
+     * Related resources merged one by one (referenceRelated.ts
+     * mergeRelated()): every resource of the body and of the attributes
+     * is kept; one destination is one resource, the attribute's label
+     * wins; two roles for one destination are reported as conflicts.
+     * @return array{0: string, 1: list<string>}
+     */
+    public static function mergeRelated(string $explicit, string $extracted): array
+    {
+        $parse = static function (string $lines): array {
+            $out = [];
+            foreach (explode("\n", $lines) as $line) {
+                $parts = explode("\t", $line);
+                if (count($parts) >= 3 && $parts[0] !== '' && $parts[1] !== '' && $parts[2] !== '') {
+                    $out[] = ['role' => $parts[0], 'label' => $parts[1], 'url' => $parts[2]];
+                }
+            }
+            return $out;
+        };
+        $out = [];
+        $at = [];
+        $conflicts = [];
+        foreach (array_merge($parse($extracted), $parse($explicit)) as $resource) {
+            $key = self::relatedKey($resource['url']);
+            if (!isset($at[$key])) {
+                $at[$key] = count($out);
+                $out[] = $resource;
+                continue;
+            }
+            $kept = $out[$at[$key]];
+            if ($kept['role'] !== $resource['role'] && $kept['role'] !== 'related' && $resource['role'] !== 'related') {
+                $conflicts[] = $resource['url'];
+            }
+            $out[$at[$key]] = [
+                'role' => $resource['role'] === 'related' ? $kept['role'] : $resource['role'],
+                'label' => $resource['label'],
+                'url' => $kept['url'],
+            ];
+        }
+        return [implode("\n", array_map(static fn($r) => $r['role'] . "\t" . $r['label'] . "\t" . $r['url'], $out)), $conflicts];
+    }
+
     public static function resolve(array $explicit, ?array $extraction): array
     {
         if ($extraction === null) {
@@ -124,6 +176,18 @@ final class metcomponents_bibresolve
                 continue;
             }
             $current = (string) ($explicit[$field] ?? '');
+            if ($field === 'related' && $current !== '') {
+                // Resources are kept one by one, never replaced as a whole.
+                [$related, $conflicts] = self::mergeRelated($current, $value);
+                if ($related !== $current) {
+                    $merged['related'] = $related;
+                    $provenance['related'] = 'extracted';
+                }
+                foreach ($conflicts as $url) {
+                    $issues[] = ['code' => 'related-conflict', 'field' => 'related', 'resolved' => false, 'detail' => $url];
+                }
+                continue;
+            }
             if ($current === '') {
                 $merged[$field] = $field === 'doi' ? metcomponents_doi::normalize($value) : $value;
                 $provenance[$field] = 'extracted';

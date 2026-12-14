@@ -17,6 +17,7 @@ import { required as REQUIRED } from "./bibliographyProfiles.json";
 import { normalizeDoi } from "./doi";
 import type { BodySpan } from "./referenceBody";
 import type { ExtractedFields, ExtractionResult } from "./referenceExtract";
+import { mergeRelated } from "./referenceRelated";
 
 /** The resolved fields that extraction can supply, in attribute order. */
 export const RESOLVED_FIELDS = [
@@ -221,6 +222,22 @@ export function resolveFields<T extends ResolvableRecord>(
     const value = fields[field];
     if (typeof value !== "string" || value === "") continue;
     const current = explicit[field];
+    if (field === "related" && current) {
+      // Resources are kept one by one, never replaced as a whole.
+      const { related, conflicts } = mergeRelated(current, value);
+      if (related !== current) {
+        (merged as ResolvableRecord).related = related;
+        provenance.related = "extracted";
+      }
+      for (const url of conflicts)
+        issues.push({
+          code: "related-conflict",
+          field,
+          resolved: false,
+          detail: url,
+        });
+      continue;
+    }
     if (!current) {
       (merged as ResolvableRecord)[field] =
         field === "doi" ? normalizeDoi(value) : value;

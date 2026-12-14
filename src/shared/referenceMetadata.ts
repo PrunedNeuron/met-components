@@ -9,6 +9,7 @@ import {
   domBodyPieces,
 } from "./referenceBody";
 import type { ExtractionResult, extractReference } from "./referenceExtract";
+import { relatedLinks } from "./referenceRelated";
 import {
   extractionContext,
   extractionHints,
@@ -24,6 +25,9 @@ import {
   resolveFields,
   resolveTypeHint,
 } from "./referenceResolve";
+
+export { relatedLinks };
+
 import { getRuntimeConfigOverride } from "./runtimeConfigState";
 import { isSafeUrl } from "./urlSafety";
 
@@ -1960,14 +1964,4 @@ function relatedAttributes(
     return [`${known}\t${label}\t${url}`];
   });
   return lines.length > 0 ? lines.join("\n") : undefined;
-}
-
-/** A record's related addresses: what each holds, its label, where. */
-export function relatedLinks(
-  metadata: Pick<ReferenceMetadata, "related">,
-): { role: string; label: string; url: string }[] {
-  return (metadata.related ?? "").split("\n").flatMap((line) => {
-    const [role, label, url] = line.split("\t");
-    return role && label && url ? [{ role, label, url }] : [];
-  });
 }

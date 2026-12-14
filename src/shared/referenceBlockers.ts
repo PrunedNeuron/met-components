@@ -83,6 +83,12 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
       'Words run straight into a link\'s address ("code https://...") and say what it holds, without a colon or a phrase such as "available at": what they mean for the link is not the entry\'s to guess.',
     fix: "Write `Code: https://...`, or set `related-url` and `related-role`.",
   },
+  "related-conflict": {
+    label: "related-conflict",
+    trigger:
+      "The text and an attribute give one address two different roles (data in one, code in the other): which it is is not the entry's to guess.",
+    fix: "Make `related-role` match what the text says, or give the address once.",
+  },
   "editors-ambiguous": {
     label: "editors-ambiguous",
     trigger: "A chapter's editor list cannot be read with certainty.",

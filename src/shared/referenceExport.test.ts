@@ -209,6 +209,20 @@ describe("event and degree fields in exports", () => {
     );
     expect(ris).toMatch(/^UR {2}- https:\/\/doi\.org\/10\.5281\/zenodo\.1$/mu);
   });
+  it("exports every related resource, several of one role included", () => {
+    const ris = exportReference(
+      {
+        id: "doe-2023",
+        title: "Snowfall retrievals",
+        doi: "10.1175/x",
+        related:
+          "data\tData\thttps://example.org/d1\ndata\tData\thttps://example.org/d2\ncode\tCode\thttps://example.org/c",
+      },
+      "ris",
+    );
+    for (const url of ["d1", "d2", "c"])
+      expect(ris).toContain(`UR  - https://example.org/${url}`);
+  });
   it("exports a list with a gap as the names given, marked incomplete", () => {
     const gapped: ReferenceMetadata = {
       id: "doe-2023",
