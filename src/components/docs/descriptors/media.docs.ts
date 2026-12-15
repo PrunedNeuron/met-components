@@ -307,6 +307,14 @@ export const sliderDocs: ComponentDocDescriptor = {
 </met>`,
     },
     {
+      id: "math-caption",
+      title: "Math in a later caption",
+      markup: `<met slider label="Weather observations">
+  <met slide src="${SYNOPTIC}" alt="Surface analysis">A cold front approaches the coast.</met>
+  <met slide src="${RADAR(5)}" alt="Radar mosaic">Radar reflectivity factor $Z$ is proportional to $D^6$ for a single small drop of diameter $D$.</met>
+</met>`,
+    },
+    {
       id: "autoplay",
       title: "Hero: a page opener that plays by itself",
       markup: `<met slider label="Project highlights" variant="hero" autoplay autoplay-delay="6000">

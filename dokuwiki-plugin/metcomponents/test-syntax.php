@@ -2983,6 +2983,11 @@ if ($bodyPath === null) {
         $failures++;
         echo "  FAIL  cannot read $bodyPath\n";
     } else {
+        $mathBody = metcomponents_bibextract::bodyModel($bodyCases['math']['pieces']);
+        if ($mathBody !== $bodyCases['math']['expected']) {
+            $failures++;
+            echo '  FAIL  multiline TeX body ' . json_encode($mathBody) . "\n";
+        }
         foreach ($bodyCases['cases'] as $case) {
             $model = metcomponents_bibextract::bodyModel(metcomponents_component_manifest::bodyPiecesFromCalls(p_get_instructions($case['wiki'])));
             if ($model === $case['expected']) {

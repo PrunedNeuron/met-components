@@ -298,6 +298,17 @@ export const citeDocs: ComponentDocDescriptor = {
       markup: SCHOLARLY_PAGE,
     },
     {
+      id: "math-preview",
+      title: "Math in a citation preview",
+      markup: `See the example study <met cite ref="flux-demo">.
+
+<met bibliography label="References">
+<met reference id="flux-demo" content-source="manual" authors="Example, A." year="2025" publication-title="Estimating heat flux $F$" container-title="Studies of $T$">
+Example, A. (2025). Estimating heat flux $F$. Studies of $T$.
+</met>
+</met>`,
+    },
+    {
       id: "modes",
       title: "Citation modes",
       markup: `Parenthetical <met cite ref="kotsche-2026">, narrative <met cite ref="kotsche-2026" mode="narrative">, bare <met cite ref="kotsche-2026" mode="bare">, custom text <met cite ref="kotsche-2026" text="Kötsche and colleagues (2026)">.

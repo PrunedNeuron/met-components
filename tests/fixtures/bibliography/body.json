@@ -1,5 +1,17 @@
 {
   "$comment": "The canonical body model of the same authored content written as HTML (referenceBody.ts domBodyPieces(), checked by src/shared/referenceBody.test.ts) and as DokuWiki markup (component.php bodyPiecesFromCalls(), checked by test-syntax.php): text, link destinations and overlapping semantic spans, offsets in code points.",
+  "math": {
+    "pieces": [
+      { "text": "  Flux   " },
+      { "text": "\\[a  % keep this line\r\n  + b\\]", "kind": "i" },
+      { "text": "   end  ", "href": "https://example.org" }
+    ],
+    "expected": {
+      "text": "Flux \\[a  % keep this line\n  + b\\] end",
+      "links": [{ "start": 35, "end": 38, "href": "https://example.org" }],
+      "spans": [{ "start": 5, "end": 34, "kind": "i" }]
+    }
+  },
   "cases": [
     {
       "name": "a link inside emphasis keeps its destination",

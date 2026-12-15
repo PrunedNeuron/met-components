@@ -291,3 +291,56 @@ test("mixed table math skips opt-outs, preserves split sources and handles inser
   await expect(rendered.last()).toHaveAttribute("data-tex", "$z$");
   await expect(page.locator("#mixed code")).toHaveText("$code$");
 });
+
+test("in-place caption edits invalidate deferred, pending and completed math", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/chunks/engine-*.js", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const urls = recordRequests(page);
+  await page.goto("/math-demand.html", { waitUntil: "networkidle" });
+  const slider = page.locator("#slides");
+  const captions = slider.locator(".met-slide__text");
+  const later = captions.nth(2);
+  await later.evaluate((el) => {
+    el.textContent = "Deferred $a$";
+  });
+  await expect(later).toHaveAttribute("data-met-enhanced", "");
+  expect(urls.filter(mathRequest)).toEqual([]);
+  const requested = page.waitForRequest("**/chunks/engine-*.js");
+  await slider.evaluate((el) =>
+    (el as HTMLElement & { goTo(index: number): void }).goTo(2),
+  );
+  await requested;
+  await later.evaluate((el) => {
+    el.innerHTML = "<b>Changed $b$</b>";
+  });
+  release();
+  await expect(later.locator("mjx-container")).toHaveAttribute(
+    "data-tex",
+    "$b$",
+  );
+  await later.evaluate((el) => {
+    el.textContent = "Again $c$";
+  });
+  await expect(later.locator("mjx-container")).toHaveAttribute(
+    "data-tex",
+    "$c$",
+  );
+  await later.evaluate((el) => {
+    el.textContent = "Plain";
+  });
+  await later.evaluate((el) => {
+    if (el.firstChild) el.firstChild.nodeValue = "Updated $d$";
+  });
+  await expect(later.locator("mjx-container")).toHaveAttribute(
+    "data-tex",
+    "$d$",
+  );
+});

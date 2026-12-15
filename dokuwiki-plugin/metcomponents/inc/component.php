@@ -2032,6 +2032,14 @@ final class metcomponents_component_manifest
             . '</' . $tag . '>';
     }
 
+    public static function delimiterPattern(): string
+    {
+        return '/' . implode('|', array_map(
+            static fn(array $d) => '(?:' . str_replace('/', '\\/', $d[0]) . ')',
+            self::MATH_DELIMITERS,
+        )) . '/';
+    }
+
     /**
      * Escaped plain text in which every delimited-math match (the
      * MATH_DELIMITERS grammar syntax/mathdelim.php lexes) becomes
@@ -2040,10 +2048,7 @@ final class metcomponents_component_manifest
      */
     public static function textWithDelimitedMath(string $text): string
     {
-        $pattern = '/' . implode('|', array_map(
-            static fn(array $d) => '(?:' . str_replace('/', '\\/', $d[0]) . ')',
-            self::MATH_DELIMITERS,
-        )) . '/';
+        $pattern = self::delimiterPattern();
         $out = '';
         $offset = 0;
         if (preg_match_all($pattern, $text, $matches, PREG_OFFSET_CAPTURE)) {

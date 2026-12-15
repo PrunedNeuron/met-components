@@ -349,7 +349,9 @@ export async function typesetMath(
     const { renderMathInScope } = await import("./mathjax/engine");
     if (!valid()) return false;
     const css = await renderMathInScope(el, valid, ranges);
-    if (css === null || !valid()) return false;
+    // A successful commit can itself notify a caption observer. Always
+    // adopt the cumulative CSS for committed output, even after invalidation.
+    if (css === null) return false;
     adoptIntoShadowRoot(el, updateSheet("mathjax", css));
     return true;
   } catch (err) {

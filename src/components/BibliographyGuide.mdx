@@ -350,6 +350,22 @@ A citation's preview uses the same resolution as the entry, so a
 reference with its own profile is previewed exactly as it is listed, and
 follows changes to its attributes.
 
+### TeX in a reference body
+
+Keep an expression together inside its delimiters. In this example the
+newline ends the TeX comment so the second term stays in the formula.
+
+```tex
+\[a  % first term
+  + b\]
+```
+
+The server and browser collapse whitespace in prose. Inside a recognized
+expression they preserve spaces, line breaks and Unicode, converting CRLF
+and CR line endings to LF. Link and formatting ranges count Unicode code
+points in that text. The extraction fingerprint therefore distinguishes
+a newline after a comment from a space.
+
 ### Links
 
 <Example of="bibliography-system/link-target" />

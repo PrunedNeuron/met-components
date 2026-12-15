@@ -123,7 +123,17 @@ export class SliderBehavior implements LightElementBehavior {
       },
     });
     this.#resize = new ResizeObserver(() => this.#onResize());
-    this.#children = new MutationObserver(() => this.#scheduleUpdate());
+    this.#children = new MutationObserver((records) => {
+      for (const { target } of records) {
+        const node = target instanceof Element ? target : target.parentElement;
+        const text = node?.closest<HTMLElement>(".met-slide__text");
+        if (!text || node?.closest("mjx-container")) continue;
+        this.#prepared.delete(text);
+        this.#complete.delete(text);
+        this.#pending.delete(text);
+      }
+      this.#scheduleUpdate();
+    });
 
     Object.defineProperties(host, {
       next: { value: () => this.step(1, "api"), configurable: true },
@@ -159,7 +169,9 @@ export class SliderBehavior implements LightElementBehavior {
 
   disconnected(): void {
     this.#connected = false;
-    this.#pending = new WeakSet();
+    this.#pending = new WeakMap();
+    this.#prepared = new WeakSet();
+    this.#complete = new WeakSet();
     this.#visible = new Set();
     this.#host.removeEventListener("keydown", this.#onKeydown);
     window.removeEventListener("hashchange", this.#onHash);
@@ -189,8 +201,17 @@ export class SliderBehavior implements LightElementBehavior {
     this.#sync();
     this.#children.observe(this.#host, { childList: true });
     if (this.#track) this.#children.observe(this.#track, { childList: true });
-    for (const slide of this.#slides)
+    for (const slide of this.#slides) {
       this.#children.observe(slide, { attributeFilter: ["caption"] });
+      const text = slide.querySelector(".met-slide__text");
+      if (text)
+        this.#children.observe(text, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+          attributeFilter: ["data-met-rich", "data-no-math", "contenteditable"],
+        });
+    }
   }
 
   #scheduleUpdate(): void {
@@ -670,9 +691,10 @@ export class SliderBehavior implements LightElementBehavior {
 
   readonly #captions = new WeakMap<HTMLElement, string | null>();
   #visible: ReadonlySet<number> = new Set();
-  #pending = new WeakSet<HTMLElement>();
-  readonly #prepared = new WeakSet<HTMLElement>();
-  readonly #complete = new WeakSet<HTMLElement>();
+  #pending = new WeakMap<HTMLElement, symbol>();
+  #prepared = new WeakSet<HTMLElement>();
+  readonly #sources = new WeakMap<HTMLElement, string | null>();
+  #complete = new WeakSet<HTMLElement>();
 
   #presentCaptions(): void {
     for (const index of this.#visible) {
@@ -695,10 +717,12 @@ export class SliderBehavior implements LightElementBehavior {
     if (!html && !RICH_TEXT.test(text.textContent ?? "")) return;
     const presented = () => this.#visible.has(Number(slide.dataset.index));
     if (this.#prepared.has(text) && !presented()) return;
-    pending.add(text);
+    const token = Symbol();
+    pending.set(text, token);
     const current = () =>
       this.#connected &&
       this.#pending === pending &&
+      pending.get(text) === token &&
       slide.parentElement === this.#track &&
       slide.contains(text) &&
       slide.getAttribute("caption") === this.#captions.get(slide) &&
@@ -707,8 +731,13 @@ export class SliderBehavior implements LightElementBehavior {
     void loadRichCore()
       .then(async (core) => {
         if (!current()) return;
-        if (!this.#prepared.has(text)) {
+        // A direct DOM edit supersedes the original SSR attribute. Only
+        // replay the sanitized attribute when that source itself changes.
+        if (this.#sources.get(text) !== html) {
+          this.#sources.set(text, html);
           if (html) text.innerHTML = core.sanitizeRichText(html);
+        }
+        if (!this.#prepared.has(text)) {
           core.prepareRichDom(text);
           this.#prepared.add(text);
           text.setAttribute("data-met-enhanced", "");
@@ -723,6 +752,8 @@ export class SliderBehavior implements LightElementBehavior {
       .catch((error) =>
         console.warn("Slider caption enhancement failed", error),
       )
-      .finally(() => pending.delete(text));
+      .finally(() => {
+        if (pending.get(text) === token) pending.delete(text);
+      });
   }
 }

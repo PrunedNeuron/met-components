@@ -161,9 +161,35 @@ final class metcomponents_bibextract
 
     // ------------------------------------------------------------ body model
 
+    /** Same prose/TeX boundary as referenceBody.ts. Offsets here are bytes. */
+    private static function canonicalPiece(string $text): string
+    {
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+        $prose = static function (string $part): string {
+            if (class_exists('Normalizer')) {
+                $part = Normalizer::normalize($part, Normalizer::FORM_C) ?: $part;
+            }
+            return preg_replace('/' . self::WHITESPACE . '+/u', ' ', $part) ?? $part;
+        };
+        if (strpbrk($text, '$\\') === false) {
+            return $prose($text);
+        }
+        $offset = 0;
+        $out = '';
+        preg_match_all(metcomponents_component_manifest::delimiterPattern(), $text, $matches, PREG_OFFSET_CAPTURE);
+        foreach ($matches[0] as [$source, $at]) {
+            if (metcomponents_component_manifest::delimitedMath($source) === null) {
+                continue;
+            }
+            $out .= $prose(substr($text, $offset, $at - $offset)) . $source;
+            $offset = $at + strlen($source);
+        }
+        return $out . $prose(substr($text, $offset));
+    }
+
     /**
      * The canonical body model (referenceBody.ts buildBodyModel()): NFC,
-     * whitespace runs as one U+0020 across pieces, trimmed; link and span
+     * collapsed spaces in prose, preserved TeX; link and span
      * ranges in code points.
      *
      * @param list<array{text: string, href?: string, kind?: string}> $pieces
@@ -175,19 +201,13 @@ final class metcomponents_bibextract
         $links = [];
         $spans = [];
         foreach ($pieces as $piece) {
-            $text = (string) ($piece['text'] ?? '');
-            if (class_exists('Normalizer')) {
-                $text = Normalizer::normalize($text, Normalizer::FORM_C) ?: $text;
-            }
+            $text = self::canonicalPiece((string) ($piece['text'] ?? ''));
             $start = count($chars);
+            if (str_starts_with($text, ' ') && (!$start || $chars[$start - 1] === ' ')) {
+                $text = substr($text, 1);
+            }
             foreach (self::codePoints($text) as $char) {
-                if (preg_match('/^' . self::WHITESPACE . '$/u', $char) === 1) {
-                    if ($chars !== [] && $chars[count($chars) - 1] !== ' ') {
-                        $chars[] = ' ';
-                    }
-                } else {
-                    $chars[] = $char;
-                }
+                $chars[] = $char;
             }
             $begin = ($chars[$start] ?? null) === ' ' ? $start + 1 : $start;
             $end = count($chars);
