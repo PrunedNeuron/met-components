@@ -139,14 +139,17 @@ final class metcomponents_bibresolve
     }
 
     /**
-     * Related resources merged one by one (referenceRelated.ts
-     * mergeRelated()): every resource of the body and of the attributes
-     * is kept; one destination is one resource, the attribute's label
-     * wins; two roles for one destination are reported as conflicts.
+     * One entry per destination and role. Attributes override inferred
+     * labels, conflicting labels within a source keep the first value.
+     * Mirrored by referenceRelated.ts mergeRelated().
      * @return array{0: string, 1: list<string>}
      */
     public static function mergeRelated(string $explicit, string $extracted): array
     {
+        $single = $explicit !== '' ? $explicit : $extracted;
+        if (($explicit === '' || $extracted === '') && !str_contains($single, "\n")) {
+            return [$single, []];
+        }
         $parse = static function (string $lines): array {
             $out = [];
             foreach (explode("\n", $lines) as $line) {
@@ -158,55 +161,76 @@ final class metcomponents_bibresolve
             return $out;
         };
         $out = [];
-        $at = [];
+        $destinations = [];
+        $authored = [];
         $conflicts = [];
-        foreach (array_merge($parse($extracted), $parse($explicit)) as $resource) {
-            $key = self::relatedKey($resource['url']);
-            if (!isset($at[$key])) {
-                $at[$key] = count($out);
+        foreach ([$parse($extracted), $parse($explicit)] as $source => $resources) {
+            foreach ($resources as $resource) {
+                $key = self::relatedKey($resource['url']);
+                $slots = $destinations[$key] ?? [];
+                foreach ($slots as $index) {
+                    $kept = $out[$index];
+                    if ($kept['role'] !== $resource['role'] && $kept['role'] !== 'related'
+                        && !($resource['role'] === 'related' && count($slots) === 1)) {
+                        continue;
+                    }
+                    $override = $source && !$authored[$index];
+                    if (!$override && $kept['role'] === $resource['role'] && $kept['label'] !== $resource['label']) {
+                        $conflicts[] = $resource['url'];
+                    }
+                    if ($override || ($kept['role'] === 'related' && $resource['role'] !== 'related')) {
+                        $out[$index]['label'] = $resource['label'];
+                    }
+                    if ($resource['role'] !== 'related') {
+                        $out[$index]['role'] = $resource['role'];
+                    }
+                    $authored[$index] = $source;
+                    continue 2;
+                }
+                $destinations[$key][] = count($out);
+                $authored[] = $source;
                 $out[] = $resource;
-                continue;
             }
-            $kept = $out[$at[$key]];
-            if ($kept['role'] !== $resource['role'] && $kept['role'] !== 'related' && $resource['role'] !== 'related') {
-                $conflicts[] = $resource['url'];
-            }
-            $out[$at[$key]] = [
-                'role' => $resource['role'] === 'related' ? $kept['role'] : $resource['role'],
-                'label' => $resource['label'],
-                'url' => $kept['url'],
-            ];
         }
         return [implode("\n", array_map(static fn($r) => $r['role'] . "\t" . $r['label'] . "\t" . $r['url'], $out)), $conflicts];
     }
 
     public static function resolve(array $explicit, ?array $extraction): array
     {
-        if ($extraction === null) {
+        if ($extraction === null && !isset($explicit['related'])) {
             return $explicit;
         }
         $merged = $explicit;
         $provenance = [];
         $issues = [];
+        $authored = $explicit['related'] ?? '';
+        $inferred = $extraction['fields']['related'] ?? '';
+        if ($authored !== '' || $inferred !== '') {
+            [$related, $conflicts] = self::mergeRelated($authored, $inferred);
+            $merged['related'] = $related;
+            if ($inferred !== '' && $related !== $authored) {
+                $provenance['related'] = $authored !== '' ? 'mixed' : 'extracted';
+                if ($authored !== '') {
+                    $merged['explicitRelated'] = self::mergeRelated($authored, '')[0];
+                }
+            }
+            foreach ($conflicts as $url) {
+                $issues[] = ['code' => 'related-conflict', 'field' => 'related', 'resolved' => false, 'detail' => $url];
+            }
+        }
+        if ($extraction === null) {
+            if ($issues !== []) {
+                $merged['issues'] = $issues;
+            }
+            return $merged;
+        }
         $fields = $extraction['fields'];
         foreach (self::FIELDS as $field) {
             $value = $fields[$field] ?? null;
-            if (!is_string($value) || $value === '') {
+            if (!is_string($value) || $value === '' || $field === 'related') {
                 continue;
             }
             $current = (string) ($explicit[$field] ?? '');
-            if ($field === 'related' && $current !== '') {
-                // Resources are kept one by one, never replaced as a whole.
-                [$related, $conflicts] = self::mergeRelated($current, $value);
-                if ($related !== $current) {
-                    $merged['related'] = $related;
-                    $provenance['related'] = 'extracted';
-                }
-                foreach ($conflicts as $url) {
-                    $issues[] = ['code' => 'related-conflict', 'field' => 'related', 'resolved' => false, 'detail' => $url];
-                }
-                continue;
-            }
             if ($current === '') {
                 $merged[$field] = $field === 'doi' ? metcomponents_doi::normalize($value) : $value;
                 $provenance[$field] = 'extracted';

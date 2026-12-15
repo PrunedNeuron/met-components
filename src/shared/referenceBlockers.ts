@@ -85,9 +85,8 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
   },
   "related-conflict": {
     label: "related-conflict",
-    trigger:
-      "The text and an attribute give one address two different roles (data in one, code in the other): which it is is not the entry's to guess.",
-    fix: "Make `related-role` match what the text says, or give the address once.",
+    trigger: "One related address has different labels for the same role.",
+    fix: "Use one label per address and role.",
   },
   "editors-ambiguous": {
     label: "editors-ambiguous",

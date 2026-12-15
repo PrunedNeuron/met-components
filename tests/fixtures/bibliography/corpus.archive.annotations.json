@@ -1,5 +1,5 @@
 {
-  "$comment": "Reviewed archive entries (extraction.eval.test.ts), keyed site:page:line. Only an entry a person has checked against its source line belongs here. `fields`: the reviewed values of the fields listed (ground truth: a disagreeing extraction fails the run; a field left out is an abstention). `known`: what is wrong with a reviewed, reported case.",
+  "$comment": "Reviewed archive entries (extraction.eval.test.ts), keyed site:page:line. Only an entry a person has checked against its source line belongs here. `fields`: the reviewed values of the fields listed (ground truth: a disagreeing extraction fails the run; missing reviewed fields are reported as lost coverage). `known`: what is wrong with a reviewed, reported case.",
   "entries": {
     "spp2115:conference_contributions.txt:17": {
       "note": "Ordinal event name ends the title; place and presentation stay out of the container.",

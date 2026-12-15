@@ -516,6 +516,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     const productionSignatures = new Set<string>();
     const scope = (entry: (typeof entries)[number]) => {
       const signature = JSON.stringify([entry.markup, entry.attrs]);
+      if ("ignoredTab" in entry && entry.ignoredTab) return "ignoredTab";
       if (NON_PRODUCTION.test(entry.page)) return "nonProduction";
       if (productionSignatures.has(signature)) return "nonProduction";
       productionSignatures.add(signature);
@@ -523,6 +524,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     };
     const byScope = {
       production: { entries: 0, correct: 0, incorrect: 0, review: 0, kept: 0 },
+      ignoredTab: { entries: 0, correct: 0, incorrect: 0, review: 0, kept: 0 },
       nonProduction: {
         entries: 0,
         correct: 0,
@@ -746,11 +748,8 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
   });
 
   // The archive: ordinary publication lists outside <met bibliography>
-  // (corpus.archive.json), evaluated on their own. Nothing here is
-  // hand-verified, so a clean generated entry counts as unreviewed, never
-  // as correct; a generated entry that drops or adds words of the
-  // authored text is incorrect (information loss or duplication) unless
-  // it is a reviewed, reported case (corpus.archive.annotations.json).
+  // (corpus.archive.json), evaluated on their own. Structural checks
+  // and human review of individual fields are independent.
   it("reports the publication archive separately", () => {
     const ACCEPT: Record<string, readonly string[]> = {
       conference: ["inproceedings", "conference", "presentation", "poster"],
@@ -770,8 +769,9 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       string,
       { known?: string; fields?: Record<string, string>; note?: string }
     >;
-    // Reviewed fields that disagree with the extraction (a field the
-    // extraction left out is an abstention, not a disagreement).
+    // Include enhanced records in the coverage report, independently of
+    // the generated-only structural and verification counts.
+    const missingFields: string[] = [];
     const fieldMisses: string[] = [];
     const groups: Record<string, Record<string, number>> = {};
     const lossy: { key: string; dropped: string[]; added: string[] }[] = [];
@@ -788,10 +788,13 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         incorrect: 0,
         structural: 0,
         verified: 0,
+        partial: 0,
+        missingFields: 0,
         needsReview: 0,
         typeCorrect: 0,
         typePlausible: 0,
         typeWrong: 0,
+        typeMissing: 0,
         typeAbstained: 0,
       };
       const g = groups[group] as Record<string, number>;
@@ -803,6 +806,23 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       });
       g[result.content] = (g[result.content] ?? 0) + 1;
       contents[id] = result.content;
+      const record = result.record as Record<string, unknown>;
+      const reviewed = Object.entries(known[id]?.fields ?? {});
+      let missing = 0;
+      let wrong = false;
+      for (const [field, value] of reviewed) {
+        const got = record[field];
+        if (got == null || got === "") {
+          missing++;
+          g.missingFields += 1;
+          missingFields.push(`${id} ${field}: ${JSON.stringify(value)}`);
+        } else if (got !== value) {
+          wrong = true;
+          fieldMisses.push(
+            `${id} ${field}: ${JSON.stringify(value)} -> ${JSON.stringify(got)}`,
+          );
+        }
+      }
       if (result.content === "generated") {
         const linked = pieces
           .flatMap((p) =>
@@ -823,23 +843,17 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
           // Every word kept (structurally preserved); verified when a
           // person has checked its fields, else it still needs review.
           g.structural += 1;
-          if (known[id]?.fields) g.verified += 1;
-          else g.needsReview += 1;
+          if (wrong || missing === reviewed.length) g.needsReview += 1;
+          else if (missing > 0) g.partial += 1;
+          else g.verified += 1;
         }
-      }
-      const record = result.record as Record<string, unknown>;
-      for (const [field, value] of Object.entries(known[id]?.fields ?? {})) {
-        const got = record[field];
-        if (got !== undefined && got !== value)
-          fieldMisses.push(
-            `${id} ${field}: ${JSON.stringify(value)} -> ${JSON.stringify(got)}`,
-          );
       }
       const reviewedType = known[id]?.fields?.type;
       const accept = reviewedType ? [reviewedType] : ACCEPT[entry.expect];
       if (accept) {
         const got = String(record.type ?? "");
-        if (!got) g.typeAbstained += 1;
+        if (!got && reviewedType) g.typeMissing += 1;
+        else if (!got) g.typeAbstained += 1;
         else if (accept.includes(got)) g.typeCorrect += 1;
         else if (!reviewedType && PLAUSIBLE[entry.expect]?.includes(got))
           g.typePlausible += 1;
@@ -849,10 +863,19 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         }
       }
     }
-    const report = { groups, lossy, typeMisses, fieldMisses, contents };
+    const report = {
+      groups,
+      lossy,
+      typeMisses,
+      fieldMisses,
+      missingFields,
+      contents,
+    };
     const out = process.env.MET_EVAL_ARCHIVE_REPORT;
     if (out) writeFileSync(out, JSON.stringify(report, null, 2));
     console.table(groups);
+    if (missingFields.length)
+      console.log("Missing reviewed fields", missingFields);
     // Losing or repeating the author's words is never acceptable.
     expect(lossy).toEqual([]);
     // A reviewed field the extraction now reads differently is a regression.

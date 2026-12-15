@@ -49,7 +49,10 @@ export const RESOLVED_FIELDS = [
   "pmid",
   "type",
 ] as const;
-export type ResolvedField = (typeof RESOLVED_FIELDS)[number];
+type ResolvedField = (typeof RESOLVED_FIELDS)[number];
+export type ReferenceProvenance = Partial<
+  Record<Exclude<ResolvedField, "related">, "extracted">
+> & { related?: "extracted" | "mixed" };
 
 /**
  * One finding about a reference. `resolved` issues are kept for
@@ -95,7 +98,8 @@ export type ReferenceAnalysis = {
 export type ResolvableRecord = Partial<Record<ResolvedField, string>> & {
   authorsIncomplete?: boolean;
   undated?: boolean;
-  provenance?: Partial<Record<ResolvedField, "extracted">>;
+  explicitRelated?: string;
+  provenance?: ReferenceProvenance;
   issues?: ReferenceIssue[];
   analysis?: ReferenceAnalysis;
 };
@@ -213,31 +217,38 @@ export function resolveFields<T extends ResolvableRecord>(
   explicit: T,
   extraction: ExtractionResult | undefined,
 ): T {
-  if (!extraction) return explicit;
+  if (!extraction && !explicit.related) return explicit;
   const merged: T = { ...explicit };
-  const provenance: Partial<Record<ResolvedField, "extracted">> = {};
+  const provenance: ReferenceProvenance = {};
   const issues: ReferenceIssue[] = [];
+  const authored = explicit.related;
+  const inferred = extraction?.fields.related;
+  if (authored || inferred) {
+    const { related, conflicts } = mergeRelated(authored, inferred);
+    merged.related = related;
+    if (inferred && related !== authored) {
+      provenance.related = authored ? "mixed" : "extracted";
+      if (authored)
+        merged.explicitRelated = mergeRelated(authored, undefined).related;
+    }
+    for (const detail of conflicts)
+      issues.push({
+        code: "related-conflict",
+        field: "related",
+        resolved: false,
+        detail,
+      });
+  }
+  if (!extraction) {
+    if (issues.length) merged.issues = issues;
+    return merged;
+  }
   const fields = extraction.fields as ExtractedFields & Record<string, unknown>;
   for (const field of RESOLVED_FIELDS) {
     const value = fields[field];
-    if (typeof value !== "string" || value === "") continue;
-    const current = explicit[field];
-    if (field === "related" && current) {
-      // Resources are kept one by one, never replaced as a whole.
-      const { related, conflicts } = mergeRelated(current, value);
-      if (related !== current) {
-        (merged as ResolvableRecord).related = related;
-        provenance.related = "extracted";
-      }
-      for (const url of conflicts)
-        issues.push({
-          code: "related-conflict",
-          field,
-          resolved: false,
-          detail: url,
-        });
+    if (typeof value !== "string" || value === "" || field === "related")
       continue;
-    }
+    const current = explicit[field];
     if (!current) {
       (merged as ResolvableRecord)[field] =
         field === "doi" ? normalizeDoi(value) : value;
@@ -285,7 +296,7 @@ function resolveDependentDates(
   merged: ResolvableRecord,
   explicit: ResolvableRecord,
   extractedYear: string | undefined,
-  provenance: Partial<Record<ResolvedField, "extracted">>,
+  provenance: ReferenceProvenance,
   issues: ReferenceIssue[],
 ): void {
   const yearOf = (date: string | undefined) => /^\d{4}/u.exec(date ?? "")?.[0];

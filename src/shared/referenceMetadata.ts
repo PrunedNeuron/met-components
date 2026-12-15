@@ -19,7 +19,7 @@ import {
   RESOLVED_FIELDS,
   type ReferenceAnalysis,
   type ReferenceIssue,
-  type ResolvedField,
+  type ReferenceProvenance,
   reconstructionBlockers,
   residualRole,
   resolveFields,
@@ -57,6 +57,8 @@ export type ReferenceMetadata = {
   processingLevel?: string;
   /** Related addresses, one per line: `role\tlabel\turl` (see relatedLinks()). */
   related?: string;
+  /** Authored subset when the resolved collection includes inferred links. */
+  explicitRelated?: string;
   /** When the event the work was given at took place. */
   eventDate?: string;
   /** Where it took place (`Bonn, Germany`, `online`). */
@@ -83,8 +85,8 @@ export type ReferenceMetadata = {
   undated?: boolean;
   /** Plain-text form of the authoritative authored light-DOM body. */
   bodyText?: string;
-  /** Fields inferred from the body (`extract`), never authored attributes. */
-  provenance?: Partial<Record<ResolvedField, "extracted">>;
+  /** Fields with inferred values. Mixed links retain their authored subset. */
+  provenance?: ReferenceProvenance;
   /** Extraction and resolution findings (resolved ones never block). */
   issues?: ReferenceIssue[];
   /** Present when the body was analysed: what extraction could not place. */
@@ -297,6 +299,10 @@ export function exportableMetadata(
   for (const [field, source] of Object.entries(metadata.provenance ?? {})) {
     if (source === "extracted" && (field === "type" || doubtful.has(field)))
       delete result[field as keyof ReferenceMetadata];
+  }
+  if (metadata.provenance?.related) {
+    if (metadata.explicitRelated) result.related = metadata.explicitRelated;
+    else delete result.related;
   }
   return result;
 }
@@ -669,9 +675,10 @@ function extractedFor(
 export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
   const body = referenceBodyModel(element);
   const explicit = readExplicitMetadata(element, body.text || undefined);
-  if (referenceExtractMode(element) === "off") return explicit;
+  if (referenceExtractMode(element) === "off")
+    return resolveFields(explicit, undefined);
   const extraction = extractedFor(element, body, explicit);
-  if (!extraction) return explicit;
+  if (!extraction) return resolveFields(explicit, undefined);
   return resolveReferenceRecord(explicit, body, extraction);
 }
 

@@ -27,7 +27,11 @@ import {
   referenceSegments,
   resolveReferenceRecord,
 } from "./referenceMetadata";
-import { extractionContext, extractionHints } from "./referenceResolve";
+import {
+  extractionContext,
+  extractionHints,
+  resolveFields,
+} from "./referenceResolve";
 
 export type PipelinePresentation = ReferencePresentation & {
   contentSource: ContentSource;
@@ -59,7 +63,7 @@ export function referencePipeline(
   if (presentation.extract !== "off" && body.text !== "") {
     extraction = extractReference(body, { hints });
     record = resolveReferenceRecord(record, body, extraction);
-  }
+  } else record = resolveFields(record, undefined);
   return {
     record,
     ...(extraction

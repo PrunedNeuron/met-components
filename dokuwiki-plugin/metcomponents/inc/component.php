@@ -3578,11 +3578,11 @@ final class metcomponents_component_manifest
     {
         $record = self::referenceRecord($attrs);
         if ($extract === 'off' || $pieces === null || $pieces === []) {
-            return ['record' => $record];
+            return ['record' => metcomponents_bibresolve::resolve($record, null)];
         }
         $body = metcomponents_bibextract::bodyModel($pieces);
         if ($body['text'] === '') {
-            return ['record' => $record];
+            return ['record' => metcomponents_bibresolve::resolve($record, null)];
         }
         // Explicit metadata informs segmentation, and is part of what the
         // extraction's fingerprint covers (referenceMetadata.ts extractedFor()).
@@ -4195,8 +4195,11 @@ final class metcomponents_component_manifest
             }
             // Related addresses (data, code, ...): authored, or found in a
             // checked (generated) entry.
-            if (isset($resolution['record']['related']) && (($resolution['record']['provenance']['related'] ?? '') !== 'extracted' || $content === 'generated')) {
-                $reference['related'] = (string) $resolution['record']['related'];
+            $record = $resolution['record'];
+            $related = $content === 'generated' || !isset($record['provenance']['related'])
+                ? ($record['related'] ?? '') : ($record['explicitRelated'] ?? '');
+            if ($related !== '') {
+                $reference['related'] = $related;
             }
             $id = self::trimHtmlSpace($attrs['id'] ?? '');
             if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {

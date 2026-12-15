@@ -498,7 +498,7 @@ final class metcomponents_seo_build
     /** @var array<int, string> recorded reference index => node @id */
     private $referenceIds = [];
 
-    /** schema.org type of a BibTeX entry type (blank = article when it has a container). */
+    /** Schema.org type supported by the work and container metadata. */
     private static function referenceType(array $ref): string
     {
         $type = strtolower(preg_replace('/[^a-z]/i', '', (string) ($ref['type'] ?? '')) ?? '');
@@ -548,14 +548,17 @@ final class metcomponents_seo_build
         }
         if ($type === 'Report') {
             // A report's container is its issuing institution, or a series.
-            if (preg_match('/\b(?:Institut[a-z]*|Universit[a-z]*|Laborator[a-z]*|Agency|Service|Centre|Center|Office|Organi[sz]ation|Administration|Wetterdienst|Survey)\b/u', $name) === 1) {
+            if (preg_match('/\b(?:Institut[a-z]*|Universit[\p{L}]*|Laborator[a-z]*|Agency|Service|Centre|Center|Office|Organi[sz]ation|Administration|Wetterdienst|Survey)\b/iu', $name) === 1) {
                 $work['publisher'] ??= ['@type' => 'Organization', 'name' => $name];
             } else {
-                $work['isPartOf'] = ['@type' => 'CreativeWorkSeries', 'name' => $name];
+                $series = preg_match('/\b(?:series|reports|notes|papers)\b/iu', $name) === 1;
+                $work['isPartOf'] = ['@type' => $series ? 'CreativeWorkSeries' : 'CreativeWork', 'name' => $name];
             }
             return;
         }
-        if (!$journal) {
+        // A volume or article label alone cannot turn a repository or
+        // institution into a journal. Keep uncertain containers generic.
+        if (!$journal || preg_match('/^(?:Zenodo|PANGAEA|GitHub|GitLab|University of |Universität )|\b(?:database|repository|data catalog|data catalogue)\b/iu', $name) === 1) {
             $work['isPartOf'] = ['@type' => 'CreativeWork', 'name' => $name];
             return;
         }
@@ -634,8 +637,8 @@ final class metcomponents_seo_build
             if ($basedOn !== []) {
                 $work['isBasedOn'] = $basedOn;
             }
-            if (isset($ref['genre'])) {
-                $work['genre'] = $ref['genre'];
+            if (isset($ref['genre']) || isset($ref['presentation'])) {
+                $work['genre'] = $ref['genre'] ?? $ref['presentation'];
             }
             if (isset($ref['container-title'])) {
                 $this->referenceContainer($work, $ref, $type);

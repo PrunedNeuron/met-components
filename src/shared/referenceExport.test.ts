@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { initSync, parse as parseBibtex } from "@retorquere/bibtex-parser";
 import { beforeAll, describe, expect, it } from "vitest";
+import { wikiPieces } from "../../tests/eval/corpusBody";
+import archive from "../../tests/fixtures/bibliography/corpus.archive.json";
 import fixtures from "../../tests/fixtures/bibliography/extract.json";
 import { exportReference, referenceToBibtex } from "./referenceExport";
 import type { ReferenceMetadata } from "./referenceMetadata";
+import { referencePipeline } from "./referencePipeline";
 import { resolveFields } from "./referenceResolve";
 
 beforeAll(() => {
@@ -167,21 +170,6 @@ describe("event and degree fields in exports", () => {
     expect(ris).toMatch(/^CY {2}- Bonn, Germany$/mu);
     expect(ris).toMatch(/^M3 {2}- oral presentation$/mu);
   });
-  it("writes a thesis's kind of degree", () => {
-    const thesis: ReferenceMetadata = {
-      id: "ockenfuss-2026",
-      authors: "Ockenfuss, P.",
-      year: "2026",
-      title: "Radar-based characterization of riming",
-      genre: "Dissertation",
-      publisher: "Ludwig-Maximilians-University of Munich",
-      type: "phdthesis",
-    };
-    expect(referenceToBibtex(thesis)).toMatch(/type = \{Dissertation\}/u);
-    expect(JSON.parse(exportReference(thesis, "csl"))[0].genre).toBe(
-      "Dissertation",
-    );
-  });
   it("writes a dataset's version", () => {
     const dataset: ReferenceMetadata = {
       id: "doe-2022",
@@ -210,80 +198,105 @@ describe("event and degree fields in exports", () => {
     expect(ris).toMatch(/^UR {2}- https:\/\/doi\.org\/10\.5281\/zenodo\.1$/mu);
   });
   // The real PROM records, as the extractor reads them (theses.txt).
-  const ockenfuss: ReferenceMetadata = {
-    id: "ockenfuss-2026",
-    authors: "Ockenfuss, P.",
-    year: "2026",
-    title: "Radar-based characterization of riming in non-convective clouds",
-    publisher: "Ludwig-Maximilians-University of Munich",
-    genre: "Dissertation",
-    doi: "10.5282/edoc.37599",
-    type: "phdthesis",
-  };
-  const kocher: ReferenceMetadata = {
-    id: "kocher-2023",
-    authors: "Köcher, G.",
-    year: "2023",
-    title:
-      "Convective cloud microphysical parameterizations in a numerical weather prediction model: an evaluation with polarimetric radar observations",
-    publisher: "Ludwig-Maximilians-University of Munich",
-    genre: "Dissertation",
-    doi: "10.5282/edoc.32170",
-    type: "phdthesis",
-  };
-  it("exports a dissertation's university as its school, once", () => {
-    expect(exportReference(ockenfuss, "bibtex")).toBe(
-      [
-        "@phdthesis{ockenfuss2026,",
-        "  author = {Ockenfuss, P.},",
-        "  title = {{Radar-based characterization of riming in non-convective clouds}},",
-        "  school = {Ludwig-Maximilians-University of Munich},",
-        "  year = {2026},",
-        "  type = {Dissertation},",
-        "  doi = {10.5282/edoc.37599},",
-        "}",
-      ].join("\n"),
-    );
-    const bib = exportReference(kocher, "bibtex");
-    expect(bib).toMatch(/^@phdthesis\{kocher2023,/u);
-    expect(bib).toContain("school = {Ludwig-Maximilians-University of Munich}");
-    expect(bib).not.toMatch(/\bpublisher =/u);
-    expect(bib).toContain("type = {Dissertation}");
-    const ris = exportReference(kocher, "ris");
-    for (const line of [
-      "TY  - THES",
-      "AU  - Köcher, G.",
-      "PY  - 2023",
-      "PB  - Ludwig-Maximilians-University of Munich",
-      "M3  - Dissertation",
-      "DO  - 10.5282/edoc.32170",
-    ])
-      expect(ris).toContain(line);
-    const csl = JSON.parse(exportReference(ockenfuss, "csl"))[0];
-    expect(csl).toMatchObject({
-      type: "thesis",
-      publisher: "Ludwig-Maximilians-University of Munich",
-      genre: "Dissertation",
-      DOI: "10.5282/edoc.37599",
-      issued: { "date-parts": [[2026]] },
-    });
-  });
+  const university = "Ludwig-Maximilians-University of Munich";
+  it.each([
+    ["Ockenfuss, P.", "2026", "10.5282/edoc.37599", "ockenfuss2026"],
+    ["Köcher, G.", "2023", "10.5282/edoc.32170", "kocher2023"],
+  ] as const)(
+    "exports the actual dissertation by %s",
+    (author, year, doi, key) => {
+      const source = archive.entries.find(
+        (entry) => entry.page === "theses.txt" && entry.markup.includes(doi),
+      );
+      if (!source) throw new Error(`Missing archive thesis ${doi}`);
+      const { record, decision } = referencePipeline(
+        { id: key },
+        wikiPieces(source.markup),
+        { contentSource: "auto", extract: "auto" },
+      );
+      expect(decision.content).toBe("generated");
+      const title = source.markup
+        .split(`${year}: `)[1]
+        ?.split(". Dissertation,")[0];
+      expect(exportReference(record, "bibtex")).toBe(
+        [
+          `@phdthesis{${key},`,
+          `  author = {${author}},`,
+          `  title = {{${title}}},`,
+          `  school = {${university}},`,
+          `  year = {${year}},`,
+          "  type = {Dissertation},",
+          `  doi = {${doi}},`,
+          "}",
+        ].join("\n"),
+      );
+      expect(exportReference(record, "ris")).toBe(
+        [
+          "TY  - THES",
+          `AU  - ${author}`,
+          `TI  - ${title}`,
+          `PY  - ${year}`,
+          `PB  - ${university}`,
+          "M3  - Dissertation",
+          `DO  - ${doi}`,
+          "ER  - ",
+          "",
+        ].join("\r\n"),
+      );
+      const [item] = JSON.parse(exportReference(record, "csl"));
+      expect(item).toMatchObject({
+        type: "thesis",
+        title,
+        publisher: university,
+        genre: "Dissertation",
+        DOI: doi,
+        issued: { "date-parts": [[Number(year)]] },
+      });
+      expect(item).not.toHaveProperty("container-title");
+    },
+  );
   it("keeps a thesis's container when it also names a university", () => {
     const bib = exportReference(
-      { ...ockenfuss, containerTitle: "Faculty of Physics series" },
+      {
+        id: "x",
+        type: "thesis",
+        publisher: university,
+        containerTitle: "Faculty of Physics series",
+      },
       "bibtex",
     );
     expect(bib).toContain("school = {Ludwig-Maximilians-University of Munich}");
     expect(bib).toContain("howpublished = {Faculty of Physics series}");
   });
-  it("takes a thesis's school from its container when no publisher is known", () => {
-    const { publisher: _, ...rest } = ockenfuss;
-    const bib = exportReference(
-      { ...rest, containerTitle: "University of Bonn" },
-      "bibtex",
-    );
-    expect(bib).toContain("school = {University of Bonn}");
-  });
+  it.each([
+    ["mastersthesis", undefined],
+    ["thesis", "University of Bonn"],
+  ] as const)(
+    "exports a %s institution once with a container fallback",
+    (type, publisher) => {
+      const record = {
+        id: "x",
+        type,
+        publisher,
+        containerTitle: "University of Bonn",
+        genre: "Degree wording",
+      };
+      const bib = exportReference(record, "bibtex");
+      expect(bib).toContain("school = {University of Bonn}");
+      expect(bib).toContain("type = {Degree wording}");
+      expect(bib.match(/University of Bonn/gu)).toHaveLength(1);
+      expect(exportReference(record, "ris")).toBe(
+        "TY  - THES\r\nPB  - University of Bonn\r\nM3  - Degree wording\r\nER  - \r\n",
+      );
+      const [item] = JSON.parse(exportReference(record, "csl"));
+      expect(item).toMatchObject({
+        type: "thesis",
+        publisher: "University of Bonn",
+        genre: "Degree wording",
+      });
+      expect(item).not.toHaveProperty("container-title");
+    },
+  );
   // Real PROM conference records, as the extractor reads them.
   const mendrok: ReferenceMetadata = {
     id: "mendrok-2021",
@@ -334,13 +347,20 @@ describe("event and degree fields in exports", () => {
     expect(ris).not.toContain("DA  -");
   });
   it("keeps an event date it cannot read as written", () => {
-    const odd = { ...erad, eventDate: "28 December 2025 – 2 January 2026" };
+    const odd = {
+      ...erad,
+      genre: "Conference paper",
+      presentation: "Poster",
+      eventDate: "28 December 2025 – 2 January 2026",
+    };
     const bib = exportReference(odd, "bibtex");
     expect(bib).not.toContain("eventdate");
     expect(bib).toContain(
-      "note = {Event date: 28 December 2025 – 2 January 2026}",
+      "note = {Poster. Event date: 28 December 2025 – 2 January 2026}",
     );
     const csl = JSON.parse(exportReference(odd, "csl"))[0];
+    expect(csl.genre).toBe("Conference paper");
+    expect(csl.note).toBe("Poster");
     expect(csl["event-date"]).toEqual({
       literal: "28 December 2025 – 2 January 2026",
     });

@@ -54,45 +54,59 @@ const serializeRelated = (resources: readonly RelatedResource[]) =>
     : undefined;
 
 /**
- * The related resources of a reference, one by one: every resource the
- * body names and every one given as an attribute is kept. The same
- * destination is one resource (the attribute's label wins; the body's
- * place in the order is kept). Two roles for one destination are a
- * conflict, reported - never settled by dropping one.
+ * One entry per destination and role. A generic role can refine or be
+ * refined by a specific one. Attributes override inferred labels. Within
+ * one source keep the first label and flag a disagreement.
  * MIRRORED by bibresolve.php mergeRelated().
  */
 export function mergeRelated(
   explicit: string | undefined,
   extracted: string | undefined,
 ): { related?: string; conflicts: string[] } {
+  // A single serialized link is already canonical. Avoid parsing its URL
+  // or allocating indexes on the common path.
+  const single = explicit || extracted;
+  if (!(explicit && extracted) && single && !single.includes("\n"))
+    return { related: single, conflicts: [] };
   const authored = relatedLinks({ related: explicit });
   const read = relatedLinks({ related: extracted });
   const conflicts: string[] = [];
   const out: RelatedResource[] = [];
-  const at = new Map<string, number>();
-  const add = (resource: RelatedResource) => {
+  const destinations = new Map<string, number[]>();
+  const authoredSlots = new Set<number>();
+  const add = (resource: RelatedResource, explicit: boolean) => {
     const key = relatedKey(resource.url);
-    const index = at.get(key);
+    const slots = destinations.get(key) ?? [];
+    const index = slots.find((slot) => {
+      const role = out[slot]?.role;
+      return (
+        role === resource.role ||
+        role === "related" ||
+        (resource.role === "related" && slots.length === 1)
+      );
+    });
     if (index === undefined) {
-      at.set(key, out.length);
+      slots.push(out.length);
+      destinations.set(key, slots);
+      if (explicit) authoredSlots.add(out.length);
       out.push(resource);
       return;
     }
     const kept = out[index] as RelatedResource;
+    const override = explicit && !authoredSlots.has(index);
     if (
-      kept.role !== resource.role &&
-      kept.role !== "related" &&
-      resource.role !== "related"
+      !override &&
+      kept.role === resource.role &&
+      kept.label !== resource.label
     )
       conflicts.push(resource.url);
-    out[index] = {
-      role: resource.role === "related" ? kept.role : resource.role,
-      label: resource.label,
-      url: kept.url,
-    };
+    if (override || (kept.role === "related" && resource.role !== "related"))
+      kept.label = resource.label;
+    if (resource.role !== "related") kept.role = resource.role;
+    if (explicit) authoredSlots.add(index);
   };
-  for (const resource of read) add(resource);
-  for (const resource of authored) add(resource);
+  for (const resource of read) add(resource, false);
+  for (const resource of authored) add(resource, true);
   return { related: serializeRelated(out), conflicts };
 }
 

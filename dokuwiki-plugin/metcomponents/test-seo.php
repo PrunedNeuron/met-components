@@ -268,6 +268,8 @@ $out = $buildFrom("As shown by <met cite ref=\"k\">.\n\n<met bibliography id=\"b
     . "<met reference id=\"ip\" type=\"inproceedings\" publication-title=\"Birdbath scans\" container-title=\"12th European Conference on Radar in Meteorology and Hydrology (ERAD 2024). Book of Extended Abstracts\" year=\"2024\">\n</met>\n"
     . "<met reference id=\"ch\" type=\"incollection\" publication-title=\"A chapter\" container-title=\"Radar Meteorology\" year=\"2019\">\n</met>\n"
     . "<met reference id=\"ri\" type=\"techreport\" publication-title=\"Operational radar network\" container-title=\"Deutscher Wetterdienst\" year=\"2017\">\n</met>\n"
+    . "<met reference id=\"repo\" type=\"article\" publication-title=\"Model files\" container-title=\"CRC/TR32 Database (TR32DB)\" year=\"2021\">\n</met>\n"
+    . "<met reference id=\"rt\" type=\"techreport\" publication-title=\"Field observations\" container-title=\"Radar programme\" year=\"2017\">\n</met>\n"
     . "<met reference id=\"rs\" type=\"techreport\" publication-title=\"Technical note\" container-title=\"COSMO Technical Reports\" year=\"2017\">\n</met>\n"
     . "<met reference id=\"n\">\nNo metadata at all.\n</met>\n</met>");
 $g = $graphOf($out);
@@ -302,6 +304,8 @@ $check('software gets no container node', ($node('sw')['@type'] ?? '') === 'Soft
 $check('a proceedings paper is part of a creative work, not a periodical', ($node('ip')['isPartOf']['@type'] ?? '') === 'CreativeWork', json_encode($node('ip')));
 $check('a chapter is part of a book', ($node('ch')['isPartOf']['@type'] ?? '') === 'Book', json_encode($node('ch')));
 $check('a report issued by an institution names it as publisher', ($node('ri')['publisher']['name'] ?? '') === 'Deutscher Wetterdienst' && !isset($node('ri')['isPartOf']), json_encode($node('ri')));
+$check('an article label does not make a database a journal', ($node('repo')['isPartOf']['@type'] ?? '') === 'CreativeWork', json_encode($node('repo')));
+$check('a report container alone does not establish a series', ($node('rt')['isPartOf']['@type'] ?? '') === 'CreativeWork', json_encode($node('rt')));
 $check('a report in a series is part of the series', ($node('rs')['isPartOf']['@type'] ?? '') === 'CreativeWorkSeries', json_encode($node('rs')));
 $check('an untyped container without volume or issue is never a periodical', ($node('pc')['isPartOf']['@type'] ?? '') === 'CreativeWork', json_encode($node('pc')));
 $check('a dataset reference carries its version', ($g['https://doi.org/10.1594/PANGAEA.900000']['version'] ?? '') === '2.0', json_encode($g['https://doi.org/10.1594/PANGAEA.900000'] ?? null));
@@ -313,6 +317,16 @@ $page = $g['https://wiki.example/p#webpage'] ?? [];
 $check('the page cites them by reference', count($page['citation'] ?? []) >= 4 && isset($page['citation'][0]['@id']));
 
 echo "\npublication archives and cited works\n";
+foreach (['manual', 'enhanced', 'generated'] as $mode) {
+    $out = $buildFrom("<met bibliography>\n<met reference id=\"mix\" content-source=\"$mode\" related-url=\"https://example.org/data\" related-role=\"data\">\n"
+        . "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, https://doi.org/10.1234/mix. Code: https://example.org/code\n</met>\n</met>");
+    $links = $graphOf($out)['https://doi.org/10.1234/mix']['isBasedOn'] ?? [];
+    $expected = [['@type' => 'Dataset', 'url' => 'https://example.org/data']];
+    if ($mode === 'generated') {
+        array_unshift($expected, ['@type' => 'SoftwareSourceCode', 'url' => 'https://example.org/code']);
+    }
+    $check("$mode retains authored links and only checked inferred links", $links === $expected, json_encode($links));
+}
 $refA = "<met reference id=\"pa\" type=\"article\" authors=\"Doe, J.\" year=\"2020\" publication-title=\"Archived\" container-title=\"JAS\" doi=\"10.1000/pa\">\n</met>\n";
 $refB = "<met reference id=\"pb\" type=\"article\" authors=\"Roe, J.\" year=\"2021\" publication-title=\"Cited\" container-title=\"JAS\" doi=\"10.1000/pb\">\n</met>\n";
 $citedIds = static function (array $g): array {

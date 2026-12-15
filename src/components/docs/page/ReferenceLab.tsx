@@ -194,13 +194,18 @@ export function analyseLab(
   const fields = RESOLVED_FIELDS.flatMap((field) => {
     const value = record[field];
     if (!value) return [];
+    const source = record.provenance?.[field];
     const issues = (record.issues ?? []).filter((i) => i.field === field);
     return [
       {
         field,
         value: String(value),
         source:
-          record.provenance?.[field] === "extracted" ? "text" : "attribute",
+          source === "mixed"
+            ? "attribute and text"
+            : source === "extracted"
+              ? "text"
+              : "attribute",
         issues: issues.map(
           (i) =>
             `${i.code}${i.resolved ? " (resolved)" : ""}${i.detail ? `: ${i.detail}` : ""}`,

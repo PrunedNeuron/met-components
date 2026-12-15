@@ -6861,6 +6861,9 @@
         "related-2-url": "https://github.com/x/y",
         "related-2-role": "code",
         "related-2-label": "Retrieval code",
+        "related-3-url": "https://GITHUB.com:443/x/y",
+        "related-3-role": "code",
+        "related-3-label": "Retrieval code",
         "type": "article"
       },
       "pieces": [],
@@ -7336,7 +7339,7 @@
             "containerTitle": "extracted",
             "volume": "extracted",
             "pages": "extracted",
-            "related": "extracted",
+            "related": "mixed",
             "doi": "extracted",
             "type": "extracted"
           }
@@ -7357,7 +7360,7 @@
       }
     },
     {
-      "name": "related: two roles for one address block, nothing is dropped",
+      "name": "related: one destination can provide both code and data",
       "attrs": {
         "id": "x",
         "related-url": "https://example.org/code",
@@ -7393,7 +7396,7 @@
           "containerTitle": "Journal of Climate",
           "volume": "12",
           "pages": "100-110",
-          "related": "data\tData\thttps://example.org/code",
+          "related": "code\tCode\thttps://example.org/code\ndata\tData\thttps://example.org/code",
           "doi": "10.1234/abc",
           "type": "article",
           "provenance": {
@@ -7403,25 +7406,20 @@
             "containerTitle": "extracted",
             "volume": "extracted",
             "pages": "extracted",
+            "related": "mixed",
             "doi": "extracted",
             "type": "extracted"
-          },
-          "issues": [
-            {
-              "code": "related-conflict",
-              "field": "related",
-              "resolved": false,
-              "detail": "https://example.org/code"
-            }
-          ]
+          }
         },
-        "content": "enhanced",
-        "blockers": ["related-conflict:related"],
+        "content": "generated",
+        "blockers": [],
         "segments": [
           ["text", "Smith, J., 2024: Radar observations, "],
           ["i", "Journal of Climate"],
           ["text", ", 12, 100-110, "],
           ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Code: "],
+          ["a", "https://example.org/code", "https://example.org/code"],
           ["text", ", Data: "],
           ["a", "https://example.org/code", "https://example.org/code"],
           ["text", "."]
@@ -7482,7 +7480,7 @@
             "containerTitle": "extracted",
             "volume": "extracted",
             "pages": "extracted",
-            "related": "extracted",
+            "related": "mixed",
             "doi": "extracted",
             "type": "extracted"
           }
@@ -7775,7 +7773,7 @@
             "containerTitle": "extracted",
             "volume": "extracted",
             "pages": "extracted",
-            "related": "extracted",
+            "related": "mixed",
             "doi": "extracted",
             "type": "extracted"
           }
@@ -7841,7 +7839,7 @@
             "containerTitle": "extracted",
             "volume": "extracted",
             "pages": "extracted",
-            "related": "extracted",
+            "related": "mixed",
             "doi": "extracted",
             "type": "extracted"
           }
@@ -7916,7 +7914,7 @@
             "containerTitle": "extracted",
             "volume": "extracted",
             "pages": "extracted",
-            "related": "extracted",
+            "related": "mixed",
             "doi": "extracted",
             "type": "extracted"
           }
@@ -7983,7 +7981,7 @@
             "containerTitle": "extracted",
             "volume": "extracted",
             "pages": "extracted",
-            "related": "extracted",
+            "related": "mixed",
             "doi": "extracted",
             "type": "extracted"
           }
@@ -8050,7 +8048,7 @@
             "containerTitle": "extracted",
             "volume": "extracted",
             "pages": "extracted",
-            "related": "extracted",
+            "related": "mixed",
             "doi": "extracted",
             "type": "extracted"
           }
@@ -8118,7 +8116,7 @@
             "containerTitle": "extracted",
             "volume": "extracted",
             "pages": "extracted",
-            "related": "extracted",
+            "related": "mixed",
             "doi": "extracted",
             "type": "extracted"
           }
@@ -8187,7 +8185,7 @@
             "containerTitle": "extracted",
             "volume": "extracted",
             "pages": "extracted",
-            "related": "extracted",
+            "related": "mixed",
             "doi": "extracted",
             "type": "extracted"
           }

@@ -68,7 +68,26 @@ for (const root of roots) {
   const base = join(root, "site/data/pages");
   for (const page of pages(base)) {
     const source = readFileSync(page, "utf8");
+    // A draft tab on a live page is still useful regression input.
+    // Count nested block components until the tab closes. Closing tags
+    // need no trailing wiki comment, and inline leaves have no end tag.
+    const tags = source.matchAll(
+      /\/\*[\s\S]*?\*\/|<met[ -](?!cite\b|xref\b|math\b)([\w-]+)\b(?:[^>"]|"[^"]*")*>|<\/met(?:-[\w-]+)?>/gu,
+    );
+    let tag = tags.next();
+    let ignoredDepth = 0;
     for (const match of source.matchAll(REFERENCE)) {
+      while (!tag.done && tag.value.index < match.index) {
+        const [text, name] = tag.value;
+        if (ignoredDepth && text.startsWith("</")) ignoredDepth--;
+        else if (ignoredDepth && name) ignoredDepth++;
+        else if (
+          name === "tab" &&
+          /\signored(?=[\s>])/u.test(text.replace(ATTR, ""))
+        )
+          ignoredDepth = 1;
+        tag = tags.next();
+      }
       /** @type {Record<string, string>} */
       const attrs = {};
       for (const [, key, value] of match[1].matchAll(ATTR)) attrs[key] = value;
@@ -77,6 +96,7 @@ for (const root of roots) {
       entries.push({
         site: root.replace(/\/$/, "").split("/").pop(),
         page: relative(base, page),
+        ...(ignoredDepth ? { ignoredTab: true } : {}),
         id: attrs.id ?? "",
         markup,
         attrs,

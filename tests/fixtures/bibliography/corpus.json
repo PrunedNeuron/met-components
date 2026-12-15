@@ -3441,6 +3441,7 @@
     {
       "site": "spp2115",
       "page": "projects/operation_hydrometeors.txt",
+      "ignoredTab": true,
       "id": "chen2021",
       "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
       "attrs": {
@@ -4583,6 +4584,7 @@
     {
       "site": "spp2115",
       "page": "projects/polarimetric_phased_array_radar.txt",
+      "ignoredTab": true,
       "id": "ref-operation-hydrometeors-2024-blahak-2020",
       "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
       "attrs": {
@@ -4928,6 +4930,7 @@
     {
       "site": "spp2115",
       "page": "projects/pomodori.txt",
+      "ignoredTab": true,
       "id": "ref-operation-hydrometeors-2024-blahak-2020",
       "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
       "attrs": {
@@ -9163,6 +9166,7 @@
     {
       "site": "realpep",
       "page": "projects/infrastructure.txt",
+      "ignoredTab": true,
       "id": "ref-operation-hydrometeors-2024-blahak-2020",
       "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
       "attrs": {
@@ -9512,6 +9516,7 @@
     {
       "site": "realpep",
       "page": "projects/qpf.txt",
+      "ignoredTab": true,
       "id": "ref-operation-hydrometeors-2024-blahak-2020",
       "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
       "attrs": {
@@ -9658,6 +9663,7 @@
     {
       "site": "realpep",
       "page": "projects/qpn.txt",
+      "ignoredTab": true,
       "id": "ref-operation-hydrometeors-2024-blahak-2020",
       "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
       "attrs": {
