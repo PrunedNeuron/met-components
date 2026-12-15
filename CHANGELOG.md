@@ -1,5 +1,17 @@
 # met-components
 
+## 3.7.0
+
+### Minor Changes
+
+- f180052: Bibliography: generated entries no longer repeat or append text. Text that restates a field is stated once, short supplementary wording (`[preprint]`, a note) is kept, and longer text the entry cannot place sends it to the new `enhanced` rendering: the authored text with only the recognised journal and a bare `doi:` formatted, never changed. `content-source="enhanced"` asks for it directly. Explicit `publication-title` and `container-title` now also guide how the rest of the text is read. A plain DokuWiki list inside `<met bibliography>` is read as references, with stable `ref-<hash>` anchors (`ingest="off"` keeps the list). Several extraction fixes: thin-space page ranges, `2019; 124: 14072– 14101`, `[preprint]` markers, abbreviated journals, a year repeated among the locators, and a container with no letter is no longer accepted. Manual and enhanced entries no longer export an inferred work type.
+
+  New reference fields, read from the text or set as attributes: `version` and `processing-level` (datasets), related links with roles (`related-url`, `related-role`, `related-label`, numbered `related-2-*`/`related-3-*`), conference `event-date`/`event-place`, `genre`, and omitted authors kept in place (`…`). A status such as "submitted" no longer changes the work type. New props: `type-hint` on a bibliography; `link-target` (`new-tab` by default, or `same-tab`) on bibliography, reference and the site config; `kind` (`auto`, `cited`, `archive`) on a bibliography, so a publication list is not reported as the page's citations in structured data; and `profile` (`meteo`, `surname-ampersand` (alias `apa`: author-list conventions only, not full APA style), `compact`), a named bundle of the formatting settings on bibliography, reference and the site config.
+
+### Patch Changes
+
+- 8eccd28: Load MathJax when eligible math is presented, including slider captions and lightboxes. Citation and figure previews now render LaTeX, preserve equations across caption truncation and wrap long text inside narrow tables. Keep inline formulas with sentence punctuation, preserve multiline TeX and linked formulas, and respect opt-outs during asynchronous updates.
+
 ## 3.6.0
 
 ### Minor Changes
