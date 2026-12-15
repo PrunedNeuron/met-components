@@ -238,6 +238,9 @@ const VARIANTS = new Set<BibliographyVariant>([
   "cards",
 ]);
 
+/** Children that are never content (scripts, templates, styles). */
+const NON_CONTENT_CHILDREN = new Set(["script", "template", "style"]);
+
 export function Bibliography(
   props: BibliographyProps & {
     container?: ShadowRoot;
@@ -390,6 +393,34 @@ export function Bibliography(
     };
   }, [host]);
 
+  // Content kept as the author wrote it (a list that is not read as
+  // references) is not a list item: a bibliography holding any is not
+  // presented as a list, so neither its own <ol>/<ul> nor its references'
+  // list-item role claims a structure the content does not have.
+  const [kept, setKept] = useState(false);
+  useLayoutEffect(() => {
+    if (!(host instanceof HTMLElement)) return;
+    const update = () => {
+      const children = Array.from(host.children);
+      const next = children.some(
+        (child) =>
+          child.localName !== "met-reference" &&
+          !NON_CONTENT_CHILDREN.has(child.localName),
+      );
+      for (const child of children)
+        if (child.localName === "met-reference") {
+          if (next) child.removeAttribute("role");
+          else if (child.getAttribute("role") !== "listitem")
+            child.setAttribute("role", "listitem");
+        }
+      setKept(next);
+    };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(host, { childList: true });
+    return () => observer.disconnect();
+  }, [host]);
+
   return (
     <section
       className="met-bibliography"
@@ -415,7 +446,11 @@ export function Bibliography(
       ) : null}
       {/* An ordered list whenever the entries are numbered, so assistive
           technology announces the same numbering sighted readers see. */}
-      {resolvedMarker === "number" || resolvedMarker === "bracket" ? (
+      {kept ? (
+        <div className="met-bibliography__list" part="list">
+          <slot />
+        </div>
+      ) : resolvedMarker === "number" || resolvedMarker === "bracket" ? (
         <ol className="met-bibliography__list" part="list">
           <slot />
         </ol>
