@@ -8,10 +8,15 @@ export function mathSource(element: Element): string | undefined {
     return;
   const tex = element.getAttribute("tex");
   if (!tex) return element.getAttribute("data-tex") ?? undefined;
-  return element.hasAttribute("display") &&
-    element.getAttribute("display") !== "false"
-    ? `\\[${tex}\\]`
-    : `\\(${tex}\\)`;
+  return delimitedSource(
+    tex,
+    element.hasAttribute("display") &&
+      element.getAttribute("display") !== "false",
+  );
+}
+
+export function delimitedSource(tex: string, display: boolean): string {
+  return display ? `\\[${tex}\\]` : `\\(${tex}\\)`;
 }
 
 export function mapProse(

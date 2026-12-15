@@ -4,6 +4,7 @@ import {
   type ProfiledSetting,
   profileSetting,
 } from "../../../shared/bibliographySettings";
+import { delimitedSource } from "../../../shared/mathSource";
 import {
   type BodyPiece,
   buildBodyModel,
@@ -1551,6 +1552,19 @@ export function referenceBodyPieces(nodes: readonly HNode[]): BodyPiece[] {
             ...(kinds.length > 0 ? { kinds } : {}),
           });
       } else if (n.type === "element") {
+        // A math fallback contains only the glyph source, without delimiters.
+        if (n.tag === "met-math") {
+          const attrs = Object.fromEntries(n.attrs);
+          if (attrs.tex) {
+            const display = "display" in attrs && attrs.display !== "false";
+            pieces.push({
+              text: delimitedSource(attrs.tex, display),
+              href,
+              kinds,
+            });
+            continue;
+          }
+        }
         if (n.tag === "p" || n.tag === "br") pieces.push({ text: " " });
         const link =
           n.tag === "a" && !href
