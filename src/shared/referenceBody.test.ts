@@ -13,7 +13,7 @@ describe("body model of authored markup (shared with component.php bodyPiecesFro
     );
     expect(body).toEqual(fixtures.math.expected);
     expect(bodyFingerprint(body, 1)).not.toBe(
-      bodyFingerprint({ ...body, text: body.text.replace("\n", " ") }, 1),
+      bodyFingerprint({ ...body, text: body.text.replaceAll("\n", " ") }, 1),
     );
   });
   for (const fixture of fixtures.cases) {
