@@ -1,0 +1,35 @@
+{
+  "$comment": "Container formatting in the enhanced view, shared by referenceEnhance.test.ts and test-syntax.php: the container is formatted only where it stands once, outside the located work title.",
+  "containers": [
+    {
+      "name": "the container after the title is formatted",
+      "body": "Chen, J.-Y., 2021: Title. J. Hydrometeor., 22, 2617–2631.",
+      "record": { "title": "Title", "containerTitle": "J. Hydrometeor." },
+      "container": "J. Hydrometeor."
+    },
+    {
+      "name": "a container named only inside the work title is not formatted",
+      "body": "Doe, J., 2020: A study of Journal of Climate.",
+      "record": {
+        "title": "A study of Journal of Climate",
+        "containerTitle": "Journal of Climate"
+      },
+      "container": null
+    },
+    {
+      "name": "the title holds the name and the container stands after it: twice, so not formatted",
+      "body": "Doe, J., 2020: A study of Journal of Climate. Journal of Climate, 5, 1-2.",
+      "record": {
+        "title": "A study of Journal of Climate",
+        "containerTitle": "Journal of Climate"
+      },
+      "container": null
+    },
+    {
+      "name": "an unlocated work title identifies no container",
+      "body": "Doe, J., 2020: Radar. Journal of Climate, 5, 1-2.",
+      "record": { "containerTitle": "Journal of Climate" },
+      "container": null
+    }
+  ]
+}

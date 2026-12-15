@@ -50,13 +50,14 @@ const BARE_DOI = /\bdoi:\s*(10\.\d{4,9}\/[^\s"]+)/giu;
 
 /**
  * What can safely be enhanced in a body's plain text: the container where
- * it stands exactly once (as resolved, or as the body wrote it when an
- * attribute corrected it), and bare `doi:` identifiers. Text that is not
+ * it stands exactly once, outside the located work title (as resolved, or
+ * as the body wrote it when an attribute corrected it), and bare `doi:`
+ * identifiers. Text that is not
  * unique, or that the body does not contain, is left alone.
  */
 export function referenceEnhancements(
   bodyText: string,
-  record: Pick<ResolvableRecord, "containerTitle" | "issues">,
+  record: Pick<ResolvableRecord, "title" | "containerTitle" | "issues">,
   containerStyle: string,
 ): Enhancement[] {
   const found: Enhancement[] = [];
@@ -69,14 +70,26 @@ export function referenceEnhancements(
         .filter((issue) => issue.field === "containerTitle" && issue.detail)
         .map((issue) => issue.detail),
     ];
+    // A unique occurrence alone does not make text the container: it must
+    // stand outside the work title, which must itself be located.
+    const title = record.title?.trim() ?? "";
+    const titleSpans = occurrences(bodyText, title).map(
+      (at) => [at, at + title.length] as const,
+    );
     for (const raw of candidates) {
       // "J. Hydrometeor." keeps its abbreviation point; a closing comma
       // or period of the sentence is not part of it.
       const text = raw?.trim();
+      const at = text ? occurrences(bodyText, text) : [];
+      const start = at[0] ?? -1;
       if (
         text &&
         text.length >= 3 &&
-        occurrences(bodyText, text).length === 1
+        at.length === 1 &&
+        titleSpans.length > 0 &&
+        titleSpans.every(
+          ([from, to]) => start + text.length <= from || start >= to,
+        )
       ) {
         found.push({ kind: "container", text, tag });
         break;

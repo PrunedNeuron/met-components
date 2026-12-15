@@ -1297,19 +1297,35 @@ class Compiler {
         out.push(this.list(block.list, 1));
         continue;
       }
+      const bodyOf = (item: (typeof block.list.items)[number]) =>
+        buildBodyModel(
+          referenceBodyPieces(
+            this.inlineRun(item.inlines, {
+              typography: true,
+              quotes: this.quotes,
+            }),
+          ),
+        ).text;
+      const retained = block.list.items.map(
+        (item) => Boolean(item.children) || bodyOf(item) === "",
+      );
+      // An ordered list's numbers belong to its items: a mixed one stays
+      // as authored (component.php ingestList()).
+      if (
+        block.list.ordered &&
+        retained.includes(true) &&
+        retained.includes(false)
+      ) {
+        out.push(this.list(block.list, 1));
+        continue;
+      }
       let kept: DocList | null = null;
       const flush = () => {
         if (kept) out.push(this.list(kept, 1));
         kept = null;
       };
       for (const item of block.list.items) {
-        const pieces = referenceBodyPieces(
-          this.inlineRun(item.inlines, {
-            typography: true,
-            quotes: this.quotes,
-          }),
-        );
-        const body = buildBodyModel(pieces).text;
+        const body = bodyOf(item);
         if (item.children || body === "") {
           kept ??= { ordered: block.list.ordered, items: [] };
           kept.items.push(item);

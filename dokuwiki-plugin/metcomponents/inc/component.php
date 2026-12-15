@@ -896,6 +896,8 @@ final class metcomponents_component_manifest
     {
         $out = [];
         $kept = [];
+        $retained = false;
+        $ingested = false;
         $flushKept = static function () use (&$out, &$kept, $kind, $list): void {
             if ($kept === []) {
                 return;
@@ -922,14 +924,22 @@ final class metcomponents_component_manifest
             }
             $inline = self::plainListItem($item);
             if ($inline === null) {
+                $retained = true;
                 array_push($kept, ...$item);
             } else {
+                $ingested = true;
                 $flushKept();
                 array_push($out, ...self::listItemReference($inline, $item[0][2] ?? 0, $taken));
             }
             $item = [];
         }
         $flushKept();
+        // An ordered list's numbers belong to its items: splitting it
+        // into ingested references and retained fragments would restart
+        // the retained items at 1. A mixed ordered list stays as authored.
+        if ($kind === 'listo' && $retained && $ingested) {
+            return $list;
+        }
         return $out;
     }
 
@@ -2805,9 +2815,19 @@ final class metcomponents_component_manifest
                     $candidates[] = (string) $issue['detail'];
                 }
             }
+            // Outside the located work title only (referenceEnhance.ts).
+            $title = trim((string) ($record['title'] ?? ''));
+            $titleAt = $title === '' ? [] : self::wholeWordAt($bodyText, $title);
             foreach ($candidates as $raw) {
                 $text = trim($raw);
-                if (mb_strlen($text) >= 3 && count(self::wholeWordAt($bodyText, $text)) === 1) {
+                $at = $text === '' ? [] : self::wholeWordAt($bodyText, $text);
+                $outside = $titleAt !== [];
+                foreach ($titleAt as $from) {
+                    if (!(($at[0] ?? 0) + strlen($text) <= $from || ($at[0] ?? 0) >= $from + strlen($title))) {
+                        $outside = false;
+                    }
+                }
+                if (mb_strlen($text) >= 3 && count($at) === 1 && $outside) {
                     $found[] = ['kind' => 'container', 'text' => $text, 'tag' => $tag];
                     break;
                 }

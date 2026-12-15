@@ -428,6 +428,12 @@ export const FIXTURE_CASES: FixtureCase[] = [
       '<met bibliography ingest="off">\n  * Roe, J., 2021: B title.\n</met>',
   },
   {
+    // A mixed ordered list keeps its numbering: it stays as authored.
+    id: "bibliography-ordered-list-mixed",
+    markup:
+      "<met bibliography>\n  - Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n  - Parent\n    - child\n  - Poe, J., 2022: C title. //Mon. Wea. Rev.//, 8, 1-2.\n</met>",
+  },
+  {
     id: "bibliography-ordered-list",
     markup:
       "<met bibliography>\n  - Smith, A., 2019: Rain. //Q. J. R. Meteorol. Soc.//, 145, 10-20.\n  - Smith, A., 2019: Rain. //Q. J. R. Meteorol. Soc.//, 145, 10-20.\n</met>",

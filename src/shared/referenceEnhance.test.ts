@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import enhanceFixtures from "../../tests/fixtures/bibliography/enhance.json";
 import { version as RULES_VERSION } from "./bibliographyProfiles.json";
 import {
   bodyFingerprint,
@@ -26,7 +27,17 @@ const body = (html: string) => {
 };
 
 describe("enhanced rendering (a view of the authored body)", () => {
-  const record = { containerTitle: "J. Hydrometeor." };
+  const record = { title: "Title", containerTitle: "J. Hydrometeor." };
+
+  it.each(enhanceFixtures.containers)(
+    "$name",
+    ({ body, record, container }) => {
+      const found = referenceEnhancements(body, record, "italic").find(
+        (e) => e.kind === "container",
+      );
+      expect(found?.text ?? null).toBe(container);
+    },
+  );
 
   it("formats the container where it stands once, and links a bare doi:", () => {
     const root = body(

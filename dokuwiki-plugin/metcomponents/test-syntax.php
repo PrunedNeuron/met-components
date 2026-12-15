@@ -3147,6 +3147,31 @@ if ($doiPath === null) {
     }
 }
 
+echo "container formatting (shared enhance.json)\n";
+$enhancePath = $extractPath === null ? null : dirname($extractPath) . '/enhance.json';
+$enhanceCases = $enhancePath !== null && is_file($enhancePath) ? json_decode((string) file_get_contents($enhancePath), true) : ['containers' => []];
+if ($enhanceCases['containers'] === []) {
+    echo "  FAIL  enhance.json not found\n";
+    $failures++;
+}
+$enhanceFailures = 0;
+foreach ($enhanceCases['containers'] as $case) {
+    $got = null;
+    foreach (metcomponents_component_manifest::referenceEnhancements($case['body'], $case['record'], 'italic') as $e) {
+        if ($e['kind'] === 'container') {
+            $got = $e['text'];
+        }
+    }
+    if ($got !== $case['container']) {
+        $enhanceFailures++;
+        echo '  FAIL  ' . $case['name'] . "\n        got: " . json_encode($got, JSON_UNESCAPED_UNICODE) . "\n";
+    }
+}
+$failures += $enhanceFailures;
+if ($enhanceFailures === 0) {
+    echo '  PASS  all ' . count($enhanceCases['containers']) . " shared container fixtures\n";
+}
+
 echo "reference link target\n";
 $linkRef = '<met reference id="lt" authors="Doe, J." year="2020" publication-title="A study" container-title="J. Atmos. Sci." doi="10.1175/x" type="article">' . "\n</met>";
 assertRenders(
@@ -3221,6 +3246,12 @@ assertRenders(
     "<met bibliography>\n  - Roe, J., 2021: B title.\n</met>",
     '<met-reference id="ref-',
     ['<ol'],
+);
+assertRenders(
+    'an ordered list mixing plain and nested items stays as authored, numbered in order',
+    "<met bibliography>\n  - Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n  - Parent\n    - child\n  - Poe, J., 2022: C title. //Mon. Wea. Rev.//, 8, 1-2.\n</met>",
+    '<li class="level1"><div class="li"> Roe, J., 2021: B title.',
+    ['<met-reference id="ref-', '</ol>' . "\n" . '<ol'],
 );
 assertRenders(
     'a list inside any other container is still dropped',
