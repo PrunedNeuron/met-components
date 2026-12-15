@@ -131,6 +131,55 @@ set]`), or set with `type`. It decides which fields the entry needs:
 
 <StatusTable />
 
+### Conference contributions, theses and datasets
+
+<Example of="bibliography-system/events-theses-datasets" />
+
+- **Conference contributions** keep their event (`container-title`), its
+  date (`event-date`), its place (`event-place`) and how the work was
+  given (`presentation`: `oral presentation`, `poster`, ...). The event
+  date is never taken for the publication date: BibTeX writes it as
+  `eventdate` (`2026-08-24/2026-08-28`), CSL as `event-date`, RIS as a
+  note. A date it cannot read with certainty is exported as written.
+- **Theses** keep the degree (`genre`: `Dissertation`, `Master's
+  thesis`) and the university (`publisher`). BibTeX writes the university
+  as `school` and the degree as `type`, with no `publisher`; RIS and CSL
+  write it as the publisher, with the degree as `M3` / `genre`.
+- **Datasets** keep their `version` and `processing-level`. The version
+  is exported as `version` (BibTeX, CSL) and `ET` (RIS); the processing
+  level as a note (`Processing level: L1`).
+
+### Data and code behind a work
+
+<Example of="bibliography-system/related-resources" />
+
+`related-url`, `related-role` and `related-label` (and `related-2-*`,
+`related-3-*`) name the data, code or supplements a work rests on; links
+the text names are read too. One policy applies, however many sources
+there are:
+
+- One address with one role is one resource. Addresses are compared as
+  written, except for the scheme and host case, default ports, and
+  `doi.org` / `dx.doi.org` spellings of one DOI. The attribute's label
+  wins over one read from the text; two different labels within one
+  source are reported (`related-conflict`).
+- One address with two roles from the same source is kept twice (a
+  repository can hold data and code). The same address given different
+  roles by the text and by the attributes is reported.
+- Authored resources are always exported (RIS `UR`) and given to search
+  engines (`isBasedOn`); resources read from the text only when the
+  entry is generated, so a reference that keeps its text never loses an
+  authored link.
+
+### Type hints
+
+<Example of="bibliography-system/type-hint" />
+
+`type-hint` on a bibliography or a reference names the likely type
+(`dataset`, `inproceedings`, `phdthesis`, ...) of entries whose text does
+not settle it. It never overrides what the text shows, and an explicit
+`type` always wins.
+
 ### Identifiers
 
 <Example of="bibliography-system/doi-link" />
@@ -224,6 +273,16 @@ way.
 
 <Example of="bibliography-system/enhanced" />
 
+The journal is formatted only where it stands once **outside the work
+title**: a name that appears only inside the title (`Fifty years of the
+Journal of Climate`) is not the journal, and is left as written. When the
+title cannot be found in the text, the journal is not formatted either.
+A bare `doi:` is linked up to its last character: brackets that belong to
+the DOI (`doi:10.1234/abc(2024)`) stay in the link, and closing
+punctuation (`(doi:10.1234/abc).`) stays outside it.
+
+<Example of="bibliography-system/enhanced-container" />
+
 ### Always the authored text
 
 <Example of="bibliography-system/manual" />
@@ -237,6 +296,8 @@ reference whose body is the item, read and rendered exactly like a
 
 <Example of="bibliography-system/lists" />
 
+<Example of="bibliography-system/ordered-lists" />
+
 - Ordered (`  - `) and unordered (`  * `) lists are both read, and can be
   mixed with `<met reference>` entries; the authored order is kept.
 - An item holding a nested list or a component is not an entry: it is
@@ -245,6 +306,9 @@ reference whose body is the item, read and rendered exactly like a
   its text, unique on the page (`-2` for a repeated entry) and the same on
   every render, but it changes when the text changes. To cite an entry,
   write it as `<met reference id="...">`.
+- An ordered list keeps its numbers: if it mixes plain entries with items
+  that are kept as written, the whole list stays as written, so no item
+  is renumbered.
 - `ingest="off"` on the bibliography keeps its lists as written.
 - A list outside a bibliography is never touched.
 
@@ -269,6 +333,30 @@ consistent:
 
 Formatted entries follow the bibliography's settings. A reference can
 override any of them.
+
+### Profiles
+
+<Example of="bibliography-system/profiles" />
+
+`profile` names a bundle of formatting settings: `meteo` (default),
+`surname-ampersand` (surname-first authors joined with `&`; `apa` is
+accepted as its former name and sets only these author-list conventions,
+not full APA style) or `compact` (DOIs as a short link). Settings a
+profile does not name keep their inherited value.
+A reference can name its own profile. Every level resolves the same way:
+an explicit setting beats a profile, and a reference's settings beat its
+bibliography's (see [where settings come from](#where-settings-come-from)).
+A citation's preview uses the same resolution as the entry, so a
+reference with its own profile is previewed exactly as it is listed, and
+follows changes to its attributes.
+
+### Links
+
+<Example of="bibliography-system/link-target" />
+
+`link-target` decides where the links in a generated or enhanced entry
+open: `new-tab` (default, with `rel="noopener noreferrer"`) or
+`same-tab`. A reference can set its own.
 
 ### Authors
 
@@ -337,6 +425,16 @@ pretending to be complete.
 
 <Example of="bibliography/exports" />
 
+Exports keep each field in the place the format defines for it:
+
+- a thesis's university is BibTeX `school` (never also `publisher`), its
+  degree `type`;
+- an event date is BibTeX `eventdate`, CSL `event-date` and a RIS note,
+  never the publication year;
+- a dataset's version is `version` / `ET`, its processing level a note;
+- authored related resources are RIS `UR` lines; resources read from the
+  text are exported only from a generated entry.
+
 <ExportTypeTable />
 
 ## Search engines and readers without JavaScript
@@ -346,6 +444,13 @@ pretending to be complete.
 - The page carries every reference as a schema.org `citation` (JSON-LD:
   title, authors, year, journal, volume, issue, pages, DOI), also for
   fields read from text.
+- Each work gets the container its type has: a journal article is part
+  of a `Periodical` (with its volume and issue), a chapter of a `Book`, a
+  dataset is in a `DataCatalog` (Zenodo, PANGAEA, ...), a report names
+  its institution as publisher or its series, a thesis names its
+  university as `sourceOrganization`, and software has no container.
+  Repositories, databases and institutions are never called periodicals.
+- Data and code a work rests on are given as `isBasedOn`.
 - A reference read on the server carries its raw reading in
   `data-met-extracted`, stamped with a fingerprint of the text. If the text
   changes in the browser, the stale reading is ignored and the text is

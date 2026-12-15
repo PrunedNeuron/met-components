@@ -2,18 +2,16 @@ import "../builder/builder.css";
 import "./referenceLab.css";
 import { useMemo, useState } from "react";
 import { referenceContract } from "../../../contracts/reference.contract";
+import {
+  defaultReferencePresentation,
+  presentationFromAttributes,
+} from "../../../shared/bibliographySettings";
 import { resolveExtractMode } from "../../../shared/extractMode";
 import { blockerDoc } from "../../../shared/referenceBlockers";
 import { exportReference } from "../../../shared/referenceExport";
 import {
   type CitationMode,
   formatCitation,
-  resolveAuthorConjunction,
-  resolveAuthorStyle,
-  resolveContainerStyle,
-  resolveContentSource,
-  resolveDoiStyle,
-  resolveTitleStyle,
 } from "../../../shared/referenceMetadata";
 import { referencePipeline } from "../../../shared/referencePipeline";
 import { RESOLVED_FIELDS } from "../../../shared/referenceResolve";
@@ -31,24 +29,30 @@ import { compile, referenceBodyPieces } from "../model/compile";
 
 type Setting =
   | "extract"
+  | "profile"
   | "content-source"
   | "author-style"
   | "author-conjunction"
   | "container-style"
   | "title-style"
-  | "doi-style";
+  | "doi-style"
+  | "link-target"
+  | "type-hint";
 
 const SETTINGS: readonly Setting[] = [
   "extract",
+  "profile",
   "content-source",
   "author-style",
   "author-conjunction",
   "container-style",
   "title-style",
   "doi-style",
+  "link-target",
+  "type-hint",
 ];
 
-/** Values and default of a setting, read from the reference contract. */
+/** Values of a setting, read from the reference contract. */
 function settingValues(attribute: Setting): readonly string[] {
   const entry = Object.values(referenceContract.props).find(
     (prop) => prop.attribute === attribute,
@@ -56,15 +60,24 @@ function settingValues(attribute: Setting): readonly string[] {
   return entry && "values" in entry ? (entry.values as readonly string[]) : [];
 }
 
-const DEFAULTS: Record<Setting, string> = {
-  extract: "auto",
-  "content-source": "generated",
-  "author-style": "meteo",
-  "author-conjunction": "and",
-  "container-style": "italic",
-  "title-style": "plain",
-  "doi-style": "url",
-};
+/** The lab's settings, each given (a value) or left to inherit (""). */
+export type LabSettings = Partial<Record<Setting, string>>;
+
+/** What an unset setting falls back to: the site default, or none. */
+function inherited(setting: Setting): string {
+  const site = defaultReferencePresentation();
+  const byAttribute: Partial<Record<Setting, string>> = {
+    extract: "auto",
+    "content-source": site.contentSource,
+    "author-style": site.authorStyle,
+    "author-conjunction": site.authorConjunction,
+    "container-style": site.containerStyle,
+    "title-style": site.titleStyle,
+    "doi-style": site.doiStyle,
+    "link-target": site.linkTarget,
+  };
+  return byAttribute[setting] ?? "none";
+}
 
 export type LabPreset = { label: string; text: string; attrs?: string };
 
@@ -114,6 +127,20 @@ export const LAB_PRESETS: readonly LabPreset[] = [
     text: "Belleflamme, A., K. Goergen, N. Wagner, and S. Kollet, 2023: Hydrological forecasting at impact scale over Germany. Front. Water, 5, 1183642, https://doi.org/10.3389/frwa.2023.1183642.",
   },
   {
+    label: "Conference contribution: event date and place",
+    text: "Mühlbauer, K., 2026: Xradar in Practice: Making Interoperable, Standards-Based Radar Data Exchange Work in an Open-Source Ecosystem. 13th European Conference on Radar in Meteorology and Hydrology (ERAD 2026), 24 – 28 August 2026, Belgrade, Serbia, oral presentation.",
+  },
+  {
+    label: "Dissertation: the university is the school",
+    text: "Köcher, G., 2023: Convective cloud microphysical parameterizations in a numerical weather prediction model: an evaluation with polarimetric radar observations. Dissertation, Ludwig-Maximilians-University of Munich, Faculty of Physics, https://doi.org/10.5282/edoc.32170.",
+  },
+  {
+    label: "Dataset: version, processing level and its code",
+    text: "Maahn, M., V. Ettrichrätz, and I. Steinke, 2024: VISSS raw data from SAIL at Gothic [Data set]. Zenodo. https://doi.org/10.5281/zenodo.1234567",
+    attrs:
+      'version="1.2" processing-level="L1" related-url="https://github.com/maahn/VISSS" related-role="code" related-label="Processing code"',
+  },
+  {
     label: "Corrected by an attribute",
     text: "Frech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar, J. Atmos. Oceanic Technol. 3, 599–615.",
     attrs:
@@ -152,13 +179,13 @@ const quote = (value: string) => value.replace(/"/g, "&quot;");
 export function labMarkup(
   text: string,
   attrs: Record<string, string>,
-  settings: Record<Setting, string>,
+  settings: LabSettings,
 ): string {
   const own = Object.entries(attrs)
     .filter(([name]) => name !== "id")
     .map(([name, value]) => ` ${name}="${quote(value)}"`)
     .join("");
-  const overrides = SETTINGS.filter((s) => settings[s] !== DEFAULTS[s])
+  const overrides = SETTINGS.filter((s) => settings[s])
     .map((s) => ` ${s}="${settings[s]}"`)
     .join("");
   return `<met bibliography${overrides}>\n<met reference id="lab"${own}>\n${text.trim()}\n</met>\n</met>`;
@@ -175,20 +202,21 @@ const CITATION_MODES: readonly CitationMode[] = [
 export function analyseLab(
   text: string,
   attrs: Record<string, string>,
-  settings: Record<Setting, string>,
+  settings: LabSettings,
 ) {
   const bodyNodes = text.trim()
     ? compile(parseOrThrow(autolink(text))).nodes
     : [];
   const pieces = referenceBodyPieces(bodyNodes);
+  // The settings sit on the bibliography and the attributes on the
+  // reference: the reference's own presentation attributes win, then its
+  // profile, then the bibliography's - the one resolver every consumer uses.
+  const presentation = presentationFromAttributes(settings, attrs);
   const result = referencePipeline({ ...attrs, id: "lab" }, pieces, {
-    contentSource: resolveContentSource(settings["content-source"]),
-    authorStyle: resolveAuthorStyle(settings["author-style"]),
-    authorConjunction: resolveAuthorConjunction(settings["author-conjunction"]),
-    containerStyle: resolveContainerStyle(settings["container-style"]),
-    titleStyle: resolveTitleStyle(settings["title-style"]),
-    doiStyle: resolveDoiStyle(settings["doi-style"]),
-    extract: resolveExtractMode(settings.extract) ?? "auto",
+    ...presentation,
+    extract:
+      resolveExtractMode(attrs.extract ?? settings.extract ?? "") ?? "auto",
+    typeHint: attrs["type-hint"] ?? (settings["type-hint"] || undefined),
   });
   const record = result.record;
   const fields = RESOLVED_FIELDS.flatMap((field) => {
@@ -262,7 +290,7 @@ export function ReferenceLab({ initial = 0 }: { initial?: number }) {
   const start = LAB_PRESETS[initial] ?? (LAB_PRESETS[0] as LabPreset);
   const [text, setText] = useState(start.text);
   const [attrSource, setAttrSource] = useState(start.attrs ?? "");
-  const [settings, setSettings] = useState<Record<Setting, string>>(DEFAULTS);
+  const [settings, setSettings] = useState<LabSettings>({});
   const [tab, setTab] = useState<"bibtex" | "ris" | "csl" | "markup">("markup");
   const attrs = useMemo(() => parseAttributes(attrSource), [attrSource]);
 
@@ -341,15 +369,15 @@ export function ReferenceLab({ initial = 0 }: { initial?: number }) {
               <code>{setting}</code>
               <select
                 className="mcb-select"
-                value={settings[setting]}
+                value={settings[setting] ?? ""}
                 onChange={(e) =>
                   setSettings({ ...settings, [setting]: e.target.value })
                 }
               >
+                <option value="">{`inherit (${inherited(setting)})`}</option>
                 {settingValues(setting).map((value) => (
                   <option key={value} value={value}>
                     {value}
-                    {value === DEFAULTS[setting] ? " (default)" : ""}
                   </option>
                 ))}
               </select>

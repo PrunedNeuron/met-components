@@ -322,6 +322,34 @@ export function referencePresentationFor(element: HTMLElement) {
 export const defaultReferencePresentation = () =>
   resolveReferencePresentation(standaloneReferenceSettings(), {});
 
+/**
+ * The presentation of a reference carrying `reference` attributes in a
+ * bibliography carrying `bibliography` attributes (`profile`,
+ * `author-style`, ...), over the site defaults: each level's own values
+ * first, then its profile (the docs' Reference lab).
+ */
+export function presentationFromAttributes(
+  bibliography: Readonly<Record<string, string | undefined>>,
+  reference: Readonly<Record<string, string | undefined>> = {},
+) {
+  const explicit = (
+    attributes: Readonly<Record<string, string | undefined>>,
+  ) => {
+    const out: ExplicitPresentation = {};
+    for (const [key, attribute] of Object.entries(
+      REFERENCE_PRESENTATION_ATTRIBUTES,
+    ) as [keyof ExplicitPresentation, string][])
+      out[key] = attributes[attribute] || null;
+    return out;
+  };
+  const site = standaloneReferenceSettings();
+  const owner: ReferenceSettings = {
+    ...site,
+    ...resolveReferencePresentation(site, explicit(bibliography)),
+  };
+  return resolveReferencePresentation(owner, explicit(reference));
+}
+
 /** A reference's explicit presentation values take precedence over its owner. */
 export function resolveReferencePresentation(
   settings: ReferenceSettings,

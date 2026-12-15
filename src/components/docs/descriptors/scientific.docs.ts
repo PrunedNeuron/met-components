@@ -417,6 +417,26 @@ ${KOTSCHE}
       title: "Generated entries and author styles",
       markup: FORMATTING_CONTROLS,
     },
+    {
+      id: "profile",
+      title: "Profiles and per-entry overrides",
+      markup: `Radar networks <met cite ref="chen-profile">, calibration <met cite ref="frech-profile">.
+
+<met bibliography label="References" profile="meteo" link-target="same-tab" variant="plain">
+<met reference id="chen-profile" authors="Chen, J.-Y.; Trömel, S." year="2020" publication-title="Radar networks for precipitation estimation" container-title="J. Hydrometeor." volume="21" pages="1–10" doi="10.1175/JHM-D-19-0001.1">
+</met>
+<met reference id="frech-profile" profile="surname-ampersand" link-target="new-tab" authors="Frech, M.; Hagen, M.; Mammen, T." year="2017" publication-title="Monitoring the absolute calibration of a polarimetric weather radar" container-title="J. Atmos. Oceanic Technol." volume="34" pages="599–615" doi="10.1175/JTECH-D-16-0076.1">
+</met>
+</met>`,
+    },
+    {
+      id: "list-ingestion",
+      title: "A DokuWiki list read as references",
+      markup: `<met bibliography label="References" extract="auto" type-hint="inproceedings">
+  - Mühlbauer, K., 2026: Xradar in Practice: Making Interoperable, Standards-Based Radar Data Exchange Work in an Open-Source Ecosystem. 13th European Conference on Radar in Meteorology and Hydrology (ERAD 2026), 24 – 28 August 2026, Belgrade, Serbia, oral presentation.
+  - Köcher, G., F. Ewald, C. Heske, and T. Zinner, 2025: A statistical evaluation of cloud microphysics schemes in a numerical weather prediction model with polarimetric radar observations, PrePEP - Conference: Precipitation Processes – Estimation and Prediction, 16-21 March 2025, University of Bonn, Germany, oral presentation, https://doi.org/10.5281/ZENODO.15735778.
+</met>`,
+    },
   ],
   quickStart: {
     id: "quick-start",
@@ -558,6 +578,21 @@ ${KOTSCHE}
 
 <met bibliography label="References">
 ${VONTERZI}
+</met>`,
+    },
+    {
+      id: "event-thesis-dataset",
+      title: "Conference talk, thesis and dataset",
+      markup: `<met bibliography label="References" extract="auto" exports="bibtex ris csl" actions="always">
+<met reference id="talk-muhlbauer">
+Mühlbauer, K., 2026: Xradar in Practice: Making Interoperable, Standards-Based Radar Data Exchange Work in an Open-Source Ecosystem. 13th European Conference on Radar in Meteorology and Hydrology (ERAD 2026), 24 – 28 August 2026, Belgrade, Serbia, oral presentation.
+</met>
+<met reference id="thesis-kocher">
+Köcher, G., 2023: Convective cloud microphysical parameterizations in a numerical weather prediction model: an evaluation with polarimetric radar observations. Dissertation, Ludwig-Maximilians-University of Munich, Faculty of Physics, https://doi.org/10.5282/edoc.32170.
+</met>
+<met reference id="data-visss" version="1.2" processing-level="L1" related-url="https://github.com/maahn/VISSS" related-role="code" related-label="Processing code">
+Maahn, M., V. Ettrichrätz, and I. Steinke, 2024: VISSS raw data from SAIL at Gothic [Data set]. Zenodo. https://doi.org/10.5281/zenodo.1234567
+</met>
 </met>`,
     },
     {
