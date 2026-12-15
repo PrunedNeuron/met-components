@@ -8,9 +8,14 @@ import {
   size,
 } from "@floating-ui/dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Math as InlineMath } from "../components/math/Math";
+import { ensureCopyMathAsTexListener } from "./copyableMath";
 import { copyText } from "./copyText";
+import { disabledOnPage } from "./delimiterMath";
 import { isPlainPrimaryClick } from "./domEvents";
 import { fragmentReference } from "./lineFragment";
+import { findDelimitedMath } from "./mathDelimiters.mjs";
+import { mapProse } from "./mathSource";
 import { prefersReducedMotion } from "./prefersReducedMotion";
 import { doiUrl, type ReferenceMetadata } from "./referenceMetadata";
 
@@ -195,10 +200,42 @@ function typeLabel(type: string | undefined): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** Key this component by its text. Unchanged fields survive closing, while
+ * changed fields wait for an open preview before starting a conversion.
+ * No custom-element host means no registration with the equation index. */
+function PreviewText({ text, open }: { text: string; open: boolean }) {
+  const [started, setStarted] = useState(open);
+  useEffect(() => {
+    if (open) {
+      ensureCopyMathAsTexListener();
+      setStarted(true);
+    }
+  }, [open]);
+  if ((!open && !started) || disabledOnPage()) return text;
+  const matches = findDelimitedMath(text);
+  if (!matches.length) return text;
+  const parts = [];
+  let pos = 0;
+  for (const match of matches) {
+    parts.push(text.slice(pos, match.start));
+    parts.push(
+      <InlineMath
+        key={match.start}
+        tex={match.tex}
+        display={match.display}
+        numbered={false}
+      />,
+    );
+    pos = match.end;
+  }
+  parts.push(text.slice(pos));
+  return <>{parts}</>;
+}
+
 /** Collapses authored whitespace (line breaks, indentation, non-breaking
  * runs) that would otherwise open wide gaps in the preview. */
 function tidyPreviewText(value: string | undefined): string {
-  return (value ?? "").replace(/[\s\u00a0]+/gu, " ").trim();
+  return mapProse(value ?? "", (part) => part.replace(/\s+/gu, " ")).trim();
 }
 
 /** "Journal 22(10), 2617–2631" - the department convention, typographic dash. */
@@ -206,9 +243,8 @@ function publicationLine(metadata: ReferenceMetadata): string {
   const volume = metadata.volume
     ? `${metadata.volume}${metadata.issue ? `(${metadata.issue})` : ""}`
     : "";
-  const pages = (metadata.pages ?? "").replace(
-    /\s*(?:--?|\u2013|\u2014)\s*/gu,
-    "\u2013",
+  const pages = mapProse(metadata.pages ?? "", (part) =>
+    part.replace(/\s*(?:--?|\u2013|\u2014)\s*/gu, "\u2013"),
   );
   const details = [volume, pages].filter(Boolean).join(", ");
   return tidyPreviewText(
@@ -474,10 +510,13 @@ export function ScholarPreview({
     };
     viewport?.addEventListener("resize", onViewport);
     viewport?.addEventListener("scroll", onViewport);
+    let revision = 0;
     const stop = autoUpdate(trigger, preview, () => {
+      const current = ++revision;
       // Small screens: a bottom sheet, placed entirely by CSS.
       if (model.kind === "citation" && sheetQuery?.matches) {
         preview.dataset.layout = "sheet";
+        preview.style.removeProperty("--met-scholar-available-width");
         preview.dataset.side = "bottom";
         placeSheet(preview);
         return;
@@ -500,7 +539,12 @@ export function ScholarPreview({
           // scrolls internally instead.
           size({
             padding: 12,
-            apply({ availableHeight, elements }) {
+            apply({ availableHeight, availableWidth, elements }) {
+              if (current !== revision) return;
+              elements.floating.style.setProperty(
+                "--met-scholar-available-width",
+                `${Math.max(0, Math.floor(availableWidth))}px`,
+              );
               elements.floating.style.setProperty(
                 "--met-scholar-preview-available",
                 `${Math.max(120, Math.floor(availableHeight))}px`,
@@ -510,6 +554,7 @@ export function ScholarPreview({
           hide({ strategy: "referenceHidden" }),
         ],
       }).then(({ x, y, placement, middlewareData }) => {
+        if (current !== revision) return;
         preview.style.left = `${Math.round(x)}px`;
         preview.style.top = `${Math.round(y)}px`;
         preview.dataset.side = placement.split("-")[0];
@@ -521,6 +566,7 @@ export function ScholarPreview({
       });
     });
     return () => {
+      revision++;
       stop();
       viewport?.removeEventListener("resize", onViewport);
       viewport?.removeEventListener("scroll", onViewport);
@@ -534,6 +580,9 @@ export function ScholarPreview({
   const isCitation = model?.kind === "citation";
   const swipe = useSwipeToDismiss(onRequestClose);
   const bodyId = `${id}-body`;
+  const renderText = (text: string) => (
+    <PreviewText key={text} open={open} text={text} />
+  );
   const citationTitle =
     model?.kind === "citation" ? tidyPreviewText(model.displayText) : "";
   const publication =
@@ -617,18 +666,18 @@ export function ScholarPreview({
                     : "met-scholar-preview__title"
                 }
               >
-                {citationTitle}
+                {renderText(citationTitle)}
               </p>
               {model.displayIsEntry ? null : (
                 <div className="met-scholar-preview__meta">
                   {model.authorLabel ? (
                     <p className="met-scholar-preview__authors">
-                      {tidyPreviewText(model.authorLabel)}
+                      {renderText(tidyPreviewText(model.authorLabel))}
                     </p>
                   ) : null}
                   {publication ? (
                     <p className="met-scholar-preview__publication">
-                      {publication}
+                      {renderText(publication)}
                     </p>
                   ) : null}
                 </div>
@@ -637,12 +686,14 @@ export function ScholarPreview({
           ) : (
             <>
               {figureTitle ? (
-                <p className="met-scholar-preview__title">{figureTitle}</p>
+                <p className="met-scholar-preview__title">
+                  {renderText(figureTitle)}
+                </p>
               ) : null}
               {model.caption &&
               tidyPreviewText(model.caption) !== figureTitle ? (
                 <div className="met-scholar-preview__meta">
-                  <p>{tidyPreviewText(model.caption)}</p>
+                  <p>{renderText(tidyPreviewText(model.caption))}</p>
                 </div>
               ) : null}
               <p className="met-scholar-preview__hint">

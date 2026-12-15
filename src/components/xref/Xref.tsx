@@ -5,6 +5,7 @@ import {
   subscribeEquations,
 } from "../../shared/equationIndex";
 import { getFigureDescriptor } from "../../shared/figureDescriptor";
+import { previewCaption } from "../../shared/mathSource";
 import { toPlainText } from "../../shared/plainText";
 import { ScholarLink } from "../../shared/ScholarLink";
 import { resolveXrefPreviewEnabled } from "../../shared/scholarBibliographyScope";
@@ -109,10 +110,7 @@ export function Xref({
   const captionRaw =
     descriptor?.caption || figure?.getAttribute("caption") || undefined;
   const plainCaption = captionRaw ? toPlainText(captionRaw) : undefined;
-  const caption =
-    plainCaption && plainCaption.length > 240
-      ? `${plainCaption.slice(0, 237).trimEnd()}…`
-      : plainCaption;
+  const caption = plainCaption ? previewCaption(plainCaption) : undefined;
   const source = descriptor?.src || figure?.getAttribute("src") || undefined;
   const image = source && isSafeUrl(source, true) ? source : undefined;
   const equationNumber =

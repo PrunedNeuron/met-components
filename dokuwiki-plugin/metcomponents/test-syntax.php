@@ -2597,6 +2597,16 @@ if (!isset($tags['met-math']) && isset($tagsInside['met-math'])) {
     $failures++;
     echo '  FAIL  the page metadata records met-math only for delimited math that renders as one: ' . json_encode([$tags, $tagsInside]) . "\n";
 }
+$pieces = metcomponents_component_manifest::bodyPiecesFromCalls([
+    ['plugin', ['metcomponents_mathdelim', ['match' => '$x$']]],
+    ['plugin', ['metcomponents_inline', ['name' => 'math', 'attrs' => 'tex="y" display="true"']]],
+]);
+if (array_column($pieces, 'text') === ['\\(x\\)', '\\[y\\]']) {
+    echo "  PASS  bibliography extraction keeps math source without fallback text\n";
+} else {
+    $failures++;
+    echo '  FAIL  bibliography math source ' . json_encode($pieces) . "\n";
+}
 $mathdelim = plugin_load('syntax', 'metcomponents_mathdelim');
 $confProperty = new ReflectionProperty($mathdelim, 'conf');
 $confProperty->setAccessible(true);

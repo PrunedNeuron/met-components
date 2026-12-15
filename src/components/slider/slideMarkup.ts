@@ -67,17 +67,15 @@ export function ensureSlideMarkup(slide: HTMLElement, level: number): void {
     h.textContent = toPlainText(title);
     bodyEl.append(h);
   }
-  const text = el("div", "met-slide__text");
   if (body.length) {
+    const text = el("div", "met-slide__text");
     text.append(...body);
+    bodyEl.append(text);
+    bodyCaptions.add(slide);
   } else {
     const raw = attr(slide, "caption");
-    if (raw) {
-      text.textContent = toPlainText(raw);
-      if (/[<&]/.test(raw)) text.setAttribute("data-met-rich", raw);
-    }
+    if (raw) bodyEl.append(captionText(raw));
   }
-  if (text.childNodes.length) bodyEl.append(text);
 
   const href = attr(slide, "href");
   if (href) {
@@ -95,4 +93,39 @@ export function ensureSlideMarkup(slide: HTMLElement, level: number): void {
     figure.append(caption);
   }
   slide.append(figure);
+}
+
+const bodyCaptions = new WeakSet<HTMLElement>();
+function captionText(raw: string) {
+  const text = el("div", "met-slide__text");
+  text.textContent = toPlainText(raw);
+  if (/[<&]/.test(raw)) text.setAttribute("data-met-rich", raw);
+  return text;
+}
+
+/** Give a changed attribute its own node so pending work can never
+ * overwrite it. Preserve all other SSR nodes, including the action. */
+export function replaceSlideCaption(slide: HTMLElement): void {
+  if (bodyCaptions.has(slide)) return;
+  const figure = slide.querySelector(":scope > .met-slide__figure");
+  if (!figure) return;
+  const raw = attr(slide, "caption");
+  const old = figure.querySelector(".met-slide__text");
+  if (!raw) {
+    old?.remove();
+    return;
+  }
+  const text = captionText(raw);
+  if (old) {
+    old.replaceWith(text);
+    return;
+  }
+  let body = figure.querySelector(".met-slide__body");
+  if (!body) {
+    const caption = el("figcaption", "met-slide__caption");
+    body = el("div", "met-slide__body");
+    caption.append(body);
+    figure.append(caption);
+  }
+  body.insertBefore(text, body.querySelector(":scope > .met-slide__cta"));
 }

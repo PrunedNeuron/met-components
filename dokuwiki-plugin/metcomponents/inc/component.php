@@ -1934,25 +1934,25 @@ final class metcomponents_component_manifest
      * compares them); see that file for the rules.
      */
     public const MATH_DELIMITERS = [
-        ['\\$\\$(?!\\$)[\\s\\S]+?\\$\\$', true, 2],
+        ['(?<!\\\\)\\$\\$(?!\\$)[\\s\\S]+?\\$\\$', true, 2],
         ['(?<!\\\\)\\\\\\[[\\s\\S]+?\\\\\\]', true, 2],
         ['(?<!\\\\)\\\\\\([\\s\\S]+?\\\\\\)', false, 2],
-        ['\\\\begin\\{equation\\}[\\s\\S]*?\\\\end\\{equation\\}', true, 0],
-        ['\\\\begin\\{equation\\*\\}[\\s\\S]*?\\\\end\\{equation\\*\\}', true, 0],
-        ['\\\\begin\\{align\\}[\\s\\S]*?\\\\end\\{align\\}', true, 0],
-        ['\\\\begin\\{align\\*\\}[\\s\\S]*?\\\\end\\{align\\*\\}', true, 0],
-        ['\\\\begin\\{gather\\}[\\s\\S]*?\\\\end\\{gather\\}', true, 0],
-        ['\\\\begin\\{gather\\*\\}[\\s\\S]*?\\\\end\\{gather\\*\\}', true, 0],
-        ['\\\\begin\\{multline\\}[\\s\\S]*?\\\\end\\{multline\\}', true, 0],
-        ['\\\\begin\\{multline\\*\\}[\\s\\S]*?\\\\end\\{multline\\*\\}', true, 0],
-        ['\\\\begin\\{flalign\\}[\\s\\S]*?\\\\end\\{flalign\\}', true, 0],
-        ['\\\\begin\\{flalign\\*\\}[\\s\\S]*?\\\\end\\{flalign\\*\\}', true, 0],
-        ['\\\\begin\\{alignat\\}[\\s\\S]*?\\\\end\\{alignat\\}', true, 0],
-        ['\\\\begin\\{alignat\\*\\}[\\s\\S]*?\\\\end\\{alignat\\*\\}', true, 0],
-        ['\\\\begin\\{eqnarray\\}[\\s\\S]*?\\\\end\\{eqnarray\\}', true, 0],
-        ['\\\\begin\\{eqnarray\\*\\}[\\s\\S]*?\\\\end\\{eqnarray\\*\\}', true, 0],
-        ['\\\\begin\\{displaymath\\}[\\s\\S]*?\\\\end\\{displaymath\\}', true, 0],
-        ['\\\\begin\\{displaymath\\*\\}[\\s\\S]*?\\\\end\\{displaymath\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{equation\\}[\\s\\S]*?\\\\end\\{equation\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{equation\\*\\}[\\s\\S]*?\\\\end\\{equation\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{align\\}[\\s\\S]*?\\\\end\\{align\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{align\\*\\}[\\s\\S]*?\\\\end\\{align\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{gather\\}[\\s\\S]*?\\\\end\\{gather\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{gather\\*\\}[\\s\\S]*?\\\\end\\{gather\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{multline\\}[\\s\\S]*?\\\\end\\{multline\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{multline\\*\\}[\\s\\S]*?\\\\end\\{multline\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{flalign\\}[\\s\\S]*?\\\\end\\{flalign\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{flalign\\*\\}[\\s\\S]*?\\\\end\\{flalign\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{alignat\\}[\\s\\S]*?\\\\end\\{alignat\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{alignat\\*\\}[\\s\\S]*?\\\\end\\{alignat\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{eqnarray\\}[\\s\\S]*?\\\\end\\{eqnarray\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{eqnarray\\*\\}[\\s\\S]*?\\\\end\\{eqnarray\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{displaymath\\}[\\s\\S]*?\\\\end\\{displaymath\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{displaymath\\*\\}[\\s\\S]*?\\\\end\\{displaymath\\*\\}', true, 0],
         ['(?<![\\\\$])\\$(?![\\s$])(?:\\\\[^\\n]|[^$\\\\\\n])+?(?<!\\s)\\$(?![\\d$])', false, 1],
     ];
 
@@ -3476,6 +3476,25 @@ final class metcomponents_component_manifest
                 continue;
             }
             switch ($name) {
+                case 'plugin':
+                    // Match mathSource.ts even when the fallback contains
+                    // MathML or is empty. Do not copy any rendered markup.
+                    $data = $args[1] ?? [];
+                    if (($args[0] ?? '') === 'metcomponents_mathdelim') {
+                        $math = self::delimitedMath((string) ($data['match'] ?? ''));
+                        if ($math !== null) {
+                            $add($math['display'] ? '\\[' . $math['tex'] . '\\]' : '\\(' . $math['tex'] . '\\)');
+                        }
+                    } elseif (($args[0] ?? '') === 'metcomponents_inline'
+                        && ($data['name'] ?? '') === 'math' && ($data['valid'] ?? true)) {
+                        $attrs = self::parseAttrs((string) ($data['attrs'] ?? ''));
+                        $tex = $attrs['tex'] ?? '';
+                        if ($tex !== '') {
+                            $display = isset($attrs['display']) && self::boolAttr($attrs['display']);
+                            $add($display ? '\\[' . $tex . '\\]' : '\\(' . $tex . '\\)');
+                        }
+                    }
+                    break;
                 case 'cdata':
                 case 'unformatted':
                     $add(is_string($args[0] ?? null) ? $args[0] : '');

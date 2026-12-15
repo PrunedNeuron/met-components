@@ -129,19 +129,7 @@ export const GENERATED_REFERENCE_ATTRIBUTE = "data-met-reference-generated";
 export function referenceAuthoredBodyText(
   element: Element,
 ): string | undefined {
-  return collapseWhitespace(
-    authoredBodyNodes(element)
-      .filter(
-        (node) =>
-          node.nodeType !== Node.COMMENT_NODE &&
-          !(
-            node instanceof Element &&
-            node.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE)
-          ),
-      )
-      .map((node) => node.textContent ?? "")
-      .join(""),
-  );
+  return referenceBodyModel(element).text || undefined;
 }
 
 /**

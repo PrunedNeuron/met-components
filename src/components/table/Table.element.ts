@@ -37,7 +37,7 @@ const loadCore = (): Promise<RichCore> =>
  * Once the pipeline has loaded, every table is enhanced regardless.
  */
 const NEEDS_ENHANCEMENT =
-  /\$|\\\(|\\\[|\b[a-z][\w+.-]*:\/\/|\bwww\.|[^\s@]@[^\s@]|\b[\w-]+\.[a-z]{2,}\b/i;
+  /\$|\\\(|\\\[|\\begin\{|\b[a-z][\w+.-]*:\/\/|\bwww\.|[^\s@]@[^\s@]|\b[\w-]+\.[a-z]{2,}\b/i;
 
 type TableHost = HTMLElement & Partial<TableProps>;
 
@@ -399,6 +399,7 @@ class TableBehavior implements LightElementBehavior {
     this.#children.observe(this.#host, { childList: true });
     if (this.#table) {
       this.#children.observe(this.#table, {
+        attributeFilter: ["contenteditable", "data-no-math"],
         childList: true,
         subtree: true,
         characterData: true,
@@ -446,11 +447,17 @@ class TableBehavior implements LightElementBehavior {
       ) != null;
     const authoredMath = (r: MutationRecord) => {
       if (insideMath(r.target)) return false;
+      if (r.type === "attributes")
+        return mightContainMath(r.target.textContent ?? "");
       if (r.type === "characterData") {
         return mightContainMath((r.target as CharacterData).data);
       }
       return [...r.addedNodes].some(
-        (n) => n instanceof Text && mightContainMath(n.data),
+        (n) =>
+          !insideMath(n) &&
+          (n instanceof Text
+            ? mightContainMath(n.data)
+            : n instanceof Element && mightContainMath(n.textContent ?? "")),
       );
     };
     let tableChanged = false;

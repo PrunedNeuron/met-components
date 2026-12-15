@@ -8,8 +8,9 @@ export type RichCore = typeof import("./richTextCore");
 let richCoreLoading: Promise<RichCore> | null = null;
 
 export function loadRichCore(): Promise<RichCore> {
-  richCoreLoading ??= import("./richTextCore").then((core) => {
-    return core;
+  richCoreLoading ??= import("./richTextCore").catch((error) => {
+    richCoreLoading = null;
+    throw error;
   });
   return richCoreLoading;
 }

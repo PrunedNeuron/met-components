@@ -1,4 +1,5 @@
 import { decodeHTML } from "entities/decode";
+import { findDelimitedMath } from "./mathDelimiters.mjs";
 
 /**
  * Strips HTML markup and decodes entities to produce read-aloud-safe
@@ -61,9 +62,19 @@ function tagName(html: string, start: number): string {
  * A `<` that does not start a tag stays as text, as it does in HTML.
  */
 function stripMarkup(html: string): string {
+  if (!html.includes("<")) return html;
+  // An unescaped comparison in TeX (e.g. $x<y$) is not an HTML tag.
+  // Only accept matches starting outside markup, never inside an attribute.
+  const ends = new Map(findDelimitedMath(html).map((m) => [m.start, m.end]));
   let out = "";
   let i = 0;
   while (i < html.length) {
+    const end = ends.get(i);
+    if (end !== undefined) {
+      out += html.slice(i, end);
+      i = end;
+      continue;
+    }
     const ch = html[i] as string;
     if (ch !== "<") {
       out += ch;

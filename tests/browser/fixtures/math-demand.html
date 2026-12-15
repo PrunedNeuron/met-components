@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demand-driven math</title>
+<link rel="stylesheet" href="./slider.css">
+<link rel="stylesheet" href="./tokens.css">
+</head>
+<body>
+<met-slider id="slides" label="Research" style="max-width:640px">
+  <met-slide src="/samples/radar-1.svg" caption="Prices $5 and $10"></met-slide>
+  <met-slide src="/samples/radar-2.svg" caption="https://example.org and $x^2$"></met-slide>
+  <met-slide src="/samples/radar-3.svg" caption="A third slide"></met-slide>
+</met-slider>
+<met-text id="prose">Plain <code>$code$</code><span data-no-math>$no$</span></met-text>
+<met-figure id="fig" src="/samples/radar-1.svg" title="$left" caption="right$ &lt;code&gt;$ignore$&lt;/code&gt; &lt;span title='$attribute$'&gt;title&lt;/span&gt;" lightbox="true" hide-lightbox-caption="false" lightbox-caption="Detail $z$"></met-figure>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

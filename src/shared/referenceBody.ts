@@ -1,3 +1,5 @@
+import { mathSource } from "./mathSource";
+
 /**
  * The canonical body model of a reference: what extraction reads and what
  * its fingerprint covers. Small and parser-free, so every reference can
@@ -158,6 +160,11 @@ export function domBodyPieces(nodes: Iterable<Node>): BodyPiece[] {
       return;
     }
     if (!(node instanceof Element)) return;
+    const source = mathSource(node);
+    if (source !== undefined) {
+      pieces.push({ text: source, href, kinds });
+      return;
+    }
     // An enhancement (referenceEnhance.ts) is a view of the body, not
     // part of it: its text is read as if the wrapper were not there.
     if (node.hasAttribute("data-met-enhanced")) {

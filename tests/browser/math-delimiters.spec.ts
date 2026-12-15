@@ -48,7 +48,7 @@ test.describe("delimited math in component content", () => {
     await expect.poll(() => texs(page, "#text")).toHaveLength(3);
   });
 
-  test("a page whose dollars are prices loads neither the scanner nor the math engine", async ({
+  test("a page whose dollars are prices loads neither the math element nor the engine", async ({
     page,
   }) => {
     const requested: string[] = [];
@@ -57,9 +57,7 @@ test.describe("delimited math in component content", () => {
     await page.waitForLoadState("networkidle");
     await expect(page.locator("met-text met-math")).toHaveCount(0);
     expect(
-      requested.filter((url) =>
-        /delimiterMathScan|engine-|chtml-|met-math-/.test(url),
-      ),
+      requested.filter((url) => /engine-|chtml-|met-math-/.test(url)),
     ).toEqual([]);
   });
 });

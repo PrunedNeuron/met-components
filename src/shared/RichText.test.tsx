@@ -25,7 +25,6 @@ vi.mock("./mathjax/engine", () => ({
     typeset(el);
     return "";
   },
-  warmUpEngine: async () => {},
 }));
 vi.mock("./mathConfig", () => ({ MATH_FONT: "mathjax-newcm" }));
 
@@ -267,5 +266,25 @@ describe("postProcess invalidates pending typesetting on content replacement", (
     await settle();
     expect(typeset).toHaveBeenCalledTimes(1);
     expect(typeset.mock.calls[0]?.[0]).toBe(a);
+  });
+});
+
+describe("rich math eligibility", () => {
+  it("ignores HTML attributes, excluded regions and separate fields", async () => {
+    typeset.mockClear();
+    const raw =
+      '<strong>$left</strong>right$ <a href="/$attr$">$link$</a><span contenteditable>$edit$</span><code>$x$</code><pre>$y$</pre><span data-no-math>$skip$</span>';
+    const el = cell(sanitizeRichText(raw));
+    postProcess(el, raw);
+    const control = cell("$ok$");
+    enhanceRichDom(control);
+    await vi.waitFor(() => expect(typeset).toHaveBeenCalledWith(control));
+    expect(typeset).toHaveBeenCalledTimes(1);
+  });
+  it("keeps adjacent text and line-break markup within one expression", async () => {
+    typeset.mockClear();
+    const el = cell("<b>$a<wbr>+b$</b>");
+    enhanceRichDom(el);
+    await vi.waitFor(() => expect(typeset).toHaveBeenCalledWith(el));
   });
 });

@@ -19,7 +19,7 @@ import { Controls, dropTemplateButtonClasses } from "./controls";
 import type { Engine } from "./engine";
 import { createFadeEngine } from "./fadeEngine";
 import { createScrollEngine } from "./scrollEngine";
-import { ensureSlideMarkup } from "./slideMarkup";
+import { ensureSlideMarkup, replaceSlideCaption } from "./slideMarkup";
 
 type Reason = "user" | "autoplay" | "api" | "resize";
 type Mode = "fade" | "scroll";
@@ -53,7 +53,7 @@ const AUTO_RATIO_MAX = 21 / 9;
  */
 const TEMPLATE_HEADING_CLASS = /^(?:page-header|[mp][trblxy]?-(?:\d|auto))$/;
 /** Text the rich pipeline might change: math delimiters or anything linkable. */
-const RICH_TEXT = /\$|\\\(|\\\[|\b[a-z][\w+.-]*:\/\/|\bwww\./i;
+const RICH_TEXT = /\$|\\\(|\\\[|\\begin\{|\b[a-z][\w+.-]*:\/\/|\bwww\./i;
 
 /** Strips template heading classes from the slide titles. */
 function dropTemplateHeadingClasses(root: ParentNode): void {
@@ -159,6 +159,8 @@ export class SliderBehavior implements LightElementBehavior {
 
   disconnected(): void {
     this.#connected = false;
+    this.#pending = new WeakSet();
+    this.#visible = new Set();
     this.#host.removeEventListener("keydown", this.#onKeydown);
     window.removeEventListener("hashchange", this.#onHash);
     this.#governor.disconnect();
@@ -187,6 +189,8 @@ export class SliderBehavior implements LightElementBehavior {
     this.#sync();
     this.#children.observe(this.#host, { childList: true });
     if (this.#track) this.#children.observe(this.#track, { childList: true });
+    for (const slide of this.#slides)
+      this.#children.observe(slide, { attributeFilter: ["caption"] });
   }
 
   #scheduleUpdate(): void {
@@ -243,6 +247,7 @@ export class SliderBehavior implements LightElementBehavior {
       track.append(...host.querySelectorAll(":scope > met-slide"));
       host.prepend(track);
     }
+    track.append(...host.querySelectorAll(":scope > met-slide"));
     this.#track = track;
     // Which preset the phone layout shows: the server writes the same
     // attribute, so the stylesheet never has to guess before this runs.
@@ -257,6 +262,10 @@ export class SliderBehavior implements LightElementBehavior {
     const count = this.#slides.length;
     this.#slides.forEach((slide, i) => {
       ensureSlideMarkup(slide, cfg.headingLevel);
+      const caption = slide.getAttribute("caption");
+      if (this.#captions.has(slide) && this.#captions.get(slide) !== caption)
+        replaceSlideCaption(slide);
+      this.#captions.set(slide, caption);
       slide.setAttribute("part", "slide");
       slide.dataset.index = String(i);
       if (!slide.hasAttribute("role")) slide.setAttribute("role", "group");
@@ -312,6 +321,7 @@ export class SliderBehavior implements LightElementBehavior {
     if (count === 0) return;
     if (first) this.#index = this.#startIndex(cfg, count);
     this.#index = Math.min(this.#index, count - 1);
+    this.#visible = new Set();
     this.#mode = mode;
     this.#host.setAttribute("data-mode", mode);
 
@@ -321,6 +331,16 @@ export class SliderBehavior implements LightElementBehavior {
       align: cfg.align,
       initial: this.#index,
       reducedMotion: prefersReducedMotion,
+      onVisible: (indices: ReadonlySet<number>) => {
+        if (
+          !this.#connected ||
+          this.#track !== track ||
+          this.#engine !== engine
+        )
+          return;
+        this.#visible = indices;
+        this.#presentCaptions();
+      },
       onIndex: (i: number, byUser: boolean) =>
         this.#commit(i, byUser ? "user" : this.#reason),
       onStep: (d: 1 | -1) => this.step(d, "user"),
@@ -339,6 +359,7 @@ export class SliderBehavior implements LightElementBehavior {
       this.#engine = createScrollEngine(base);
     }
 
+    const engine = this.#engine;
     this.#syncTrackFocus(mode);
     const controls = this.#buildControls();
     this.#markActive();
@@ -533,6 +554,10 @@ export class SliderBehavior implements LightElementBehavior {
       1,
       slides.length - (this.#engine?.pages() ?? slides.length) + 1,
     );
+    if (this.#mode === "fade") {
+      this.#visible = new Set([this.#index]);
+      this.#presentCaptions();
+    }
     const lo = this.#index - WARM_AHEAD;
     const hi = this.#index + together - 1 + WARM_AHEAD;
     slides.forEach((slide, i) => {
@@ -643,28 +668,61 @@ export class SliderBehavior implements LightElementBehavior {
     );
   }
 
-  /** Math and links in captions need the rich pipeline; a plain page never loads it. */
-  #richCaptions(): void {
-    const texts = this.#host.querySelectorAll<HTMLElement>(
-      ".met-slide__text:not([data-met-enhanced])",
-    );
-    for (const text of texts) {
-      const html = text.getAttribute("data-met-rich");
-      if (!html && !RICH_TEXT.test(text.textContent ?? "")) {
-        text.setAttribute("data-met-enhanced", "");
-        continue;
-      }
-      void loadRichCore().then((core) => {
-        if (!text.isConnected) return;
-        text.setAttribute("data-met-enhanced", "");
-        if (html) {
-          text.innerHTML = core.sanitizeRichText(html);
-          core.postProcess(text, html);
-        } else {
-          core.enhanceRichDom(text);
-        }
-        this.#fitActive();
-      });
+  readonly #captions = new WeakMap<HTMLElement, string | null>();
+  #visible: ReadonlySet<number> = new Set();
+  #pending = new WeakSet<HTMLElement>();
+  readonly #prepared = new WeakSet<HTMLElement>();
+  readonly #complete = new WeakSet<HTMLElement>();
+
+  #presentCaptions(): void {
+    for (const index of this.#visible) {
+      const slide = this.#slides[index];
+      if (slide) this.#enhanceCaption(slide);
     }
+  }
+
+  #richCaptions(): void {
+    for (const slide of this.#slides) this.#enhanceCaption(slide);
+  }
+
+  // Sanitize and link all captions, but let the engine's actual presented
+  // set (not data-warm or the autoplay destination) authorize typesetting.
+  #enhanceCaption(slide: HTMLElement): void {
+    const text = slide.querySelector<HTMLElement>(".met-slide__text");
+    const pending = this.#pending;
+    if (!text || pending.has(text) || this.#complete.has(text)) return;
+    const html = text.getAttribute("data-met-rich");
+    if (!html && !RICH_TEXT.test(text.textContent ?? "")) return;
+    const presented = () => this.#visible.has(Number(slide.dataset.index));
+    if (this.#prepared.has(text) && !presented()) return;
+    pending.add(text);
+    const current = () =>
+      this.#connected &&
+      this.#pending === pending &&
+      slide.parentElement === this.#track &&
+      slide.contains(text) &&
+      slide.getAttribute("caption") === this.#captions.get(slide) &&
+      text.isConnected &&
+      text.getAttribute("data-met-rich") === html;
+    void loadRichCore()
+      .then(async (core) => {
+        if (!current()) return;
+        if (!this.#prepared.has(text)) {
+          if (html) text.innerHTML = core.sanitizeRichText(html);
+          core.prepareRichDom(text);
+          this.#prepared.add(text);
+          text.setAttribute("data-met-enhanced", "");
+          this.#fitActive();
+        }
+        if (!presented()) return;
+        if ((await core.typesetMath(text, current)) && current()) {
+          this.#complete.add(text);
+          if (presented()) this.#fitActive();
+        }
+      })
+      .catch((error) =>
+        console.warn("Slider caption enhancement failed", error),
+      )
+      .finally(() => pending.delete(text));
   }
 }

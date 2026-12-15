@@ -1,70 +1,70 @@
-/**
- * The lazily loaded half of delimiterMath.ts: wraps each delimited
- * expression in a light-DOM text node as a <met-math> element, and keeps
- * doing so for text added to that content later.
- */
-import { NO_MATH_SELECTOR } from "./delimiterMath";
 import { findDelimitedMath } from "./mathDelimiters.mjs";
+import { NO_MATH_SELECTOR } from "./mathDetect";
 
-/**
- * Elements whose text is never math: code, editable text, already
- * rendered math (ours, MathJax's, KaTeX's), fallback copies of what a
- * component renders, and anything the author opts out with data-no-math.
- */
-const SKIP = `${NO_MATH_SELECTOR}, met-math, wiki-math, mjx-container, .katex, .MathJax`;
+const observers = new WeakMap<HTMLElement, MutationObserver>();
 
-const observed = new WeakSet<HTMLElement>();
-let flowTagsRef: ReadonlySet<string> = new Set();
+export function stopDelimitedMath(root: HTMLElement): void {
+  observers.get(root)?.disconnect();
+  observers.delete(root);
+}
 
-/**
- * Renders the delimited math inside `root`'s light DOM. Descends into
- * nested prose components (`flowTags`) but not into other components,
- * whose light DOM is their data.
- */
+/** Each connected component owns its prose, even when initially math-free. */
 export function renderDelimitedMath(
   root: HTMLElement,
   flowTags: ReadonlySet<string>,
 ): void {
-  flowTagsRef = flowTags;
-  // The component itself or a region around it may be opted out too.
-  if (root.closest(NO_MATH_SELECTOR)) return;
-  wrapWithin(root, root);
-  observe(root);
-}
-
-function excluded(element: Element, root: HTMLElement): boolean {
-  for (
-    let current: Element | null = element;
-    current && current !== root;
-    current = current.parentElement
-  ) {
-    if (current.matches(SKIP)) return true;
-    const tag = current.localName;
-    if (
-      (tag.startsWith("met-") || tag.startsWith("wiki-")) &&
-      !flowTagsRef.has(tag)
-    ) {
-      return true;
+  stopDelimitedMath(root);
+  const captionOnly = !flowTags.has(root.localName);
+  function scan(scope: Node) {
+    if (!root.contains(scope) || root.closest(NO_MATH_SELECTOR)) return;
+    const texts: Text[] = [];
+    if (scope instanceof Text) texts.push(scope);
+    else {
+      const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (/[$\\]/.test((node as Text).data)) texts.push(node as Text);
+      }
+    }
+    outer: for (const text of texts) {
+      let caption = false;
+      for (
+        let el = text.parentElement;
+        el && el !== root;
+        el = el.parentElement
+      ) {
+        if (el.matches(NO_MATH_SELECTOR)) continue outer;
+        if (el.parentElement === root && el.slot === "caption") caption = true;
+        if (
+          /^(met|wiki)-/.test(el.localName) &&
+          (!flowTags.has(el.localName) ||
+            observers.has(el) ||
+            customElements.get(el.localName))
+        )
+          continue outer;
+      }
+      if (!captionOnly || caption) wrapText(text);
     }
   }
-  return false;
-}
-
-function wrapWithin(scope: Node, root: HTMLElement): void {
-  const texts: Text[] = [];
-  if (scope instanceof Text) {
-    texts.push(scope);
-  } else {
-    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      texts.push(node as Text);
+  scan(root);
+  const observer = new MutationObserver((records) => {
+    if (!root.isConnected) return;
+    const scopes = new Set<Node>();
+    for (const record of records) {
+      if (record.type !== "childList") scopes.add(record.target);
+      else for (const node of record.addedNodes) scopes.add(node);
     }
-  }
-  for (const text of texts) {
-    const parent = text.parentElement;
-    if (!parent || excluded(parent, root)) continue;
-    wrapText(text);
-  }
+    for (const scope of scopes) {
+      if (!scope.parentNode || !scopes.has(scope.parentNode)) scan(scope);
+    }
+    observer.takeRecords();
+  });
+  observers.set(root, observer);
+  observer.observe(root, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributeFilter: ["data-no-math", "contenteditable", "slot"],
+  });
 }
 
 function wrapText(text: Text): void {
@@ -85,27 +85,4 @@ function wrapText(text: Text): void {
   }
   if (position < value.length) fragment.append(value.slice(position));
   text.replaceWith(fragment);
-}
-
-function observe(root: HTMLElement): void {
-  if (observed.has(root)) return;
-  observed.add(root);
-  const observer = new MutationObserver((records) => {
-    for (const record of records) {
-      if (record.type === "characterData") {
-        if (record.target instanceof Text) wrapWithin(record.target, root);
-        continue;
-      }
-      for (const node of record.addedNodes) {
-        if (node.isConnected && root.contains(node)) wrapWithin(node, root);
-      }
-    }
-    // What this pass inserted holds no further math.
-    observer.takeRecords();
-  });
-  observer.observe(root, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-  });
 }

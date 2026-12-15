@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { mathSource } from "./mathSource";
 
 /**
  * The internal, generic mechanism every inline scholarly leaf component
@@ -70,7 +71,8 @@ export function extractReadableText(root: Node): string {
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const element = node as Element;
-    const label = element.getAttribute(SCHOLAR_LABEL_ATTR);
+    const label =
+      mathSource(element) ?? element.getAttribute(SCHOLAR_LABEL_ATTR);
     if (label !== null) {
       parts.push(label);
       return;

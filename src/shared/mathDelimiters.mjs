@@ -7,7 +7,7 @@
  *   - the client-side scanner for content that never went through PHP
  *     (delimiterMath.ts);
  *   - the build-time pre-render (scripts/prerender-math.mjs);
- *   - mightContainMath(), which decides whether a caption loads the engine.
+ *   - rich-text surfaces and scholarly previews.
  *
  * `$` follows pandoc's rule so prices are not math: the opening `$` is
  * followed by a non-space, the closing `$` is preceded by a non-space and
@@ -39,7 +39,11 @@ const DISPLAY_ENVIRONMENTS = Object.freeze([
 
 /** @type {readonly DelimiterPattern[]} In priority order. */
 export const DELIMITER_PATTERNS = Object.freeze([
-  { source: String.raw`\$\$(?!\$)[\s\S]+?\$\$`, display: true, strip: 2 },
+  {
+    source: String.raw`(?<!\\)\$\$(?!\$)[\s\S]+?\$\$`,
+    display: true,
+    strip: 2,
+  },
   {
     source: String.raw`(?<!\\)\\\[[\s\S]+?\\\]`,
     display: true,
@@ -52,7 +56,7 @@ export const DELIMITER_PATTERNS = Object.freeze([
   },
   ...DISPLAY_ENVIRONMENTS.flatMap((name) =>
     [name, `${name}\\*`].map((env) => ({
-      source: String.raw`\\begin\{${env}\}[\s\S]*?\\end\{${env}\}`,
+      source: String.raw`(?<!\\)\\begin\{${env}\}[\s\S]*?\\end\{${env}\}`,
       display: true,
       strip: 0,
     })),

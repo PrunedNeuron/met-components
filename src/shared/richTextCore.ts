@@ -4,11 +4,9 @@
 // React `RichText` component lives in RichText.tsx and re-exports this.
 import DOMPurify from "dompurify";
 import { LinkifyIt } from "linkify-it";
-import {
-  ensureCopyMathAsTexListener,
-  tagRenderedMathWithSources,
-} from "./copyableMath";
-import { mightContainMath } from "./mathDetect";
+import { ensureCopyMathAsTexListener } from "./copyableMath";
+import { findDelimitedMath } from "./mathDelimiters.mjs";
+import { NO_MATH_SELECTOR } from "./mathDetect";
 import { adoptIntoShadowRoot, updateSheet } from "./stylesheets";
 
 // Registered once at module load - one document-level listener covers
@@ -44,6 +42,10 @@ const ALLOWED_TAGS = [
   "span",
   "br",
   "code",
+  "pre",
+  "kbd",
+  "samp",
+  "wbr",
   "sub",
   "sup",
   "small",
@@ -152,6 +154,8 @@ DOMPurify.addHook("uponSanitizeAttribute", (node, data) => {
 /** Set while sanitizing a mirror (a lightbox's copy of a caption). */
 let markMirrors = false;
 DOMPurify.addHook("afterSanitizeElements", (node) => {
+  if (node instanceof Element && node.hasAttribute("contenteditable"))
+    node.setAttribute("data-no-math", "");
   if (markMirrors && node instanceof Element && node.localName === "met-cite") {
     node.setAttribute("data-met-cite-instance", "mirror");
     // One live preview per citation: the copy shows its label only.
@@ -176,12 +180,6 @@ export function sanitizeRichText(
   }
 }
 
-/**
- * Cheap heuristic for "does this text contain LaTeX delimiters", used to
- * decide whether the lazily-loaded math engine needs loading at all.
- * Lives here (re-exported by useCaptionHtml.ts) since postProcess below
- * needs it directly and importing the other way would be circular.
- */
 export { mightContainMath } from "./mathDetect";
 
 const linkify = new LinkifyIt();
@@ -193,8 +191,7 @@ const linkify = new LinkifyIt();
  * what makes enhancement idempotent: a second pass finds neither bare URLs
  * (already anchors) nor math delimiters (already rendered).
  */
-const SKIPPED_ANCESTORS =
-  "a, code, pre, script, style, mjx-container, .katex, met-math";
+const SKIPPED_ANCESTORS = `${NO_MATH_SELECTOR}, a, met-cite, met-xref, wiki-cite, wiki-xref`;
 
 function eligibleTextNodes(root: Node): Text[] {
   const rootElement = root instanceof Element ? root : root.parentElement;
@@ -230,7 +227,13 @@ function eligibleTextNodes(root: Node): Text[] {
 function autoLinkifyUrls(textNodes: readonly Text[]): void {
   for (const textNode of textNodes) {
     const text = textNode.textContent ?? "";
-    const matches = linkify.match(text);
+    const links = linkify.match(text);
+    if (!links) continue;
+    const math = findDelimitedMath(text);
+    const matches = links.filter(
+      (link) =>
+        !math.some((m) => m.start < link.lastIndex && m.end > link.index),
+    );
     if (!matches || matches.length === 0) continue;
 
     const fragment = document.createDocumentFragment();
@@ -275,96 +278,89 @@ function isCurrent(el: HTMLElement, generation: number): boolean {
   return typesetGeneration.get(el) === generation;
 }
 
-/**
- * One shared engine import. A rejected load is forgotten so the next
- * caption retries it instead of reusing the failure.
- */
-let mathJaxEngine: Promise<typeof import("./mathjax/engine")> | null = null;
-function loadMathJaxEngine() {
-  mathJaxEngine ??= import("./mathjax/engine").catch((err) => {
-    mathJaxEngine = null;
-    throw err;
-  });
-  return mathJaxEngine;
-}
-
-function postProcessWithMathJax(
-  el: HTMLElement,
-  html: string,
-  generation: number,
-): void {
-  // Dynamic import so MathJax's core and the configured font (see
-  // mathjax/fonts.ts) load only once a caption actually contains math.
-  loadMathJaxEngine()
-    .then(({ renderMathInScope }) =>
-      isCurrent(el, generation)
-        ? renderMathInScope(el, () => isCurrent(el, generation))
-        : null,
+/** MathJax groups adjacent text, including wbr and br, within a single
+ * parent. Never join sibling blocks, title and caption, or skipped subtrees.
+ * Keep live ranges so only the matched source is replaced after conversion. */
+function mathRanges(el: HTMLElement) {
+  const ranges: { range: Range; source: string; original: string }[] = [];
+  for (const first of eligibleTextNodes(el)) {
+    if (!first.nextSibling && !/[$\\]/.test(first.data)) continue;
+    let prev = first.previousSibling;
+    while (
+      prev instanceof Comment ||
+      (prev instanceof Element && prev.matches("br,wbr"))
     )
-    .then((css) => {
-      if (css === null || !isCurrent(el, generation)) return;
-      tagRenderedMathWithSources(el, html, "mjx-container");
-      // MathJax's CSS is adaptive (grows as more math is typeset) -
-      // updateSheet keeps every shadow root that adopted it in sync on
-      // every call, not just the first.
-      adoptIntoShadowRoot(el, updateSheet("mathjax", css));
-    })
-    .catch((err) => {
-      console.warn(
-        `MathJax: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    });
+      prev = prev.previousSibling;
+    if (prev instanceof Text) continue;
+    let value = "";
+    const parts: { node: Text; offset: number }[] = [];
+    for (let n: ChildNode | null = first; n; n = n.nextSibling) {
+      if (n instanceof Text) {
+        parts.push({ node: n, offset: value.length });
+        value += n.data;
+      } else if (n instanceof HTMLBRElement) value += " ";
+      else if (
+        !(
+          n instanceof Comment ||
+          (n instanceof Element && n.localName === "wbr")
+        )
+      )
+        break;
+    }
+    for (const match of findDelimitedMath(value)) {
+      const start = parts.find((p) => p.offset + p.node.length > match.start);
+      const end = parts.find((p) => p.offset + p.node.length >= match.end);
+      if (!start || !end) continue;
+      const range = document.createRange();
+      range.setStart(start.node, match.start - start.offset);
+      range.setEnd(end.node, match.end - end.offset);
+      ranges.push({
+        range,
+        original: range.toString(),
+        source: value.slice(match.start, match.end),
+      });
+    }
+  }
+  return ranges;
 }
 
-/**
- * Post-processes a rendered string-HTML surface (a sanitized caption) whose
- * content was just replaced with `html`: auto-links bare URLs, then
- * typesets math. Any typesetting still pending for the previous content is
- * cancelled, even when `html` has no math. Exported for surfaces that set
- * sanitized HTML directly rather than through the `RichText` component
- * (`<met-table>`'s caption, see Table.element.ts).
- */
-export function postProcess(el: HTMLElement, html: string): void {
+/** Link preparation is safe for inactive slides. It never imports MathJax. */
+export function prepareRichDom(el: HTMLElement): void {
   autoLinkifyUrls(eligibleTextNodes(el));
+}
+
+/** Process replaced caption content, invalidating even a pending math-to-plain update. */
+export function postProcess(el: HTMLElement, _html: string): void {
+  nextGeneration(el);
+  enhanceRichDom(el);
+}
+
+/** Render only eligible matches. The queue checks both generation and owner
+ * before committing. A scan of already rendered content is a no-op. */
+export async function typesetMath(
+  el: HTMLElement,
+  current: () => boolean = () => true,
+): Promise<boolean> {
+  const ranges = mathRanges(el);
+  if (!ranges.length) return true;
   const generation = nextGeneration(el);
-  if (mightContainMath(html)) startTypeset(el, html, generation);
+  const valid = () => isCurrent(el, generation) && current();
+  try {
+    const { renderMathInScope } = await import("./mathjax/engine");
+    if (!valid()) return false;
+    const css = await renderMathInScope(el, valid, ranges);
+    if (css === null || !valid()) return false;
+    adoptIntoShadowRoot(el, updateSheet("mathjax", css));
+    return true;
+  } catch (err) {
+    console.warn(
+      `MathJax: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return false;
+  }
 }
 
-/**
- * Math-only half of `postProcess` for content that was NOT replaced:
- * typesets `$..$`/`$$..$$`/`\(..\)`/`\[..\]` inside `el` in place. Only a call that will
- * typeset starts a new generation: a re-scan finding no raw math left (the
- * usual pass right after typesetting) must not make the in-flight call skip
- * tagging what it just rendered.
- */
-export function typesetMath(el: HTMLElement, html: string): void {
-  if (!mightContainMath(html)) return;
-  startTypeset(el, html, nextGeneration(el));
-}
-
-function startTypeset(el: HTMLElement, html: string, generation: number): void {
-  postProcessWithMathJax(el, html, generation);
-}
-
-/**
- * Enhances ALREADY-PARSED, trusted DOM in place - the counterpart of
- * `sanitizeRichText` for server-rendered content (DokuWiki's own table
- * cells and headers). Nothing is sanitized, serialized or rebuilt: native
- * elements, attributes and event targets stay exactly as they are; only
- * bare URLs in plain text become links and `$..$` math is typeset.
- *
- * Idempotent and cheap to repeat: text inside links, code, rendered math
- * and `<met math>` is never visited, so a second pass neither duplicates
- * anchors nor re-typesets rendered math, and plain-text content never loads
- * a math engine (only text that still contains raw delimiters does).
- */
 export function enhanceRichDom(root: HTMLElement): void {
-  const textNodes = eligibleTextNodes(root);
-  autoLinkifyUrls(textNodes);
-  // Re-read after linking (nodes were replaced); the joined text is the raw
-  // author-order source copy-as-LaTeX tagging pairs rendered math against.
-  const raw = eligibleTextNodes(root)
-    .map((n) => n.data)
-    .join("\n");
-  typesetMath(root, raw);
+  prepareRichDom(root);
+  void typesetMath(root);
 }

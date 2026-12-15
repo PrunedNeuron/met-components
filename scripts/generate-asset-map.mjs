@@ -24,11 +24,12 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { staticChunkImports } from "./math-chunks.mjs";
+import { assertMathIsolation, staticChunkImports } from "./math-chunks.mjs";
 
 /**
  * @typedef {{
  *   versions: Record<string, string>,
+ *   mathAssets?: string[],
  *   entryImports: string[],
  *   tags: Record<string, string[]>,
  *   deferredTags?: Record<string, string[]>,
@@ -114,6 +115,16 @@ export function buildAssetMap(distDir) {
     return out;
   };
 
+  const graphPath = resolve(distDir, ".vite/math.json");
+  const mathAssets = [];
+  if (existsSync(graphPath)) {
+    const { graph, preloads } = JSON.parse(readFileSync(graphPath, "utf8"));
+    assertMathIsolation(graph, preloads);
+    for (const file of Object.keys(graph)) {
+      if (graph[file].math && existsSync(resolve(distDir, file)))
+        mathAssets.push(file);
+    }
+  }
   const entry = read(ENTRY);
   const bootstrap = manifest?.["src/bootstrap.ts"];
   const byTag =
@@ -217,6 +228,7 @@ export function buildAssetMap(distDir) {
         ].sort()
       : undefined;
   return {
+    ...(mathAssets.length ? { mathAssets: mathAssets.sort() } : {}),
     versions: {
       [ENTRY]: contentVersion(entry),
       [STYLESHEET]: contentVersion(read(STYLESHEET)),
