@@ -1366,9 +1366,9 @@ export interface MetBibliographyAttributes {
    */
   "citation-style"?: "author-year" | "numeric" | "superscript";
   /**
-   * Default displayed content for child references. `generated` (default) formats the entry from its metadata whenever the authored text was read and can be rebuilt without loss (with extraction off: when the explicit attributes complete the entry type), and keeps the authored text otherwise; `auto` formats only text it has read; `manual` keeps authored text. Each reference may override it; with no body every source shows the metadata entry.
+   * Which rendering of an authored reference is shown. `generated` (default): a formatted entry built from the resolved fields when the authored text was read and can be rebuilt faithfully (or, with extraction off, when the explicit attributes complete the entry type); text that only restates a field (matched to that field, never by shared words) is stated once, and a short note no field holds is kept as written. Text it cannot place, a variant of a field, or a missing or ambiguous field keeps the authored text, shown `enhanced`: nothing the author wrote is dropped. `auto`: the same as `generated` (kept for compatibility). `enhanced`: always the authored wording, order and markup, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked). `manual`: the authored text exactly as written. Metadata is read from the text in every case (unless `extract="off"`), for citations, previews and exports. With no body, every source shows the metadata entry.
    */
-  "content-source"?: "auto" | "manual" | "generated";
+  "content-source"?: "auto" | "manual" | "generated" | "enhanced";
   /**
    * Default author order for metadata-generated entries. `meteo` inverts only the first author; child references may override it.
    */
@@ -1450,9 +1450,29 @@ export interface MetBibliographyAttributes {
    */
   "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
   /**
+   * A named bundle of the formatting settings: `meteo` (the built-in style), `surname-ampersand` (surname-first authors joined with &; `apa` is accepted as a former name and sets only these author-list conventions, not full APA style) or `compact` (DOIs as a short link). A setting given on the list wins over its profile; the list's profile wins over the site's settings. A reference's own settings and profile win over the list's.
+   */
+  "profile"?: "meteo" | "surname-ampersand" | "apa" | "compact";
+  /**
+   * Where the links the bibliography renders open (generated and enhanced entries, the DOI action): `new-tab` (default) or `same-tab`. Links written in a manual body are left as authored. A reference's own `link-target` wins.
+   */
+  "link-target"?: "new-tab" | "same-tab";
+  /**
    * Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off`: attributes only. `auto` (default): confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.
    */
   "extract"?: "off" | "auto" | "strict";
+  /**
+   * What kind of works the list holds (`inproceedings` for a list of conference contributions, `phdthesis` for theses, `dataset` for datasets). Used only when an entry's own text gives no evidence of its type - evidence and an explicit `type` always win - so it never relabels an entry. Changing it re-reads every entry. A reference's own `type-hint` wins.
+   */
+  "type-hint"?: "article" | "inproceedings" | "incollection" | "book" | "techreport" | "phdthesis" | "thesis" | "dataset" | "software" | "preprint" | "misc";
+  /**
+   * DokuWiki lists written directly inside the bibliography. `auto` (default): each top-level item of a `  * ` or `  - ` list becomes a reference, read and rendered exactly like a `<met reference>` with that text as its body, with a stable anchor derived from its text. Items holding a nested list or a component are kept as authored, in a list of their own. To cite an entry, write it as `<met reference id="...">`. `off`: the list is kept as authored.
+   */
+  "ingest"?: "auto" | "off";
+  /**
+   * What the list is, for search engines' structured data: `cited` - works the page cites (each a schema.org `citation` of the page); `archive` - a list of publications the page presents without citing them (a `Collection` only). `auto` (default): `cited` when a `<met cite>` on the page points into the list, else `archive`.
+   */
+  "kind"?: "auto" | "cited" | "archive";
   /**
    * Record formats each entry's actions offer to copy, space-separated: `bibtex` (default), `ris`, `csl` (CSL-JSON), or `none`.
    */
@@ -1476,9 +1496,13 @@ export interface MetReferenceAttributes {
    */
   "id"?: string;
   /**
-   * Override the bibliography's displayed-content source. `generated` (default): a formatted entry when the authored text was read and can be rebuilt without loss (or, with extraction off, when the explicit attributes complete the entry type); otherwise the authored text, with a diagnostic. `auto`: the same, but never without reading the text. `manual`: the authored text. With no body, every source shows the metadata entry.
+   * Which rendering of an authored reference is shown. `generated` (default): a formatted entry built from the resolved fields when the authored text was read and can be rebuilt faithfully (or, with extraction off, when the explicit attributes complete the entry type); text that only restates a field (matched to that field, never by shared words) is stated once, and a short note no field holds is kept as written. Text it cannot place, a variant of a field, or a missing or ambiguous field keeps the authored text, shown `enhanced`: nothing the author wrote is dropped. `auto`: the same as `generated` (kept for compatibility). `enhanced`: always the authored wording, order and markup, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked). `manual`: the authored text exactly as written. Metadata is read from the text in every case (unless `extract="off"`), for citations, previews and exports. With no body, every source shows the metadata entry.
    */
-  "content-source"?: "auto" | "manual" | "generated";
+  "content-source"?: "auto" | "manual" | "generated" | "enhanced";
+  /**
+   * A named bundle of formatting settings for this reference: `meteo`, `surname-ampersand` (surname-first authors joined with &; `apa` is accepted as a former name and sets only these author-list conventions, not full APA style) or `compact` (DOIs as a short link). The reference's own settings win over its profile, which wins over the bibliography's settings.
+   */
+  "profile"?: "meteo" | "surname-ampersand" | "apa" | "compact";
   /**
    * Override the bibliography's author order for metadata-generated entries.
    */
@@ -1500,9 +1524,17 @@ export interface MetReferenceAttributes {
    */
   "doi-style"?: "url" | "doi" | "label" | "identifier" | "link" | "none";
   /**
+   * Override the bibliography's choice of where this entry's rendered links (generated and enhanced entries, the DOI action) open: `new-tab` (default) or `same-tab`. Links written in a manual body are left as authored.
+   */
+  "link-target"?: "new-tab" | "same-tab";
+  /**
    * Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win); see `content-source` for when the entry is shown formatted.
    */
   "extract"?: "off" | "auto" | "strict";
+  /**
+   * Override the bibliography's `type-hint` for this entry: the work type used only when its text gives no evidence of one.
+   */
+  "type-hint"?: "article" | "inproceedings" | "incollection" | "book" | "techreport" | "phdthesis" | "thesis" | "dataset" | "software" | "preprint" | "misc";
   /**
    * Short author label used for generated inline citations.
    */
@@ -1567,6 +1599,66 @@ export interface MetReferenceAttributes {
    * Publisher or institution that published the work.
    */
   "publisher"?: string;
+  /**
+   * Kind of work within its type, written as it should appear (`Dissertation`, `PhD thesis`, `Technical report`).
+   */
+  "genre"?: string;
+  /**
+   * Release of a dataset or software (`1.2` reads `Version 1.2`; `v3.0` is shown as written).
+   */
+  "version"?: string;
+  /**
+   * How far a dataset has been processed, as written (`Level 2`, `L1B`).
+   */
+  "processing-level"?: string;
+  /**
+   * Address of a related resource shown after the identifiers (`Data: https://...`).
+   */
+  "related-url"?: string;
+  /**
+   * What the related address holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).
+   */
+  "related-role"?: string;
+  /**
+   * How the related address is introduced, as written (defaults to its role: `Data`).
+   */
+  "related-label"?: string;
+  /**
+   * Address of a related resource (second) shown after the identifiers (`Data: https://...`).
+   */
+  "related-2-url"?: string;
+  /**
+   * What the related address (second) holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).
+   */
+  "related-2-role"?: string;
+  /**
+   * How the related address (second) is introduced, as written (defaults to its role: `Data`).
+   */
+  "related-2-label"?: string;
+  /**
+   * Address of a related resource (third) shown after the identifiers (`Data: https://...`).
+   */
+  "related-3-url"?: string;
+  /**
+   * What the related address (third) holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).
+   */
+  "related-3-role"?: string;
+  /**
+   * How the related address (third) is introduced, as written (defaults to its role: `Data`).
+   */
+  "related-3-label"?: string;
+  /**
+   * When the event the work was given at took place, as written (`4–9 September 2022`).
+   */
+  "event-date"?: string;
+  /**
+   * Where that event took place (`Bonn, Germany`, `online`).
+   */
+  "event-place"?: string;
+  /**
+   * How the work was given there (`oral presentation`, `poster`).
+   */
+  "presentation"?: string;
   /**
    * Editors, semicolon-separated like `authors` (`Surname, Initials`).
    */

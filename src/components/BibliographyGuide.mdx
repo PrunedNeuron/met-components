@@ -69,6 +69,22 @@ site to show text only as written. Nothing is
 fetched from the network and nothing is guessed: where two readings
 compete, the field stays empty.
 
+A list of one kind of work can say so with `type-hint` (`inproceedings`
+for conference contributions, `phdthesis` for theses, `dataset` for
+datasets). The hint types only an entry whose text shows no type of its
+own; anything the text does show, or an explicit `type`, wins. A
+reference's own `type-hint` overrides its bibliography's.
+
+For search engines, a bibliography that a `<met cite>` on the page points
+into lists the works the page cites; one nothing points into is read as a
+list of publications (an archive) - the page presents those works without
+citing them. Set `kind="cited"` or `kind="archive"` to say which it is.
+
+Links the bibliography renders - in generated and enhanced entries and
+the DOI action - open in a new tab. Set `link-target="same-tab"` on the
+bibliography (or on one reference) to keep them in the same tab. Links
+written in a manual body are left as authored.
+
 <SpecTable
   head={["extract", "What happens"]}
   rows={[
@@ -115,6 +131,55 @@ set]`), or set with `type`. It decides which fields the entry needs:
 
 <StatusTable />
 
+### Conference contributions, theses and datasets
+
+<Example of="bibliography-system/events-theses-datasets" />
+
+- **Conference contributions** keep their event (`container-title`), its
+  date (`event-date`), its place (`event-place`) and how the work was
+  given (`presentation`: `oral presentation`, `poster`, ...). The event
+  date is never taken for the publication date: BibTeX writes it as
+  `eventdate` (`2026-08-24/2026-08-28`), CSL as `event-date`, RIS as a
+  note. A date it cannot read with certainty is exported as written.
+- **Theses** keep the degree (`genre`: `Dissertation`, `Master's
+  thesis`) and the university (`publisher`). BibTeX writes the university
+  as `school` and the degree as `type`, with no `publisher`; RIS and CSL
+  write it as the publisher, with the degree as `M3` / `genre`.
+- **Datasets** keep their `version` and `processing-level`. The version
+  is exported as `version` (BibTeX, CSL) and `ET` (RIS); the processing
+  level as a note (`Processing level: L1`).
+
+### Data and code behind a work
+
+<Example of="bibliography-system/related-resources" />
+
+`related-url`, `related-role` and `related-label` (and `related-2-*`,
+`related-3-*`) name the data, code or supplements a work rests on; links
+the text names are read too. One policy applies, however many sources
+there are:
+
+- One address with one role is one resource. Addresses are compared as
+  written, except for the scheme and host case, default ports, and
+  `doi.org` / `dx.doi.org` spellings of one DOI. The attribute's label
+  wins over one read from the text; two different labels within one
+  source are reported (`related-conflict`).
+- One address with two roles from the same source is kept twice (a
+  repository can hold data and code). The same address given different
+  roles by the text and by the attributes is reported.
+- Authored resources are always exported (RIS `UR`) and given to search
+  engines (`isBasedOn`); resources read from the text only when the
+  entry is generated, so a reference that keeps its text never loses an
+  authored link.
+
+### Type hints
+
+<Example of="bibliography-system/type-hint" />
+
+`type-hint` on a bibliography or a reference names the likely type
+(`dataset`, `inproceedings`, `phdthesis`, ...) of entries whose text does
+not settle it. It never overrides what the text shows, and an explicit
+`type` always wins.
+
 ### Identifiers
 
 <Example of="bibliography-system/doi-link" />
@@ -140,9 +205,10 @@ field not given is read from the text when extraction is on.
 <SpecTable
   head={["content-source", "No body", "Body, extraction on", "Body, extraction off"]}
   rows={[
-    ["`generated` (default)", "constructed from attributes", "constructed from the fields (attributes first, the rest read from the text) when they form an entry; otherwise the text", "constructed when the attributes complete the entry type; otherwise the text"],
+    ["`generated` (default)", "constructed from attributes", "constructed from the fields (attributes first, the rest read from the text) when they form an entry without loss; otherwise the text, enhanced", "constructed when the attributes complete the entry type; otherwise the text"],
     ["`auto`", "constructed from attributes", "as `generated`", "the text"],
-    ["`manual`", "constructed from attributes", "the text", "the text"],
+    ["`enhanced`", "constructed from attributes", "the text as written, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked)", "the text"],
+    ["`manual`", "constructed from attributes", "the text, exactly as written", "the text"],
   ]}
 />
 
@@ -162,13 +228,22 @@ Nothing in the text is dropped:
 - Every recognised field is printed, whether read from the text or set as
   an attribute: a PMID, an ISSN or ISBN, a full date, an arXiv id or a
   landing page beside a DOI, an issue without a volume.
-- Wording no field holds, such as a note or a place, is carried into the
-  entry as written, before its links (a `residual` note, not a blocker).
-  A left-over link follows the entry's links; a link on text the entry
-  shows (a title linked to its page) stays on that text.
-- Subscripts, superscripts, code and emphasis on part of a field are
-  carried onto the same text in the entry. Emphasis over a whole field is
-  presentation: `title-style` and `container-style` decide it.
+- Text that only restates a field (an abbreviated journal next to an
+  explicit `container-title`, the volume and pages written again) is
+  stated once (a `represented` note).
+- Short supplementary wording no field holds, such as `[preprint]`, a
+  note or a place, is carried into the entry as written, before its links
+  (a `residual` note, not a blocker). A left-over link follows the
+  entry's links; a link on text the entry shows (a title linked to its
+  page) stays on that text.
+- Text is matched to one specific field before it is treated as stated:
+  the field's value, the journal abbreviated (`Meteorol. Atmos. Phys.`),
+  four or more of the title's words in a row, or exactly the volume,
+  issue and page numbers. Sharing a word is never enough: "Germany" in a
+  title is not the conference's country.
+- Text the entry cannot place (part of it restates a field and part does
+  not, a variant of the title, or a long passage) is never appended and
+  never dropped: the authored text is shown enhanced (`unresolved`).
 
 The text is shown as written when an entry would misstate or lose part of
 it: a required field is missing, two readings compete for a field
@@ -185,9 +260,57 @@ Every reason and note has a name, shown in the
 
 <BlockerTable />
 
+### Enhanced: the authored text, formatted
+
+When an entry cannot be built without loss, the authored text is shown
+with only what was recognised formatted: the journal in `container-style`
+when it occurs exactly once, and a bare `doi:10...` linked. The authored
+text itself is never changed (the body, its fingerprint and the extracted
+metadata stay the same), the formatting is applied again identically on
+every render, and nothing already linked or emphasised is wrapped twice.
+Set `content-source="enhanced"` to always show the authored wording this
+way.
+
+<Example of="bibliography-system/enhanced" />
+
+The journal is formatted only where it stands once **outside the work
+title**: a name that appears only inside the title (`Fifty years of the
+Journal of Climate`) is not the journal, and is left as written. When the
+title cannot be found in the text, the journal is not formatted either.
+A bare `doi:` is linked up to its last character: brackets that belong to
+the DOI (`doi:10.1234/abc(2024)`) stay in the link, and closing
+punctuation (`(doi:10.1234/abc).`) stays outside it.
+
+<Example of="bibliography-system/enhanced-container" />
+
 ### Always the authored text
 
 <Example of="bibliography-system/manual" />
+
+## Lists in a bibliography
+
+A plain DokuWiki list written directly inside a bibliography is read as
+references. There is nothing to convert: each top-level item becomes a
+reference whose body is the item, read and rendered exactly like a
+`<met reference>`.
+
+<Example of="bibliography-system/lists" />
+
+<Example of="bibliography-system/ordered-lists" />
+
+- Ordered (`  - `) and unordered (`  * `) lists are both read, and can be
+  mixed with `<met reference>` entries; the authored order is kept.
+- An item holding a nested list or a component is not an entry: it is
+  kept as written, in place.
+- A listed entry is anonymous. Its anchor is `ref-` and a short hash of
+  its text, unique on the page (`-2` for a repeated entry) and the same on
+  every render, but it changes when the text changes. To cite an entry,
+  write it as `<met reference id="...">`.
+- An ordered list keeps its numbers: if it mixes plain entries with items
+  that are kept as written, the whole list stays as written, so no item
+  is renumbered.
+- `ingest="off"` on the bibliography keeps its lists as written.
+- A list outside a bibliography is never touched.
 
 ## Correcting what was read
 
@@ -210,6 +333,30 @@ consistent:
 
 Formatted entries follow the bibliography's settings. A reference can
 override any of them.
+
+### Profiles
+
+<Example of="bibliography-system/profiles" />
+
+`profile` names a bundle of formatting settings: `meteo` (default),
+`surname-ampersand` (surname-first authors joined with `&`; `apa` is
+accepted as its former name and sets only these author-list conventions,
+not full APA style) or `compact` (DOIs as a short link). Settings a
+profile does not name keep their inherited value.
+A reference can name its own profile. Every level resolves the same way:
+an explicit setting beats a profile, and a reference's settings beat its
+bibliography's (see [where settings come from](#where-settings-come-from)).
+A citation's preview uses the same resolution as the entry, so a
+reference with its own profile is previewed exactly as it is listed, and
+follows changes to its attributes.
+
+### Links
+
+<Example of="bibliography-system/link-target" />
+
+`link-target` decides where the links in a generated or enhanced entry
+open: `new-tab` (default, with `rel="noopener noreferrer"`) or
+`same-tab`. A reference can set its own.
 
 ### Authors
 
@@ -278,6 +425,16 @@ pretending to be complete.
 
 <Example of="bibliography/exports" />
 
+Exports keep each field in the place the format defines for it:
+
+- a thesis's university is BibTeX `school` (never also `publisher`), its
+  degree `type`;
+- an event date is BibTeX `eventdate`, CSL `event-date` and a RIS note,
+  never the publication year;
+- a dataset's version is `version` / `ET`, its processing level a note;
+- authored related resources are RIS `UR` lines; resources read from the
+  text are exported only from a generated entry.
+
 <ExportTypeTable />
 
 ## Search engines and readers without JavaScript
@@ -287,6 +444,13 @@ pretending to be complete.
 - The page carries every reference as a schema.org `citation` (JSON-LD:
   title, authors, year, journal, volume, issue, pages, DOI), also for
   fields read from text.
+- Each work gets the container its type has: a journal article is part
+  of a `Periodical` (with its volume and issue), a chapter of a `Book`, a
+  dataset is in a `DataCatalog` (Zenodo, PANGAEA, ...), a report names
+  its institution as publisher or its series, a thesis names its
+  university as `sourceOrganization`, and software has no container.
+  Repositories, databases and institutions are never called periodicals.
+- Data and code a work rests on are given as `isBasedOn`.
 - A reference read on the server carries its raw reading in
   `data-met-extracted`, stamped with a fingerprint of the text. If the text
   changes in the browser, the stale reading is ignored and the text is
@@ -297,9 +461,21 @@ pretending to be complete.
 **My entry is not formatted.** Open the
 [Reference lab](#try-it-the-reference-lab), paste the text and read the
 reasons. Most often, a required field is missing (`missing`), two readings
-compete for a field (`ambiguous`), or the text has italics inside an
-italic journal (`markup:i`). Each reason has its fix in the
-[table above](#what-carries-over-and-what-keeps-the-text).
+compete for a field (`ambiguous`), part of the text has no field
+(`unresolved`), or the text has italics inside an italic journal
+(`markup:i`). Each reason has its fix in the
+[table above](#what-carries-over-and-what-keeps-the-text). Such an entry
+is shown enhanced: the authored text, with the journal and DOI formatted.
+
+**The journal is read wrongly.** Give it as `container-title`. An
+explicit title or journal also guides how the rest of the text is split,
+when the text contains it (abbreviations count: `container-title="Frontiers
+in Water"` matches `Front. Water`).
+
+**Text appears twice in the entry.** It no longer should: text that
+restates a field is stated once. If it still happens, paste the entry
+into the Reference lab; the `represented` and `residual` notes show how
+each part of the text was placed.
 
 **The year (or a field) is wrong.** Set the attribute: `year="2020"`. It
 corrects that field only.

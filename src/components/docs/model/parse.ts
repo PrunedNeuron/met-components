@@ -1072,11 +1072,20 @@ class Parser {
         );
         raw.text = text.trim();
         children.push(raw);
-        this.warn(
-          `Text directly inside <met ${tag.name}> is ignored by DokuWiki - only nested components are allowed here.`,
-          strayStart,
-          end,
-        );
+        // A bibliography ingests its lists (compile.ts bibliographyLists()).
+        const ingested =
+          tag.name === "bibliography" &&
+          (parseAttrs(tag.attrsRaw).ingest ?? "auto").trim().toLowerCase() !==
+            "off" &&
+          text
+            .split("\n")
+            .every((line) => line.trim() === "" || LIST_LINE.test(line));
+        if (!ingested)
+          this.warn(
+            `Text directly inside <met ${tag.name}> is ignored by DokuWiki - only nested components are allowed here.`,
+            strayStart,
+            end,
+          );
       }
     };
     let i = pos;

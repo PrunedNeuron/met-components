@@ -1,13 +1,29 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
 import { tabsContract } from "../../../contracts/tabs.contract";
-import type { BodyPiece } from "../../../shared/referenceBody";
 import {
+  type ProfiledSetting,
+  profileSetting,
+} from "../../../shared/bibliographySettings";
+import {
+  type BodyPiece,
+  buildBodyModel,
+  textHash,
+} from "../../../shared/referenceBody";
+import {
+  ENHANCE_SKIP,
+  type Enhancement,
+  occurrences,
+  referenceEnhancements,
+} from "../../../shared/referenceEnhance";
+import {
+  type LinkTarget,
   type ReferenceSegment,
   resolveAuthorConjunction,
   resolveAuthorStyle,
   resolveContainerStyle,
   resolveContentSource,
   resolveDoiStyle,
+  resolveLinkTarget,
   resolveTitleStyle,
 } from "../../../shared/referenceMetadata";
 import {
@@ -15,6 +31,7 @@ import {
   type PipelinePresentation,
   referencePipeline,
 } from "../../../shared/referencePipeline";
+import { resolveTypeHint } from "../../../shared/referenceResolve";
 import { SLIDER_VARIANTS } from "../../slider/Slider";
 import { isTabIconName } from "../../tabs/tabIconNames";
 
@@ -63,7 +80,7 @@ import type {
 } from "./docNode";
 import rules from "./dokuwikiTextRules.json";
 import { el, type HElement, type HNode, txt } from "./hast";
-import type { Diagnostic } from "./parse";
+import { type Diagnostic, parseDokuWiki } from "./parse";
 import { printDokuWiki } from "./printDokuWiki";
 
 export type CompileResult = {
@@ -1173,8 +1190,18 @@ class Compiler {
       // component.php referencePresentation(): the reference, then its
       // bibliography, then the built-in default (the docs have no site
       // config); an invalid value falls through.
+      // A level's named profile sits just below that level's own setting.
       const pick = <T>(resolve: (value: unknown) => T, key: string): T => {
-        for (const value of [n.attrs[key], owner?.[key]])
+        const prop = key.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+        // Unprofiled keys (link target, extract, ...) read as undefined.
+        const profiled = (name: unknown) =>
+          profileSetting(name, prop as ProfiledSetting);
+        for (const value of [
+          n.attrs[key],
+          profiled(n.attrs.profile),
+          owner?.[key],
+          profiled(owner?.profile),
+        ])
           if (value !== undefined && resolve(value) === value)
             return value as T;
         return resolve(undefined);
@@ -1191,9 +1218,15 @@ class Compiler {
               containerStyle: pick(resolveContainerStyle, "container-style"),
               titleStyle: pick(resolveTitleStyle, "title-style"),
               doiStyle: pick(resolveDoiStyle, "doi-style"),
+              linkTarget: pick(resolveLinkTarget, "link-target"),
               extract: pick(
                 (value) => resolveExtractMode(value) ?? "auto",
                 "extract",
+              ),
+              typeHint: pick(
+                (value) =>
+                  resolveTypeHint(typeof value === "string" ? value : "") ?? "",
+                "type-hint",
               ),
             })
           : undefined;
@@ -1202,7 +1235,7 @@ class Compiler {
       const element = n.name === "text" ? textElement(n.attrs) : null;
       const content = element
         ? semanticText(element, inner, n.attrs, (text) => this.sectionId(text))
-        : inner;
+        : (reference?.content ?? inner);
       return [
         el(
           tag,
@@ -1242,6 +1275,90 @@ class Compiler {
     return [];
   }
 
+  /** Reference anchors already used on the page (component.php ingestBibliographyLists() $taken). */
+  takenReferenceIds = new Set<string>();
+  /** The next anchor suffix to try per base (component.php $nextSuffix). */
+  nextSuffix = new Map<string, number>();
+
+  /**
+   * component.php ingestBibliographyLists(): the lists written directly
+   * inside a bibliography, each plain item as an anonymous reference
+   * (`ref-<textHash>`, `-2`... for repeated text), an item with a nested
+   * list kept as authored in a list of its own. Other stray text is
+   * dropped, as DokuWiki drops it.
+   */
+  bibliographyLists(text: string, ingest: boolean): HNode[] {
+    const parsed = parseDokuWiki(`  ${text}`);
+    if (!parsed.ok) return [];
+    const out: HNode[] = [];
+    for (const block of parsed.doc.blocks) {
+      if (block.type !== "list") continue;
+      if (!ingest) {
+        out.push(this.list(block.list, 1));
+        continue;
+      }
+      const bodyOf = (item: (typeof block.list.items)[number]) =>
+        buildBodyModel(
+          referenceBodyPieces(
+            this.inlineRun(item.inlines, {
+              typography: true,
+              quotes: this.quotes,
+            }),
+          ),
+        ).text;
+      const retained = block.list.items.map(
+        (item) => Boolean(item.children) || bodyOf(item) === "",
+      );
+      // An ordered list's numbers belong to its items: a mixed one stays
+      // as authored (component.php ingestList()).
+      if (
+        block.list.ordered &&
+        retained.includes(true) &&
+        retained.includes(false)
+      ) {
+        out.push(this.list(block.list, 1));
+        continue;
+      }
+      let kept: DocList | null = null;
+      const flush = () => {
+        if (kept) out.push(this.list(kept, 1));
+        kept = null;
+      };
+      for (const item of block.list.items) {
+        const body = bodyOf(item);
+        if (item.children || body === "") {
+          kept ??= { ordered: block.list.ordered, items: [] };
+          kept.items.push(item);
+          continue;
+        }
+        flush();
+        const base = `ref-${textHash(body)}`;
+        let id = base;
+        if (this.takenReferenceIds.has(id)) {
+          // The next suffix to try per base, so repeats stay linear.
+          let k = this.nextSuffix.get(base) ?? 2;
+          while (this.takenReferenceIds.has(`${base}-${k}`)) k++;
+          id = `${base}-${k}`;
+          this.nextSuffix.set(base, k + 1);
+        }
+        this.takenReferenceIds.add(id);
+        out.push(
+          ...this.node({
+            type: "node",
+            name: "reference",
+            attrs: { id },
+            body: {
+              type: "flow",
+              blocks: [{ type: "paragraph", inlines: item.inlines }],
+            },
+          }),
+        );
+      }
+      flush();
+    }
+    return out;
+  }
+
   container(
     n: DocNode,
     info: ComponentInfo,
@@ -1257,8 +1374,15 @@ class Compiler {
     const seen = new Set<string>();
     const inner: HNode[] = [];
     let stray = false;
+    const lists = n.name === "bibliography" && valid;
+    const ingest =
+      lists && (n.attrs.ingest ?? "auto").trim().toLowerCase() !== "off";
     for (const child of children) {
       if (child.type === "raw") {
+        if (lists) {
+          inner.push(...this.bibliographyLists(child.text, ingest));
+          continue;
+        }
         if (child.text.trim() !== "" && isStrictContainer(info)) stray = true;
         continue;
       }
@@ -1456,7 +1580,11 @@ function referenceContent(
   inner: readonly HNode[],
   attrs: Record<string, string>,
   presentation: PipelinePresentation,
-): { attrs: [string, string][]; generated: HNode[] } {
+): {
+  attrs: [string, string][];
+  generated: HNode[];
+  content: readonly HNode[];
+} {
   const result = referencePipeline(
     attrs,
     referenceBodyPieces(inner),
@@ -1465,13 +1593,82 @@ function referenceContent(
   const out: [string, string][] = [];
   const generated =
     result.decision.content === "generated"
-      ? referenceFallback(result.segments)
+      ? referenceFallback(result.segments, presentation.linkTarget)
       : [];
   if (generated.length > 0)
     out.push(["data-met-reference-display", "generated"]);
   const payload = extractedPayload(result);
   if (payload) out.push(["data-met-extracted", phpJsonEncode(payload)]);
-  return { attrs: out, generated };
+  const content =
+    result.decision.content === "enhanced"
+      ? enhanceNodes(
+          inner,
+          referenceEnhancements(
+            buildBodyModel(referenceBodyPieces(inner)).text,
+            result.record,
+            presentation.containerStyle ?? "italic",
+          ),
+          presentation.linkTarget,
+        )
+      : inner;
+  return { attrs: out, generated, content };
+}
+
+/** component.php enhanceReferenceHtml(), over compiled nodes. */
+function enhanceNodes(
+  inner: readonly HNode[],
+  enhancements: readonly Enhancement[],
+  linkTarget: LinkTarget = "new-tab",
+): readonly HNode[] {
+  let nodes = inner;
+  for (const enhancement of enhancements) {
+    let done = false;
+    const visit = (list: readonly HNode[]): HNode[] =>
+      list.flatMap((node): HNode[] => {
+        if (done) return [node];
+        if (node.type === "text") {
+          const at = occurrences(node.value, enhancement.text)[0];
+          if (at === undefined) return [node];
+          done = true;
+          const end = at + enhancement.text.length;
+          const wrapper =
+            enhancement.kind === "doi"
+              ? el(
+                  "a",
+                  [
+                    ["href", enhancement.href],
+                    ["class", "urlextern"],
+                    ...(linkTarget === "same-tab"
+                      ? ([["rel", "ugc nofollow"]] as [string, string][])
+                      : ([
+                          ["target", "_blank"],
+                          ["rel", "ugc nofollow noopener noreferrer"],
+                        ] as [string, string][])),
+                    ["data-met-enhanced", "doi"],
+                  ],
+                  [txt(enhancement.text)],
+                )
+              : el(
+                  enhancement.tag,
+                  [["data-met-enhanced", "container"]],
+                  [txt(enhancement.text)],
+                );
+          return [
+            ...(at > 0 ? [txt(node.value.slice(0, at))] : []),
+            wrapper,
+            ...(end < node.value.length ? [txt(node.value.slice(end))] : []),
+          ];
+        }
+        if (node.type !== "element" || ENHANCE_SKIP.has(node.tag))
+          return [node];
+        if (node.attrs.some(([name]) => name === "data-met-enhanced"))
+          return [node];
+        return [{ ...node, children: visit(node.children) }];
+      });
+    const next = visit(nodes);
+    if (done) nodes = next;
+  }
+  return nodes;
 }
 
 /** component.php semanticText(), over the compiled content nodes. */
@@ -1521,19 +1718,33 @@ function semanticText(
  * the live component; this port only provides the server HTML structure.
  */
 /** A generated entry's link; on a styled field's text, inside its style. */
-function referenceLink(href: string, value: string, outer?: "i" | "b"): HNode {
+function referenceLink(
+  href: string,
+  value: string,
+  linkTarget: LinkTarget,
+  outer?: "i" | "b",
+): HNode {
   const link = el(
     "a",
     [
       ["class", "urlextern"],
       ["href", href],
+      ...(linkTarget === "same-tab"
+        ? []
+        : ([
+            ["target", "_blank"],
+            ["rel", "noopener noreferrer"],
+          ] as [string, string][])),
     ],
     [txt(value)],
   );
   return outer ? el(outer, [], [link]) : link;
 }
 
-function referenceFallback(segments: readonly ReferenceSegment[]): HNode[] {
+function referenceFallback(
+  segments: readonly ReferenceSegment[],
+  linkTarget: LinkTarget = "new-tab",
+): HNode[] {
   if (segments.length === 0) return [];
   const children: HNode[] = segments.map((segment) =>
     segment.kind === "text"
@@ -1542,7 +1753,7 @@ function referenceFallback(segments: readonly ReferenceSegment[]): HNode[] {
         ? segment.outer
           ? el(segment.outer, [], [el(segment.tag, [], [txt(segment.value)])])
           : el(segment.tag, [], [txt(segment.value)])
-        : referenceLink(segment.href, segment.value, segment.outer),
+        : referenceLink(segment.href, segment.value, linkTarget, segment.outer),
   );
   return [
     el(
@@ -2298,8 +2509,36 @@ function prioritizeFirstImage(nodes: HNode[]): void {
   }
 }
 
+/** Every id the document already uses - any component's `id` and every
+ * heading's - as component.php collects them before ingesting lists. */
+function authoredReferenceIds(doc: DocDocument | DocNode): string[] {
+  const ids: string[] = [];
+  const headings = new Compiler();
+  const visit = (node: DocNode) => {
+    const id = node.attrs.id?.trim();
+    if (id) ids.push(id);
+    const body = node.body;
+    if (body?.type === "components")
+      for (const child of body.children)
+        if (child.type === "node") visit(child);
+    if (body?.type === "flow") visitBlocks(body.blocks);
+  };
+  const visitBlocks = (blocks: readonly Block[]) => {
+    for (const block of blocks) {
+      if (block.type === "component") visit(block.node);
+      else if (block.type === "heading")
+        ids.push(headings.sectionId(block.text));
+    }
+  };
+  if ("blocks" in doc) visitBlocks(doc.blocks);
+  else visit(doc);
+  return ids;
+}
+
 export function compile(doc: DocDocument | DocNode): CompileResult {
   const compiler = new Compiler();
+  for (const id of authoredReferenceIds(doc))
+    compiler.takenReferenceIds.add(id);
   const nodes =
     "blocks" in doc ? compiler.blocks(doc.blocks) : compiler.node(doc);
   presortCardGrids(nodes);

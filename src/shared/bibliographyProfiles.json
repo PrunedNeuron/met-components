@@ -1,6 +1,6 @@
 {
   "$comment": "Versioned rules every reference needs at first paint: the rules version (part of every extraction fingerprint), the required fields per entry type and the presentation defaults. Kept apart from bibliographyRules.json (the extractor's lexicons and patterns, loaded lazily); scripts/generate-bib-rules.mjs merges both into the plugin's inc/bibrules.json.",
-  "version": 4,
+  "version": 13,
   "required": {
     "$comment": "Fields a generated entry of each type needs to stand for the publication. `anyOf` lists alternatives (one suffices). A missing optional field is never an extraction failure.",
     "article": {
@@ -53,6 +53,35 @@
     "containerStyle": "italic",
     "titleStyle": "plain",
     "doiStyle": "url",
+    "linkTarget": "new-tab",
     "extract": "auto"
+  },
+  "formats": {
+    "$comment": "Named formatting profiles: a bundle of presentation settings. A setting given at a level beats that level's profile, which beats the level above (reference, bibliography, site, built-in).",
+    "meteo": {
+      "authorStyle": "meteo",
+      "authorConjunction": "and",
+      "containerStyle": "italic",
+      "titleStyle": "plain",
+      "doiStyle": "url"
+    },
+    "surname-ampersand": {
+      "authorStyle": "surname-first",
+      "authorConjunction": "ampersand",
+      "containerStyle": "italic",
+      "titleStyle": "plain",
+      "doiStyle": "url"
+    },
+    "compact": {
+      "authorStyle": "meteo",
+      "authorConjunction": "and",
+      "containerStyle": "italic",
+      "titleStyle": "plain",
+      "doiStyle": "link"
+    },
+    "$aliases": {
+      "$comment": "Former names kept working. `apa` sets only the author list's conventions (surname first, joined with &); it is not full APA style.",
+      "apa": "surname-ampersand"
+    }
   }
 }

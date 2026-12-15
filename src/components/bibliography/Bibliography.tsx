@@ -6,6 +6,9 @@ import {
   type BibliographyMarker,
   type BibliographyVariant,
   type CitationStyleSetting,
+  firstValid,
+  type ProfiledSetting,
+  profileSetting,
   resolveActions,
   resolveDividers,
   resolveExports,
@@ -19,14 +22,17 @@ import {
   type ContainerStyle,
   type ContentSource,
   type DoiStyle,
+  type LinkTarget,
   resolveAuthorConjunction,
   resolveAuthorStyle,
   resolveContainerStyle,
   resolveContentSource,
   resolveDoiStyle,
+  resolveLinkTarget,
   resolveTitleStyle,
   type TitleStyle,
 } from "../../shared/referenceMetadata";
+import { resolveTypeHint } from "../../shared/referenceResolve";
 
 export type BibliographyProps = SchemaProps & {
   /** Stable native HTML id for linking to the bibliography as a whole. */
@@ -102,8 +108,20 @@ export type BibliographyProps = SchemaProps & {
   titleStyle?: TitleStyle;
   /** How a DOI is written in generated entries (`url` by default). */
   doiStyle?: DoiStyle;
+  /** A named bundle of the formatting settings (`meteo`, `apa`, `compact`); a setting given here wins over it. */
+  profile?: string;
+  /** Where the links of generated and enhanced entries open: `new-tab` (default) or `same-tab`. */
+  linkTarget?: LinkTarget;
   /** Metadata extraction from authored entries (`auto` by default). */
   extract?: ExtractMode;
+  /** The kind of works the list holds, used when an entry shows none. */
+  typeHint?: string;
+  /**
+   * DokuWiki only: `auto` (default) turns each item of a plain list
+   * written directly inside the bibliography into a reference; `off`
+   * leaves the list as authored.
+   */
+  ingest?: "auto" | "off";
   /** Copyable record formats: "bibtex", "ris", "csl" or "none". */
   exports?: string;
 };
@@ -220,16 +238,23 @@ const VARIANTS = new Set<BibliographyVariant>([
   "cards",
 ]);
 
+/** Children that are never content (scripts, templates, styles). */
+const NON_CONTENT_CHILDREN = new Set(["script", "template", "style"]);
+
 export function Bibliography(
-  props: BibliographyProps & { container?: ShadowRoot },
+  props: BibliographyProps & {
+    container?: ShadowRoot;
+    // Injected by defineMetElement.ts: the site's bibliography defaults.
+    // The formatting settings are contextDependent (a list's own profile
+    // outranks the site's value), so they are resolved here instead.
+    runtimeDefaults?: Record<string, unknown>;
+  },
 ) {
   const {
     label,
     variant: rawVariant = "plain",
     citationStyle = "author-year",
     contentSource: rawContentSource = "generated",
-    authorStyle: rawAuthorStyle = "meteo",
-    authorConjunction: rawAuthorConjunction = "and",
     marker = "auto",
     numbered = true,
     actions = "auto",
@@ -239,10 +264,11 @@ export function Bibliography(
     columns = "1",
     headingLevel = "none",
     previews = true,
-    containerStyle = "italic",
-    titleStyle = "plain",
-    doiStyle = "url",
+    profile,
+    runtimeDefaults,
+    linkTarget = "new-tab",
     extract = "auto",
+    typeHint,
     exports = "bibtex",
     container,
   } = props;
@@ -250,8 +276,25 @@ export function Bibliography(
     ? rawVariant
     : "plain";
   const contentSource = resolveContentSource(rawContentSource);
-  const authorStyle = resolveAuthorStyle(rawAuthorStyle);
-  const authorConjunction = resolveAuthorConjunction(rawAuthorConjunction);
+  // Each formatting setting: this list's own value, else its profile's,
+  // else the site's value, else the site's profile's, else built-in.
+  const site = (runtimeDefaults ?? {}) as Record<string, unknown>;
+  const cascade = <T,>(resolve: (value: unknown) => T, key: ProfiledSetting) =>
+    firstValid(
+      resolve,
+      props[key],
+      profileSetting(profile, key),
+      site[key],
+      profileSetting(site.profile, key),
+    ) ?? resolve(undefined);
+  const authorStyle = cascade(resolveAuthorStyle, "authorStyle");
+  const authorConjunction = cascade(
+    resolveAuthorConjunction,
+    "authorConjunction",
+  );
+  const containerStyle = cascade(resolveContainerStyle, "containerStyle");
+  const titleStyle = cascade(resolveTitleStyle, "titleStyle");
+  const doiStyle = cascade(resolveDoiStyle, "doiStyle");
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
   // Unset density is per variant: the list-like legacy layout gets the
@@ -311,9 +354,11 @@ export function Bibliography(
         resolveContainerStyle(containerStyle),
       [BIBLIOGRAPHY_DATASET.titleStyle]: resolveTitleStyle(titleStyle),
       [BIBLIOGRAPHY_DATASET.doiStyle]: resolveDoiStyle(doiStyle),
+      [BIBLIOGRAPHY_DATASET.linkTarget]: resolveLinkTarget(linkTarget),
       [BIBLIOGRAPHY_DATASET.extract]: resolveExtractMode(extract) ?? "auto",
       [BIBLIOGRAPHY_DATASET.exports]:
         resolveExports(exports).join(" ") || "none",
+      [BIBLIOGRAPHY_DATASET.typeHint]: resolveTypeHint(typeHint) ?? "",
     };
     for (const [key, value] of Object.entries(next)) {
       if (host.dataset[key] !== value) host.dataset[key] = value;
@@ -334,8 +379,10 @@ export function Bibliography(
     containerStyle,
     titleStyle,
     doiStyle,
+    linkTarget,
     extract,
     exports,
+    typeHint,
   ]);
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;
@@ -344,6 +391,34 @@ export function Bibliography(
         delete host.dataset[key];
       }
     };
+  }, [host]);
+
+  // Content kept as the author wrote it (a list that is not read as
+  // references) is not a list item: a bibliography holding any is not
+  // presented as a list, so neither its own <ol>/<ul> nor its references'
+  // list-item role claims a structure the content does not have.
+  const [kept, setKept] = useState(false);
+  useLayoutEffect(() => {
+    if (!(host instanceof HTMLElement)) return;
+    const update = () => {
+      const children = Array.from(host.children);
+      const next = children.some(
+        (child) =>
+          child.localName !== "met-reference" &&
+          !NON_CONTENT_CHILDREN.has(child.localName),
+      );
+      for (const child of children)
+        if (child.localName === "met-reference") {
+          if (next) child.removeAttribute("role");
+          else if (child.getAttribute("role") !== "listitem")
+            child.setAttribute("role", "listitem");
+        }
+      setKept(next);
+    };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(host, { childList: true });
+    return () => observer.disconnect();
   }, [host]);
 
   return (
@@ -371,7 +446,11 @@ export function Bibliography(
       ) : null}
       {/* An ordered list whenever the entries are numbered, so assistive
           technology announces the same numbering sighted readers see. */}
-      {resolvedMarker === "number" || resolvedMarker === "bracket" ? (
+      {kept ? (
+        <div className="met-bibliography__list" part="list">
+          <slot />
+        </div>
+      ) : resolvedMarker === "number" || resolvedMarker === "bracket" ? (
         <ol className="met-bibliography__list" part="list">
           <slot />
         </ol>

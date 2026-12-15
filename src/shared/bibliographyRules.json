@@ -134,7 +134,8 @@
     "submitted": "submitted",
     "in review": "in review",
     "under review": "in review",
-    "in preparation": "in preparation"
+    "in preparation": "in preparation",
+    "preprint": "preprint"
   },
   "patterns": {
     "doi": "(?:https?://(?:dx\\.|www\\.)?doi\\.org/|\\b(?:doi|DOI)\\s*:?\\s*)?\\b(10\\.\\d{4,9}/[^\\s\"]+)",
@@ -144,7 +145,7 @@
     "isbn": "\\bISBN(?:-1[03])?\\s*:?\\s*((?:97[89][- ]?)?(?:\\d[- ]?){9}[\\dXx])\\b",
     "issn": "\\b(?:e|p)?ISSN\\s*:?\\s*(\\d{4}-\\d{3}[\\dXx])\\b",
     "pmid": "\\bPMID\\s*:?\\s*(\\d{1,9})\\b",
-    "identifierLabel": "\\b(?:DOI|URL|Available at|Online|Retrieved from|Abgerufen von)\\s*:?\\s*(?=[,.\\]]|$)",
+    "identifierLabel": "\\b(?:(?:DOI|URL|Available at|Retrieved from|Abgerufen von)\\s*:?|Online\\s*:)\\s*(?=[,.\\]]|$)",
     "anchorMeteo": "(?:,\\s*|\\s+)((?:1[5-9]|20)\\d{2})([a-z])?\\s*[:.]\\s+",
     "anchorApa": "\\s*\\(((?:1[5-9]|20)\\d{2})([a-z])?(?:,\\s*([^()]{3,24}))?\\)\\s*[.,:]?\\s+",
     "anchorStatus": "(?:,\\s*|\\s*\\()(in press|im Druck|forthcoming|accepted|submitted|in review|under review|in preparation|n\\.\\s?d\\.)\\)?\\s*[:.,]?\\s+",
@@ -163,7 +164,7 @@
     "bareNumber": "^\\d{1,6}$",
     "reportNumber": "^(.*?)\\s*\\b(?:Tech(?:nical)?\\.?\\s*(?:Rep(?:ort)?|Note|Memo(?:randum)?)\\.?|Report|Rep\\.|Technical Note|Note)\\s*(?:No\\.?\\s*)?([A-Z0-9][\\w./-]*)$",
     "reportCode": "^(?:[A-Z]{2,}[/-])+[A-Z]*-?\\d[\\w./+-]*$",
-    "thesis": "\\b(?:Ph\\.?\\s?D\\.?|Doctoral|Master'?s?|Diploma|Bachelor'?s?|M\\.?Sc\\.?|B\\.?Sc\\.?)?\\s*(?:[Tt]hesis|[Dd]issertation|Dissertation|Masterarbeit|Diplomarbeit|Doktorarbeit)\\b",
+    "thesis": "\\b(?:(?:[Pp]h\\.?\\s?[Dd]\\.?|[Dd]octoral|[Mm]aster(?:'?s)?|[Dd]iploma|[Bb]achelor(?:'?s)?|[MmBb]\\.?\\s?[Ss]c\\.?|[Bb]\\.?\\s?A\\.)\\s*)?(?:[Tt]hesis|[Dd]issertation|Masterarbeit|Bachelorarbeit|Diplomarbeit|Doktorarbeit)\\b",
     "edition": "^(\\d+)(?:st|nd|rd|th|\\.)\\s*(?:ed(?:ition)?|Aufl(?:age)?)\\.?$",
     "chapterIn": "^In:?\\s+(.+?)\\s*\\((?:eds?|Eds?|Hrsg|Hg)\\.?\\)\\s*[:.,]?\\s*(.+)$",
     "dataset": "\\[(?:Data\\s?set|Dataset|Data)\\]|\\bdata\\s?set\\b",
@@ -350,7 +351,8 @@
     "titleAbsorbsLocator": -4,
     "titleAbsorbsPublisher": -6,
     "containerOpensWithFunctionWord": -2,
-    "containerPublisherLexicon": -3
+    "containerPublisherLexicon": -3,
+    "containerItalic": 2
   },
   "types": {
     "$comment": "Inferred types use the `type` attribute vocabulary (BibTeX names). Order is priority: the first rule whose cues hold wins; `basis` names the evidence.",
@@ -362,6 +364,7 @@
       "software",
       "preprint-cue",
       "inproceedings",
+      "repository",
       "article",
       "preprint-identifier",
       "book"
@@ -419,6 +422,85 @@
     "Turkey",
     "Russia",
     "South Africa",
-    "Singapore"
-  ]
+    "Singapore",
+    "Alabama",
+    "Alaska",
+    "Arizona",
+    "Arkansas",
+    "California",
+    "Colorado",
+    "Connecticut",
+    "Delaware",
+    "Florida",
+    "Hawaii",
+    "Idaho",
+    "Illinois",
+    "Indiana",
+    "Iowa",
+    "Kansas",
+    "Kentucky",
+    "Louisiana",
+    "Maine",
+    "Maryland",
+    "Massachusetts",
+    "Michigan",
+    "Minnesota",
+    "Mississippi",
+    "Missouri",
+    "Montana",
+    "Nebraska",
+    "Nevada",
+    "New Hampshire",
+    "New Jersey",
+    "New Mexico",
+    "New York",
+    "North Carolina",
+    "North Dakota",
+    "Ohio",
+    "Oklahoma",
+    "Oregon",
+    "Pennsylvania",
+    "Rhode Island",
+    "South Carolina",
+    "South Dakota",
+    "Tennessee",
+    "Texas",
+    "Utah",
+    "Vermont",
+    "Virginia",
+    "Washington",
+    "West Virginia",
+    "Wisconsin",
+    "Wyoming"
+  ],
+  "repositoryDoiPrefixes": {
+    "$comment": "DOI prefixes of data and software repositories (Zenodo, PANGAEA, NASA EOSDIS, WDCC, figshare, Dryad, DKRZ/DOKU, KITopen, Mendeley Data, GFZ Data Services incl. TR32DB). A work there with no volume or pages is no journal article.",
+    "prefixes": [
+      "10.5281",
+      "10.1594",
+      "10.5067",
+      "10.26050",
+      "10.6084",
+      "10.5061",
+      "10.35095",
+      "10.5445",
+      "10.17632",
+      "10.5880"
+    ]
+  },
+  "relatedRoles": {
+    "$comment": "Words that, written right before an address ('Data: https://...'), name what the address holds besides the work itself. Key: the role; values: how it is written.",
+    "data": ["data", "dataset", "data set", "data availability", "data access"],
+    "code": ["code", "software", "source code"],
+    "supplement": [
+      "supplement",
+      "supplementary material",
+      "supplementary information",
+      "supporting information"
+    ],
+    "preprint": ["preprint"],
+    "slides": ["slides", "presentation slides"],
+    "poster": ["poster"],
+    "video": ["video", "recording"]
+  }
 }

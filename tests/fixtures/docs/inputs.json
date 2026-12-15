@@ -92,6 +92,26 @@
     "markup": "As shown by <met cite ref=\"smith2020\"> and <met cite ref=\"doe2019\" mode=\"narrative\">.\n\n<met bibliography label=\"References\">\n<met reference id=\"smith2020\" author-short=\"Smith\" year=\"2020\" authors=\"Smith, J.\" publication-title=\"Riming in clouds\" container-title=\"J. Atmos. Sci.\" doi=\"10.1000/xyz\">\nSmith, J. (2020). Riming in clouds.\n</met>\n<met reference id=\"doe2019\" author-short=\"Doe\" year=\"2019\">\n</met>\n</met>"
   },
   {
+    "id": "bibliography-list-ingest-off",
+    "markup": "<met bibliography ingest=\"off\">\n  * Roe, J., 2021: B title.\n</met>"
+  },
+  {
+    "id": "bibliography-list-ingestion",
+    "markup": "<met bibliography>\n<met reference id=\"a\">\nDoe, J., 2020: A title. //J. Atmos. Sci.//, 77, 1-2.\n</met>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Parent\n    * child\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n</met>"
+  },
+  {
+    "id": "bibliography-list-ingestion-collisions",
+    "markup": "===== ref-274e1ae9 =====\n<met figure id=\"ref-274e1ae9-2\">\n</met>\n<met bibliography>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2, [[https://doi.org/10.1175/x]].\n</met>"
+  },
+  {
+    "id": "bibliography-ordered-list",
+    "markup": "<met bibliography>\n  - Smith, A., 2019: Rain. //Q. J. R. Meteorol. Soc.//, 145, 10-20.\n  - Smith, A., 2019: Rain. //Q. J. R. Meteorol. Soc.//, 145, 10-20.\n</met>"
+  },
+  {
+    "id": "bibliography-ordered-list-mixed",
+    "markup": "<met bibliography>\n  - Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n  - Parent\n    - child\n  - Poe, J., 2022: C title. //Mon. Wea. Rev.//, 8, 1-2.\n</met>"
+  },
+  {
     "id": "block-splits-paragraph",
     "markup": "Before <met figure src=\"a.png\"> after text\nnext line"
   },
@@ -133,16 +153,48 @@
     "markup": "<met bibliography label=\"References\" extract=\"auto\" variant=\"plain\">\n<met reference id=\"doi-link\">\nGrabowski, W. W., 2015: Untangling microphysical impacts on deep convection applying a novel modeling methodology. Journal of the Atmospheric Sciences, 72, 2446–2464, [[https://doi.org/10.1175/JAS-D-14-0307.1|doi]].\n</met>\n</met>"
   },
   {
+    "id": "example:bibliography-system:enhanced",
+    "markup": "<met bibliography label=\"References\" extract=\"auto\">\n<met reference id=\"belleflamme2023\" content-source=\"enhanced\">\nBelleflamme, A., Goergen, K., Kollet, S., and Shrestha, P., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. Front. Water, 5:1183642, doi:10.3389/frwa.2023.1183642\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography-system:enhanced-container",
+    "markup": "<met bibliography label=\"References\" extract=\"auto\" content-source=\"enhanced\">\n<met reference id=\"enh-journal\">\nChen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. Journal of Hydrometeorology, 22, 2617–2631, doi:10.1175/JHM-D-20-0299.1\n</met>\n<met reference id=\"enh-title\" container-title=\"Journal of Climate\">\nDoe, J., 2020: Fifty years of the Journal of Climate. doi:10.1234/abc\n</met>\n</met>"
+  },
+  {
     "id": "example:bibliography-system:entry-types",
     "markup": "<met bibliography label=\"Types\" extract=\"auto\" variant=\"plain\" exports=\"bibtex ris csl\" actions=\"always\">\n<met reference id=\"type-chapter\">\nRyzhkov, A., and D. Zrnić, 2019: Polarimetric microphysics. In: Bringi, V. N., and M. Thurai (Eds.), Radar Meteorology, Springer, 123-145.\n</met>\n<met reference id=\"type-book\">\nBringi, V. N., and V. Chandrasekar, 2001: Polarimetric Doppler Weather Radar: Principles and Applications. Cambridge University Press, ISBN 978-0-521-62384-1.\n</met>\n<met reference id=\"type-preprint\">\nOckenfuß, P., and S. Kneifel, 2024: Riming from ground-based radar spectra. arXiv:2401.01234.\n</met>\n<met reference id=\"type-thesis\">\nTrömel, S., 2008: Rainfall estimation with polarimetric radar. Ph.D. thesis, University of Bonn, 150 pp.\n</met>\n<met reference id=\"type-dataset\">\nMaahn, M., V. Ettrichrätz, and I. Steinke, 2024: VISSS raw data from SAIL at Gothic [Data set]. Zenodo. [[https://doi.org/10.5281/zenodo.1234567]]\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography-system:events-theses-datasets",
+    "markup": "<met bibliography label=\"Contributions, theses and data\" extract=\"auto\" variant=\"plain\" exports=\"bibtex ris csl\" actions=\"always\">\n<met reference id=\"ev-muhlbauer\">\nMühlbauer, K., 2026: Xradar in Practice: Making Interoperable, Standards-Based Radar Data Exchange Work in an Open-Source Ecosystem. 13th European Conference on Radar in Meteorology and Hydrology (ERAD 2026), 24 – 28 August 2026, Belgrade, Serbia, oral presentation.\n</met>\n<met reference id=\"th-kocher\">\nKöcher, G., 2023: Convective cloud microphysical parameterizations in a numerical weather prediction model: an evaluation with polarimetric radar observations. Dissertation, Ludwig-Maximilians-University of Munich, Faculty of Physics, https://doi.org/10.5282/edoc.32170.\n</met>\n<met reference id=\"ds-visss\" version=\"1.2\" processing-level=\"L1\">\nMaahn, M., V. Ettrichrätz, and I. Steinke, 2024: VISSS raw data from SAIL at Gothic [Data set]. Zenodo. https://doi.org/10.5281/zenodo.1234567\n</met>\n</met>"
   },
   {
     "id": "example:bibliography-system:kept-bodies",
     "markup": "<met bibliography label=\"References\" extract=\"auto\" variant=\"plain\">\n<met reference id=\"kneifel-2020\">\nKneifel, S., and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. J. Atmos. Sci., 77, 3495–3508. Data available on request from the first author.\n</met>\n<met reference id=\"shima-2009\">\nShima, S., K. Kusano, A. Kawano, T. Sugiyama, and S. Kawahara, 2009: The super-droplet method for the numerical simulation of clouds and precipitation. Q. J. R. Meteorol. Soc., 135, 1307–1320, [[https://doi.org/10.1002/qj.441]], PMID: 19000000.\n</met>\n<met reference id=\"smith-2020\">\nSmith, J., 2020: Measuring H<sub>2</sub>O vapour with radar. Atmos. Meas. Tech., 13, 1–10.\n</met>\n<met reference id=\"frech-italic\">\nFrech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. //J. Atmos.// Oceanic Technol., 34, 599–615.\n</met>\n</met>"
   },
   {
+    "id": "example:bibliography-system:link-target",
+    "markup": "<met bibliography label=\"References\" variant=\"plain\" link-target=\"same-tab\">\n<met reference id=\"lt-same\" authors=\"Grabowski, W. W.\" year=\"2014\" publication-title=\"Extracting microphysical impacts in large-eddy simulations of shallow convection\" container-title=\"J. Atmos. Sci.\" volume=\"71\" pages=\"4493–4499\" doi=\"10.1175/JAS-D-14-0231.1\">\n</met>\n<met reference id=\"lt-new\" link-target=\"new-tab\" authors=\"Grabowski, W. W.\" year=\"2015\" publication-title=\"Untangling microphysical impacts on deep convection\" container-title=\"J. Atmos. Sci.\" volume=\"72\" pages=\"2446–2464\" doi=\"10.1175/JAS-D-14-0307.1\">\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography-system:lists",
+    "markup": "<met bibliography label=\"References\" extract=\"auto\">\n  * Seifert, A., and K. D. Beheng, 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description. //Meteorology and Atmospheric Physics//, 92, 45–66, [[https://doi.org/10.1007/s00703-005-0112-4]].\n  * Kneifel, S., & Moisseev, D. (2020). Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. //Journal of the Atmospheric Sciences//, 77(10), 3495–3508.\n<met reference id=\"frech2017\">\nFrech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. Journal of Atmospheric and Oceanic Technology, 34, 599–615.\n</met>\n</met>"
+  },
+  {
     "id": "example:bibliography-system:manual",
     "markup": "As in <met cite ref=\"chen-manual\">.\n\n<met bibliography label=\"References\" extract=\"auto\" content-source=\"manual\">\n<met reference id=\"chen-manual\">\nChen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. //Journal of Hydrometeorology//, 22, 2617–2631.\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography-system:ordered-lists",
+    "markup": "<met bibliography label=\"Ordered, all plain\" extract=\"auto\">\n  - Seifert, A., and K. D. Beheng, 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description. //Meteorology and Atmospheric Physics//, 92, 45–66.\n  - Grabowski, W. W., 2014: Extracting microphysical impacts in large-eddy simulations of shallow convection. //Journal of the Atmospheric Sciences//, 71, 4493–4499.\n</met>\n\n<met bibliography label=\"Ordered, mixed\" extract=\"auto\">\n  - Seifert, A., and K. D. Beheng, 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description. //Meteorology and Atmospheric Physics//, 92, 45–66.\n  - Model descriptions\n    - ICON documentation, Deutscher Wetterdienst.\n  - Grabowski, W. W., 2014: Extracting microphysical impacts in large-eddy simulations of shallow convection. //Journal of the Atmospheric Sciences//, 71, 4493–4499.\n</met>"
+  },
+  {
+    "id": "example:bibliography-system:profiles",
+    "markup": "Radar networks <met cite ref=\"prof-chen\">, calibration <met cite ref=\"prof-frech\">, ice <met cite ref=\"prof-kneifel\">.\n\n<met bibliography label=\"References\" profile=\"meteo\" variant=\"plain\">\n<met reference id=\"prof-chen\" authors=\"Chen, J.-Y.; Trömel, S.\" year=\"2020\" publication-title=\"Radar networks for precipitation estimation\" container-title=\"J. Hydrometeor.\" volume=\"21\" pages=\"1–10\" doi=\"10.1175/JHM-D-19-0001.1\">\n</met>\n<met reference id=\"prof-frech\" profile=\"surname-ampersand\" authors=\"Frech, M.; Hagen, M.; Mammen, T.\" year=\"2017\" publication-title=\"Monitoring the absolute calibration of a polarimetric weather radar\" container-title=\"J. Atmos. Oceanic Technol.\" volume=\"34\" pages=\"599–615\" doi=\"10.1175/JTECH-D-16-0076.1\">\n</met>\n<met reference id=\"prof-kneifel\" profile=\"surname-ampersand\" author-conjunction=\"and\" authors=\"Kneifel, S.; Moisseev, D.\" year=\"2020\" publication-title=\"Long-term statistics of riming\" container-title=\"J. Atmos. Sci.\" volume=\"77\" pages=\"3495–3508\">\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography-system:related-resources",
+    "markup": "<met bibliography label=\"References\" extract=\"auto\" variant=\"plain\" exports=\"bibtex ris csl\" actions=\"always\">\n<met reference id=\"rel-steinheuer\" related-url=\"https://doi.org/10.5281/zenodo.7654321\" related-role=\"data\" related-label=\"Radar composites\" related-2-url=\"https://github.com/example/qvp\" related-2-role=\"code\" related-2-label=\"QVP code\">\nSteinheuer, J., S. Trömel, and U. Blahak, 2025: Utilizing polarimetric radar observations to improve the ICON-D2 two-moment microphysics. Q. J. R. Meteorol. Soc., 151, 1–20, https://doi.org/10.1002/qj.9999.\n</met>\n</met>"
   },
   {
     "id": "example:bibliography-system:statuses",
@@ -151,6 +203,10 @@
   {
     "id": "example:bibliography-system:three-ways",
     "markup": "As shown by <met cite ref=\"grabowski-2014\">, <met cite ref=\"chen-2021\"> and <met cite ref=\"frech-2017\">.\n\n<met bibliography label=\"References\" extract=\"auto\">\n<met reference id=\"grabowski-2014\" authors=\"Grabowski, W. W.\" year=\"2014\" publication-title=\"Extracting microphysical impacts in large-eddy simulations of shallow convection\" container-title=\"Journal of the Atmospheric Sciences\" volume=\"71\" pages=\"4493–4499\" doi=\"10.1175/JAS-D-14-0231.1\">\n</met>\n<met reference id=\"chen-2021\">\nChen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. Journal of Hydrometeorology, 22, 2617–2631, [[https://doi.org/10.1175/JHM-D-20-0299.1]].\n</met>\n<met reference id=\"frech-2017\" volume=\"34\">\nFrech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar. Journal of Atmospheric and Oceanic Technology, 3, 599–615, [[https://doi.org/10.1175/JTECH-D-16-0076.1]].\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography-system:type-hint",
+    "markup": "<met bibliography label=\"Data\" extract=\"auto\" variant=\"plain\" type-hint=\"dataset\" exports=\"bibtex ris csl\" actions=\"always\">\n<met reference id=\"th-mask\">\nDoe, J., and A. Roe, 2022: Cloud mask from the JOYCE radar suite. Zenodo, https://doi.org/10.5281/zenodo.1234567.\n</met>\n</met>"
   },
   {
     "id": "example:bibliography-system:year-correction",
@@ -189,6 +245,10 @@
     "markup": "<met bibliography label=\"References\" variant=\"legacy\" marker=\"square\" indent=\"1.5em\" gap=\"6\" size=\"md\" leading=\"relaxed\" actions=\"always\">\n<met reference\n    id=\"kotsche-2026\"\n    author-short=\"Kötsche et al.\"\n    year=\"2026\"\n    authors=\"Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.\"\n    publication-title=\"Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"26\"\n    issue=\"4\"\n    pages=\"3277–3297\"\n    doi=\"10.5194/acp-26-3277-2026\"\n    type=\"article\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.\n</met>\n<met reference\n    id=\"frech-2017\"\n    year=\"2017\"\n    authors=\"Frech, M.; Hagen, M.; Mammen, T.\"\n    publication-title=\"Monitoring the absolute calibration of a polarimetric weather radar\"\n    container-title=\"Journal of Atmospheric and Oceanic Technology\"\n    volume=\"34\"\n    doi=\"10.1175/JTECH-D-16-0076.1\"\n    type=\"article\">\nFrech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar, //J. Atmos. Oceanic Technol.//, 34, [[https://doi.org/10.1175/JTECH-D-16-0076.1|doi:10.1175/JTECH-D-16-0076.1]].\n</met>\n</met>"
   },
   {
+    "id": "example:bibliography:list-ingestion",
+    "markup": "<met bibliography label=\"References\" extract=\"auto\" type-hint=\"inproceedings\">\n  - Mühlbauer, K., 2026: Xradar in Practice: Making Interoperable, Standards-Based Radar Data Exchange Work in an Open-Source Ecosystem. 13th European Conference on Radar in Meteorology and Hydrology (ERAD 2026), 24 – 28 August 2026, Belgrade, Serbia, oral presentation.\n  - Köcher, G., F. Ewald, C. Heske, and T. Zinner, 2025: A statistical evaluation of cloud microphysics schemes in a numerical weather prediction model with polarimetric radar observations, PrePEP - Conference: Precipitation Processes – Estimation and Prediction, 16-21 March 2025, University of Bonn, Germany, oral presentation, https://doi.org/10.5281/ZENODO.15735778.\n</met>"
+  },
+  {
     "id": "example:bibliography:no-previews",
     "markup": "Hover <met cite ref=\"kotsche-2026\"> - no popover appears.\n\n<met bibliography label=\"References\" previews=\"false\" numbered=\"false\">\n<met reference\n    id=\"kotsche-2026\"\n    author-short=\"Kötsche et al.\"\n    year=\"2026\"\n    authors=\"Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.\"\n    publication-title=\"Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"26\"\n    issue=\"4\"\n    pages=\"3277–3297\"\n    doi=\"10.5194/acp-26-3277-2026\"\n    type=\"article\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.\n</met>\n</met>"
   },
@@ -199,6 +259,10 @@
   {
     "id": "example:bibliography:presentation",
     "markup": "==== Default - italic journal, plain title ====\n\n<met bibliography label=\"Default - italic journal, plain title\" variant=\"plain\">\n<met reference\n    id=\"vonterzi-2022-style-0\"\n    author-short=\"von Terzi et al.\"\n    year=\"2022\"\n    authors=\"von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.\"\n    publication-title=\"Ice microphysical processes in the dendritic growth layer\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"22\"\n    pages=\"11795–11821\"\n    doi=\"10.5194/acp-22-11795-2022\"\n    type=\"article\">\n</met>\n</met>\n\n==== Plain journal, quoted title ====\n\n<met bibliography label=\"Plain journal, quoted title\" variant=\"plain\" container-style=\"plain\" title-style=\"quoted\">\n<met reference\n    id=\"vonterzi-2022-style-1\"\n    author-short=\"von Terzi et al.\"\n    year=\"2022\"\n    authors=\"von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.\"\n    publication-title=\"Ice microphysical processes in the dendritic growth layer\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"22\"\n    pages=\"11795–11821\"\n    doi=\"10.5194/acp-22-11795-2022\"\n    type=\"article\">\n</met>\n</met>\n\n==== Bold journal, italic title ====\n\n<met bibliography label=\"Bold journal, italic title\" variant=\"plain\" container-style=\"bold\" title-style=\"italic\">\n<met reference\n    id=\"vonterzi-2022-style-2\"\n    author-short=\"von Terzi et al.\"\n    year=\"2022\"\n    authors=\"von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.\"\n    publication-title=\"Ice microphysical processes in the dendritic growth layer\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"22\"\n    pages=\"11795–11821\"\n    doi=\"10.5194/acp-22-11795-2022\"\n    type=\"article\">\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography:profile",
+    "markup": "Radar networks <met cite ref=\"chen-profile\">, calibration <met cite ref=\"frech-profile\">.\n\n<met bibliography label=\"References\" profile=\"meteo\" link-target=\"same-tab\" variant=\"plain\">\n<met reference id=\"chen-profile\" authors=\"Chen, J.-Y.; Trömel, S.\" year=\"2020\" publication-title=\"Radar networks for precipitation estimation\" container-title=\"J. Hydrometeor.\" volume=\"21\" pages=\"1–10\" doi=\"10.1175/JHM-D-19-0001.1\">\n</met>\n<met reference id=\"frech-profile\" profile=\"surname-ampersand\" link-target=\"new-tab\" authors=\"Frech, M.; Hagen, M.; Mammen, T.\" year=\"2017\" publication-title=\"Monitoring the absolute calibration of a polarimetric weather radar\" container-title=\"J. Atmos. Oceanic Technol.\" volume=\"34\" pages=\"599–615\" doi=\"10.1175/JTECH-D-16-0076.1\">\n</met>\n</met>"
   },
   {
     "id": "example:bibliography:quick-start",
@@ -911,6 +975,10 @@
   {
     "id": "example:recipes:two-entries-with-the-exact-same-src",
     "markup": "<met figure-grid\n  images='[{\"src\":\"samples/radar-2.svg#a\",\"title\":\"Before\"},{\"src\":\"samples/radar-2.svg#b\",\"title\":\"After\"}]'\n  columns=\"2\"\n  modifiers=\"outline\">"
+  },
+  {
+    "id": "example:reference:event-thesis-dataset",
+    "markup": "<met bibliography label=\"References\" extract=\"auto\" exports=\"bibtex ris csl\" actions=\"always\">\n<met reference id=\"talk-muhlbauer\">\nMühlbauer, K., 2026: Xradar in Practice: Making Interoperable, Standards-Based Radar Data Exchange Work in an Open-Source Ecosystem. 13th European Conference on Radar in Meteorology and Hydrology (ERAD 2026), 24 – 28 August 2026, Belgrade, Serbia, oral presentation.\n</met>\n<met reference id=\"thesis-kocher\">\nKöcher, G., 2023: Convective cloud microphysical parameterizations in a numerical weather prediction model: an evaluation with polarimetric radar observations. Dissertation, Ludwig-Maximilians-University of Munich, Faculty of Physics, https://doi.org/10.5282/edoc.32170.\n</met>\n<met reference id=\"data-visss\" version=\"1.2\" processing-level=\"L1\" related-url=\"https://github.com/maahn/VISSS\" related-role=\"code\" related-label=\"Processing code\">\nMaahn, M., V. Ettrichrätz, and I. Steinke, 2024: VISSS raw data from SAIL at Gothic [Data set]. Zenodo. https://doi.org/10.5281/zenodo.1234567\n</met>\n</met>"
   },
   {
     "id": "example:reference:extract-strict",

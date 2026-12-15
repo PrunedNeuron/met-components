@@ -429,3 +429,64 @@ describe("<met-bibliography> density default", () => {
     );
   });
 });
+
+describe("<met-bibliography> formatting profile", () => {
+  it("applies a named profile, with the list's own settings winning", async () => {
+    const el = document.createElement("met-bibliography");
+    await act(async () => {
+      el.setAttribute("profile", "apa");
+      el.setAttribute("doi-style", "label");
+      document.body.append(el);
+    });
+    await waitFor(() =>
+      expect(el.dataset.metBibliographyAuthorStyle).toBe("surname-first"),
+    );
+    expect(el.dataset.metBibliographyAuthorConjunction).toBe("ampersand");
+    expect(el.dataset.metBibliographyDoiStyle).toBe("label");
+
+    await act(async () => {
+      el.setAttribute("author-style", "full-name");
+    });
+    await waitFor(() =>
+      expect(el.dataset.metBibliographyAuthorStyle).toBe("full-name"),
+    );
+
+    await act(async () => {
+      el.removeAttribute("profile");
+      el.removeAttribute("author-style");
+    });
+    await waitFor(() =>
+      expect(el.dataset.metBibliographyAuthorStyle).toBe("meteo"),
+    );
+    expect(el.dataset.metBibliographyAuthorConjunction).toBe("and");
+  });
+});
+
+describe("<met-bibliography> with content kept as written", () => {
+  it("is a list of its references, and stops being one while authored content is kept", async () => {
+    const el = document.createElement("met-bibliography");
+    el.innerHTML =
+      '<met-reference id="a" authors="Doe, J." year="2020" publication-title="A"></met-reference>';
+    await act(async () => {
+      document.body.append(el);
+    });
+    const list = () => el.shadowRoot?.querySelector('[part="list"]');
+    const reference = el.querySelector("met-reference") as HTMLElement;
+    await waitFor(() => expect(list()?.localName).toMatch(/^(ol|ul)$/u));
+    expect(reference.getAttribute("role")).toBe("listitem");
+
+    const authored = document.createElement("ol");
+    authored.innerHTML = "<li>Parent<ol><li>child</li></ol></li>";
+    await act(async () => {
+      el.append(authored);
+    });
+    await waitFor(() => expect(list()?.localName).toBe("div"));
+    expect(reference.hasAttribute("role")).toBe(false);
+
+    await act(async () => {
+      authored.remove();
+    });
+    await waitFor(() => expect(list()?.localName).toMatch(/^(ol|ul)$/u));
+    expect(reference.getAttribute("role")).toBe("listitem");
+  });
+});

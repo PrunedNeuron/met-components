@@ -22,8 +22,20 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
   residual: {
     label: "residual:<text>",
     trigger:
-      "Text the extractor could not place in any field, such as a note, a place after a publisher or a conference name it did not recognise. A note, not a blocker: the entry is still constructed.",
+      "Text the extractor could not place in any field, such as a note, a place after a publisher or a conference name it did not recognise. A note, not a blocker: the entry is still constructed. Only text that adds to the fields (a short note) is a residual; a restatement is `represented`, a partial one `unresolved`.",
     fix: "Nothing is lost: the text is carried into the constructed entry as written, before its links (a left-over link after them, or on the text it was on). Remove it, or move it into an attribute, if it should not be shown.",
+  },
+  represented: {
+    label: "represented:<text>",
+    trigger:
+      "Text the extractor did not place in a field, but every word of which is a word, number or abbreviation of the fields the entry states: the title as first written, an abbreviated journal beside the full name given as an attribute, a volume in parentheses. A note, not a blocker.",
+    fix: "Nothing to do: the entry states it once, from the fields. The note records that the text was a restatement, not lost.",
+  },
+  unresolved: {
+    label: "unresolved:<text>",
+    trigger:
+      "Text no field holds that partly restates the fields and partly says something else (or is too long to be a note), so the entry could neither leave it out nor append it without misstating or repeating the reference.",
+    fix: 'Supply the field it belongs to as an attribute (often `publication-title` or `container-title`), or set `content-source="enhanced"` to keep the wording with formatted fields.',
   },
   unshown: {
     label: "unshown:<field>",
@@ -64,6 +76,17 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
     label: "title-ambiguous",
     trigger: "The title cannot be told apart from what follows it.",
     fix: "Set `publication-title`.",
+  },
+  "address-introduced": {
+    label: "address-introduced",
+    trigger:
+      'Words run straight into a link\'s address ("code https://...") and say what it holds, without a colon or a phrase such as "available at": what they mean for the link is not the entry\'s to guess.',
+    fix: "Write `Code: https://...`, or set `related-url` and `related-role`.",
+  },
+  "related-conflict": {
+    label: "related-conflict",
+    trigger: "One related address has different labels for the same role.",
+    fix: "Use one label per address and role.",
   },
   "editors-ambiguous": {
     label: "editors-ambiguous",

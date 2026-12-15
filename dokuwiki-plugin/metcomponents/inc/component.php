@@ -101,9 +101,24 @@ final class metcomponents_component_manifest
         // the site's runtime config (conf/metcomponents.json), the built-in
         // default (bibrules.json presentationDefaults, shared with the
         // client). An invalid value falls through to the next level.
+        // A named profile (bibliographyProfiles.json "formats") sits just
+        // below the explicit settings of the level that names it.
         $defaults = metcomponents_bibextract::rules()['presentationDefaults'] ?? [];
-        $pick = static function (string $key, string $prop, array $allowed) use ($attrs, $parent, $defaults): string {
-            foreach ([$attrs[$key] ?? null, $parent[$key] ?? null, self::siteBibliographyDefault($prop, '')] as $value) {
+        $formats = metcomponents_bibextract::rules()['formats'] ?? [];
+        $profiled = static function ($name, string $prop) use ($formats) {
+            // A former name ("apa") resolves to its profile ("surname-ampersand").
+            if (is_string($name) && is_string($formats['$aliases'][$name] ?? null) && $name[0] !== '$') {
+                $name = $formats['$aliases'][$name];
+            }
+            return is_string($name) && $name !== '' && $name[0] !== '$' && is_array($formats[$name] ?? null) ? ($formats[$name][$prop] ?? null) : null;
+        };
+        $pick = static function (string $key, string $prop, array $allowed) use ($attrs, $parent, $defaults, $profiled): string {
+            $candidates = [
+                $attrs[$key] ?? null, $profiled($attrs['profile'] ?? null, $prop),
+                $parent[$key] ?? null, $profiled($parent['profile'] ?? null, $prop),
+                self::siteBibliographyDefault($prop, ''), $profiled(self::siteBibliographyDefault('profile', ''), $prop),
+            ];
+            foreach ($candidates as $value) {
                 if (is_string($value) && in_array($value, $allowed, true)) {
                     return $value;
                 }
@@ -111,13 +126,17 @@ final class metcomponents_component_manifest
             return (string) ($defaults[$prop] ?? $allowed[0]);
         };
         return [
-            'contentSource' => $pick('content-source', 'contentSource', ['generated', 'auto', 'manual']),
+            'contentSource' => $pick('content-source', 'contentSource', ['generated', 'auto', 'manual', 'enhanced']),
             'authorStyle' => $pick('author-style', 'authorStyle', ['meteo', 'surname-first', 'initials-first', 'full-name']),
             'authorConjunction' => $pick('author-conjunction', 'authorConjunction', ['and', 'ampersand', 'none']),
             'containerStyle' => $pick('container-style', 'containerStyle', ['italic', 'plain', 'bold']),
             'titleStyle' => $pick('title-style', 'titleStyle', ['plain', 'italic', 'quoted']),
             'doiStyle' => $pick('doi-style', 'doiStyle', ['url', 'doi', 'label', 'identifier', 'link', 'none']),
+            'linkTarget' => $pick('link-target', 'linkTarget', ['new-tab', 'same-tab']),
             'extract' => $pick('extract', 'extract', metcomponents_bibextract::MODES),
+            // Never a site default: what a list holds is the list's to say.
+            'typeHint' => metcomponents_bibresolve::resolveTypeHint($attrs['type-hint'] ?? null)
+                ?? metcomponents_bibresolve::resolveTypeHint($parent['type-hint'] ?? null) ?? '',
         ];
     }
 
@@ -771,6 +790,225 @@ final class metcomponents_component_manifest
             }
             $calls[] = ['plugin', [$frame['plugin'], $exit, DOKU_LEXER_EXIT, ''], $pos];
         }
+    }
+
+    /**
+     * A bibliography's DokuWiki lists, as references (bibliography
+     * `ingest`, default `auto`). Runs on the finished instruction list
+     * (PARSER_HANDLER_DONE), so the instruction ranges are canonical and
+     * every later reader - the page render, the metadata render, the
+     * structured data - sees ordinary `<met reference>` instructions.
+     *
+     * Each item of a list written directly inside a valid bibliography
+     * becomes a reference whose body is the item's own inline
+     * instructions (the same body pieces an authored `<met reference>`
+     * gets). An item holding a nested list or a component is not a plain
+     * entry: it is kept as authored, in a list of its own, in place. An
+     * ingested item is anonymous: its anchor is `ref-` and the body
+     * fingerprint (referenceBody.ts bodyFingerprint()), with `-2`, `-3`...
+     * for repeated text - unique across the page, and the same on every
+     * render. A list directly inside any other container is removed, as
+     * the stray text it was before lists were accepted there. The docs
+     * compiler mirrors this (compile.ts bibliographyLists()).
+     *
+     * @param array $calls the handler's final instruction list
+     */
+    public static function ingestBibliographyLists(array &$calls): void
+    {
+        // Every id the page already uses: any component's (a reference, a
+        // figure, a table, a tab...) and a heading's, so a generated anchor
+        // never takes one.
+        $taken = [];
+        $headings = [];
+        self::$nextSuffix = [];
+        foreach ($calls as $call) {
+            if (($call[0] ?? null) === 'plugin' && is_array($call[1][1] ?? null) && ($call[1][1]['state'] ?? DOKU_LEXER_ENTER) === DOKU_LEXER_ENTER) {
+                $id = trim(self::parseAttrs((string) ($call[1][1]['attrs'] ?? ''))['id'] ?? '');
+                if ($id !== '') {
+                    $taken[$id] = true;
+                }
+            } elseif (($call[0] ?? null) === 'header' && is_string($call[1][0] ?? null)) {
+                $taken[sectionID($call[1][0], $headings)] = true;
+            }
+        }
+        $out = [];
+        $open = [];
+        $count = count($calls);
+        for ($i = 0; $i < $count; $i++) {
+            $call = $calls[$i];
+            if (($call[0] ?? null) === 'plugin' && in_array($call[1][0] ?? null, self::SCOPE_PLUGINS, true) && is_array($call[1][1] ?? null)) {
+                $data = $call[1][1];
+                if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
+                    $open[] = ['plugin' => $call[1][0], 'name' => (string) ($data['name'] ?? ''), 'valid' => (bool) ($data['valid'] ?? true),
+                        'ingest' => strtolower(trim(self::parseAttrs((string) ($data['attrs'] ?? ''))['ingest'] ?? 'auto')) !== 'off'];
+                } elseif (($data['state'] ?? null) === DOKU_LEXER_EXIT) {
+                    array_pop($open);
+                }
+                $out[] = $call;
+                continue;
+            }
+            if (!in_array($call[0] ?? null, ['listu_open', 'listo_open'], true) || $open === []
+                || $open[count($open) - 1]['plugin'] !== 'metcomponents_container') {
+                $out[] = $call;
+                continue;
+            }
+            // A whole list, directly inside a components container.
+            $kind = substr((string) $call[0], 0, 5);
+            $depth = 0;
+            $end = $i;
+            for ($j = $i; $j < $count; $j++) {
+                $name = (string) ($calls[$j][0] ?? '');
+                if ($name === 'listu_open' || $name === 'listo_open') {
+                    $depth++;
+                } elseif ($name === 'listu_close' || $name === 'listo_close') {
+                    $depth--;
+                    if ($depth === 0) {
+                        $end = $j;
+                        break;
+                    }
+                }
+            }
+            $frame = $open[count($open) - 1];
+            $list = array_slice($calls, $i, $end - $i + 1);
+            $i = $end;
+            if ($frame['name'] !== 'bibliography') {
+                continue;
+            }
+            if (!$frame['valid'] || !$frame['ingest']) {
+                array_push($out, ...$list);
+                continue;
+            }
+            array_push($out, ...self::ingestList($list, $kind, $taken));
+        }
+        $calls = $out;
+    }
+
+    /**
+     * One bibliography list's instructions, its plain items as references
+     * (see ingestBibliographyLists()).
+     *
+     * @param list<array> $list from its `listu_open`/`listo_open` to its close
+     * @param string $kind `listu` or `listo`
+     * @param array<string, true> $taken anchors already used on the page
+     * @return list<array>
+     */
+    private static function ingestList(array $list, string $kind, array &$taken): array
+    {
+        $out = [];
+        $kept = [];
+        $retained = false;
+        $ingested = false;
+        $flushKept = static function () use (&$out, &$kept, $kind, $list): void {
+            if ($kept === []) {
+                return;
+            }
+            $out[] = [$kind . '_open', [], $kept[0][2] ?? 0];
+            array_push($out, ...$kept);
+            $out[] = [$kind . '_close', [], end($kept)[2] ?? 0];
+            $kept = [];
+        };
+        $last = count($list) - 1;
+        $item = [];
+        $depth = 0;
+        for ($k = 1; $k < $last; $k++) {
+            $call = $list[$k];
+            $name = (string) ($call[0] ?? '');
+            if ($name === 'listu_open' || $name === 'listo_open') {
+                $depth++;
+            } elseif ($name === 'listu_close' || $name === 'listo_close') {
+                $depth--;
+            }
+            $item[] = $call;
+            if ($name !== 'listitem_close' || $depth !== 0) {
+                continue;
+            }
+            $inline = self::plainListItem($item);
+            if ($inline === null) {
+                $retained = true;
+                array_push($kept, ...$item);
+            } else {
+                $ingested = true;
+                $flushKept();
+                array_push($out, ...self::listItemReference($inline, $item[0][2] ?? 0, $taken));
+            }
+            $item = [];
+        }
+        $flushKept();
+        // An ordered list's numbers belong to its items: splitting it
+        // into ingested references and retained fragments would restart
+        // the retained items at 1. A mixed ordered list stays as authored.
+        if ($kind === 'listo' && $retained && $ingested) {
+            return $list;
+        }
+        return $out;
+    }
+
+    /**
+     * A list item's inline instructions, or null when it is not a plain
+     * entry (a nested list, a component, or no text).
+     *
+     * @param list<array> $item from `listitem_open` to `listitem_close`
+     * @return list<array>|null
+     */
+    private static function plainListItem(array $item): ?array
+    {
+        $inline = [];
+        foreach ($item as $call) {
+            $name = (string) ($call[0] ?? '');
+            if (in_array($name, ['listitem_open', 'listitem_close', 'listcontent_open', 'listcontent_close'], true)) {
+                continue;
+            }
+            if (str_starts_with($name, 'list') || ($name === 'plugin' && in_array($call[1][0] ?? null, self::SCOPE_PLUGINS, true))) {
+                return null;
+            }
+            $inline[] = $call;
+        }
+        // DokuWiki keeps the space after the list marker.
+        if (($inline[0][0] ?? null) === 'cdata') {
+            $inline[0][1][0] = ltrim((string) $inline[0][1][0]);
+        }
+        if (($inline[count($inline) - 1][0] ?? null) === 'cdata') {
+            $inline[count($inline) - 1][1][0] = rtrim((string) $inline[count($inline) - 1][1][0]);
+        }
+        $body = self::bodyPiecesFromCalls($inline);
+        return metcomponents_bibextract::bodyModel($body)['text'] === '' ? null : $inline;
+    }
+
+    /**
+     * An ingested item's instructions: an anonymous `<met reference>`
+     * around the item's own inline instructions.
+     *
+     * @param list<array> $inline
+     * @param array<string, true> $taken
+     * @return list<array>
+     */
+    /** @var array<string, int> the next suffix to try per anchor base, so repeats stay linear */
+    private static array $nextSuffix = [];
+
+    private static function listItemReference(array $inline, int $pos, array &$taken): array
+    {
+        $body = self::bodyPiecesFromCalls($inline);
+        $base = 'ref-' . metcomponents_bibextract::textHash(metcomponents_bibextract::bodyModel($body)['text']);
+        $id = $base;
+        if (isset($taken[$id])) {
+            $n = self::$nextSuffix[$base] ?? 2;
+            while (isset($taken[$base . '-' . $n])) {
+                $n++;
+            }
+            $id = $base . '-' . $n;
+            self::$nextSuffix[$base] = $n + 1;
+        }
+        $taken[$id] = true;
+        $enter = ['state' => DOKU_LEXER_ENTER, 'name' => 'reference', 'attrs' => 'id="' . $id . '"', 'valid' => true,
+            'suppressionStartedHere' => false, 'ignored' => false, 'referenceBody' => $body, 'ingested' => true];
+        $exit = ['state' => DOKU_LEXER_EXIT, 'name' => 'reference', 'valid' => true, 'suppressionStartedHere' => false, 'ignored' => false];
+        return [
+            ['plugin', ['metcomponents_flow', $enter, DOKU_LEXER_ENTER, '<met reference>'], $pos],
+            ['p_open', [], $pos],
+            ...$inline,
+            ['p_close', [], $pos],
+            ['plugin', ['metcomponents_flow', $exit, DOKU_LEXER_EXIT, '</met>'], $pos],
+        ];
     }
 
     /**
@@ -2046,6 +2284,11 @@ final class metcomponents_component_manifest
             if ($author === '') {
                 continue;
             }
+            // "…": names left out here; the gap keeps its place.
+            if ($author === "\u{2026}") {
+                $out[] = $author;
+                continue;
+            }
             if (preg_match('/^\{(.+)\}$/su', $author, $literal) === 1) {
                 // An institution: one name, shown without its braces.
                 $out[] = $literal[1];
@@ -2068,7 +2311,7 @@ final class metcomponents_component_manifest
                 : $natural;
         }
         // An incomplete list is never joined as if it were complete.
-        if ($incomplete && $out !== []) {
+        if ($incomplete && $out !== [] && !in_array("\u{2026}", $out, true)) {
             return implode(', ', $out) . ', et al.';
         }
         // `A`, `A and B`, `A, B, and C` (shared with referenceMetadata.ts joinAuthors()).
@@ -2170,8 +2413,10 @@ final class metcomponents_component_manifest
             }
         }
         // "in press", "accepted": shown where the year does not already hold it.
-        if ($get('year') !== '' && $get('status') !== '') {
-            $push(['text', '(' . $get('status') . ')'], $container !== '' ? ' ' : ', ');
+        // A status qualifies the container it was sent to; with none it
+        // closes the details (referenceMetadata.ts).
+        if ($get('year') !== '' && $get('status') !== '' && $container !== '') {
+            $push(['text', '(' . $get('status') . ')'], ' ');
         }
         $details = [];
         if ($type === 'techreport' && $get('number') !== '' && $container === '') {
@@ -2213,6 +2458,32 @@ final class metcomponents_component_manifest
                 $shown[] = 'editor';
             }
         }
+        // "EMS Annual Meeting, 4–9 September 2022, Bonn, Germany, poster": when,
+        // where and how the work was given follow the event's name.
+        foreach (['eventDate', 'eventPlace', 'presentation'] as $field) {
+            if ($get($field) !== '') {
+                $details[] = $get($field);
+                $shown[] = $field;
+            }
+        }
+        // "Version 1.2, Level 2": which release and product of a dataset; a
+        // level the title already states is not repeated.
+        if ($get('version') !== '') {
+            $v = $get('version');
+            $details[] = preg_match('/^\d/u', $v) === 1 ? 'Version ' . $v : $v;
+            $shown[] = 'version';
+        }
+        if ($get('processingLevel') !== '') {
+            if (mb_stripos($get('title'), $get('processingLevel')) === false) {
+                $details[] = $get('processingLevel');
+            }
+            $shown[] = 'processingLevel';
+        }
+        // "Dissertation, University of Leipzig": the kind of degree leads its school.
+        if ($get('genre') !== '') {
+            $details[] = $get('genre');
+            $shown[] = 'genre';
+        }
         if ($get('publisher') !== '') {
             $details[] = $get('publisher');
             $shown[] = 'publisher';
@@ -2230,6 +2501,9 @@ final class metcomponents_component_manifest
         if ($get('issn') !== '') {
             $details[] = 'ISSN ' . $get('issn');
             $shown[] = 'issn';
+        }
+        if ($get('year') !== '' && $get('status') !== '' && $container === '') {
+            $details[] = $get('status');
         }
         if ($details !== []) {
             $push(['text', implode(', ', $details)], ', ');
@@ -2270,6 +2544,17 @@ final class metcomponents_component_manifest
         if (($doi !== '' || in_array('url', $shown, true)) && $arxiv !== '' && preg_match('~^[\w./-]+$~u', $arxiv) === 1 && !in_array('arxiv', $shown, true)) {
             $push(['a', 'arXiv:' . $arxiv, 'https://arxiv.org/abs/' . $arxiv], ', ');
             $shown[] = 'arxiv';
+        }
+        // "Data: https://...": what else the work comes with, labelled as
+        // written (referenceMetadata.ts relatedLinks()).
+        foreach (explode("\n", (string) ($record['related'] ?? '')) as $line) {
+            $parts = explode("\t", $line);
+            if (count($parts) !== 3 || $parts[0] === '' || $parts[1] === '' || $parts[2] === '' || !self::isSafeUrl($parts[2], false)) {
+                continue;
+            }
+            $push(['text', $parts[1] . (preg_match('/\s(?:at|from|on|in|via)$/iu', $parts[1]) === 1 ? ' ' : ': ')], ', ');
+            $segments[] = ['a', metcomponents_doi::displayLink($parts[2]), $parts[2]];
+            $shown[] = 'related';
         }
         $pmid = $get('pmid');
         if ($pmid !== '' && preg_match('/^\d+$/u', $pmid) === 1) {
@@ -2322,6 +2607,11 @@ final class metcomponents_component_manifest
         foreach ($record['analysis']['residual'] ?? [] as $raw) {
             $part = trim(preg_replace('/\s+/u', ' ', (string) $raw) ?? '');
             if ($part === '' || isset($seen[metcomponents_bibresolve::fold($part)])) {
+                continue;
+            }
+            // Only what adds to the fields is carried over (residualRole()).
+            if (preg_match('/^(?:link|url|doi):/u', $part) !== 1
+                && metcomponents_bibresolve::residualRole($part, $record) !== 'supplementary') {
                 continue;
             }
             $seen[metcomponents_bibresolve::fold($part)] = true;
@@ -2502,6 +2792,133 @@ final class metcomponents_component_manifest
      * client's generated slot before upgrade). Empty when there is nothing
      * to show.
      */
+    /** referenceEnhance.ts occurrences(): whole-word byte offsets of $needle. */
+    private static function wholeWordAt(string $text, string $needle): array
+    {
+        return metcomponents_bibresolve::matchesIn($text, $needle);
+    }
+
+    /**
+     * referenceEnhance.ts referenceEnhancements(): what of a body's plain
+     * text can safely be formatted in the enhanced view - the container
+     * where it stands exactly once, and bare `doi:` identifiers.
+     * @return list<array{kind: string, text: string, tag?: string, href?: string}>
+     */
+    public static function referenceEnhancements(string $bodyText, array $record, string $containerStyle): array
+    {
+        $found = [];
+        $tag = ['italic' => 'i', 'bold' => 'b'][$containerStyle] ?? null;
+        if ($tag !== null) {
+            $candidates = [(string) ($record['containerTitle'] ?? '')];
+            foreach ($record['issues'] ?? [] as $issue) {
+                if (($issue['field'] ?? null) === 'containerTitle' && ($issue['detail'] ?? '') !== '') {
+                    $candidates[] = (string) $issue['detail'];
+                }
+            }
+            // Outside the located work title only (referenceEnhance.ts).
+            $title = trim((string) ($record['title'] ?? ''));
+            $titleAt = $title === '' ? [] : self::wholeWordAt($bodyText, $title);
+            foreach ($candidates as $raw) {
+                $text = trim($raw);
+                $at = $text === '' ? [] : self::wholeWordAt($bodyText, $text);
+                $outside = $titleAt !== [];
+                foreach ($titleAt as $from) {
+                    if (!(($at[0] ?? 0) + strlen($text) <= $from || ($at[0] ?? 0) >= $from + strlen($title))) {
+                        $outside = false;
+                    }
+                }
+                if (mb_strlen($text) >= 3 && count($at) === 1 && $outside) {
+                    $found[] = ['kind' => 'container', 'text' => $text, 'tag' => $tag];
+                    break;
+                }
+            }
+        }
+        // A bare doi: up to whitespace; trimIdentifier() gives back sentence
+        // punctuation and an unpartnered bracket (referenceEnhance.ts).
+        if (preg_match_all('~\bdoi:\s*(10\.\d{4,9}/[^\s"]+)~iu', $bodyText, $matches, PREG_SET_ORDER) > 0) {
+            foreach ($matches as $m) {
+                $kept = metcomponents_doi::trimIdentifier($m[1]);
+                $doi = preg_match('~^10\.\d{4,9}/.~u', $kept) === 1 ? metcomponents_doi::normalize($kept) : '';
+                if ($doi !== '') {
+                    $text = substr($m[0], 0, strlen($m[0]) - (strlen($m[1]) - strlen($kept)));
+                    $found[] = ['kind' => 'doi', 'text' => $text, 'href' => metcomponents_doi::url($doi)];
+                }
+            }
+        }
+        return $found;
+    }
+
+    /**
+     * referenceEnhance.ts applyEnhancements() over rendered body HTML: each
+     * enhancement wraps its first eligible occurrence (inside one text node,
+     * not already linked or formatted) in a `data-met-enhanced` element,
+     * which the client's body reader looks through. Anything it cannot
+     * place stays as authored.
+     */
+    public static function enhanceReferenceHtml(string $html, array $enhancements, string $linkTarget = 'new-tab'): string
+    {
+        if ($enhancements === [] || trim($html) === '' || !class_exists('DOMDocument')) {
+            return $html;
+        }
+        $doc = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $doc->loadHTML('<?xml encoding="utf-8"?><div id="met-enhance-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        $root = $loaded ? $doc->getElementById('met-enhance-root') : null;
+        if ($root === null) {
+            return $html;
+        }
+        $skip = ['a', 'i', 'em', 'cite', 'b', 'strong', 'code', 'tt', 'kbd', 'sub', 'sup', 'script', 'style'];
+        $changed = false;
+        foreach ($enhancements as $enhancement) {
+            $xpath = new DOMXPath($doc);
+            foreach ($xpath->query('.//text()', $root) ?: [] as $node) {
+                $eligible = true;
+                for ($el = $node->parentNode; $el !== null && $el !== $root; $el = $el->parentNode) {
+                    if ($el instanceof DOMElement && (in_array(strtolower($el->tagName), $skip, true) || $el->hasAttribute('data-met-enhanced'))) {
+                        $eligible = false;
+                        break;
+                    }
+                }
+                if (!$eligible) {
+                    continue;
+                }
+                $at = self::wholeWordAt($node->data, $enhancement['text'])[0] ?? null;
+                if ($at === null) {
+                    continue;
+                }
+                $chars = mb_strlen(substr($node->data, 0, $at), 'UTF-8');
+                $middle = $node->splitText($chars);
+                $middle->splitText(mb_strlen($enhancement['text'], 'UTF-8'));
+                $wrapper = $doc->createElement($enhancement['kind'] === 'doi' ? 'a' : $enhancement['tag']);
+                if ($enhancement['kind'] === 'doi') {
+                    $wrapper->setAttribute('href', $enhancement['href']);
+                    $wrapper->setAttribute('class', 'urlextern');
+                    if ($linkTarget === 'same-tab') {
+                        $wrapper->setAttribute('rel', 'ugc nofollow');
+                    } else {
+                        $wrapper->setAttribute('target', '_blank');
+                        $wrapper->setAttribute('rel', 'ugc nofollow noopener noreferrer');
+                    }
+                }
+                $wrapper->setAttribute('data-met-enhanced', $enhancement['kind']);
+                $middle->parentNode->replaceChild($wrapper, $middle);
+                $wrapper->appendChild($middle);
+                $changed = true;
+                break;
+            }
+        }
+        if (!$changed) {
+            return $html;
+        }
+        $out = '';
+        foreach ($root->childNodes as $child) {
+            $out .= $doc->saveHTML($child);
+        }
+        return $out;
+    }
+
     public static function referenceFallbackHtml(array $record, array $presentation = [], ?array &$shown = null, ?array &$unplaced = null): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -2510,13 +2927,15 @@ final class metcomponents_component_manifest
             return '';
         }
         $html = '';
+        // Links open in a new tab unless the presentation says otherwise.
+        $target = ($presentation['linkTarget'] ?? 'new-tab') === 'same-tab' ? '' : ' target="_blank" rel="noopener noreferrer"';
         foreach ($segments as $segment) {
             [$kind, $value] = $segment;
             $html .= match ($kind) {
                 'text' => $escape($value),
                 'a' => isset($segment[3])
-                    ? '<' . $segment[3] . '><a class="urlextern" href="' . $escape($segment[2] ?? $value) . '">' . $escape($value) . '</a></' . $segment[3] . '>'
-                    : '<a class="urlextern" href="' . $escape($segment[2] ?? $value) . '">' . $escape($value) . '</a>',
+                    ? '<' . $segment[3] . '><a class="urlextern" href="' . $escape($segment[2] ?? $value) . '"' . $target . '>' . $escape($value) . '</a></' . $segment[3] . '>'
+                    : '<a class="urlextern" href="' . $escape($segment[2] ?? $value) . '"' . $target . '>' . $escape($value) . '</a>',
                 // Authored markup inside a styled field: <i><sub>2</sub></i>.
                 default => isset($segment[2])
                     ? '<' . $segment[2] . '><' . $kind . '>' . $escape($value) . '</' . $kind . '></' . $segment[2] . '>'
@@ -3124,6 +3543,21 @@ final class metcomponents_component_manifest
                 $record[$field] = $value;
             }
         }
+        // related-url/-role/-label, related-2-*, related-3-* (referenceMetadata.ts relatedAttributes()).
+        $lines = [];
+        foreach (['related', 'related-2', 'related-3'] as $slot) {
+            $url = $clean($slot . '-url');
+            if ($url === '') {
+                continue;
+            }
+            $role = strtolower($clean($slot . '-role'));
+            $known = in_array($role, ['data', 'code', 'supplement', 'preprint', 'slides', 'poster', 'video'], true) ? $role : 'related';
+            $label = $clean($slot . '-label');
+            $lines[] = $known . "\t" . ($label !== '' ? $label : ucfirst($known)) . "\t" . $url;
+        }
+        if ($lines !== []) {
+            $record['related'] = implode("\n", $lines);
+        }
         if (isset($record['doi'])) {
             $record['doi'] = metcomponents_doi::normalize($record['doi']);
             if ($record['doi'] === '') {
@@ -3160,20 +3594,24 @@ final class metcomponents_component_manifest
      * @param list<array>|null $pieces bodyPiecesFromCalls()
      * @return array{record: array, extraction?: array, fp?: string}
      */
-    public static function resolveReference(array $attrs, ?array $pieces, string $extract): array
+    public static function resolveReference(array $attrs, ?array $pieces, string $extract, string $typeHint = ''): array
     {
         $record = self::referenceRecord($attrs);
         if ($extract === 'off' || $pieces === null || $pieces === []) {
-            return ['record' => $record];
+            return ['record' => metcomponents_bibresolve::resolve($record, null)];
         }
         $body = metcomponents_bibextract::bodyModel($pieces);
         if ($body['text'] === '') {
-            return ['record' => $record];
+            return ['record' => metcomponents_bibresolve::resolve($record, null)];
         }
-        $extraction = metcomponents_bibextract::extract($body);
+        // Explicit metadata informs segmentation, and is part of what the
+        // extraction's fingerprint covers (referenceMetadata.ts extractedFor()).
+        $hints = metcomponents_bibresolve::extractionHints($record, $typeHint);
+        $extraction = metcomponents_bibextract::extract($body, $hints);
         $resolved = metcomponents_bibresolve::resolve($record, $extraction);
         $resolved['analysis'] = metcomponents_bibresolve::analysis($body, $extraction);
-        return ['record' => $resolved, 'extraction' => $extraction, 'fp' => metcomponents_bibextract::fingerprint($body)];
+        return ['record' => $resolved, 'extraction' => $extraction,
+            'fp' => metcomponents_bibextract::fingerprint($body, metcomponents_bibresolve::extractionContext($hints))];
     }
 
     /**
@@ -3708,6 +4146,16 @@ final class metcomponents_component_manifest
             }
             return;
         }
+        if ($name === 'cite') {
+            // What the page cites: a bibliography nothing points into is a
+            // list of publications, not of cited works (seo-build.php).
+            foreach (preg_split('/[\t\n\f\r ,]+/', self::trimHtmlSpace($attrs['ref'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $target) {
+                if (count($meta['cites'] ?? []) < $limit * 4 && !in_array($target, $meta['cites'] ?? [], true)) {
+                    $meta['cites'][] = $target;
+                }
+            }
+            return;
+        }
         if ($name === 'xref') {
             $target = self::trimHtmlSpace($attrs['target'] ?? '');
             if ($target !== '' && count($meta['xrefs'] ?? []) < $limit * 4) {
@@ -3733,12 +4181,30 @@ final class metcomponents_component_manifest
             // (when on) fills the gaps - the same record the entry, the
             // citations and the exports read. An incomplete author list
             // carries the names given only.
-            $resolution = self::resolveReference(
-                $attrs,
-                is_array($attrs['__body'] ?? null) ? $attrs['__body'] : null,
-                self::referencePresentation($renderer, $attrs)['extract'],
-            );
+            $presentation = self::referencePresentation($renderer, $attrs);
+            $body = is_array($attrs['__body'] ?? null) ? $attrs['__body'] : null;
+            $resolution = self::resolveReference($attrs, $body, $presentation['extract'], $presentation['typeHint']);
+            // Only a generated entry has been checked against its body: for
+            // a manual or enhanced one the extracted work type is a guess,
+            // and is left out (referenceMetadata.ts exportableMetadata()).
+            $shown = [];
+            $unplaced = [];
+            $entryHtml = self::referenceFallbackHtml($resolution['record'], $presentation, $shown, $unplaced);
+            $hasBody = $body !== null && metcomponents_bibextract::bodyModel($body)['text'] !== '';
+            $content = metcomponents_bibresolve::decideContent($resolution['record'], $presentation['contentSource'], $hasBody, $entryHtml !== '', $shown, $unplaced)['content'];
+            // Field by field (exportableMetadata()): outside a generated
+            // entry an extracted value is recorded only when nothing about
+            // it is unresolved, and the extracted type never.
+            $doubtful = [];
+            foreach (metcomponents_bibresolve::unresolvedIssues($resolution['record']) as $issue) {
+                if (isset($issue['field'])) {
+                    $doubtful[$issue['field']] = true;
+                }
+            }
             foreach ($resolution['record']['provenance'] ?? [] as $field => $_) {
+                if ($content !== 'generated' && ($field === 'type' || isset($doubtful[$field]))) {
+                    continue;
+                }
                 $key = metcomponents_bibextract::ATTRIBUTES[$field] ?? '';
                 if (in_array($key, self::REFERENCE_FIELDS, true) && !isset($reference[$key])) {
                     $reference[$key] = (string) $resolution['record'][$field];
@@ -3746,6 +4212,14 @@ final class metcomponents_component_manifest
             }
             if (!empty($resolution['record']['authorsIncomplete']) && isset($resolution['record']['authors'])) {
                 $reference['authors'] = $resolution['record']['authors'];
+            }
+            // Related addresses (data, code, ...): authored, or found in a
+            // checked (generated) entry.
+            $record = $resolution['record'];
+            $related = $content === 'generated' || !isset($record['provenance']['related'])
+                ? ($record['related'] ?? '') : ($record['explicitRelated'] ?? '');
+            if ($related !== '') {
+                $reference['related'] = $related;
             }
             $id = self::trimHtmlSpace($attrs['id'] ?? '');
             if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
@@ -3761,7 +4235,7 @@ final class metcomponents_component_manifest
 
     /** The `<met reference>` attributes recorded for a page's structured data. */
     private const REFERENCE_FIELDS = ['publication-title', 'authors', 'year', 'container-title', 'volume', 'issue', 'pages', 'doi', 'url', 'type',
-        'publisher', 'editor', 'isbn', 'issn', 'abstract', 'language', 'date', 'arxiv', 'pmid', 'license', 'keywords'];
+        'publisher', 'genre', 'version', 'processing-level', 'event-date', 'event-place', 'presentation', 'editor', 'isbn', 'issn', 'abstract', 'language', 'date', 'arxiv', 'pmid', 'license', 'keywords'];
 
     /** @var list<array{first: int, gallery: array<string, mixed>}> figure grids the metadata pass is inside */
     private static array $gridOpen = [];
@@ -3861,6 +4335,10 @@ final class metcomponents_component_manifest
         $label = self::plainText($open['attrs']['label'] ?? '');
         if ($label !== '') {
             $entry['label'] = $label;
+        }
+        $kind = strtolower(self::plainText($open['attrs']['kind'] ?? ''));
+        if ($kind === 'cited' || $kind === 'archive') {
+            $entry['kind'] = $kind;
         }
         $meta['bibliographies'][] = $entry;
     }

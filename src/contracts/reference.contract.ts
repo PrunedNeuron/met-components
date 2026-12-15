@@ -28,13 +28,23 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
     contentSource: {
       attribute: "content-source",
       kind: "enum",
-      values: ["auto", "manual", "generated"],
+      values: ["auto", "manual", "generated", "enhanced"],
       configurableDefault: false,
       // Bibliography inheritance uses bibliographySettings, not the generic configurable-default mechanism.
       inheritable: false,
       security: "none",
       description:
-        "Override the bibliography's displayed-content source. `generated` (default): a formatted entry when the authored text was read and can be rebuilt without loss (or, with extraction off, when the explicit attributes complete the entry type); otherwise the authored text, with a diagnostic. `auto`: the same, but never without reading the text. `manual`: the authored text. With no body, every source shows the metadata entry.",
+        'Which rendering of an authored reference is shown. `generated` (default): a formatted entry built from the resolved fields when the authored text was read and can be rebuilt faithfully (or, with extraction off, when the explicit attributes complete the entry type); text that only restates a field (matched to that field, never by shared words) is stated once, and a short note no field holds is kept as written. Text it cannot place, a variant of a field, or a missing or ambiguous field keeps the authored text, shown `enhanced`: nothing the author wrote is dropped. `auto`: the same as `generated` (kept for compatibility). `enhanced`: always the authored wording, order and markup, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked). `manual`: the authored text exactly as written. Metadata is read from the text in every case (unless `extract="off"`), for citations, previews and exports. With no body, every source shows the metadata entry.',
+    },
+    profile: {
+      attribute: "profile",
+      kind: "enum",
+      values: ["meteo", "surname-ampersand", "apa", "compact"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "A named bundle of formatting settings for this reference: `meteo`, `surname-ampersand` (surname-first authors joined with &; `apa` is accepted as a former name and sets only these author-list conventions, not full APA style) or `compact` (DOIs as a short link). The reference's own settings win over its profile, which wins over the bibliography's settings.",
     },
     authorStyle: {
       attribute: "author-style",
@@ -86,6 +96,16 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       description:
         "Override the bibliography's DOI form in a generated entry: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org.",
     },
+    linkTarget: {
+      attribute: "link-target",
+      kind: "enum",
+      values: ["new-tab", "same-tab"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's choice of where this entry's rendered links (generated and enhanced entries, the DOI action) open: `new-tab` (default) or `same-tab`. Links written in a manual body are left as authored.",
+    },
     extract: {
       attribute: "extract",
       kind: "enum",
@@ -95,6 +115,28 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       security: "none",
       description:
         "Override the bibliography's metadata extraction from this entry's authored text. Extracted fields only fill gaps in the explicit attributes (which always win); see `content-source` for when the entry is shown formatted.",
+    },
+    typeHint: {
+      attribute: "type-hint",
+      kind: "enum",
+      values: [
+        "article",
+        "inproceedings",
+        "incollection",
+        "book",
+        "techreport",
+        "phdthesis",
+        "thesis",
+        "dataset",
+        "software",
+        "preprint",
+        "misc",
+      ],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's `type-hint` for this entry: the work type used only when its text gives no evidence of one.",
     },
     authorShort: metadata(
       "author-short",
@@ -141,6 +183,66 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
     publisher: metadata(
       "publisher",
       "Publisher or institution that published the work.",
+    ),
+    genre: metadata(
+      "genre",
+      "Kind of work within its type, written as it should appear (`Dissertation`, `PhD thesis`, `Technical report`).",
+    ),
+    version: metadata(
+      "version",
+      "Release of a dataset or software (`1.2` reads `Version 1.2`; `v3.0` is shown as written).",
+    ),
+    processingLevel: metadata(
+      "processing-level",
+      "How far a dataset has been processed, as written (`Level 2`, `L1B`).",
+    ),
+    relatedUrl: metadata(
+      "related-url",
+      "Address of a related resource shown after the identifiers (`Data: https://...`).",
+    ),
+    relatedRole: metadata(
+      "related-role",
+      "What the related address holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).",
+    ),
+    relatedLabel: metadata(
+      "related-label",
+      "How the related address is introduced, as written (defaults to its role: `Data`).",
+    ),
+    related2Url: metadata(
+      "related-2-url",
+      "Address of a related resource (second) shown after the identifiers (`Data: https://...`).",
+    ),
+    related2Role: metadata(
+      "related-2-role",
+      "What the related address (second) holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).",
+    ),
+    related2Label: metadata(
+      "related-2-label",
+      "How the related address (second) is introduced, as written (defaults to its role: `Data`).",
+    ),
+    related3Url: metadata(
+      "related-3-url",
+      "Address of a related resource (third) shown after the identifiers (`Data: https://...`).",
+    ),
+    related3Role: metadata(
+      "related-3-role",
+      "What the related address (third) holds: `data`, `code`, `supplement`, `preprint`, `slides`, `poster` or `video` (anything else reads `related`).",
+    ),
+    related3Label: metadata(
+      "related-3-label",
+      "How the related address (third) is introduced, as written (defaults to its role: `Data`).",
+    ),
+    eventDate: metadata(
+      "event-date",
+      "When the event the work was given at took place, as written (`4–9 September 2022`).",
+    ),
+    eventPlace: metadata(
+      "event-place",
+      "Where that event took place (`Bonn, Germany`, `online`).",
+    ),
+    presentation: metadata(
+      "presentation",
+      "How the work was given there (`oral presentation`, `poster`).",
     ),
     editor: metadata(
       "editor",

@@ -61,4 +61,22 @@ final class metcomponents_doi
     {
         return self::decodeEscapes($url, self::URL_DELIMITERS);
     }
+
+    /** doi.ts trimIdentifier(): sentence punctuation and an unpartnered closing bracket after an identifier, legitimate DOI punctuation kept. */
+    public static function trimIdentifier(string $value): string
+    {
+        $out = $value;
+        for (;;) {
+            $before = $out;
+            $out = preg_replace('/[.,;:]+$/u', '', $out) ?? $out;
+            foreach ([['(', ')'], ['[', ']'], ['<', '>']] as [$open, $close]) {
+                if (str_ends_with($out, $close) && substr_count($out, $open) < substr_count($out, $close)) {
+                    $out = substr($out, 0, -1);
+                }
+            }
+            if ($out === $before) {
+                return $out;
+            }
+        }
+    }
 }

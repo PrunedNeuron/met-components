@@ -206,7 +206,8 @@ final class metcomponents_seo
                 $url = trim($m[2]);
             }
             $name = trim($entry, " \t{}");
-            if ($name === '') {
+            // "…": names a list left out, no one in particular.
+            if ($name === '' || $name === "\u{2026}") {
                 continue;
             }
             $type = $defaultType;

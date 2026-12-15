@@ -24,3 +24,7 @@ export const GeneratedOverride: Story = exampleStory(
   "reference",
   "generated-override",
 );
+export const EventThesisDataset: Story = exampleStory(
+  "reference",
+  "event-thesis-dataset",
+);

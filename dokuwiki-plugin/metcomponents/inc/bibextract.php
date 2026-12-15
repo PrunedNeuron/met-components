@@ -45,6 +45,12 @@ final class metcomponents_bibextract
         'arxiv' => 'arxiv',
         'isbn' => 'isbn',
         'issn' => 'issn',
+        'genre' => 'genre',
+        'version' => 'version',
+        'processingLevel' => 'processing-level',
+        'eventDate' => 'event-date',
+        'eventPlace' => 'event-place',
+        'presentation' => 'presentation',
         'pmid' => 'pmid',
         'type' => 'type',
     ];
@@ -57,18 +63,41 @@ final class metcomponents_bibextract
 
     private const PATTERN_FLAGS = [
         'doiHref' => 'iu', 'url' => 'iu', 'arxiv' => 'iu', 'isbn' => 'iu', 'issn' => 'iu', 'issueLabel' => 'iu', 'dataset' => 'iu',
+        // referenceExtract.ts reads it case-insensitively ("Online:", "online,").
+        'identifierLabel' => 'iu',
     ];
 
     private const INITIAL_WORD = '~^(?:(?:\p{Lu}\p{Ll}?\.)+(?:-(?:\p{Lu}\p{Ll}?\.)+)*|\p{Lu})$~u';
     private const PLACE_NAME = "~^\\p{Lu}[\\p{L}.'’-]*(?:\\s+\\p{Lu}[\\p{L}.'’-]*){0,2}(?:\\s+\\([^()]+\\))?$~u";
     private const STATUS_NOTE = '~^(?:\(?(in press|im Druck|forthcoming|accepted|submitted|in review|under review|in preparation)\)?)(?:\s+(?:to|in|for|at)\s+(.+))?$~iu';
-    private const PRESENTATION = '~^(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?$|^(?:talk|presentation|abstract)$~iu';
+    private const PRESENTATION = '~^(?:online\s+)?(?:(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?|talk|presentation|abstract)$~iu';
+    /** referenceExtract.ts VERSION. */
+    private const VERSION = '~^(?:version|ver\.?|v)\s?\d+(?:\.\d+)*[a-z]?$~iu';
+    /** referenceExtract.ts PROCESSING_LEVEL. */
+    private const PROCESSING_LEVEL = '~^(?:(?:processing\s+)?level[-\s]?\d[a-z]?|L[0-4][a-c]?)(?:\s+data)?$~iu';
+    /** referenceExtract.ts ONLINE. */
+    private const ONLINE = '~^(?:online|virtual|hybrid)(?:\s+(?:event|meeting|conference))?$~iu';
 
     private static ?array $rules = null;
     /** @var array<string, string> */
     private static array $compiled = [];
 
     /** The shared rules (bibrules.json). */
+    /** The thesis type its own degree words name (referenceExtract.ts thesisType()). */
+    public static function thesisType(string $phrase): string
+    {
+        if (preg_match('/\b(?:bachelor|b\.?\s?sc\b|b\.?\s?a\.)/iu', $phrase) === 1) {
+            return 'thesis';
+        }
+        if (preg_match('/\b(?:master|m\.?\s?sc\b|diplom)/iu', $phrase) === 1) {
+            return 'mastersthesis';
+        }
+        if (preg_match('/\b(?:ph\.?\s?d|doctoral|doktor)|^dissertation/iu', $phrase) === 1) {
+            return 'phdthesis';
+        }
+        return 'thesis';
+    }
+
     public static function rules(): array
     {
         if (self::$rules === null) {
@@ -237,12 +266,28 @@ final class metcomponents_bibextract
         return $out;
     }
 
+    /**
+     * referenceBody.ts textHash(): FNV-1a 32 over the UTF-8 text alone,
+     * 8 hex digits - independent of the rules version, for anchors.
+     */
+    public static function textHash(string $text): string
+    {
+        $hash = 0x811c9dc5;
+        $length = strlen($text);
+        for ($i = 0; $i < $length; $i++) {
+            $hash ^= ord($text[$i]);
+            $hash = ($hash * 0x01000193) & 0xffffffff;
+        }
+        return sprintf('%08x', $hash);
+    }
+
     /** referenceBody.ts bodyFingerprint(): FNV-1a 32 over UTF-8, 8 hex digits. */
-    public static function fingerprint(array $body): string
+    public static function fingerprint(array $body, string $context = ''): string
     {
         $links = implode("\u{2}", array_map(static fn(array $l): string => $l['start'] . ':' . $l['end'] . ':' . $l['href'], $body['links']));
         $spans = implode("\u{2}", array_map(static fn(array $s): string => $s['start'] . ':' . $s['end'] . ':' . $s['kind'], $body['spans']));
-        $input = 'v' . self::version() . "\u{1}" . $body['text'] . "\u{1}" . $links . "\u{1}" . $spans;
+        $input = 'v' . self::version() . "\u{1}" . $body['text'] . "\u{1}" . $links . "\u{1}" . $spans
+            . ($context !== '' ? "\u{1}" . $context : '');
         $hash = 0x811c9dc5;
         $length = strlen($input);
         for ($i = 0; $i < $length; $i++) {
@@ -254,22 +299,10 @@ final class metcomponents_bibextract
 
     // ----------------------------------------------------------- identifiers
 
-    /** referenceExtract.ts trimIdentifier(). */
+    /** referenceExtract.ts trimIdentifier(), shared via metcomponents_doi. */
     public static function trimIdentifier(string $value): string
     {
-        $out = $value;
-        for (;;) {
-            $before = $out;
-            $out = preg_replace('/[.,;:]+$/u', '', $out) ?? $out;
-            foreach ([['(', ')'], ['[', ']'], ['<', '>']] as [$open, $close]) {
-                if (str_ends_with($out, $close) && substr_count($out, $open) < substr_count($out, $close)) {
-                    $out = substr($out, 0, -1);
-                }
-            }
-            if ($out === $before) {
-                return $out;
-            }
-        }
+        return metcomponents_doi::trimIdentifier($value);
     }
 
     private static function validIsbn(string $raw): ?string
@@ -375,9 +408,18 @@ final class metcomponents_bibextract
         return true;
     }
 
+    /** referenceExtract.ts isThesisStatement(): a part only stating a degree. */
+    private static function isThesisStatement(string $text): bool
+    {
+        if (!self::test('thesis', $text)) {
+            return false;
+        }
+        return trim(preg_replace(self::pattern('thesis'), '', $text, 1) ?? '') === '';
+    }
+
     private static function hasInstitutionWord(string $token): bool
     {
-        foreach (explode(' ', preg_replace('/[(),.]/u', ' ', $token) ?? '') as $word) {
+        foreach (explode(' ', preg_replace('/[(),.-]/u', ' ', $token) ?? '') as $word) {
             if (self::inList('institutionWords', $word)) {
                 return true;
             }
@@ -497,6 +539,23 @@ final class metcomponents_bibextract
      */
     public static function parseAuthorRun(string $run): ?array
     {
+        // "B. Poe, …, and Z. Zoe": names left out between named ones keep
+        // their place (referenceExtract.ts AUTHOR_GAP).
+        if (preg_match('/\s*[,;]?\s*(?:\[(?:\.\.\.|\x{2026})\]|\.\.\.|\x{2026})\s*[,;]?\s*(?:(?:and|&|und)\s+)?/u', $run, $gap, PREG_OFFSET_CAPTURE) === 1) {
+            $left = substr($run, 0, $gap[0][1]);
+            $right = substr($run, $gap[0][1] + strlen($gap[0][0]));
+            if (preg_match('/\p{L}/u', $left) === 1 && preg_match('/\p{L}{2}/u', $right) === 1) {
+                $before = self::parseAuthorRun($left);
+                $after = self::parseAuthorRun($right);
+                if ($before === null || $after === null) {
+                    return null;
+                }
+                if (!empty($before['ambiguous']) || !empty($after['ambiguous'])) {
+                    return ['ambiguous' => true];
+                }
+                return ['names' => array_merge($before['names'], ["\u{2026}"], $after['names']), 'incomplete' => true];
+            }
+        }
         $text = self::clean($run);
         $text = preg_replace('/[,;:]\s*$/u', '', $text) ?? $text;
         $text = preg_replace('/(\p{Lu}\.)(?=\p{Lu}\p{Ll})/u', '$1 ', $text) ?? $text;
@@ -734,7 +793,7 @@ final class metcomponents_bibextract
         $words = explode(' ', $value);
         $last = $words[count($words) - 1];
         $abbreviated = self::isAbbreviation($last);
-        if (!$abbreviated && preg_match('/^\p{Lu}\p{Ll}{0,8}\.$/u', $last) === 1) {
+        if (!$abbreviated && preg_match('/^\p{Lu}\p{Ll}{0,12}\.$/u', $last) === 1) {
             foreach (array_slice($words, 0, -1) as $w) {
                 if (preg_match('/^\p{Lu}\p{Ll}{0,8}\.$/u', $w) === 1) {
                     $abbreviated = true;
@@ -753,6 +812,8 @@ final class metcomponents_bibextract
 
     private static function pagesRange(string $text): ?string
     {
+        // "14 072–14 101": thousands grouped with a (thin) space.
+        $text = preg_replace('/(?<=\d)[ \x{2009}\x{202F}](?=\d{3}(?!\d))/u', '', $text) ?? $text;
         if (!self::test('pagesRange', $text, $m)) {
             return null;
         }
@@ -782,11 +843,14 @@ final class metcomponents_bibextract
         $fields = [];
         $result = ['recognised' => 0, 'unrecognised' => 0, 'residual' => [], 'cues' => [], 'firstIsLocator' => false];
         $details = array_values($details);
+        // Places are the event's once the details date an event.
+        $places = [];
         foreach ($details as $index => $part) {
             $text = preg_replace('/\.$/u', '', $part['text']) ?? $part['text'];
             $nextText = isset($details[$index + 1]) ? (preg_replace('/\.$/u', '', $details[$index + 1]['text']) ?? '') : null;
-            if (self::inList('places', $text) || ($nextText !== null && self::inList('places', $nextText) && preg_match(self::PLACE_NAME, $text) === 1)) {
+            if (self::inList('places', $text) || preg_match(self::ONLINE, $text) === 1 || ($nextText !== null && self::inList('places', $nextText) && preg_match(self::PLACE_NAME, $text) === 1)) {
                 $result['recognised']++;
+                $places[] = $part['text'];
                 $result['residual'][] = $part['text'];
                 continue;
             }
@@ -809,6 +873,21 @@ final class metcomponents_bibextract
             } elseif (self::pagesRange($text) !== null && !isset($fields['pages'])) {
                 $fields['pages'] = self::pagesRange($text);
                 $locator = true;
+            } elseif (preg_match('/^(\d{1,4})(?:\s*\(([\w–-]+)\))?:\s*(.+)$/u', $text, $m) === 1 && self::pagesRange($m[3]) !== null
+                && !isset($fields['volume']) && !isset($fields['pages'])) {
+                // "124: 14072– 14101" (Vancouver: volume, issue, colon, pages).
+                $fields['volume'] = $m[1];
+                if ($m[2] !== '') {
+                    $fields['issue'] = $m[2];
+                }
+                $fields['pages'] = self::pagesRange($m[3]);
+                $locator = true;
+            } elseif (preg_match('/^[\[(](preprint|in press|submitted|accepted|in review|under review)[\])]$/iu', $text, $m) === 1 && !isset($fields['status'])) {
+                // "EGUsphere [preprint]": a status, not a note; the marker
+                // stays with the residual text (referenceExtract.ts).
+                $fields['status'] = self::statusName($m[1]);
+                $locator = true;
+                $kept = false;
             } elseif (preg_match('/^\d{4}$/u', $text) === 1 && $text === $year) {
                 // The year repeated among the locators: never pages or a
                 // volume (referenceExtract.ts).
@@ -831,9 +910,18 @@ final class metcomponents_bibextract
             } elseif (self::test('reportCode', $text) && !isset($fields['number'])) {
                 $fields['number'] = $text;
                 $result['cues'][] = 'report';
-            } elseif (preg_match(self::pattern('eventDate'), $text) === 1 || preg_match(self::PRESENTATION, $text) === 1) {
-                $kept = false;
-            } elseif (preg_match(self::STATUS_NOTE, $text, $m) === 1 && !isset($fields['status'])) {
+            } elseif (preg_match(self::VERSION, $text) === 1 && !isset($fields['version'])) {
+                $fields['version'] = $text;
+            } elseif (preg_match(self::PROCESSING_LEVEL, $text) === 1 && !isset($fields['processingLevel'])) {
+                $fields['processingLevel'] = $text;
+                $result['cues'][] = 'dataset';
+            } elseif (preg_match(self::pattern('eventDate'), $text) === 1 && !isset($fields['eventDate'])) {
+                $fields['eventDate'] = $text;
+                $result['cues'][] = 'event';
+            } elseif (preg_match(self::PRESENTATION, $text) === 1 && !isset($fields['presentation'])) {
+                $fields['presentation'] = $text;
+                $result['cues'][] = 'event';
+            } elseif (preg_match(self::STATUS_NOTE, $text, $m) === 1 && (($fields['status'] ?? 'preprint') === 'preprint')) {
                 $fields['status'] = self::statusName($m[1]);
                 // "Atmos. Chem. Phys., in press": a bare status stands where the
                 // locators would, so it ends the container as they do ("submitted
@@ -844,11 +932,16 @@ final class metcomponents_bibextract
                 }
             } elseif (self::test('thesis', $text)) {
                 $result['cues'][] = 'thesis';
-                $kept = false;
+                // "Dissertation", "Ph.D. thesis": the kind of degree, a field.
+                if (!isset($fields['genre']) && self::isThesisStatement(self::stripPeriod($text))) {
+                    $fields['genre'] = self::stripPeriod($text);
+                } else {
+                    $kept = false;
+                }
             } elseif (self::test('bracketNote', $text)) {
                 $result['cues'][] = 'note';
                 $kept = false;
-            } elseif (self::publisherLike($text) && !isset($fields['publisher']) && preg_match('/^(?:19|20)\d\d\s/u', $text) !== 1) {
+            } elseif (self::publisherLike($text) && !isset($fields['publisher']) && !self::test('conference', $text) && preg_match('/^(?:19|20)\d\d\s/u', $text) !== 1) {
                 // ("2018 IEEE" names a conference's year and society.)
                 $fields['publisher'] = $text;
             } else {
@@ -862,6 +955,13 @@ final class metcomponents_bibextract
             }
             if ($index === 0) {
                 $result['firstIsLocator'] = $locator;
+            }
+        }
+        if ($places !== [] && isset($fields['eventDate'])) {
+            // Places written together ("Bonn, Germany") are one place.
+            $fields['eventPlace'] = implode(', ', array_map(static fn(string $p): string => preg_replace('/\.$/u', '', $p) ?? $p, $places));
+            foreach ($places as $place) {
+                array_splice($result['residual'], (int) array_search($place, $result['residual'], true), 1);
             }
         }
         // A thesis names its school ("Ph.D. thesis, University of Bonn").
@@ -919,6 +1019,15 @@ final class metcomponents_bibextract
         $evidence = self::rules()['evidence'];
         $titleParts = array_slice($parts, 0, $titleEnd + 1);
         $containerParts = array_slice($parts, $titleEnd + 1, $containerEnd - $titleEnd);
+        // The year repeated among the locators is never part of a
+        // container's name (referenceExtract.ts).
+        if ($year !== null && $year !== '') {
+            foreach ($containerParts as $p) {
+                if ((preg_replace('/\.$/u', '', $p['text']) ?? '') === $year) {
+                    return null;
+                }
+            }
+        }
         $details = self::classifyDetails(array_slice($parts, $containerEnd + 1), $year);
         $lastTitleWord = $titleParts === [] ? '' : self::lastWord($titleParts[count($titleParts) - 1]['text']);
         $score = $details['recognised'] * $evidence['detailRecognised'] + $details['unrecognised'] * $evidence['detailUnrecognised'];
@@ -934,6 +1043,10 @@ final class metcomponents_bibextract
             // sentence names who published the work, not more of its title.
             if ($part['sep'] === '.' && preg_match('/^\p{Lu}[\p{L}-]*(?: \p{Lu}[\p{L}-]*){0,2}\.?$/u', $part['text']) === 1
                 && (preg_match('/\p{Lu}{2,}/u', $part['text']) === 1 || self::hasInstitutionWord($part['text']))) {
+                $score += $evidence['titleAbsorbsPublisher'];
+            }
+            // "..., 23rd COSMO General Meeting": an ordinal event name ends the title.
+            if (preg_match(self::EVENT_OPENING, $part['text']) === 1) {
                 $score += $evidence['titleAbsorbsPublisher'];
             }
             // A sentence opening with "In" names where the work appeared.
@@ -963,7 +1076,7 @@ final class metcomponents_bibextract
             }
             if (preg_match('/^(.*\S)\s+\((in press|forthcoming|accepted|submitted|in review|under review)(\s+(?:to|for|in)\s+[^()]+)?\)$/iu', $container, $status) === 1) {
                 $container = $status[1];
-                $fields['status'] ??= self::statusName($status[2]);
+                $fields['status'] = (($fields['status'] ?? 'preprint') === 'preprint') ? self::statusName($status[2]) : $fields['status'];
                 // The destination ("to ACP") is left over, the status is a
                 // field - never both (referenceExtract.ts).
                 if (($status[3] ?? '') !== '') {
@@ -971,7 +1084,7 @@ final class metcomponents_bibextract
                 }
             }
             if (preg_match(self::STATUS_NOTE, $container, $statusNote) === 1 && ($statusNote[2] ?? '') !== '') {
-                $fields['status'] ??= self::statusName($statusNote[1]);
+                $fields['status'] = (($fields['status'] ?? 'preprint') === 'preprint') ? self::statusName($statusNote[1]) : $fields['status'];
                 $container = $statusNote[2];
             }
             if (preg_match('/^(.*\S)\s+\(pp?\.\s*([\d–-]+)\)$/u', $container, $pagesNote) === 1 && !isset($fields['pages'])) {
@@ -996,6 +1109,11 @@ final class metcomponents_bibextract
                 if ($issue !== '') {
                     $fields['issue'] = $issue;
                 }
+            }
+            // Authored italics over exactly the container are evidence that
+            // it is one - evidence, not proof (referenceExtract.ts).
+            if (isset(self::$italics[preg_replace('/[.,;:]$/u', '', $container) ?? $container]) || isset(self::$italics[$container])) {
+                $score += $evidence['containerItalic'];
             }
             if ($introduced && !self::containerWordsIn($container)) {
                 $cues[] = 'chapter';
@@ -1030,6 +1148,28 @@ final class metcomponents_bibextract
             if (self::publisherLike($container)) {
                 $score += $evidence['containerPublisherLexicon'];
             }
+            // "WG1 Radar Data Session": a session is part of an event.
+            if (preg_match('/\b[Ss]ession$/u', $container) === 1) {
+                $score += $evidence['containerPublisherLexicon'];
+            }
+            // In an event's tail an institution hosts or publishes; it does
+            // not hold the work, nor does a container run on into one.
+            $eventTail = false;
+            foreach ($parts as $p) {
+                if (preg_match(self::EVENT_OPENING, $p['text']) === 1 || self::test('conference', $p['text'])) {
+                    $eventTail = true;
+                }
+            }
+            if ($eventTail) {
+                if (self::hasInstitutionWord($container) && !self::containerWordsIn($container)) {
+                    $score += $evidence['containerPublisherLexicon'];
+                }
+                foreach (array_slice($containerParts, 1) as $p) {
+                    if (self::hasInstitutionWord($p['text']) && !self::containerWordsIn($p['text'])) {
+                        $score += $evidence['containerPublisherLexicon'];
+                    }
+                }
+            }
             if (in_array(explode(' ', $container)[0], self::FUNCTION_WORDS, true)) {
                 $score += $evidence['containerOpensWithFunctionWord'];
             }
@@ -1059,9 +1199,72 @@ final class metcomponents_bibextract
 
     private const SEGMENT_FIELDS = ['title', 'containerTitle', 'volume', 'issue', 'pages', 'number', 'publisher'];
 
+    /** "12th European Conference on ...": an ordinal event name (referenceExtract.ts EVENT_OPENING). */
+    private const EVENT_OPENING = '/^\d{1,3}(?:st|nd|rd|th)\s+\S.*\b(?:[Cc]onference|[Ww]orkshop|[Mm]eeting|[Aa]ssembly|[Ss]ymposium|[Cc]ongress|[Cc]olloquium|[Cc]onvention|[Ss]chool)\b/u';
+
+    /** "(ERAD 2024). Book of Extended Abstracts": one container (referenceExtract.ts joinEventBooks). */
+    private static function joinEventBooks(array $parts): array
+    {
+        $out = [];
+        foreach ($parts as $part) {
+            $n = count($out);
+            if ($n > 0 && $part['sep'] === '.' && preg_match('/^In\b/u', $out[$n - 1]['text']) !== 1
+                && preg_match('/^(?:Book|Volume) of (?:Extended |Short )?Abstracts\b|^Proceedings\b/u', $part['text']) === 1
+                && (preg_match(self::EVENT_OPENING, $out[$n - 1]['text']) === 1 || self::test('conference', $out[$n - 1]['text']))) {
+                $out[$n - 1] = ['text' => (preg_replace('/\.$/u', '', $out[$n - 1]['text']) ?? '') . '. ' . $part['text'], 'sep' => $out[$n - 1]['sep']];
+                continue;
+            }
+            $out[] = $part;
+        }
+        return $out;
+    }
+
+    /** A labelled editor list lifted out of the tail (referenceExtract.ts liftEditors). */
+    private static function liftEditors(string $rest): array
+    {
+        if (preg_match('/(?:^|[,.;]\s+)(?:Editors?|Eds?\.)\s*:\s*/u', $rest, $m, PREG_OFFSET_CAPTURE) !== 1) {
+            return ['rest' => $rest, 'editor' => null, 'issues' => []];
+        }
+        $start = $m[0][1] + strlen($m[0][0]);
+        $after = substr($rest, $start);
+        preg_match_all('/,\s+/u', $after, $cm, PREG_OFFSET_CAPTURE);
+        $cuts = array_map(static fn ($c) => $c[1], $cm[0]);
+        $cuts[] = strlen(preg_replace('/\.$/u', '', $after) ?? $after);
+        foreach (array_reverse($cuts) as $cut) {
+            $run = substr($after, 0, $cut);
+            if (preg_match('/\p{Lu}[\p{Ll}-]*\.?$/u', $run) !== 1) {
+                continue;
+            }
+            $names = self::parseAuthorRun($run);
+            if ($names !== null && isset($names['names']) && !$names['incomplete']) {
+                $braced = false;
+                foreach ($names['names'] as $name) {
+                    if (str_starts_with($name, '{')) {
+                        $braced = true;
+                    }
+                }
+                if (!$braced) {
+                    return ['rest' => substr($rest, 0, $m[0][1]) . substr($after, $cut), 'editor' => implode('; ', $names['names']), 'issues' => []];
+                }
+            }
+        }
+        return ['rest' => $rest, 'editor' => null, 'issues' => ['editors-ambiguous']];
+    }
+
     private static function parseTail(string $rest, string $convention, ?string $year = null): array
     {
-        $parts = self::splitParts($rest);
+        $lifted = self::liftEditors($rest);
+        $tail = self::segmentTail($lifted['rest'], $convention, $year);
+        if ($lifted['editor'] !== null && !isset($tail['fields']['editor'])) {
+            $tail['fields']['editor'] = $lifted['editor'];
+        }
+        $tail['issues'] = array_merge($tail['issues'], $lifted['issues']);
+        return $tail;
+    }
+
+    private static function segmentTail(string $rest, string $convention, ?string $year = null): array
+    {
+        $parts = self::joinEventBooks(self::splitParts($rest));
         if ($parts === []) {
             return ['fields' => [], 'residual' => [], 'issues' => [], 'cues' => []];
         }
@@ -1071,6 +1274,15 @@ final class metcomponents_bibextract
         foreach ($parts as $i => $p) {
             if ($i > 0 && preg_match('/^In:?\s/u', $p['text']) === 1 && self::test('chapterIn', self::joinParts(array_slice($parts, $i)))) {
                 return self::parseChapter($parts, $i);
+            }
+        }
+        // "Title. Dissertation, University, Faculty, doi": a thesis statement
+        // as its own sentence ends the title; the rest describes the degree.
+        foreach ($parts as $i => $p) {
+            if ($i > 0 && $p['sep'] === '.' && self::isThesisStatement(preg_replace('/\.$/u', '', $p['text']) ?? '')) {
+                $details = self::classifyDetails(array_slice($parts, $i), $year);
+                $details['fields']['title'] = self::stripPeriod(self::joinParts(array_slice($parts, 0, $i)));
+                return ['fields' => $details['fields'], 'residual' => $details['residual'], 'issues' => [], 'cues' => $details['cues']];
             }
         }
         // "Title. Technical report, Institution": the kind of work, written
@@ -1094,12 +1306,62 @@ final class metcomponents_bibextract
                 }
             }
         }
-        $result = self::decide($candidates);
+        $result = self::decide(self::constrainedByHints($candidates));
         if ($kind !== []) {
             $result['residual'] = array_merge($kind, $result['residual']);
             $result['cues'][] = 'report';
         }
         return $result;
+    }
+
+    /** referenceExtract.ts corresponds(). */
+    private static function corresponds(?string $explicit, ?string $value, string $key): bool
+    {
+        if ($explicit === null || $explicit === '') {
+            return true;
+        }
+        if ($value === null || $value === '') {
+            return false;
+        }
+        $a = metcomponents_bibresolve::fold($explicit);
+        $b = metcomponents_bibresolve::fold($value);
+        if ($a === $b) {
+            return true;
+        }
+        if ($key === 'title') {
+            return false;
+        }
+        $fa = explode(' ', $a)[0];
+        $fb = explode(' ', $b)[0];
+        $sameStart = str_starts_with($fa, $fb) || str_starts_with($fb, $fa);
+        return $sameStart && (metcomponents_bibresolve::abbreviates($value, $explicit) || metcomponents_bibresolve::abbreviates($explicit, $value));
+    }
+
+    /** referenceExtract.ts constrainedByHints(). */
+    private static function constrainedByHints(array $candidates): array
+    {
+        $title = self::$hints['title'] ?? null;
+        $container = self::$hints['containerTitle'] ?? null;
+        if (($title ?? '') === '' && ($container ?? '') === '') {
+            return $candidates;
+        }
+        $fitting = array_values(array_filter($candidates, static fn(array $c): bool =>
+            self::corresponds($title, $c['fields']['title'] ?? null, 'title')
+            && self::corresponds($container, $c['fields']['containerTitle'] ?? null, 'containerTitle')));
+        if ($fitting !== []) {
+            return $fitting;
+        }
+        foreach (['containerTitle', 'title'] as $key) {
+            $hint = self::$hints[$key] ?? null;
+            if (($hint ?? '') === '') {
+                continue;
+            }
+            $one = array_values(array_filter($candidates, static fn(array $c): bool => self::corresponds($hint, $c['fields'][$key] ?? null, $key)));
+            if ($one !== []) {
+                return $one;
+            }
+        }
+        return $candidates;
     }
 
     private static function decide(array $candidates): array
@@ -1120,9 +1382,18 @@ final class metcomponents_bibextract
         $fields = $winner['fields'];
         $issues = [];
         $residual = $winner['residual'];
+        // A container is named: one with no letter is a locator, and the
+        // split that produced it is wrong (referenceExtract.ts decide()).
+        // A phrase saying where the work can be had is not the name of
+        // what holds it (referenceExtract.ts).
+        $leadIn = isset($winner['fields']['containerTitle'])
+            && preg_match('/\bavailable (?:online |electronically )?(?:from|at|via)\b/u', $winner['fields']['containerTitle']) === 1;
+        $unnamed = isset($winner['fields']['containerTitle'])
+            && preg_match('/\p{L}/u', (string) $winner['fields']['containerTitle']) !== 1;
         foreach (self::SEGMENT_FIELDS as $key) {
             $values = array_unique(array_map(static fn(array $c): string => (string) ($c['fields'][$key] ?? ''), $competitors));
-            if (count($values) > 1) {
+            if (count($values) > 1 || ($unnamed && ($key === 'title' || $key === 'containerTitle'))
+                || ($leadIn && $key === 'containerTitle')) {
                 // The field is left unset, but its text stays on the page.
                 $text = $winner['fields'][$key] ?? null;
                 if (is_string($text) && $text !== '') {
@@ -1143,14 +1414,18 @@ final class metcomponents_bibextract
         $issues = [];
         $residual = [];
         if (self::test('chapterIn', $after, $m)) {
-            $editors = self::parseAuthorRun($m[1]);
+            // "In: Clouds and Climate, A. Roe (Ed.), Springer": the book's
+            // title leads its editors (referenceExtract.ts BOOK_BEFORE_EDITORS).
+            $lead = preg_match('/^((?:(?!\b\p{Lu}\.)[^,])+?\s[^,]+?),\s+(\p{Lu}\.(?:\s?-?\p{Lu}\.)*\s+\p{Lu}.*)$/u', $m[1], $lm) === 1;
+            $run = $lead ? $lm[2] : $m[1];
+            $editors = self::parseAuthorRun($run);
             if ($editors !== null && isset($editors['names']) && !$editors['incomplete']) {
                 $fields['editor'] = implode('; ', $editors['names']);
             } else {
                 $issues[] = 'editors-ambiguous';
-                $residual[] = $m[1];
+                $residual[] = $run;
             }
-            $book = $m[2];
+            $book = $lead ? $lm[1] . ', ' . $m[2] : $m[2];
         } else {
             $book = preg_replace('/^In:?\s+/u', '', $after) ?? $after;
         }
@@ -1185,11 +1460,8 @@ final class metcomponents_bibextract
                     break;
                 case 'phdthesis':
                     if ($has('thesis') || self::test('thesis', $text)) {
-                        if (preg_match('/Master|M\.?Sc|Diplom|Bachelor|B\.?Sc/u', $text) === 1) {
-                            $type = 'mastersthesis';
-                        } else {
-                            $type = preg_match('/Ph\.?\s?D|Dissertation|Doktor|Doctoral/u', $text) === 1 ? 'phdthesis' : 'thesis';
-                        }
+                        $phrase = preg_match(self::pattern('thesis'), $text, $m) === 1 ? $m[0] : '';
+                        $type = self::thesisType($phrase);
                     }
                     break;
                 case 'techreport':
@@ -1197,8 +1469,16 @@ final class metcomponents_bibextract
                         $type = 'techreport';
                     }
                     break;
+                case 'repository':
+                    // referenceExtract.ts: a repository DOI with no volume or
+                    // pages is no article; "" abstains.
+                    $prefix = isset($fields['doi']) ? explode('/', (string) $fields['doi'])[0] : '';
+                    if ($prefix !== '' && in_array($prefix, self::rules()['repositoryDoiPrefixes']['prefixes'], true) && !isset($fields['volume']) && !isset($fields['pages'])) {
+                        $type = isset($fields['version']) || isset($fields['processingLevel']) ? 'dataset' : '';
+                    }
+                    break;
                 case 'dataset':
-                    $type = self::test('dataset', $text) ? 'dataset' : null;
+                    $type = self::test('dataset', $text) || $has('dataset') ? 'dataset' : null;
                     break;
                 case 'software':
                     $type = self::test('software', $text) ? 'software' : null;
@@ -1213,7 +1493,7 @@ final class metcomponents_bibextract
                     $type = $preprint ? 'preprint' : null;
                     break;
                 case 'inproceedings':
-                    $type = $container !== '' && self::test('conference', $container) ? 'inproceedings' : null;
+                    $type = $container !== '' && (self::test('conference', $container) || (isset($fields['eventDate']) && !isset($fields['volume']))) ? 'inproceedings' : null;
                     break;
                 case 'article':
                     $type = $container !== '' && (isset($fields['volume']) || isset($fields['pages']) || isset($fields['doi'])) ? 'article' : null;
@@ -1222,11 +1502,19 @@ final class metcomponents_bibextract
                     $type = isset($fields['arxiv']) && $container === '' ? 'preprint' : null;
                     break;
                 case 'book':
-                    $type = $container === '' && (isset($fields['isbn']) || isset($fields['publisher'])) ? 'book' : null;
+                    // An event date: a talk or a proceedings paper, not a book.
+                    $type = $container === '' && !isset($fields['eventDate']) && (isset($fields['isbn']) || isset($fields['publisher'])) ? 'book' : null;
                     break;
             }
+            if ($type === '') {
+                return [];
+            }
             if ($type !== null) {
-                return ['type' => $type, 'basis' => $basis];
+                // A container with only a DOI, or a bare publisher: generic
+                // evidence (referenceExtract.ts inferType()).
+                $weak = ($basis === 'article' && !isset($fields['volume']) && !isset($fields['pages']))
+                    || ($basis === 'book' && !isset($fields['isbn']));
+                return ['type' => $type, 'basis' => $basis] + ($weak ? ['weak' => true] : []);
             }
         }
         return [];
@@ -1249,7 +1537,35 @@ final class metcomponents_bibextract
         return preg_replace('~[/.,;]+$~u', '', $key) ?? $key;
     }
 
-    private static function liftIdentifiers(array $body, array &$fields, array &$residual): string
+    /** referenceExtract.ts relatedRoleBefore(): the role a phrase right
+     * before an address names ("..., Data: "), with where it starts. */
+    private static function relatedRoleBefore(array $chars, int $at): ?array
+    {
+        static $pattern = null;
+        static $roles = null;
+        if ($pattern === null) {
+            $roles = array_filter(self::rules()['relatedRoles'] ?? [], 'is_array');
+            $words = array_merge(...array_values($roles));
+            usort($words, static fn($a, $b) => mb_strlen($b, 'UTF-8') <=> mb_strlen($a, 'UTF-8'));
+            $alternatives = array_map(static fn($w) => str_replace(' ', '\s+', preg_quote((string) $w, '~')), $words);
+            $pattern = '~(^|[\s,.;(])((' . implode('|', $alternatives) . ')((?:\s+(?:is|are))?\s+(?:available|accessible|archived|deposited)\s+(?:at|from|on|in|via))?)(\s*:)?\s*$~iu';
+        }
+        $from = max(0, $at - 60);
+        $before = implode('', array_slice($chars, $from, $at - $from));
+        if (preg_match($pattern, $before, $m, PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL) !== 1 || (($m[4][0] ?? '') === '' && ($m[5][0] ?? '') === '')) {
+            return null;
+        }
+        $label = $m[2][0];
+        $folded = preg_replace('/\s+/u', ' ', mb_strtolower($m[3][0], 'UTF-8'));
+        foreach ($roles as $role => $words) {
+            if (in_array($folded, $words, true)) {
+                return ['role' => $role, 'label' => $label, 'start' => $from + mb_strlen(substr($before, 0, $m[2][1]), 'UTF-8')];
+            }
+        }
+        return null;
+    }
+
+    private static function liftIdentifiers(array $body, array &$fields, array &$residual, array &$issues = []): string
     {
         $chars = self::codePoints($body['text']);
         $drop = [];
@@ -1264,6 +1580,25 @@ final class metcomponents_bibextract
             $labelIsAddress = preg_match('/^(?:doi|link|here|online|pdf|full ?text|url|web(?:site)?)$/iu', self::clean($label)) === 1
                 || $label === $href
                 || (preg_match('~^(?:https?://|www\.|doi:|10\.\d)~iu', $label) === 1 && self::addressKey($label) === self::addressKey($href));
+            // "Data: https://...": a related link, its words kept.
+            $related = $labelIsAddress ? self::relatedRoleBefore($chars, $link['start']) : null;
+            // "..., code [[https://...]]": words run straight into the
+            // address (referenceExtract.ts ADDRESS_LEAD_IN).
+            if ($related === null && $labelIsAddress) {
+                $from = max(0, $link['start'] - 40);
+                $before = implode('', array_slice($chars, $from, $link['start'] - $from));
+                if (preg_match('/\p{L}\s*$/u', $before) === 1 && preg_match('/(?:^|[\s(])(?:doi|url|online|see|available(?:\s+online)?\s+(?:at|from|via)|(?:retrieved|accessed|abgerufen)(?:\s+(?:online|on|am))?(?:\s+[\p{L}\d.]+,?){0,4}?\s+(?:from|at|via|von))\s*$/iu', $before) !== 1) {
+                    $issues[] = 'address-introduced';
+                }
+            }
+            if ($related !== null && preg_match('~^https?://~iu', $href) === 1) {
+                $line = $related['role'] . "\t" . $related['label'] . "\t" . self::trimIdentifier($href);
+                $fields['related'] = isset($fields['related']) ? $fields['related'] . "\n" . $line : $line;
+                for ($i = $related['start']; $i < $link['end']; $i++) {
+                    $drop[$i] = true;
+                }
+                continue;
+            }
             if ($doi) {
                 $value = self::normalizeDoi(self::trimIdentifier($dm[1]));
                 if (!isset($fields['doi'])) {
@@ -1389,9 +1724,22 @@ final class metcomponents_bibextract
      *
      * @param string|array $input
      */
-    public static function extract($input): array
+    /** Explicit metadata that informs segmentation (constrainedByHints()). */
+    private static array $hints = [];
+    /** The texts the authored body sets in italics (container evidence). */
+    private static array $italics = [];
+
+    public static function extract($input, array $hints = []): array
     {
+        self::$hints = $hints;
         $body = is_string($input) ? self::bodyModel([['text' => $input]]) : $input;
+        self::$italics = [];
+        foreach ($body['spans'] ?? [] as $span) {
+            if (($span['kind'] ?? '') === 'i') {
+                $chars = mb_str_split($body['text'], 1, 'UTF-8');
+                self::$italics[self::clean(implode('', array_slice($chars, $span['start'], $span['end'] - $span['start'])))] = true;
+            }
+        }
         $fields = [];
         $issues = [];
         $residual = [];
@@ -1402,15 +1750,58 @@ final class metcomponents_bibextract
         if (self::cpLength($body['text']) > self::rules()['limits']['maxLength']) {
             return ['fields' => [], 'issues' => ['too-long'], 'residual' => [$body['text']], 'evidence' => []];
         }
-        $text = self::liftIdentifiers($body, $fields, $residual);
+        $text = self::liftIdentifiers($body, $fields, $residual, $issues);
         $done = static function (?array $tail) use (&$fields, &$issues, &$residual, &$evidence, $text): array {
+            // A year in parentheses among the locators that differs from
+            // the one read after the authors (referenceExtract.ts).
+            if (isset($fields['year'], $fields['title']) && ($at = strpos($text, $fields['title'])) !== false) {
+                $after = substr($text, $at + strlen($fields['title']));
+                if (preg_match('/\((1[6-9]\d\d|20\d\d)\)/u', $after, $other) === 1 && $other[1] !== $fields['year']) {
+                    $issues[] = 'ambiguous:year';
+                }
+            }
+            // A second year written as the author-year separator inside
+            // the title ("..., 2025: rest of title").
+            if (isset($fields['year'], $fields['title'])
+                && preg_match('/, (1[6-9]\d\d|20\d\d)[a-z]?: /u', $fields['title'], $inTitle) === 1
+                && $inTitle[1] !== $fields['year']) {
+                $issues[] = 'ambiguous:year';
+            }
             // Type cue words count outside the title only: "A dataset of
             // ..." or "... of a preprint" names the subject, not the kind.
+            // The entry's closing period took the abbreviation's; the authored
+            // italics show it belongs to the name (referenceExtract.ts).
+            if (isset($fields['containerTitle']) && !str_ends_with($fields['containerTitle'], '.') && isset(self::$italics[$fields['containerTitle'] . '.'])) {
+                $fields['containerTitle'] .= '.';
+            }
             $cueText = isset($fields['title']) ? self::replaceFirst($fields['title'], ' ', $text) : $text;
-            $type = self::inferType($fields, $tail['cues'] ?? [], $cueText);
-            if (isset($type['type'])) {
+            $cues = $tail['cues'] ?? [];
+            // "Level 0 data for: ...": the title names the processing level
+            // and keeps it (referenceExtract.ts TITLE_LEVEL).
+            if (isset($fields['title']) && !isset($fields['processingLevel']) && preg_match('~^(level[-\s]?\d[a-z]?)\s+data\s+(?:for|of)\b~iu', $fields['title'], $lm) === 1) {
+                $fields['processingLevel'] = $lm[1];
+                $cues[] = 'dataset';
+            }
+            // Specific evidence, then the collection's hint, then weak
+            // generic evidence, then abstention (referenceExtract.ts).
+            $type = self::inferType($fields, $cues, $cueText);
+            if (isset($type['type']) && !empty($type['weak']) && (self::$hints['type'] ?? '') !== '') {
+                $fields['type'] = self::$hints['type'];
+                $evidence['typeBasis'] = 'hint';
+            } elseif (isset($type['type'])) {
                 $fields['type'] = $type['type'];
                 $evidence['typeBasis'] = $type['basis'];
+            } elseif ((self::$hints['type'] ?? '') !== '') {
+                // The collection says what it holds; the entry says nothing else.
+                $fields['type'] = self::$hints['type'];
+                $evidence['typeBasis'] = 'hint';
+            }
+            // "..., University of Leipzig": a thesis's institution is its school.
+            if (preg_match('/thesis$/u', (string) ($fields['type'] ?? '')) === 1 && !isset($fields['publisher'])
+                && isset($fields['containerTitle']) && self::hasInstitutionWord($fields['containerTitle'])
+                && !isset($fields['volume']) && !isset($fields['pages'])) {
+                $fields['publisher'] = $fields['containerTitle'];
+                unset($fields['containerTitle']);
             }
             return ['fields' => $fields, 'issues' => $issues, 'residual' => $residual, 'evidence' => $evidence];
         };

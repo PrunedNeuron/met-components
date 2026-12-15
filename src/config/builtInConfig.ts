@@ -283,6 +283,8 @@ export const bibliographyDefaults: BibliographyDefaults = {
   containerStyle: "italic",
   titleStyle: "plain",
   doiStyle: "url",
+  linkTarget: "new-tab",
+  profile: "meteo",
   extract: "auto",
   exports: "bibtex",
 };

@@ -1233,6 +1233,31 @@ assertRenders(
     'Seifert, A., F. Jakub, &amp; S. Kneifel, 2026: Title',
 );
 assertRenders(
+    'profile="surname-ampersand" on the bibliography gives surname-first authors joined with &',
+    $referenceWithAuthors(' profile="surname-ampersand"', ''),
+    'Seifert, A., Jakub, F., &amp; Kneifel, S., 2026: Title',
+);
+assertRenders(
+    'profile="\$aliases" is no profile',
+    $referenceWithAuthors(' profile="\$aliases"', ''),
+    'Seifert, A., F. Jakub, and S. Kneifel, 2026: Title',
+);
+assertRenders(
+    'profile="apa" on the bibliography (the former name) gives surname-first authors joined with &',
+    $referenceWithAuthors(' profile="apa"', ''),
+    'Seifert, A., Jakub, F., &amp; Kneifel, S., 2026: Title',
+);
+assertRenders(
+    'a bibliography\'s own author-style beats its profile',
+    $referenceWithAuthors(' profile="apa" author-style="meteo"', ''),
+    'Seifert, A., F. Jakub, &amp; S. Kneifel, 2026: Title',
+);
+assertRenders(
+    'a reference\'s profile beats its bibliography\'s settings, and an unknown profile is ignored',
+    $referenceWithAuthors(' author-conjunction="none" profile="nope"', ' profile="apa"'),
+    'Seifert, A., Jakub, F., &amp; Kneifel, S., 2026: Title',
+);
+assertRenders(
     'two generated authors read "A and B" without a comma',
     "<met reference id=\"two\" authors=\"Seifert, A.; Kneifel, S.\" year=\"2026\" publication-title=\"Title\">\n</met>",
     'Seifert, A. and S. Kneifel, 2026: Title',
@@ -2842,7 +2867,7 @@ assertHtml('a legacy string body (cached instructions) is still a body: manual k
 $chen = 'Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.';
 $html = renderWiki("<met bibliography variant=\"legacy\" extract=\"auto\">\n<met reference id=\"chen2021\">\n$chen\n</met>\n</met>");
 assertHtml('extract="auto": the raw extraction travels with the fingerprint of its body, apart from the authored attributes', $html, [
-    'data-met-extracted="{&quot;v&quot;:4,&quot;fp&quot;:&quot;',
+    'data-met-extracted="{&quot;v&quot;:' . metcomponents_bibextract::version() . ',&quot;fp&quot;:&quot;',
     '&quot;year&quot;:&quot;2021&quot;',
     '&quot;doi&quot;:&quot;10.1175/JHM-D-20-0299.1&quot;',
     '&quot;containerTitle&quot;:&quot;Journal of Hydrometeorology&quot;',
@@ -2895,9 +2920,9 @@ assertHtml('a body that cannot be reconstructed stays as written', $html, ['not 
 $html = renderWiki('<met bibliography container-style="plain" title-style="quoted"><met reference id="r1" authors="Doe, J." year="2020" publication-title="A title" container-title="A Journal" volume="1" pages="2-3"></met></met>');
 assertHtml('container-style and title-style shape the generated entry', $html, ['Doe, J., 2020: “A title”, A Journal, 1, 2-3.'], ['<i>A Journal</i>'], false);
 $html = renderWiki('<met bibliography doi-style="label"><met reference id="r3" year="2020" doi="10.1/x"></met><met reference id="r4" year="2020" doi="10.1/y" doi-style="link"></met></met>');
-assertHtml('doi-style sets the DOI text and keeps the doi.org link', $html, ['2020, DOI:<a class="urlextern" href="https://doi.org/10.1/x">10.1/x</a>.', '2020,<a class="urlextern" href="https://doi.org/10.1/y">DOI</a>.'], ['>https://doi.org/10.1/x<'], false);
+assertHtml('doi-style sets the DOI text and keeps the doi.org link', $html, ['2020, DOI:<a class="urlextern" href="https://doi.org/10.1/x" target="_blank" rel="noopener noreferrer">10.1/x</a>.', '2020,<a class="urlextern" href="https://doi.org/10.1/y" target="_blank" rel="noopener noreferrer">DOI</a>.'], ['>https://doi.org/10.1/x<'], false);
 $html = renderWiki('<met bibliography><met reference id="r5" year="1985" doi="https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2"></met><met reference id="r6" year="2020" url="https://example.org/caf%C3%A9%2Fx"></met></met>');
-assertHtml('an escaped DOI or URL reads unescaped and links encoded', $html, ['href="https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2">https://doi.org/10.1175/1520-0426(1985)002&lt;0357:DRSLIC&gt;2.0.CO;2</a>', 'href="https://example.org/caf%C3%A9%2Fx">https://example.org/café%2Fx</a>'], ['%25'], false);
+assertHtml('an escaped DOI or URL reads unescaped and links encoded', $html, ['href="https://doi.org/10.1175/1520-0426%281985%29002%3C0357%3ADRSLIC%3E2.0.CO%3B2" target="_blank" rel="noopener noreferrer">https://doi.org/10.1175/1520-0426(1985)002&lt;0357:DRSLIC&gt;2.0.CO;2</a>', 'href="https://example.org/caf%C3%A9%2Fx" target="_blank" rel="noopener noreferrer">https://example.org/café%2Fx</a>'], ['%25'], false);
 $html = renderWiki('<met bibliography><met reference id="r2" authors="{World Meteorological Organization}" year="2017" publication-title="International Cloud Atlas"></met></met>');
 assertHtml('an institutional author is shown without its braces', $html, ['World Meteorological Organization, 2017: International Cloud Atlas.'], ['">{World'], false);
 
@@ -2977,7 +3002,7 @@ if ($pipelinePath === null) {
         $defaults = metcomponents_bibextract::rules()['presentationDefaults'];
         foreach ($pipelineCases['cases'] as $case) {
             $presentation = $case['presentation'] + $defaults;
-            $resolution = metcomponents_component_manifest::resolveReference($case['attrs'], $case['pieces'], $presentation['extract']);
+            $resolution = metcomponents_component_manifest::resolveReference($case['attrs'], $case['pieces'], $presentation['extract'], (string) ($presentation['typeHint'] ?? ''));
             $record = $resolution['record'];
             $shown = [];
             $unplaced = [];
@@ -3103,12 +3128,137 @@ if ($doiPath === null) {
                 echo '  FAIL  link text: ' . $case['input'] . "\n";
             }
         }
+        foreach ($doiCases['bareDois'] ?? [] as $case) {
+            $got = [];
+            foreach (metcomponents_component_manifest::referenceEnhancements($case['body'], [], 'italic') as $e) {
+                if ($e['kind'] === 'doi') {
+                    $got[] = ['text' => $e['text'], 'href' => $e['href']];
+                }
+            }
+            if ($got !== $case['links']) {
+                $doiFailures++;
+                echo '  FAIL  bare DOI: ' . $case['body'] . "\n        got: " . json_encode($got, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            }
+        }
         $failures += $doiFailures;
         if ($doiFailures === 0) {
-            echo '  PASS  all ' . (count($doiCases['dois']) + count($doiCases['links'])) . " shared DOI fixtures\n";
+            echo '  PASS  all ' . (count($doiCases['dois']) + count($doiCases['links']) + count($doiCases['bareDois'] ?? [])) . " shared DOI fixtures\n";
         }
     }
 }
+
+echo "container formatting (shared enhance.json)\n";
+$enhancePath = $extractPath === null ? null : dirname($extractPath) . '/enhance.json';
+$enhanceCases = $enhancePath !== null && is_file($enhancePath) ? json_decode((string) file_get_contents($enhancePath), true) : ['containers' => []];
+if ($enhanceCases['containers'] === []) {
+    echo "  FAIL  enhance.json not found\n";
+    $failures++;
+}
+$enhanceFailures = 0;
+foreach ($enhanceCases['containers'] as $case) {
+    $got = null;
+    foreach (metcomponents_component_manifest::referenceEnhancements($case['body'], $case['record'], 'italic') as $e) {
+        if ($e['kind'] === 'container') {
+            $got = $e['text'];
+        }
+    }
+    if ($got !== $case['container']) {
+        $enhanceFailures++;
+        echo '  FAIL  ' . $case['name'] . "\n        got: " . json_encode($got, JSON_UNESCAPED_UNICODE) . "\n";
+    }
+}
+$failures += $enhanceFailures;
+if ($enhanceFailures === 0) {
+    echo '  PASS  all ' . count($enhanceCases['containers']) . " shared container fixtures\n";
+}
+
+echo "reference link target\n";
+$linkRef = '<met reference id="lt" authors="Doe, J." year="2020" publication-title="A study" container-title="J. Atmos. Sci." doi="10.1175/x" type="article">' . "\n</met>";
+assertRenders(
+    'generated reference links open in a new tab by default',
+    "<met bibliography>\n$linkRef\n</met>",
+    'href="https://doi.org/10.1175/x" target="_blank" rel="noopener noreferrer"',
+);
+assertRenders(
+    'link-target="same-tab" on the bibliography keeps links in the same tab',
+    "<met bibliography link-target=\"same-tab\">\n$linkRef\n</met>",
+    'href="https://doi.org/10.1175/x">',
+    ['target="_blank"'],
+);
+assertRenders(
+    'a reference\'s own link-target wins over its bibliography',
+    "<met bibliography link-target=\"same-tab\">\n" . str_replace('type="article"', 'type="article" link-target="new-tab"', $linkRef) . "\n</met>",
+    'target="_blank"',
+);
+
+echo "bibliography list ingestion\n";
+$ingestSource = "<met bibliography>\n<met reference id=\"a\">\nDoe, J., 2020: A title. //J. Atmos. Sci.//, 77, 1-2.\n</met>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n  * Parent\n    * child\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n</met>";
+$ingestHash = metcomponents_bibextract::textHash('Roe, J., 2021: B title. Mon. Wea. Rev., 7, 1-2.');
+assertRenders(
+    'a plain list item inside a bibliography becomes an anonymous reference anchored on its text',
+    $ingestSource,
+    '<met-reference id="ref-' . $ingestHash . '" data-met-reference-display="generated"',
+);
+assertRenders(
+    'the same text twice gets a second, distinct anchor',
+    $ingestSource,
+    'id="ref-' . $ingestHash . '-2"',
+);
+$reserved = "<met figure id=\"ref-$ingestHash\">\n</met>\n<met bibliography>\n  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n</met>";
+assertRenders(
+    'an anonymous anchor never reuses an id another component already holds',
+    $reserved,
+    'id="ref-' . $ingestHash . '-2"',
+);
+$triple = "<met bibliography>\n" . str_repeat("  * Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n", 3) . "</met>";
+assertRenders(
+    'repeats take base, -2, -3 in order',
+    $triple,
+    'id="ref-' . $ingestHash . '-3"',
+);
+$bigStart = microtime(true);
+renderWiki("<met bibliography>\n" . str_repeat("  * Roe, J., 2021: B title.\n", 1500) . "</met>");
+$bigSeconds = microtime(true) - $bigStart;
+if ($bigSeconds < 10) {
+    echo "  PASS  1500 identical items are ingested in " . round($bigSeconds, 2) . "s\n";
+} else {
+    $failures++;
+    echo "  FAIL  1500 identical items took " . round($bigSeconds, 2) . "s\n";
+}
+assertRenders(
+    'an item with a nested list is kept as authored, in place',
+    $ingestSource,
+    '<li class="level1 node"><div class="li"> Parent</div>',
+);
+assertRenders(
+    'ingested items keep their authored inline markup as the body',
+    $ingestSource,
+    '<em>Mon. Wea. Rev.</em>',
+);
+assertRenders(
+    'ingest="off" keeps the list as authored',
+    "<met bibliography ingest=\"off\">\n  * Roe, J., 2021: B title.\n</met>",
+    '<li class="level1"><div class="li"> Roe, J., 2021: B title.</div>',
+    ['<met-reference'],
+);
+assertRenders(
+    'an ordered list is ingested too',
+    "<met bibliography>\n  - Roe, J., 2021: B title.\n</met>",
+    '<met-reference id="ref-',
+    ['<ol'],
+);
+assertRenders(
+    'an ordered list mixing plain and nested items stays as authored, numbered in order',
+    "<met bibliography>\n  - Roe, J., 2021: B title. //Mon. Wea. Rev.//, 7, 1-2.\n  - Parent\n    - child\n  - Poe, J., 2022: C title. //Mon. Wea. Rev.//, 8, 1-2.\n</met>",
+    '<li class="level1"><div class="li"> Roe, J., 2021: B title.',
+    ['<met-reference id="ref-', '</ol>' . "\n" . '<ol'],
+);
+assertRenders(
+    'a list inside any other container is still dropped',
+    "<met figure-grid>\n  * stray\n</met>",
+    '<met-figure-grid></met-figure-grid>',
+    ['stray'],
+);
 
 // Golden file: the exact P4 markup the browser tests load, kept in sync
 // with the plugin by this very comparison (set MET_UPDATE_GOLDEN=1 to

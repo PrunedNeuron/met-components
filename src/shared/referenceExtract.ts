@@ -36,8 +36,9 @@
  */
 
 import rules from "./bibliographyRules.json";
-import { normalizeDoi } from "./doi";
+import { normalizeDoi, trimIdentifier } from "./doi";
 import { type BodyModel, bodyModelFromText } from "./referenceBody";
+import { abbreviates, fold } from "./referenceResolve";
 
 export type { BodyModel, BodyPiece } from "./referenceBody";
 
@@ -66,6 +67,20 @@ export type ExtractedFields = {
   arxiv?: string;
   isbn?: string;
   issn?: string;
+  genre?: string;
+  /** "Version 1.2", "v3.0": the release of a dataset or software. */
+  version?: string;
+  /** "Level 2", "L1B": how far a dataset has been processed. */
+  processingLevel?: string;
+  /** Related addresses, one per line: `role\tlabel as written\turl`
+   * ("Data: https://..." -> `data\tData\thttps://...`). */
+  related?: string;
+  /** When an event took place ("4–9 September 2022"). */
+  eventDate?: string;
+  /** Where it took place ("Bonn, Germany", "online"). */
+  eventPlace?: string;
+  /** How the work was given there ("oral presentation", "poster"). */
+  presentation?: string;
   pmid?: string;
   type?: string;
 };
@@ -120,6 +135,22 @@ const BARE_NUMBER = pattern("bareNumber");
 const REPORT_NUMBER = pattern("reportNumber");
 const REPORT_CODE = pattern("reportCode");
 const THESIS = pattern("thesis");
+
+/**
+ * The thesis type its own words name ("Bachelor's thesis", "B.Sc.
+ * thesis", "Masterarbeit", "PhD dissertation"), whatever their case. Only
+ * the degree words attached to the thesis phrase count, never a "Master"
+ * elsewhere in the entry. A bachelor's thesis has no BibTeX type of its
+ * own: it is the generic `thesis` (its words stay in `genre`).
+ * MIRRORED by bibextract.php thesisType().
+ */
+function thesisType(phrase: string): string {
+  if (/\b(?:bachelor|b\.?\s?sc\b|b\.?\s?a\.)/iu.test(phrase)) return "thesis";
+  if (/\b(?:master|m\.?\s?sc\b|diplom)/iu.test(phrase)) return "mastersthesis";
+  if (/\b(?:ph\.?\s?d|doctoral|doktor)|^dissertation/iu.test(phrase))
+    return "phdthesis";
+  return "thesis";
+}
 const CHAPTER_IN = pattern("chapterIn");
 const DATASET = pattern("dataset", "iu");
 const SOFTWARE = pattern("software");
@@ -127,6 +158,9 @@ const PREPRINT = pattern("preprint");
 const CONFERENCE = pattern("conference");
 const BRACKET_NOTE = pattern("bracketNote");
 const SHORT_NAME = /^\p{Lu}[\p{L}-]*(?: \p{Lu}[\p{L}-]*){0,2}\.?$/u;
+/** A part that only states a degree ("Dissertation", "Ph.D. thesis"). */
+const isThesisStatement = (text: string) =>
+  THESIS.test(text) && text.replace(THESIS, "").trim() === "";
 const REPORT_KIND =
   /^(?:(?:technical|scientific|internal|final|project)\s+)?report$/iu;
 
@@ -172,30 +206,6 @@ const FUNCTION_WORDS = new Set([
 
 const clean = (value: string) => value.replace(/\s+/gu, " ").trim();
 const codePoints = (value: string) => Array.from(value);
-
-/** Drops sentence punctuation after an identifier, and a closing bracket
- * with no opening partner (`(..., doi:10.1/x)`), but keeps legitimate DOI
- * punctuation such as `10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2`. */
-export function trimIdentifier(value: string): string {
-  let out = value;
-  for (;;) {
-    const before = out;
-    out = out.replace(/[.,;:]+$/u, "");
-    for (const [open, close] of [
-      ["(", ")"],
-      ["[", "]"],
-      ["<", ">"],
-    ] as const) {
-      if (
-        out.endsWith(close) &&
-        out.split(open).length < out.split(close).length
-      ) {
-        out = out.slice(0, -1);
-      }
-    }
-    if (out === before) return out;
-  }
-}
 
 /** ISBN-10/13 checksum. */
 function validIsbn(raw: string): string | undefined {
@@ -272,7 +282,7 @@ function isFamily(token: string): boolean {
 
 const hasInstitutionWord = (token: string) =>
   token
-    .replace(/[(),.]/gu, " ")
+    .replace(/[(),.-]/gu, " ")
     .split(" ")
     .some((word) => INSTITUTION_WORDS.has(word));
 
@@ -386,7 +396,29 @@ type AuthorParse =
  * found (two kept per position): one distinct parse is the answer, two
  * mean the run is ambiguous, none means it is not an author run.
  */
+/** "B. Poe, …, and Z. Zoe": names left out in the middle of a list. */
+const AUTHOR_GAP =
+  /\s*[,;]?\s*(?:\[(?:\.\.\.|\u2026)\]|\.\.\.|\u2026)\s*[,;]?\s*(?:(?:and|&|und)\s+)?/u;
+
 export function parseAuthorRun(run: string): AuthorParse {
+  // Names left out between named ones: each side is a list of its own,
+  // and the gap keeps its place ("…") so no name moves.
+  const gap = AUTHOR_GAP.exec(run);
+  if (gap) {
+    const left = run.slice(0, gap.index);
+    const right = run.slice(gap.index + gap[0].length);
+    if (/\p{L}/u.test(left) && /\p{L}{2}/u.test(right)) {
+      const before = parseAuthorRun(left);
+      const after = parseAuthorRun(right);
+      if (!before || !after) return undefined;
+      if ("ambiguous" in before || "ambiguous" in after)
+        return { ambiguous: true };
+      return {
+        names: [...before.names, "\u2026", ...after.names],
+        incomplete: true,
+      };
+    }
+  }
   let text = clean(run)
     .replace(/[,;:]\s*$/u, "")
     // "F. E.Scarsi": a missing space after an initial.
@@ -633,12 +665,25 @@ const stripPeriod = (value: string) =>
 function containerName(value: string): string {
   const words = value.split(" ");
   const last = words[words.length - 1] ?? "";
+  // "J. Hydrometeor.": a long final abbreviation counts too once an
+  // earlier word of the name is abbreviated.
   const abbreviated =
     isAbbreviation(last) ||
-    (/^\p{Lu}\p{Ll}{0,8}\.$/u.test(last) &&
+    (/^\p{Lu}\p{Ll}{0,12}\.$/u.test(last) &&
       words.slice(0, -1).some((w) => /^\p{Lu}\p{Ll}{0,8}\.$/u.test(w)));
   return abbreviated ? value : value.replace(/\.$/u, "");
 }
+
+/** "124: 14072-14101", "124(24): 14072-14101". */
+const VOLUME_PAGES = /^(\d{1,4})(?:\s*\(([\w–-]+)\))?:\s*(.+)$/u;
+/** "[preprint]", "[submitted]", "(in press)" standing alone. */
+const BRACKET_STATUS =
+  /^[[(](preprint|in press|submitted|accepted|in review|under review)[\])]$/iu;
+
+/** "[preprint]" says less than "Submitted to Tellus": the more specific
+ * status wins, whichever the text states first. */
+const moreSpecificStatus = (current: string | undefined, next: string) =>
+  !current || current === "preprint" ? next : current;
 
 const statusName = (word: string) =>
   (rules.statuses as Record<string, string>)[word.toLowerCase()] ??
@@ -658,7 +703,9 @@ type DetailResult = {
 };
 
 /** Pages "2617-2631": both ends numeric and ascending (abbreviated ends too). */
-function pagesRange(text: string): string | undefined {
+function pagesRange(raw: string): string | undefined {
+  // "14 072–14 101": thousands grouped with a (thin) space.
+  const text = raw.replace(/(?<=\d)[ \u2009\u202f](?=\d{3}(?!\d))/gu, "");
   const m = PAGES_RANGE.exec(text);
   if (!m) return undefined;
   const start = m[2] as string;
@@ -671,6 +718,39 @@ function pagesRange(text: string): string | undefined {
 
 const escapeRegExp = (value: string) =>
   value.replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&");
+
+const RELATED_ROLES = Object.entries(rules.relatedRoles).filter(
+  (entry): entry is [string, string[]] => Array.isArray(entry[1]),
+);
+/** A role phrase ending right before an address: "..., Data: " or
+ * "..., data are available at ". Without the verb a colon is required. */
+const RELATED_BEFORE = new RegExp(
+  `(^|[\\s,.;(])((${RELATED_ROLES.flatMap(([, words]) => words)
+    .sort((a, b) => b.length - a.length)
+    .map((word) => escapeRegExp(word).replace(/ /gu, "\\s+"))
+    .join(
+      "|",
+    )})((?:\\s+(?:is|are))?\\s+(?:available|accessible|archived|deposited)\\s+(?:at|from|on|in|via))?)(\\s*:)?\\s*$`,
+  "iu",
+);
+
+/** The role a phrase right before an address names, with where it starts. */
+function relatedRoleBefore(
+  chars: readonly string[],
+  at: number,
+): { role: string; label: string; start: number } | undefined {
+  const from = Math.max(0, at - 60);
+  const before = chars.slice(from, at).join("");
+  const m = RELATED_BEFORE.exec(before);
+  if (!m || (!m[4] && !m[5])) return undefined;
+  const folded = (m[3] as string).toLowerCase().replace(/\s+/gu, " ");
+  const role = RELATED_ROLES.find(([, words]) => words.includes(folded))?.[0];
+  if (!role) return undefined;
+  const offset = codePoints(
+    before.slice(0, m.index + (m[1] as string).length),
+  ).length;
+  return { role, label: m[2] as string, start: from + offset };
+}
 
 function publisherLike(text: string): boolean {
   return PUBLISHER_WORDS.some((word) =>
@@ -685,7 +765,17 @@ const EVENT_DATE = new RegExp(
   "iu",
 );
 const PRESENTATION =
-  /^(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?$|^(?:talk|presentation|abstract)$/iu;
+  /^(?:online\s+)?(?:(?:oral|poster|invited|keynote)(?:\s+(?:presentation|talk|contribution))?|talk|presentation|abstract)$/iu;
+/** "Version 1.2", "ver. 3", "v2.0.1" standing alone among the details. */
+const VERSION = /^(?:version|ver\.?|v)\s?\d+(?:\.\d+)*[a-z]?$/iu;
+/** "Level 2", "processing level 1B", "L1B" standing alone. */
+const PROCESSING_LEVEL =
+  /^(?:(?:processing\s+)?level[-\s]?\d[a-z]?|L[0-4][a-c]?)(?:\s+data)?$/iu;
+/** "Level 0 data for: ...": a dataset title led by its processing level. */
+const TITLE_LEVEL = /^(level[-\s]?\d[a-z]?)\s+data\s+(?:for|of)\b/iu;
+/** "online", "virtual", "hybrid": where an event took place. */
+const ONLINE =
+  /^(?:online|virtual|hybrid)(?:\s+(?:event|meeting|conference))?$/iu;
 
 function classifyDetails(
   details: readonly Part[],
@@ -700,16 +790,21 @@ function classifyDetails(
     cues: [],
     firstIsLocator: false,
   };
+  // Places are the event's once the details date an event; otherwise
+  // (a publisher's city) they stay as written.
+  const places: string[] = [];
   details.forEach((part, index) => {
     const text = part.text.replace(/\.$/u, "");
     const nextText = details[index + 1]?.text.replace(/\.$/u, "");
-    // "Ulm, Germany", "Oak Ridge, TN, United States": where an event or
-    // publisher is, which no field of a generated entry represents.
+    // "Ulm, Germany", "Oak Ridge, TN, United States", "online": where an
+    // event or publisher is.
     if (
       PLACES.has(text) ||
+      ONLINE.test(text) ||
       (nextText !== undefined && PLACES.has(nextText) && PLACE_NAME.test(text))
     ) {
       result.recognised += 1;
+      places.push(part.text);
       result.residual.push(part.text);
       return;
     }
@@ -736,6 +831,25 @@ function classifyDetails(
     } else if (pagesRange(text) && !fields.pages) {
       fields.pages = pagesRange(text);
       locator = true;
+    } else if (
+      hit(VOLUME_PAGES) &&
+      pagesRange(m?.[3] as string) &&
+      !fields.volume &&
+      !fields.pages
+    ) {
+      // "124: 14072– 14101" (Vancouver: volume, issue, colon, pages).
+      fields.volume = m?.[1];
+      if (m?.[2]) fields.issue = m?.[2];
+      fields.pages = pagesRange(m?.[3] as string);
+      locator = true;
+    } else if (hit(BRACKET_STATUS) && !fields.status) {
+      // "EGUsphere [preprint]": a status, not a note. The marker stays
+      // with the residual text: it is a restatement while the status
+      // holds (residualRole()), and kept as written once a more specific
+      // one ("Submitted to Tellus") replaces it.
+      fields.status = statusName(m?.[1] as string);
+      locator = true;
+      kept = false;
     } else if (/^\d{4}$/u.test(text) && text === year) {
       // The year repeated among the locators ("..., 2019; 124: 14072-14101",
       // "Atmos. Meas. Tech. 15, 2022"): never pages or a volume.
@@ -764,25 +878,44 @@ function classifyDetails(
     } else if (REPORT_CODE.test(text) && !fields.number) {
       fields.number = text;
       result.cues.push("report");
-    } else if (EVENT_DATE.test(text) || PRESENTATION.test(text)) {
-      kept = false;
-    } else if (hit(STATUS_NOTE) && !fields.status) {
+    } else if (VERSION.test(text) && !fields.version) {
+      fields.version = text;
+    } else if (PROCESSING_LEVEL.test(text) && !fields.processingLevel) {
+      fields.processingLevel = text;
+      result.cues.push("dataset");
+    } else if (EVENT_DATE.test(text) && !fields.eventDate) {
+      fields.eventDate = text;
+      result.cues.push("event");
+    } else if (PRESENTATION.test(text) && !fields.presentation) {
+      fields.presentation = text;
+      result.cues.push("event");
+    } else if (
+      hit(STATUS_NOTE) &&
+      (!fields.status || fields.status === "preprint")
+    ) {
       fields.status = statusName(m?.[1] as string);
       // "Atmos. Chem. Phys., in press": a bare status stands where the
       // locators would, so it ends the container as they do ("submitted
       // to Tellus" names the container itself).
       locator = !m?.[2];
       if (m?.[2] && !fields.containerTitle)
-        fields.containerTitle = clean(m?.[2]);
+        fields.containerTitle = containerName(clean(m?.[2]));
     } else if (THESIS.test(text)) {
       result.cues.push("thesis");
-      kept = false;
+      // "Dissertation", "Ph.D. thesis": the kind of degree, a field; a
+      // longer sentence naming one stays as written.
+      if (!fields.genre && isThesisStatement(stripPeriod(text)))
+        fields.genre = stripPeriod(text);
+      else kept = false;
     } else if (BRACKET_NOTE.test(text)) {
       result.cues.push("note");
       kept = false;
     } else if (
       publisherLike(text) &&
       !fields.publisher &&
+      // "102nd AMS Annual Meeting": an event a society holds, not who
+      // published the work.
+      !CONFERENCE.test(text) &&
       // "2018 IEEE": the year and society of a conference's name, not
       // who published it.
       !/^(?:19|20)\d\d\s/u.test(text)
@@ -797,6 +930,12 @@ function classifyDetails(
     if (!kept) result.residual.push(part.text);
     if (index === 0) result.firstIsLocator = locator;
   });
+  if (places.length > 0 && fields.eventDate) {
+    // Places written together ("Bonn, Germany") are one place.
+    fields.eventPlace = places.map((p) => p.replace(/\.$/u, "")).join(", ");
+    for (const place of places)
+      result.residual.splice(result.residual.indexOf(place), 1);
+  }
   // A thesis names its school ("Ph.D. thesis, University of Bonn").
   if (result.cues.includes("thesis") && !fields.publisher) {
     const school = result.residual.findIndex((part) =>
@@ -872,6 +1011,10 @@ function scoreCandidate(
   steps += 1;
   const titleParts = parts.slice(0, titleEnd + 1);
   const containerParts = parts.slice(titleEnd + 1, containerEnd + 1);
+  // "..., Atmospheres, 2019; 124: ...": the year repeated among the
+  // locators is never part of a container's name.
+  if (year && containerParts.some((p) => p.text.replace(/\.$/u, "") === year))
+    return undefined;
   const details = classifyDetails(parts.slice(containerEnd + 1), year);
   const lastTitleWord = (titleParts[titleParts.length - 1]?.text ?? "")
     .split(" ")
@@ -894,6 +1037,9 @@ function scoreCandidate(
       (/\p{Lu}{2,}/u.test(part.text) || hasInstitutionWord(part.text))
     )
       score += EVIDENCE.titleAbsorbsPublisher;
+    // "..., 23rd COSMO General Meeting": an ordinal event name ends the
+    // title - it names where the work was presented.
+    if (EVENT_OPENING.test(part.text)) score += EVIDENCE.titleAbsorbsPublisher;
     // "... Scans. In 12th European conference ...": a sentence opening
     // with "In" names where the work appeared.
     if (part.sep === "." && /^In:?\s+\S/u.test(part.text))
@@ -934,7 +1080,10 @@ function scoreCandidate(
       );
     if (status) {
       container = status[1] as string;
-      fields.status ??= statusName(status[2] as string);
+      fields.status = moreSpecificStatus(
+        fields.status,
+        statusName(status[2] as string),
+      );
       // "(submitted to ACP)": where it goes next is not this container;
       // the status is a field, the destination ("to ACP") is left over -
       // never both, so nothing is written twice.
@@ -942,7 +1091,10 @@ function scoreCandidate(
     }
     const statusNote = STATUS_NOTE.exec(container);
     if (statusNote?.[2]) {
-      fields.status ??= statusName(statusNote[1] as string);
+      fields.status = moreSpecificStatus(
+        fields.status,
+        statusName(statusNote[1] as string),
+      );
       container = statusNote[2];
     }
     // "(pp. 1-10)" written inside a proceedings name.
@@ -975,6 +1127,14 @@ function scoreCandidate(
       const issue = trailing[3] ?? trailing[4];
       if (issue) fields.issue = issue;
     }
+    // Authored italics over exactly the container are evidence that it is
+    // one (a journal set in italics) - evidence, not proof: italics also
+    // mark book titles and species names.
+    if (
+      italics.has(container.replace(/[.,;:]$/u, "")) ||
+      italics.has(container)
+    )
+      score += EVIDENCE.containerItalic;
     if (introduced && !containerWordsIn(container))
       details.cues.push("chapter");
     // A thesis statement is never the name of a container, nor is a
@@ -1018,6 +1178,29 @@ function scoreCandidate(
     score += containerEvidence(container);
     // "Cambridge University Press" names a publisher, not a container.
     if (publisherLike(container)) score += EVIDENCE.containerPublisherLexicon;
+    // "WG1 Radar Data Session": a session is part of an event, not where
+    // the work appeared.
+    if (/\b[Ss]ession$/u.test(container))
+      score += EVIDENCE.containerPublisherLexicon;
+    // "Citta Universitaria Sapienza University of Rome": an institution
+    // (with no journal or proceedings words) hosts or publishes, it does
+    // not hold the work.
+    // (Only where the tail names an event: a report's institution is
+    // where it appeared.)
+    const eventTail = parts.some(
+      (p) => EVENT_OPENING.test(p.text) || CONFERENCE.test(p.text),
+    );
+    if (
+      eventTail &&
+      hasInstitutionWord(container) &&
+      !containerWordsIn(container)
+    )
+      score += EVIDENCE.containerPublisherLexicon;
+    // ..., nor does a container run on into one ("Book of Abstracts,
+    // Sapienza University of Rome").
+    for (const part of eventTail ? containerParts.slice(1) : [])
+      if (hasInstitutionWord(part.text) && !containerWordsIn(part.text))
+        score += EVIDENCE.containerPublisherLexicon;
     // "and Cloud Properties. Bulletin ...": a cut inside a coordinated
     // phrase - a name does not open with a lowercase function word.
     if (FUNCTION_WORDS.has(container.split(" ")[0] ?? ""))
@@ -1067,13 +1250,103 @@ type TailResult = {
   cues: string[];
 };
 
-/** Every segmentation of the tail, scored; competitors' disagreements abstained. */
+/** "12th European Conference on ... (ERAD 2024)": a part opening with an
+ * ordinal and naming a kind of event is the event's name. */
+const EVENT_OPENING =
+  /^\d{1,3}(?:st|nd|rd|th)\s+\S.*\b(?:[Cc]onference|[Ww]orkshop|[Mm]eeting|[Aa]ssembly|[Ss]ymposium|[Cc]ongress|[Cc]olloquium|[Cc]onvention|[Ss]chool)\b/u;
+
+/** "(ERAD 2024). Book of Extended Abstracts": the book an event's
+ * contributions appeared in is named after the event - one container. */
+function joinEventBooks(parts: Part[]): Part[] {
+  const out: Part[] = [];
+  for (const part of parts) {
+    const previous = out[out.length - 1];
+    if (
+      previous &&
+      part.sep === "." &&
+      // "In <event>" keeps its existing handling: only a bare event name
+      // followed by its book is joined.
+      !/^In\b/u.test(previous.text) &&
+      /^(?:Book|Volume) of (?:Extended |Short )?Abstracts\b|^Proceedings\b/u.test(
+        part.text,
+      ) &&
+      (EVENT_OPENING.test(previous.text) || CONFERENCE.test(previous.text))
+    ) {
+      out[out.length - 1] = {
+        text: `${previous.text.replace(/\.$/u, "")}. ${part.text}`,
+        sep: previous.sep,
+      };
+      continue;
+    }
+    out.push(part);
+  }
+  return out;
+}
+
+/** "..., Editors: Baldini, L., M. Montopoli, and N. Pierdicca, ...": a
+ * labelled editor list inside a conference entry's tail. */
+const EDITORS_LABEL = /(?:^|[,.;]\s+)(?:Editors?|Eds?\.)\s*:\s*/u;
+
+/**
+ * Lifts a labelled editor list out of the tail: the longest run after the
+ * label that reads completely as names (ending on a name) is the editor
+ * list; what follows (a publisher, a place) stays in the tail. A label
+ * whose names cannot be read raises `editors-ambiguous`.
+ * MIRRORED by bibextract.php liftEditors().
+ */
+function liftEditors(rest: string): {
+  rest: string;
+  editor?: string;
+  issues: string[];
+} {
+  const label = EDITORS_LABEL.exec(rest);
+  if (!label) return { rest, issues: [] };
+  const start = label.index + label[0].length;
+  const after = rest.slice(start);
+  const cuts = [...after.matchAll(/,\s+/gu)].map((m) => m.index as number);
+  cuts.push(after.replace(/\.$/u, "").length);
+  for (const cut of cuts.reverse()) {
+    const run = after.slice(0, cut);
+    if (!/\p{Lu}[\p{Ll}-]*\.?$/u.test(run)) continue;
+    const names = parseAuthorRun(run);
+    // An institution read as a braced organisation is the publisher
+    // that follows the list, not one of its editors.
+    if (
+      names &&
+      "names" in names &&
+      !names.incomplete &&
+      !names.names.some((name) => name.startsWith("{"))
+    )
+      return {
+        rest: rest.slice(0, label.index) + after.slice(cut),
+        editor: names.names.join("; "),
+        issues: [],
+      };
+  }
+  return { rest, issues: ["editors-ambiguous"] };
+}
+
+/** Every segmentation of the tail, scored; competitors' disagreements
+ * abstained - after a labelled editor list is lifted out. */
 function parseTail(
   rest: string,
   convention: string,
   year?: string,
 ): TailResult {
-  const parts = splitParts(rest);
+  const lifted = liftEditors(rest);
+  const tail = segmentTail(lifted.rest, convention, year);
+  if (lifted.editor && !tail.fields.editor)
+    tail.fields = { ...tail.fields, editor: lifted.editor };
+  tail.issues = [...tail.issues, ...lifted.issues];
+  return tail;
+}
+
+function segmentTail(
+  rest: string,
+  convention: string,
+  year?: string,
+): TailResult {
+  const parts = joinEventBooks(splitParts(rest));
   if (parts.length === 0)
     return { fields: {}, residual: [], issues: [], cues: [] };
   if (parts.length > LIMITS.maxParts) {
@@ -1095,6 +1368,26 @@ function parseTail(
   );
   if (inIndex > 0) return parseChapter(parts, inIndex, convention);
 
+  // "Title. Dissertation, University, Faculty of Physics, doi": a thesis
+  // statement written as its own sentence ends the title; what follows
+  // describes the degree (school, faculty, identifiers), never a container.
+  const thesisIndex = parts.findIndex(
+    (p, i) =>
+      i > 0 && p.sep === "." && isThesisStatement(p.text.replace(/\.$/u, "")),
+  );
+  if (thesisIndex > 0) {
+    const details = classifyDetails(parts.slice(thesisIndex), year);
+    return {
+      fields: {
+        ...details.fields,
+        title: stripPeriod(joinParts(parts.slice(0, thesisIndex))),
+      },
+      residual: details.residual,
+      issues: [],
+      cues: details.cues,
+    };
+  }
+
   // "Title. Technical report, Institution": the kind of work, written as
   // its own sentence - neither the title's end nor a container.
   const kind: string[] = [];
@@ -1111,13 +1404,63 @@ function parseTail(
       if (candidate) candidates.push({ ...candidate, cut: [t, c] });
     }
   }
-  const result = decide(candidates);
+  const result = decide(constrainedByHints(candidates));
   if (kind.length === 0) return result;
   return {
     ...result,
     residual: [...kind, ...result.residual],
     cues: [...result.cues, "report"],
   };
+}
+
+/** Whether an extracted segment and an explicit value name the same
+ * thing: equal, or one abbreviates the other ("Front. Water"). */
+function corresponds(
+  explicit: string | undefined,
+  value: string | undefined,
+  key: "title" | "containerTitle",
+) {
+  if (!explicit) return true;
+  if (!value) return false;
+  const a = fold(explicit);
+  const b = fold(value);
+  if (a === b) return true;
+  if (key === "title") return false;
+  // An abbreviation starts where the name starts ("Front. Water", never
+  // "Water" alone, for "Frontiers in Water").
+  const first = (v: string) => v.split(" ")[0] ?? "";
+  const sameStart =
+    first(a).startsWith(first(b)) || first(b).startsWith(first(a));
+  return (
+    sameStart && (abbreviates(value, explicit) || abbreviates(explicit, value))
+  );
+}
+
+/** Explicit metadata constrains segmentation: only the readings whose
+ * title and container correspond to the explicit ones compete - when
+ * the body shows such a reading at all. An explicit value the body does
+ * not contain (a correction, an expansion) constrains nothing. */
+function constrainedByHints(candidates: Candidate[]): Candidate[] {
+  if (!hints.title && !hints.containerTitle) return candidates;
+  const fitting = candidates.filter(
+    (c) =>
+      corresponds(hints.title, c.fields.title, "title") &&
+      corresponds(
+        hints.containerTitle,
+        c.fields.containerTitle,
+        "containerTitle",
+      ),
+  );
+  if (fitting.length > 0) return fitting;
+  // One of the two may still be evidenced on its own.
+  for (const key of ["containerTitle", "title"] as const) {
+    if (!hints[key]) continue;
+    const one = candidates.filter((c) =>
+      corresponds(hints[key], c.fields[key], key),
+    );
+    if (one.length > 0) return one;
+  }
+  return candidates;
 }
 
 function decide(candidates: Candidate[]): TailResult {
@@ -1131,9 +1474,27 @@ function decide(candidates: Candidate[]): TailResult {
   const fields: ExtractedFields = { ...winner.fields };
   const issues: string[] = [];
   const residual = [...winner.residual];
+  // "..., Front. Water, 5:1183642": a container is named, so one with no
+  // letter is a locator, and the split that produced it is wrong - the
+  // title and the container are both abstained.
+  const unnamed =
+    winner.fields.containerTitle !== undefined &&
+    !/\p{L}/u.test(winner.fields.containerTitle);
+  // "Dataset available online from the NASA ... DAAC": a phrase saying
+  // where the work can be had is not the name of what holds it, and who
+  // holds it (publisher? archive?) is not the text's to say - abstained.
+  const leadIn =
+    winner.fields.containerTitle !== undefined &&
+    /\bavailable (?:online |electronically )?(?:from|at|via)\b/u.test(
+      winner.fields.containerTitle,
+    );
   for (const key of SEGMENT_FIELDS) {
     const values = new Set(competitors.map((c) => c.fields[key] ?? ""));
-    if (values.size > 1) {
+    if (
+      values.size > 1 ||
+      (unnamed && (key === "title" || key === "containerTitle")) ||
+      (leadIn && key === "containerTitle")
+    ) {
       // The field is left unset, but its text stays on the page.
       const text = winner.fields[key];
       if (typeof text === "string" && text !== "") residual.push(text);
@@ -1150,6 +1511,11 @@ function decide(candidates: Candidate[]): TailResult {
   };
 }
 
+/** "Clouds and Climate, A. Roe": a title of several words, no initials,
+ * then the editors from their first initial. */
+const BOOK_BEFORE_EDITORS =
+  /^((?:(?!\b\p{Lu}\.)[^,])+?\s[^,]+?),\s+(\p{Lu}\.(?:\s?-?\p{Lu}\.)*\s+\p{Lu}.*)$/u;
+
 function parseChapter(
   parts: readonly Part[],
   inIndex: number,
@@ -1163,14 +1529,19 @@ function parseChapter(
   const m = CHAPTER_IN.exec(after);
   let book: string;
   if (m) {
-    const editors = parseAuthorRun(m[1] as string);
+    // "In: Clouds and Climate, A. Roe (Ed.), Springer": the book's title
+    // leads, its editors follow - a lead of several words with no
+    // initials is no name.
+    const lead = BOOK_BEFORE_EDITORS.exec(m[1] as string);
+    const run = lead ? (lead[2] as string) : (m[1] as string);
+    const editors = parseAuthorRun(run);
     if (editors && "names" in editors && !editors.incomplete)
       fields.editor = editors.names.join("; ");
     else {
       issues.push("editors-ambiguous");
-      residual.push(m[1] as string);
+      residual.push(run);
     }
-    book = m[2] as string;
+    book = lead ? `${lead[1]}, ${m[2]}` : (m[2] as string);
   } else {
     book = after.replace(/^In:?\s+/u, "");
   }
@@ -1199,7 +1570,7 @@ function inferType(
   fields: ExtractedFields,
   cues: readonly string[],
   text: string,
-): { type?: string; basis?: string } {
+): { type?: string; basis?: string; weak?: boolean } {
   const container = fields.containerTitle ?? "";
   const has = (cue: string) => cues.includes(cue);
   const tests: Record<string, () => string | undefined> = {
@@ -1211,38 +1582,60 @@ function inferType(
         : undefined,
     phdthesis: () => {
       if (!has("thesis") && !THESIS.test(text)) return undefined;
-      if (/Master|M\.?Sc|Diplom|Bachelor|B\.?Sc/u.test(text))
-        return "mastersthesis";
-      return /Ph\.?\s?D|Dissertation|Doktor|Doctoral/u.test(text)
-        ? "phdthesis"
-        : "thesis";
+      return thesisType(THESIS.exec(text)?.[0] ?? "");
     },
     techreport: () =>
       has("report") ||
       /\b(?:Technical Report|Tech\. Rep\.|Technical Note)\b/u.test(text)
         ? "techreport"
         : undefined,
-    dataset: () => (DATASET.test(text) ? "dataset" : undefined),
+    dataset: () =>
+      DATASET.test(text) || has("dataset") ? "dataset" : undefined,
     software: () => (SOFTWARE.test(text) ? "software" : undefined),
     "preprint-cue": () =>
       PREPRINT.test(text) ||
       PREPRINT_CONTAINERS.some((name) => container.startsWith(name))
         ? "preprint"
         : undefined,
+    // A repository DOI (Zenodo, PANGAEA, ...) with no volume or pages: no
+    // journal article. A version or processing level makes it a dataset;
+    // with neither the kind is not the text's to say ("" abstains).
+    repository: () => {
+      const prefix = fields.doi?.split("/")[0];
+      if (
+        !prefix ||
+        !rules.repositoryDoiPrefixes.prefixes.includes(prefix) ||
+        fields.volume ||
+        fields.pages
+      )
+        return undefined;
+      return fields.version || fields.processingLevel ? "dataset" : "";
+    },
     inproceedings: () =>
-      container && CONFERENCE.test(container) ? "inproceedings" : undefined,
+      container &&
+      (CONFERENCE.test(container) || (fields.eventDate && !fields.volume))
+        ? "inproceedings"
+        : undefined,
     article: () =>
       container && (fields.volume || fields.pages || fields.doi)
         ? "article"
         : undefined,
     "preprint-identifier": () =>
       fields.arxiv && !container ? "preprint" : undefined,
+    // An event date: a talk or a proceedings paper, not a book.
     book: () =>
-      !container && (fields.isbn || fields.publisher) ? "book" : undefined,
+      !container && !fields.eventDate && (fields.isbn || fields.publisher)
+        ? "book"
+        : undefined,
   };
   for (const basis of rules.types.order) {
     const type = tests[basis]?.();
-    if (type) return { type, basis };
+    if (type === "") return {};
+    // A container with only a DOI, or a bare publisher: generic evidence.
+    const weak =
+      (basis === "article" && !fields.volume && !fields.pages) ||
+      (basis === "book" && !fields.isbn);
+    if (type) return { type, basis, ...(weak ? { weak } : {}) };
   }
   return {};
 }
@@ -1275,10 +1668,16 @@ function addressKey(value: string): string {
 }
 
 /** Lifts identifiers from link destinations and from the text. */
+/** What may lead into an address and say nothing more: "doi", "URL",
+ * "available at", "retrieved from", "see". */
+const ADDRESS_LEAD_IN =
+  /(?:^|[\s(])(?:doi|url|online|see|available(?:\s+online)?\s+(?:at|from|via)|(?:retrieved|accessed|abgerufen)(?:\s+(?:online|on|am))?(?:\s+[\p{L}\d.]+,?){0,4}?\s+(?:from|at|via|von))\s*$/iu;
+
 function liftIdentifiers(
   body: BodyModel,
   fields: ExtractedFields,
   residual: string[],
+  issues: string[] = [],
 ): string {
   let chars = codePoints(body.text);
   const ranges: Range[] = [];
@@ -1297,6 +1696,26 @@ function liftIdentifiers(
       label === href ||
       (/^(?:https?:\/\/|www\.|doi:|10\.\d)/iu.test(label) &&
         addressKey(label) === addressKey(href));
+    // "Data: https://...": an address the text says holds something
+    // besides the work itself - a related link, its words kept.
+    const related = labelIsAddress
+      ? relatedRoleBefore(chars, link.start)
+      : undefined;
+    // "..., code [[https://...]]": words run straight into the address
+    // and introduce it; what they say of it is not the entry's to guess.
+    if (!related && labelIsAddress) {
+      const before = chars
+        .slice(Math.max(0, link.start - 40), link.start)
+        .join("");
+      if (/\p{L}\s*$/u.test(before) && !ADDRESS_LEAD_IN.test(before))
+        issues.push("address-introduced");
+    }
+    if (related && /^https?:\/\//iu.test(href)) {
+      const line = `${related.role}\t${related.label}\t${trimIdentifier(href)}`;
+      fields.related = fields.related ? `${fields.related}\n${line}` : line;
+      ranges.push([related.start, link.end]);
+      continue;
+    }
     if (doi) {
       const value = normalizeDoi(trimIdentifier(doi[1] as string));
       if (!fields.doi) fields.doi = value;
@@ -1381,11 +1800,29 @@ function liftIdentifiers(
   ).replace(/[\s,;:.]+$/u, "");
 }
 
+/** Explicit metadata that informs segmentation (see constrainedByHints()). */
+export type ExtractionHints = {
+  title?: string;
+  containerTitle?: string;
+  /** The collection's kind of work, used only when nothing types the entry. */
+  type?: string;
+};
+let hints: ExtractionHints = {};
+/** The texts the authored body sets in italics (container evidence). */
+let italics = new Set<string>();
+
 export function extractReference(
   input: string | BodyModel,
-  options: { explain?: boolean } = {},
+  options: { explain?: boolean; hints?: ExtractionHints } = {},
 ): ExtractionResult {
+  hints = options.hints ?? {};
   const body = typeof input === "string" ? bodyModelFromText(input) : input;
+  const chars = codePoints(body.text);
+  italics = new Set(
+    body.spans
+      .filter((span) => span.kind === "i")
+      .map((span) => clean(chars.slice(span.start, span.end).join(""))),
+  );
   const fields: ExtractedFields = {};
   const issues: string[] = [];
   const residual: string[] = [];
@@ -1395,7 +1832,7 @@ export function extractReference(
   if (codePoints(body.text).length > LIMITS.maxLength)
     return { fields, issues: ["too-long"], residual: [body.text], evidence };
 
-  const text = liftIdentifiers(body, fields, residual);
+  const text = liftIdentifiers(body, fields, residual, issues);
   const done = (tail: TailResult | undefined) => {
     if (options.explain) evidence.steps = steps;
     if (options.explain && tail?.ranked)
@@ -1404,13 +1841,70 @@ export function extractReference(
         cut,
         fields: f,
       }));
+    // "..., 51, 3 (2012): 655-671, accessed Mar 31, 2021": a year in
+    // parentheses among the locators that differs from the one read after
+    // the authors - which one dates the work is not the text's to say.
+    if (fields.year && fields.title && text.includes(fields.title)) {
+      const after = text.slice(
+        text.indexOf(fields.title) + fields.title.length,
+      );
+      const other = /\((1[6-9]\d\d|20\d\d)\)/u.exec(after)?.[1];
+      if (other && other !== fields.year) issues.push("ambiguous:year");
+    }
+    // "..., 2020: Title part, 2025: rest of title": a second year written
+    // as the author-year separator inside the title - the text dates the
+    // work twice, and which date is right is not the text's to say.
+    if (fields.year && fields.title) {
+      const inTitle = /, (1[6-9]\d\d|20\d\d)[a-z]?: /u.exec(fields.title)?.[1];
+      if (inTitle && inTitle !== fields.year) issues.push("ambiguous:year");
+    }
     // Type cue words count outside the title only: "A dataset of ..." or
     // "... of a preprint" names the subject, not the kind of work.
+    // "submitted to //J. Atmos. Sci.//": the entry's closing period took
+    // the abbreviation's; the authored italics show it belongs to the name.
+    if (
+      fields.containerTitle &&
+      !fields.containerTitle.endsWith(".") &&
+      italics.has(`${fields.containerTitle}.`)
+    )
+      fields.containerTitle = `${fields.containerTitle}.`;
     const cueText = fields.title ? text.replace(fields.title, " ") : text;
-    const type = inferType(fields, tail?.cues ?? [], cueText);
-    if (type.type) {
+    const cues = [...(tail?.cues ?? [])];
+    // "Level 0 data for: A Microwave Scattering Database ...": the title
+    // names the product's processing level; it stays in the title.
+    const level = TITLE_LEVEL.exec(fields.title ?? "")?.[1];
+    if (level && !fields.processingLevel) {
+      fields.processingLevel = level;
+      cues.push("dataset");
+    }
+    // Precedence: specific evidence in the entry, then the collection's
+    // hint, then weak generic evidence (a container with only a DOI is not
+    // enough to call a work a journal article), then abstention. (An
+    // explicit `type` attribute outranks all of these in resolveFields().)
+    const type = inferType(fields, cues, cueText);
+    if (type.type && type.weak && hints.type) {
+      fields.type = hints.type;
+      evidence.typeBasis = "hint";
+    } else if (type.type) {
       fields.type = type.type;
       evidence.typeBasis = type.basis;
+    } else if (hints.type) {
+      // The collection says what it holds; the entry says nothing else.
+      fields.type = hints.type;
+      evidence.typeBasis = "hint";
+    }
+    // "..., University of Leipzig": a thesis's institution is its school,
+    // not a container it appeared in.
+    if (
+      /thesis$/u.test(fields.type ?? "") &&
+      !fields.publisher &&
+      fields.containerTitle &&
+      hasInstitutionWord(fields.containerTitle) &&
+      !fields.volume &&
+      !fields.pages
+    ) {
+      fields.publisher = fields.containerTitle;
+      delete fields.containerTitle;
     }
     return { fields, issues, residual, evidence };
   };

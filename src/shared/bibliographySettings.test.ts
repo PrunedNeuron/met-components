@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   BIBLIOGRAPHY_DATASET_ATTRIBUTES,
+  profileSetting,
   readReferenceSettings,
   resolveActions,
   resolveDividers,
+  resolveFormatProfile,
   resolveMarker,
   resolveReferencePresentation,
   STANDALONE_REFERENCE_SETTINGS,
@@ -86,6 +88,7 @@ describe("bibliography settings", () => {
       containerStyle: "italic",
       titleStyle: "plain",
       doiStyle: "url",
+      linkTarget: "new-tab",
     });
     expect(
       resolveReferencePresentation(
@@ -115,6 +118,46 @@ describe("bibliography settings", () => {
         { authorConjunction: "ampersand" },
       ).authorConjunction,
     ).toBe("ampersand");
+  });
+});
+
+describe("formatting profiles", () => {
+  it("knows only its named profiles", () => {
+    expect(resolveFormatProfile("surname-ampersand")).toBe("surname-ampersand");
+    // The former name resolves to the profile it was renamed to.
+    expect(resolveFormatProfile("apa")).toBe("surname-ampersand");
+    expect(resolveFormatProfile("$aliases")).toBeUndefined();
+    expect(profileSetting("surname-ampersand", "authorConjunction")).toBe(
+      "ampersand",
+    );
+    expect(resolveFormatProfile("constructor")).toBeUndefined();
+    expect(resolveFormatProfile("$comment")).toBeUndefined();
+    expect(profileSetting("apa", "authorStyle")).toBe("surname-first");
+    expect(profileSetting("compact", "doiStyle")).toBe("link");
+    expect(profileSetting("nope", "doiStyle")).toBeUndefined();
+  });
+
+  it("puts a reference's profile under its own settings and over the bibliography's", () => {
+    const settings = {
+      ...STANDALONE_REFERENCE_SETTINGS,
+      authorStyle: "initials-first" as const,
+    };
+    expect(
+      resolveReferencePresentation(settings, { profile: "apa" }),
+    ).toMatchObject({
+      authorStyle: "surname-first",
+      authorConjunction: "ampersand",
+    });
+    expect(
+      resolveReferencePresentation(settings, {
+        profile: "apa",
+        authorStyle: "full-name",
+      }).authorStyle,
+    ).toBe("full-name");
+    // An unknown profile is ignored, not an error.
+    expect(
+      resolveReferencePresentation(settings, { profile: "nope" }).authorStyle,
+    ).toBe("initials-first");
   });
 });
 

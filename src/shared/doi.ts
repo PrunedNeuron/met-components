@@ -87,3 +87,29 @@ export function doiDisplayUrl(doi: string): string {
 export function displayUrl(url: string): string {
   return decodeEscapes(url, URL_DELIMITERS);
 }
+
+/** Drops sentence punctuation after an identifier, and a closing bracket
+ * with no opening partner (`(..., doi:10.1/x)`), but keeps legitimate DOI
+ * punctuation such as `10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2`. */
+/* MIRRORED by inc/doi.php metcomponents_doi::trimIdentifier(); shared by
+ * the extractor and the enhancement of bare DOIs. */
+export function trimIdentifier(value: string): string {
+  let out = value;
+  for (;;) {
+    const before = out;
+    out = out.replace(/[.,;:]+$/u, "");
+    for (const [open, close] of [
+      ["(", ")"],
+      ["[", "]"],
+      ["<", ">"],
+    ] as const) {
+      if (
+        out.endsWith(close) &&
+        out.split(open).length < out.split(close).length
+      ) {
+        out = out.slice(0, -1);
+      }
+    }
+    if (out === before) return out;
+  }
+}

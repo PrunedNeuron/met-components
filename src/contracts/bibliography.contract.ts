@@ -55,13 +55,13 @@ export const bibliographyContract =
       contentSource: {
         attribute: "content-source",
         kind: "enum",
-        values: ["auto", "manual", "generated"],
+        values: ["auto", "manual", "generated", "enhanced"],
         default: "generated",
         configurableDefault: true,
         inheritable: false,
         security: "none",
         description:
-          "Default displayed content for child references. `generated` (default) formats the entry from its metadata whenever the authored text was read and can be rebuilt without loss (with extraction off: when the explicit attributes complete the entry type), and keeps the authored text otherwise; `auto` formats only text it has read; `manual` keeps authored text. Each reference may override it; with no body every source shows the metadata entry.",
+          'Which rendering of an authored reference is shown. `generated` (default): a formatted entry built from the resolved fields when the authored text was read and can be rebuilt faithfully (or, with extraction off, when the explicit attributes complete the entry type); text that only restates a field (matched to that field, never by shared words) is stated once, and a short note no field holds is kept as written. Text it cannot place, a variant of a field, or a missing or ambiguous field keeps the authored text, shown `enhanced`: nothing the author wrote is dropped. `auto`: the same as `generated` (kept for compatibility). `enhanced`: always the authored wording, order and markup, with recognised fields formatted (the journal in `container-style`, a bare `doi:` linked). `manual`: the authored text exactly as written. Metadata is read from the text in every case (unless `extract="off"`), for citations, previews and exports. With no body, every source shows the metadata entry.',
       },
       authorStyle: {
         attribute: "author-style",
@@ -69,6 +69,7 @@ export const bibliographyContract =
         values: ["meteo", "surname-first", "initials-first", "full-name"],
         default: "meteo",
         configurableDefault: true,
+        contextDependent: true,
         inheritable: false,
         security: "none",
         description:
@@ -80,6 +81,7 @@ export const bibliographyContract =
         values: ["and", "ampersand", "none"],
         default: "and",
         configurableDefault: true,
+        contextDependent: true,
         inheritable: false,
         security: "none",
         description:
@@ -272,6 +274,7 @@ export const bibliographyContract =
         values: ["italic", "plain", "bold"],
         default: "italic",
         configurableDefault: true,
+        contextDependent: true,
         inheritable: false,
         security: "none",
         description:
@@ -283,6 +286,7 @@ export const bibliographyContract =
         values: ["plain", "italic", "quoted"],
         default: "plain",
         configurableDefault: true,
+        contextDependent: true,
         inheritable: false,
         security: "none",
         description:
@@ -294,10 +298,34 @@ export const bibliographyContract =
         values: ["url", "doi", "label", "identifier", "link", "none"],
         default: "url",
         configurableDefault: true,
+        contextDependent: true,
         inheritable: false,
         security: "none",
         description:
           "How a DOI is written in generated entries: `url` (default) writes https://doi.org/10.x/y, the form Crossref and DataCite recommend and AMS, Copernicus and APA print; `doi` writes doi:10.x/y; `label` writes DOI: 10.x/y; `identifier` writes 10.x/y; `link` writes just the word DOI; `none` leaves it out. Every form links to https://doi.org. A reference's own `doi-style` wins.",
+      },
+      profile: {
+        attribute: "profile",
+        kind: "enum",
+        values: ["meteo", "surname-ampersand", "apa", "compact"],
+        default: "meteo",
+        configurableDefault: true,
+        contextDependent: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "A named bundle of the formatting settings: `meteo` (the built-in style), `surname-ampersand` (surname-first authors joined with &; `apa` is accepted as a former name and sets only these author-list conventions, not full APA style) or `compact` (DOIs as a short link). A setting given on the list wins over its profile; the list's profile wins over the site's settings. A reference's own settings and profile win over the list's.",
+      },
+      linkTarget: {
+        attribute: "link-target",
+        kind: "enum",
+        values: ["new-tab", "same-tab"],
+        default: "new-tab",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Where the links the bibliography renders open (generated and enhanced entries, the DOI action): `new-tab` (default) or `same-tab`. Links written in a manual body are left as authored. A reference's own `link-target` wins.",
       },
       extract: {
         attribute: "extract",
@@ -309,6 +337,50 @@ export const bibliographyContract =
         security: "none",
         description:
           "Reads metadata (authors, year, title, journal, volume, issue, pages, DOI, URL) from each reference's authored text, for citations, previews, actions, exports and structured data. `off`: attributes only. `auto` (default): confident fields fill gaps the attributes leave - explicit attributes always win - and an entry that can be rebuilt without loss is shown formatted (journal in italics, every presentation setting applied). `strict`: the same, and conflicts, ambiguities and unreadable text are reported as diagnostics. A reference's own `extract` wins; the site default is configurable.",
+      },
+      typeHint: {
+        attribute: "type-hint",
+        kind: "enum",
+        values: [
+          "article",
+          "inproceedings",
+          "incollection",
+          "book",
+          "techreport",
+          "phdthesis",
+          "thesis",
+          "dataset",
+          "software",
+          "preprint",
+          "misc",
+        ],
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description:
+          "What kind of works the list holds (`inproceedings` for a list of conference contributions, `phdthesis` for theses, `dataset` for datasets). Used only when an entry's own text gives no evidence of its type - evidence and an explicit `type` always win - so it never relabels an entry. Changing it re-reads every entry. A reference's own `type-hint` wins.",
+      },
+      ingest: {
+        attribute: "ingest",
+        kind: "enum",
+        values: ["auto", "off"],
+        default: "auto",
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description:
+          'DokuWiki lists written directly inside the bibliography. `auto` (default): each top-level item of a `  * ` or `  - ` list becomes a reference, read and rendered exactly like a `<met reference>` with that text as its body, with a stable anchor derived from its text. Items holding a nested list or a component are kept as authored, in a list of their own. To cite an entry, write it as `<met reference id="...">`. `off`: the list is kept as authored.',
+      },
+      listKind: {
+        attribute: "kind",
+        kind: "enum",
+        values: ["auto", "cited", "archive"],
+        default: "auto",
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description:
+          "What the list is, for search engines' structured data: `cited` - works the page cites (each a schema.org `citation` of the page); `archive` - a list of publications the page presents without citing them (a `Collection` only). `auto` (default): `cited` when a `<met cite>` on the page points into the list, else `archive`.",
       },
       exports: {
         attribute: "exports",

@@ -319,7 +319,6 @@
         "issue": "7",
         "pages": "2411-2438",
         "doi": "10.1175/JAS-D-20-0078.1",
-        "url": "https://journals.ametsoc.org/view/journals/atsc/77/7/jasD200078.xml",
         "type": "article"
       }
     },
@@ -741,6 +740,1118 @@
         "container-title": "Zenodo",
         "doi": "10.5281/zenodo.17091066",
         "type": "misc"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "chen2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "attrs": {
+        "id": "chen2021"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "kotsche-2026",
+      "markup": "Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.",
+      "attrs": {
+        "id": "kotsche-2026",
+        "doi": "10.5194/acp-26-3277-2026",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2024-blahak-2020",
+      "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2024-blahak-2020",
+        "authors": "Blahak, U.; de Lozar, A.; Mendrok, J.",
+        "author-short": "Blahak et al.",
+        "year": "2020",
+        "publication-title": "EMVORADO — Efficient Modular VOlume scan RADar Operator",
+        "container-title": "A User's Guide",
+        "type": "misc",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2024-carlin-2021",
+      "markup": "Carlin, J. T., H. D. Reeves, and A. Ryzhkov, 2021: Polarimetric Observations and Simulations of Sublimating Snow: Implications for Nowcasting, In: Journal of Applied Meteorology and Climatology, [[http://dx.doi.org/10.1175/JAMC-D-21-0038.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2024-carlin-2021",
+        "authors": "Carlin, J. T.; Reeves, H. D.; Ryzhkov, A.",
+        "author-short": "Carlin et al.",
+        "year": "2021",
+        "publication-title": "Polarimetric Observations and Simulations of Sublimating Snow: Implications for Nowcasting",
+        "container-title": "Journal of Applied Meteorology and Climatology",
+        "doi": "10.1175/JAMC-D-21-0038.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2024-kumjian-2014",
+      "markup": "Kumjian M. R., A. P. Khain, N. Benmoshe, E. Ilotoviz, A. V. Ryzhkov, and V. T. J. Phillips: 2014: The Anatomy and Physics of ZDR Columns: Investigating a Polarimetric Radar Signature with a Spectral Bin Microphysical Model\". J. Appl. Meteor. Climatol., 53, 1820–1843, [[https://doi.org/10.1175/JAMC-D-13-0354.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2024-kumjian-2014",
+        "authors": "Kumjian, M. R.; Khain, A. P.; Benmoshe, N.; Ilotoviz, E.; Ryzhkov, A. V.; Phillips, V. T. J.",
+        "author-short": "Kumjian et al.",
+        "year": "2014",
+        "publication-title": "The Anatomy and Physics of ZDR Columns: Investigating a Polarimetric Radar Signature with a Spectral Bin Microphysical Model",
+        "container-title": "Journal of Applied Meteorology and Climatology",
+        "volume": "53",
+        "issue": "7",
+        "pages": "1820-1843",
+        "doi": "10.1175/JAMC-D-13-0354.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2024-pejcic-2026",
+      "markup": "Pejcic, V., K. Mroz, K. Mühlbauer, and S. Trömel, 2026: Hydrometeor partitioning ratios for dual-frequency space-borne and polarimetric ground-based radar observations, Atmos. Meas. Tech., 19, 211–230, [[https://doi.org/10.5194/amt-19-211-2026]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2024-pejcic-2026",
+        "authors": "Pejcic, V.; Mroz, K.; Mühlbauer, K.; Trömel, S.",
+        "author-short": "Pejcic et al.",
+        "year": "2026",
+        "publication-title": "Hydrometeor partitioning ratios for dual-frequency space-borne and polarimetric ground-based radar observations",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "19",
+        "pages": "211-230",
+        "doi": "10.5194/amt-19-211-2026",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2024-seifert-beheng-2005",
+      "markup": "Seifert, A. and K. D. Beheng, 2005: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description, In: Meteorology and Atmospheric Physics 92.1–2, 45–66, 10.1007/s00703- 005- 0112- 4,  [[http://dx.doi.org/10.1007/s00703-005-0112-4]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2024-seifert-beheng-2005",
+        "authors": "Seifert, A.; Beheng, K. D.",
+        "author-short": "Seifert and Beheng",
+        "year": "2005",
+        "publication-title": "A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description",
+        "container-title": "Meteorology and Atmospheric Physics",
+        "volume": "92",
+        "issue": "1–2",
+        "pages": "45-66",
+        "doi": "10.1007/s00703-005-0112-4",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2024-seifert-2008",
+      "markup": "Seifert, A., 2008: On the Parameterization of Evaporation of Raindrops as Simulated by a One-Dimensional Rainshaft Model. J. Atmos. Sci., 65, 3608–3619, [[https://doi.org/10.1175/2008JAS2586.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2024-seifert-2008",
+        "authors": "Seifert, A.",
+        "author-short": "Seifert",
+        "year": "2008",
+        "publication-title": "On the Parameterization of Evaporation of Raindrops as Simulated by a One-Dimensional Rainshaft Model",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "65",
+        "issue": "11",
+        "pages": "3608-3619",
+        "doi": "10.1175/2008JAS2586.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2024-shrestha-2022",
+      "markup": "Shrestha, P., J. Mendrok, V. Pejcic,  S. Trömel,  U. Blahak,  and J. T. Carlin, 2022: Evaluation of the COSMO model (v5.1) in polarimetric radar space – impact of uncertainties in model microphysics, retrievals and forward operators,  In: Geoscientific Model Development 15.1, 291–313, [[http://dx.doi.org/10.5194/gmd-15-291-2022]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2024-shrestha-2022",
+        "authors": "Shrestha, P.; Mendrok, J.; Pejcic, V.; Trömel, S.; Blahak, U.; Carlin, J. T.",
+        "author-short": "Shrestha et al.",
+        "year": "2022",
+        "publication-title": "Evaluation of the COSMO model (v5.1) in polarimetric radar space – impact of uncertainties in model microphysics, retrievals and forward operators",
+        "container-title": "Geoscientific Model Development",
+        "volume": "15",
+        "issue": "1",
+        "pages": "291-313",
+        "doi": "10.5194/gmd-15-291-2022",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2024-snyder-2015",
+      "markup": "Snyder, J. C., A. V. Ryzhkov, M. R. Kumjian, A. P. Khain, and J. Picca, 2015: A ZDR Column Detection Algorithm to Examine Convective Storm Updrafts\". Wea. Forecasting, 30, 1819–1844, [[https://doi.org/10.1175/WAF-D-15-0068.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2024-snyder-2015",
+        "authors": "Snyder, J. C.; Ryzhkov, A. V.; Kumjian, M. R.; Khain, A. P.; Picca, J.",
+        "author-short": "Snyder et al.",
+        "year": "2015",
+        "publication-title": "A ZDR Column Detection Algorithm to Examine Convective Storm Updrafts",
+        "container-title": "Weather and Forecasting",
+        "volume": "30",
+        "issue": "6",
+        "pages": "1819-1844",
+        "doi": "10.1175/WAF-D-15-0068.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2024-tromel-2023",
+      "markup": "Trömel, S., U. Blahak, R. Evaristo, J. Mendrok, L.  Neef, V.  Pejcic, T.  Scharbach, P. r Shrestha, and C.  Simmer, 2023: Fusion of radar polarimetry and atmospheric modeling, In: Advances in Weather Radar, Volume 2: Precipitation science, scattering and processing algorithms. Institution of Engineering and Technology, 293–344, [[http://dx.doi.org/10.1049/SBRA557G_ch7]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2024-tromel-2023",
+        "authors": "Trömel, S.; Blahak, U.; Evaristo, R.; Mendrok, J.; Neef, L.; Pejcic, V.; Scharbach, T.; Shrestha, P.; Simmer, C.",
+        "author-short": "Trömel et al.",
+        "year": "2023",
+        "publication-title": "Fusion of radar polarimetry and atmospheric modeling",
+        "container-title": "Advances in Weather Radar, Volume 2: Precipitation science, scattering and processing algorithms",
+        "pages": "293-344",
+        "doi": "10.1049/SBRA557G_ch7",
+        "type": "incollection"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-repository-1",
+      "markup": "[1] git@github.com:COSMO-ORG/cosmo.git",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-repository-1",
+        "publication-title": "COSMO Git repository",
+        "type": "misc",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-repository-2",
+      "markup": "[2] git@gitlab.dkrz.de:icon/icon-nwp.git, branch icon-nwp/icon-nwp-dev",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-repository-2",
+        "publication-title": "ICON-NWP Git repository",
+        "type": "misc",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-repository-3",
+      "markup": "[3] git@gitlab.dkrz.de:dace_projects/emvorado-offline.git, incl. dev-branches",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-repository-3",
+        "publication-title": "EMVORADO offline Git repository",
+        "type": "misc",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-blahak-2016",
+      "markup": "Blahak, U., 2016: RADAR_MIE_LM and RADAR_MIELIB - Calculation of Radar Reflectivity from Model Output, COSMO Technical Report 28, //Consortium for Small Scale Modeling (COSMO)//, [[http://www.cosmo-model.org/content/model/documentation/techReports/docs/techReport28.pdf]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-blahak-2016",
+        "authors": "Blahak, U.",
+        "author-short": "Blahak",
+        "year": "2016",
+        "publication-title": "RADAR_MIE_LM and RADAR_MIELIB - Calculation of Radar Reflectivity from Model Output",
+        "container-title": "COSMO Technical Report 28",
+        "url": "http://www.cosmo-model.org/content/model/documentation/techReports/docs/techReport28.pdf",
+        "type": "techreport"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-besic-2018",
+      "markup": "Besic, N., J. Gehring, C. Praz, J. Figueras i Ventura, J. Grazioli, M. Gabella, U. Germann, and A. Berne, 2018: Unraveling hydrometeor mixtures in polarimetric radar measurements, Atmospheric Measurement Techniques, 11, 4847–4866, [[https://doi.org/10.5194/amt-11-4847-2018]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-besic-2018",
+        "authors": "Besic, N.; Gehring, J.; Praz, C.; Figueras i Ventura, J.; Grazioli, J.; Gabella, M.; Germann, U.; Berne, A.",
+        "author-short": "Besic et al.",
+        "year": "2018",
+        "publication-title": "Unraveling hydrometeor mixtures in polarimetric radar measurements",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "11",
+        "issue": "8",
+        "pages": "4847-4866",
+        "doi": "10.5194/amt-11-4847-2018",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-dolan-2009",
+      "markup": "Dolan, B., and S.A. Rutledge, 2009: A theory-based hydrometeor identification algorithm for X-band polarimetric radars, J. Atmos. Oceanic Technol., 26, 2071–2088, [[https://doi.org/10.1175/2009JTECHA1208.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-dolan-2009",
+        "authors": "Dolan, B.; Rutledge, S. A.",
+        "author-short": "Dolan and Rutledge",
+        "year": "2009",
+        "publication-title": "A theory-based hydrometeor identification algorithm for X-band polarimetric radars",
+        "container-title": "Journal of Atmospheric and Oceanic Technology",
+        "volume": "26",
+        "issue": "10",
+        "pages": "2071-2088",
+        "doi": "10.1175/2009JTECHA1208.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-evaristo-2009",
+      "markup": "Evaristo, R., 2009: Microphysique et dynamique des systèmes précipitants en Afrique de l’Ouest. PhD Dissertation, University of Versailles.",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-evaristo-2009",
+        "authors": "Evaristo, R.",
+        "author-short": "Evaristo",
+        "year": "2009",
+        "publication-title": "Microphysique et dynamique des systèmes précipitants en Afrique de l’Ouest",
+        "container-title": "University of Versailles",
+        "type": "phdthesis",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-matsui-2019",
+      "markup": "Matsui, T., B. Dolan, S.A. Rutledge, W. Tao, T. Iguchi, J. Barnum, and S.E. Lang, 2019: POLARRIS: A POLArimetric Radar Retrieval and Instrument Simulator, Journal of Geophysical Research: Atmospheres, 124, 4634-4657, [[https://doi.org/10.1029/2018JD028317]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-matsui-2019",
+        "authors": "Matsui, T.; Dolan, B.; Rutledge, S. A.; Tao, W.; Iguchi, T.; Barnum, J.; Lang, S. E.",
+        "author-short": "Matsui et al.",
+        "year": "2019",
+        "publication-title": "POLARRIS: A POLArimetric Radar Retrieval and Instrument Simulator",
+        "container-title": "Journal of Geophysical Research: Atmospheres",
+        "volume": "124",
+        "issue": "8",
+        "pages": "4634-4657",
+        "doi": "10.1029/2018JD028317",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-mendrok-2021",
+      "markup": "Mendrok, J., U. Blahak, J.C. Snyder, and J. Carlin, 2021: Implementation of radar polarimetry into the efficient modular volume scan radar forward operator EMVORADO, in preparation for Geoscientific Model Development.",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-mendrok-2021",
+        "authors": "Mendrok, J.; Blahak, U.; Snyder, J. C.; Carlin, J.",
+        "author-short": "Mendrok et al.",
+        "year": "2021",
+        "publication-title": "Implementation of radar polarimetry into the efficient modular volume scan radar forward operator EMVORADO",
+        "container-title": "Geoscientific Model Development",
+        "type": "misc"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-oue-2020",
+      "markup": "Oue, M., A. Tatarevic, P. Kollias, D. Wang, K. Yu, and A.M. Vogelmann, 2020: The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3: description and applications of a virtual observatory, Geoscientific Model Development, 13, 1975-1998, [[https://doi.org/10.5194/gmd-13-1975-2020]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-oue-2020",
+        "authors": "Oue, M.; Tatarevic, A.; Kollias, P.; Wang, D.; Yu, K.; Vogelmann, A. M.",
+        "author-short": "Oue et al.",
+        "year": "2020",
+        "publication-title": "The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3: description and applications of a virtual observatory",
+        "container-title": "Geoscientific Model Development",
+        "volume": "13",
+        "pages": "1975-1998",
+        "doi": "10.5194/gmd-13-1975-2020",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-pejcic-2021",
+      "markup": "Pejcic, V., C. Simmer, and S. Trömel, 2021: Polarimetric radar-based methods for evaluation of hydrometeor mixtures in numerical weather prediction models. In 2021 21st International Radar Symposium (IRS) (pp. 1-10), IEEE, [[https://doi.org/10.23919/IRS51887.2021.9466201]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-pejcic-2021",
+        "authors": "Pejcic, V.; Simmer, C.; Trömel, S.",
+        "author-short": "Pejcic et al.",
+        "year": "2021",
+        "publication-title": "Polarimetric radar-based methods for evaluation of hydrometeor mixtures in numerical weather prediction models",
+        "container-title": "2021 21st International Radar Symposium (IRS)",
+        "pages": "1-10",
+        "doi": "10.23919/IRS51887.2021.9466201",
+        "type": "inproceedings"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2021-ryzhkov-2011",
+      "markup": "Ryzhkov, A., M. Pinsky, A. Pokrovsky, and A. Khain, 2011: Polarimetric Radar Observation Operator for a Cloud Model with Spectral Microphysics, Journal of Applied Meteorology and Climatology, 50, 873-894, [[https://doi.org/10.1175/2010JAMC2363.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2021-ryzhkov-2011",
+        "authors": "Ryzhkov, A.; Pinsky, M.; Pokrovsky, A.; Khain, A.",
+        "author-short": "Ryzhkov et al.",
+        "year": "2011",
+        "publication-title": "Polarimetric Radar Observation Operator for a Cloud Model with Spectral Microphysics",
+        "container-title": "Journal of Applied Meteorology and Climatology",
+        "volume": "50",
+        "issue": "4",
+        "pages": "873-894",
+        "doi": "10.1175/2010JAMC2363.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-besic-2016",
+      "markup": "Besic, N., J. Figueras i Ventura, J. Grazioli, M. Gabella, U. Germann, and A. Berne, 2016: Hydrometeor classification through statistical clustering of polarimetric radar measurements: a semi-supervised approach. Atmos. Meas. Tech., 9, 4425-4445, [[https://doi.org/10.5194/amt-9-4425-2016]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-besic-2016",
+        "authors": "Besic, N.; Figueras i Ventura, J.; Grazioli, J.; Gabella, M.; Germann, U.; Berne, A.",
+        "author-short": "Besic et al.",
+        "year": "2016",
+        "publication-title": "Hydrometeor classification through statistical clustering of polarimetric radar measurements: a semi-supervised approach",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "9",
+        "pages": "4425-4445",
+        "doi": "10.5194/amt-9-4425-2016",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-dolan-2009",
+      "markup": "Dolan, B., and S.A. Rutledge, 2009: A theory-based hydrometeor identification algorithm for X-band polarimetric radars. J. Atmos. Oceanic Technol., 26, 2071–2088, [[https://doi.org/10.1175/2009JTECHA1208.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-dolan-2009",
+        "authors": "Dolan, B.; Rutledge, S. A.",
+        "author-short": "Dolan and Rutledge",
+        "year": "2009",
+        "publication-title": "A theory-based hydrometeor identification algorithm for X-band polarimetric radars",
+        "container-title": "Journal of Atmospheric and Oceanic Technology",
+        "volume": "26",
+        "issue": "10",
+        "pages": "2071-2088",
+        "doi": "10.1175/2009JTECHA1208.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-evaristo-2013",
+      "markup": "Evaristo, R. , X. Xie, S. Trömel and C. Simmer, 2013: A holsitic view of precipitation systems freom macro- and microscopic perspective, //36th Conference on Radar Meteorology//, [[https://ams.confex.com/ams/36Radar/webprogram/Paper229078.html]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-evaristo-2013",
+        "authors": "Evaristo, R.; Xie, X.; Trömel, S.; Simmer, C.",
+        "author-short": "Evaristo et al.",
+        "year": "2013",
+        "publication-title": "A holistic view of precipitation systems from macro- and microscopic perspective",
+        "container-title": "36th Conference on Radar Meteorology",
+        "url": "https://ams.confex.com/ams/36Radar/webprogram/Paper229078.html",
+        "type": "inproceedings"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-grazioli-2015",
+      "markup": "Grazioli, J., D. Tuia, and A. Berne, 2015: Hydrometeor classification from polarimetric radar measurements: a clustering approach. Atmos. Meas. Tech., 8, 149–170, [[https://doi.org/10.5194/amt-8-149-2015]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-grazioli-2015",
+        "authors": "Grazioli, J.; Tuia, D.; Berne, A.",
+        "author-short": "Grazioli et al.",
+        "year": "2015",
+        "publication-title": "Hydrometeor classification from polarimetric radar measurements: a clustering approach",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "8",
+        "pages": "149-170",
+        "doi": "10.5194/amt-8-149-2015",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-park-2009",
+      "markup": "Park, H.S., A. Ryzhkov, D.S. Zrnic, and K.-E. Kim, 2009: The hydrometeor classification algorithm for the polarimetric WSR-88D: Description and application to an MCS. Wea. Forecasting, 24, 730–748, [[https://doi.org/10.1175/2008WAF2222205.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-park-2009",
+        "authors": "Park, H. S.; Ryzhkov, A.; Zrnic, D. S.; Kim, K.-E.",
+        "author-short": "Park et al.",
+        "year": "2009",
+        "publication-title": "The hydrometeor classification algorithm for the polarimetric WSR-88D: Description and application to an MCS",
+        "container-title": "Weather and Forecasting",
+        "volume": "24",
+        "issue": "3",
+        "pages": "730-748",
+        "doi": "10.1175/2008WAF2222205.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-ryzhkov-2013",
+      "markup": "Ryzhkov, A., M.R. Kumjian, S.M. Ganson, and A.P. Khain, 2013: Polarimetric Radar Characteristics ofMelting Hail. Part I: Theoretical Simulations Using Spectral Microphysical Modeling. J. Appl. Meteor. Climatol., 52, 2849–2870, [[https://doi.org/10.1175/JAMC-D-13-073.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-ryzhkov-2013",
+        "authors": "Ryzhkov, A.; Kumjian, M. R.; Ganson, S. M.; Khain, A. P.",
+        "author-short": "Ryzhkov et al.",
+        "year": "2013",
+        "publication-title": "Polarimetric Radar Characteristics of Melting Hail. Part I: Theoretical Simulations Using Spectral Microphysical Modeling",
+        "container-title": "Journal of Applied Meteorology and Climatology",
+        "volume": "52",
+        "pages": "2849-2870",
+        "doi": "10.1175/JAMC-D-13-073.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-ryzhkov-zrnic-2019",
+      "markup": "Ryzhkov, A. and D.S. Zrnic, 2019: Radar Polarimetry for Weather Observations, Springer Atmospheric Science, 198, [[https://doi.org/10.1007/978-3-030-05093-1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-ryzhkov-zrnic-2019",
+        "authors": "Ryzhkov, A.; Zrnic, D. S.",
+        "author-short": "Ryzhkov and Zrnic",
+        "year": "2019",
+        "publication-title": "Radar Polarimetry for Weather Observations",
+        "container-title": "Springer Atmospheric Science",
+        "doi": "10.1007/978-3-030-05093-1",
+        "type": "book"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-snyder-2013",
+      "markup": "Snyder, J. 2013: Observations and simulations of polarimetric weather radar signatures in supercells. PhD thesis. University of Oklahoma, 213 pp.",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-snyder-2013",
+        "authors": "Snyder, J.",
+        "author-short": "Snyder",
+        "year": "2013",
+        "publication-title": "Observations and simulations of polarimetric weather radar signatures in supercells",
+        "container-title": "University of Oklahoma",
+        "type": "phdthesis",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-straka-2000",
+      "markup": "Straka, J.M., D.S. Zrnić, and A. Ryzhkov, 2000: Bulk Hydrometeor Classification and Quantification Using Polarimetric Radar Data: Synthesis of Relations. J. Appl. Meteor., 39, 1341–1372, [[https://doi.org/10.1175/1520-0450(2000)039<1341:BHCAQU>2.0.CO;2]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-straka-2000",
+        "authors": "Straka, J. M.; Zrnić, D. S.; Ryzhkov, A.",
+        "author-short": "Straka et al.",
+        "year": "2000",
+        "publication-title": "Bulk Hydrometeor Classification and Quantification Using Polarimetric Radar Data: Synthesis of Relations",
+        "container-title": "Journal of Applied Meteorology",
+        "volume": "39",
+        "issue": "8",
+        "pages": "1341-1372",
+        "doi": "10.1175/1520-0450(2000)039<1341:BHCAQU>2.0.CO;2",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-thompson-2014",
+      "markup": "Thompson, E.J., S.A. Rutledge, B. Dolan, V. Chandrasekar, and B.L. Cheong, 2014: A Dual-Polarization Radar Hydrometeor Classification Algorithm for Winter Precipitation. J. Atmos. Oceanic Technol., 311457–1481, [[https://doi.org/10.1175/JTECH-D-13-00119.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-thompson-2014",
+        "authors": "Thompson, E. J.; Rutledge, S. A.; Dolan, B.; Chandrasekar, V.; Cheong, B. L.",
+        "author-short": "Thompson et al.",
+        "year": "2014",
+        "publication-title": "A Dual-Polarization Radar Hydrometeor Classification Algorithm for Winter Precipitation",
+        "container-title": "Journal of Atmospheric and Oceanic Technology",
+        "volume": "31",
+        "pages": "1457-1481",
+        "doi": "10.1175/JTECH-D-13-00119.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-tyynela-2011",
+      "markup": "Tyynelä, J.,J. Leinonen, D. Moisseev, and T. Nousiainen, 2011: Radar Backscattering from Snowflakes: Comparison of Fractal, Aggregate, and Soft Spheroid Models. J. Atmos. Oceanic Technol., 28, 1365–1372, [[https://doi.org/10.1175/JTECH-D-11-00004.1]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-tyynela-2011",
+        "authors": "Tyynelä, J.; Leinonen, J.; Moisseev, D.; Nousiainen, T.",
+        "author-short": "Tyynelä et al.",
+        "year": "2011",
+        "publication-title": "Radar Backscattering from Snowflakes: Comparison of Fractal, Aggregate, and Soft Spheroid Models",
+        "container-title": "Journal of Atmospheric and Oceanic Technology",
+        "volume": "28",
+        "issue": "11",
+        "pages": "1365-1372",
+        "doi": "10.1175/JTECH-D-11-00004.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/operation_hydrometeors.txt",
+      "id": "ref-operation-hydrometeors-2020-zrnic-2001",
+      "markup": "Zrnić, D.S., A. Ryzhkov, J. Straka, Y. Liu, and J. Vivekanandan, 2001: Testing a Procedure for Automatic Classification of Hydrometeor Types. J. Atmos. Oceanic Technol., 18, 892913, [[https://doi.org/10.1175/1520-0426(2001)018%3C0892:TAPFAC%3E2.0.CO;2|https://doi.org/10.1175/1520-0426(2001)018<0892:TAPFAC>2.0.CO;2]].",
+      "attrs": {
+        "id": "ref-operation-hydrometeors-2020-zrnic-2001",
+        "authors": "Zrnić, D. S.; Ryzhkov, A.; Straka, J.; Liu, Y.; Vivekanandan, J.",
+        "author-short": "Zrnić et al.",
+        "year": "2001",
+        "publication-title": "Testing a Procedure for Automatic Classification of Hydrometeor Types",
+        "container-title": "Journal of Atmospheric and Oceanic Technology",
+        "volume": "18",
+        "issue": "6",
+        "pages": "892-913",
+        "doi": "10.1175/1520-0426(2001)018<0892:TAPFAC>2.0.CO;2",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "ref-wrad-abstract-nrc-1998",
+      "markup": "National Research Council; Division on Earth and Life Studies; Commission on Geoscience, Environment and Resources; Board on Atmospheric Science and Climate, 1998: Atmospheric Sciences: Entering the Twenty-First Century,p. 181, National Academy Press, 2101 Constitution Avenue, NW Washington, DC 20418 USA, 364 pp., ISBN 0-309-06415-5, [[https://doi.org/10.17226/6021]].",
+      "attrs": {
+        "id": "ref-wrad-abstract-nrc-1998",
+        "authors": "National Research Council; Division on Earth and Life Studies; Commission on Geoscience, Environment and Resources; Board on Atmospheric Science and Climate",
+        "author-short": "National Research Council",
+        "year": "1998",
+        "publication-title": "The Atmospheric Sciences: Entering the Twenty-First Century",
+        "publisher": "National Academy Press",
+        "isbn": "0-309-06415-5",
+        "doi": "10.17226/6021",
+        "type": "book",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "ref-wrad-abstract-bluestein-2003",
+      "markup": "Bluestein, H. B., W.-C. Lee, M. Bell, C. C. Weiss, and A. L. Pazmany, 2003: Mobile Doppler radar observations of a tornado in a supercell near Bassett, Nebraska, on 5 June 1999. Part II: Tornado-vortex structure. Mon. Wea. Rev., 131, 2968–2984, [[https://doi.org/10.1175/1520-0493(2003)131<2968:MDROOA>2.0.CO;2]].",
+      "attrs": {
+        "id": "ref-wrad-abstract-bluestein-2003",
+        "authors": "Bluestein, H. B.; Lee, W.-C.; Bell, M.; Weiss, C. C.; Pazmany, A. L.",
+        "author-short": "Bluestein et al.",
+        "year": "2003",
+        "publication-title": "Mobile Doppler radar observations of a tornado in a supercell near Bassett, Nebraska, on 5 June 1999. Part II: Tornado-vortex structure",
+        "container-title": "Monthly Weather Review",
+        "volume": "131",
+        "issue": "12",
+        "pages": "2968-2984",
+        "doi": "10.1175/1520-0493(2003)131<2968:MDROOA>2.0.CO;2",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "ref-wrad-abstract-carbone-1985",
+      "markup": "Carbone, R. E., M. J. Carpenter, and C. D. Burghart, 1985: Doppler radar sampling limitations in convective storms. J. Atmos. Oceanic Technol., 2, 357–361, [[https://doi.org/10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2]].",
+      "attrs": {
+        "id": "ref-wrad-abstract-carbone-1985",
+        "authors": "Carbone, R. E.; Carpenter, M. J.; Burghart, C. D.",
+        "author-short": "Carbone et al.",
+        "year": "1985",
+        "publication-title": "Doppler radar sampling limitations in convective storms",
+        "container-title": "Journal of Atmospheric and Oceanic Technology",
+        "volume": "2",
+        "issue": "3",
+        "pages": "357-361",
+        "doi": "10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "ref-wrad-abstract-wilson-2017",
+      "markup": "Wilson, K. A., P. L. Heinselman, C. M. Kuster, D. M. Kingﬁeld, and Z. Kang, 2017: Forecaster performance and workload: Does radar update time matter? Wea. Forecasting, 32, 253–274, [[https://doi.org/10.1175/WAF-D-16-0157.1]].",
+      "attrs": {
+        "id": "ref-wrad-abstract-wilson-2017",
+        "authors": "Wilson, K. A.; Heinselman, P. L.; Kuster, C. M.; Kingfield, D. M.; Kang, Z.",
+        "author-short": "Wilson et al.",
+        "year": "2017",
+        "publication-title": "Forecaster performance and workload: Does radar update time matter?",
+        "container-title": "Weather and Forecasting",
+        "volume": "32",
+        "issue": "1",
+        "pages": "253-274",
+        "doi": "10.1175/WAF-D-16-0157.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "chen2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "attrs": {
+        "id": "chen2021"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "kotsche-2026",
+      "markup": "Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.",
+      "attrs": {
+        "id": "kotsche-2026",
+        "doi": "10.5194/acp-26-3277-2026",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "ref-wrad-2021-turso-2018",
+      "markup": "Turso, S., T. Bertuch, S. Stanko, P. Knott, S. Trömel, and C. Simmer, 2018: A Low-Cost Mechanically-Steered Weather Radar Concept, Radar Conference (RadarConf), 2018 IEEE, [[https://doi.org/10.1109/RADAR.2018.8378786]].",
+      "attrs": {
+        "id": "ref-wrad-2021-turso-2018",
+        "authors": "Turso, S.; Bertuch, T.; Jäger, M.; Stanko, S.; Knott, P.; Trömel, S.; Simmer, C.",
+        "author-short": "Turso et al.",
+        "year": "2018",
+        "publication-title": "A Low-Cost Mechanically-Steered Weather Radar Concept",
+        "container-title": "2018 IEEE Radar Conference (RadarConf18)",
+        "doi": "10.1109/RADAR.2018.8378786",
+        "type": "inproceedings"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "ref-wrad-2021-turso-2020",
+      "markup": "Turso, S., C. G. Salzburg, M. Vizcarro, and T. Bertuch, 2020: A Novel Antenna Concept for Weather Applications Based on a Cylindrical Parabolic Reflector, 2020 IEEE Radar Conference (RadarConf20), Florence, Italy, pp. 1-4, [[https://doi.org/10.1109/RadarConf2043947.2020.9266385]].",
+      "attrs": {
+        "id": "ref-wrad-2021-turso-2020",
+        "authors": "Turso, S.; Galvis Salzburg, C.; Vizcarro, M.; Bertuch, T.",
+        "author-short": "Turso et al.",
+        "year": "2020",
+        "publication-title": "A Novel Antenna Concept for Weather Applications Based on a Cylindrical Parabolic Reflector",
+        "container-title": "2020 IEEE Radar Conference (RadarConf20)",
+        "pages": "1-4",
+        "doi": "10.1109/RadarConf2043947.2020.9266385",
+        "type": "inproceedings",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "ref-wrad-2020-zrnic-2011",
+      "markup": "Zrnic, D. S., R. J. Doviak, 2011: System Requirements for Phased Array Weather Radar, [[https://www.nssl.noaa.gov/publications/par_reports/LMCO_Consult2.pdf]].",
+      "attrs": {
+        "id": "ref-wrad-2020-zrnic-2011",
+        "authors": "Zrnic, D. S.; Doviak, R. J.",
+        "author-short": "Zrnic and Doviak",
+        "year": "2011",
+        "publication-title": "System Requirements for Phased Array Weather Radar",
+        "container-title": "National Severe Storms Laboratory",
+        "url": "https://www.nssl.noaa.gov/publications/par_reports/LMCO_Consult2.pdf",
+        "type": "techreport",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "ref-wrad-2020-zhang-2011",
+      "markup": "Zhang, G., R. J. Doviak, D. S. Zrnić, R. Palmer, L. Lei, and Y. Al-Rashid, 2011: Polarimetric Phased-Array Radar for Weather Measurement: A Planar or Cylindrical Configuration?, J. Atmos. Oceanic Technol., 28, pp. 63–73, 2011, [[https://doi.org/10.1175/2010JTECHA1470.1]].",
+      "attrs": {
+        "id": "ref-wrad-2020-zhang-2011",
+        "authors": "Zhang, G.; Doviak, R. J.; Zrnić, D. S.; Palmer, R.; Lei, L.; Al-Rashid, Y.",
+        "author-short": "Zhang et al.",
+        "year": "2011",
+        "publication-title": "Polarimetric Phased-Array Radar for Weather Measurement: A Planar or Cylindrical Configuration?",
+        "container-title": "Journal of Atmospheric and Oceanic Technology",
+        "volume": "28",
+        "issue": "1",
+        "pages": "63-73",
+        "doi": "10.1175/2010JTECHA1470.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/polarimetric_phased_array_radar.txt",
+      "id": "ref-wrad-2020-vizcarro-2019",
+      "markup": "Vizcarro, M., S. Turso, C. G. Salzburg, and T. Bertuch, 2019: A Dual-polarized X-band Patch Antenna Sub-array with Low Cross-polarization for Weather Radar Applications, 20th International Radar Symposium (IRS), Ulm, Germany, Jun. 2019, pp. 1–6, [[https://doi.org/10.23919/IRS.2019.8768175]].",
+      "attrs": {
+        "id": "ref-wrad-2020-vizcarro-2019",
+        "authors": "Vizcarro, M.; Turso, S.; Galvis Salzburg, C.; Bertuch, T.",
+        "author-short": "Vizcarro et al.",
+        "year": "2019",
+        "publication-title": "A Dual-polarized X-band Patch Antenna Sub-array with Low Cross-polarization for Weather Radar Applications",
+        "container-title": "2019 20th International Radar Symposium (IRS)",
+        "pages": "1-6",
+        "doi": "10.23919/IRS.2019.8768175",
+        "type": "inproceedings",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "chen2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "attrs": {
+        "id": "chen2021"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "kotsche-2026",
+      "markup": "Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.",
+      "attrs": {
+        "id": "kotsche-2026",
+        "doi": "10.5194/acp-26-3277-2026",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-blanke-2025",
+      "markup": "Blanke, A., M. Gergely, and S. Trömel, 2025: A new aggregation and riming discrimination algorithm based on polarimetric weather radars, Atmos. Chem. Phys. 25, 4167-4184, [[https://doi.org/10.5194/acp-25-4167-2025]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-blanke-2025",
+        "authors": "Blanke, A.; Gergely, M.; Trömel, S.",
+        "author-short": "Blanke et al.",
+        "year": "2025",
+        "publication-title": "A new aggregation and riming discrimination algorithm based on polarimetric weather radars",
+        "container-title": "Atmospheric Chemistry and Physics",
+        "volume": "25",
+        "issue": "7",
+        "pages": "4167-4184",
+        "doi": "10.5194/acp-25-4167-2025",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-frech-2024",
+      "markup": "Frech, M., S. Kneifel, P. Ockenfuß, and M. Gergely, 2024: Exploring the untapped potential of operational weather radars for vertical profiling of precipitation and clouds, Bull. Amer. Meteor. Soc., accepted with minor revisions.",
+      "attrs": {
+        "id": "ref-pomodori-2025-frech-2024",
+        "authors": "Frech, M.; Kneifel, S.; Ockenfuß, P.; Gergely, M.",
+        "author-short": "Frech et al.",
+        "year": "2024",
+        "publication-title": "Exploring the untapped potential of operational weather radars for vertical profiling of precipitation and clouds",
+        "container-title": "Bulletin of the American Meteorological Society",
+        "type": "article",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-gergely-2022",
+      "markup": "Gergely, M., M. Schaper, M. Toussaint, and M. Frech, 2022: Doppler spectra from DWD's operational C-band radar birdbath scan: sampling strategy, spectral postprocessing, and multimodal analysis for the retrieval of precipitation processes, Atmos. Meas. Tech. 15, 2022, [[https://doi.org/10.5194/amt-15-7315-2022]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-gergely-2022",
+        "authors": "Gergely, M.; Schaper, M.; Toussaint, M.; Frech, M.",
+        "author-short": "Gergely et al.",
+        "year": "2022",
+        "publication-title": "Doppler spectra from DWD's operational C-band radar birdbath scan: sampling strategy, spectral postprocessing, and multimodal analysis for the retrieval of precipitation processes",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "15",
+        "issue": "24",
+        "pages": "7315-7335",
+        "doi": "10.5194/amt-15-7315-2022",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-gergely-2024-erad",
+      "markup": "Gergely, M., P. Ockenfuß, S. Kneifel, and M. Frech, 2024: Postprocessing methods to characterize multimodal precipitation in Doppler spectra from DWD's C-band radar birdbath scan, 12th European conference on RADar in meteorology and hydrology (ERAD 2024) – Book of Extended Abstracts, L. Baldini, M. Montopoli, E. Adirosi, A. Bracci, F. Napolitano, and N. Pierdicca, Eds., Citta Universitaria Sapienza University of Rome, Rome, Italy, [[https://doi.org/10.5281/zenodo.14170845]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-gergely-2024-erad",
+        "authors": "Gergely, M.; Ockenfuß, P.; Kneifel, S.; Frech, M.",
+        "author-short": "Gergely et al.",
+        "year": "2024",
+        "publication-title": "Postprocessing methods to characterize multimodal precipitation in Doppler spectra from DWD's C-band radar birdbath scan",
+        "container-title": "12th European conference on RADar in meteorology and hydrology (ERAD 2024) – Book of Extended Abstracts",
+        "doi": "10.5281/zenodo.14170845",
+        "type": "inproceedings",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-gergely-2024-pybathspectra",
+      "markup": "Gergely, M., 2024: PyBathSpectra Python package (following Gergely et al. 2022, 2024), MIT license, [[https://github.com/birdbathDWD/PyBathSpectra]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-gergely-2024-pybathspectra",
+        "authors": "Gergely, M.",
+        "author-short": "Gergely",
+        "year": "2024",
+        "publication-title": "PyBathSpectra Python package",
+        "url": "https://github.com/birdbathDWD/PyBathSpectra",
+        "type": "misc",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-gergely-2025-hail",
+      "markup": "Gergely, M., P. Ockenfuß, S. Kneifel, and M. Frech, 2025: Retrieval of the hail size distribution and vertical air motion from weather radar Doppler spectra, J. Atmos. Oceanic Technol., submitted.",
+      "attrs": {
+        "id": "ref-pomodori-2025-gergely-2025-hail",
+        "authors": "Gergely, M.; Ockenfuß, P.; Kneifel, S.; Frech, M.",
+        "author-short": "Gergely et al.",
+        "year": "2025",
+        "publication-title": "Retrieval of the hail size distribution and vertical air motion from weather radar Doppler spectra",
+        "container-title": "Journal of Atmospheric and Oceanic Technology",
+        "type": "article",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-gergely-2025-pybathhail",
+      "markup": "Gergely, M., 2025: PyBathHail Python package (following Gergely et al. 2025), MIT license, [[https://github.com/birdbathDWD/PyBathHail]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-gergely-2025-pybathhail",
+        "authors": "Gergely, M.",
+        "author-short": "Gergely",
+        "year": "2025",
+        "publication-title": "PyBathHail Python package",
+        "url": "https://github.com/birdbathDWD/PyBathHail",
+        "type": "misc",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-heske-2025",
+      "markup": "Heske, C., F. Ewald, and S. Groß, 2020: Augmenting the German weather radar network with vertically pointing cloud radars, 2025: implications of resolution and attenuation, EGUsphere [preprint], [[https://doi.org/10.5194/egusphere-2025-691]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-heske-2025",
+        "authors": "Heske, C.; Ewald, F.; Groß, S.",
+        "author-short": "Heske et al.",
+        "year": "2025",
+        "publication-title": "Augmenting the German weather radar network with vertically pointing cloud radars: implications of resolution and attenuation",
+        "container-title": "EGUsphere",
+        "doi": "10.5194/egusphere-2025-691",
+        "type": "misc",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-kneifel-2020",
+      "markup": "Kneifel, S., and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, J. Atmos. Sci. 77, [[https://doi.org/10.1175/JAS-D-20-0007.1]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-kneifel-2020",
+        "authors": "Kneifel, S.; Moisseev, D.",
+        "author-short": "Kneifel and Moisseev",
+        "year": "2020",
+        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "77",
+        "issue": "10",
+        "pages": "3495-3508",
+        "doi": "10.1175/JAS-D-20-0007.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-ockenfuss-2025-riming-events",
+      "markup": "Ockenfuß, P., S. Kneifel, M. Gergely, and M. Frech, 2025: Spatial and temporal scales of riming events in nonconvective clouds derived from long-term cloud radar observations in Germany, J. Geophys. Res. Atmos. 130, e2024JD042180, [[https://doi.org/10.1029/2024JD042180]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-ockenfuss-2025-riming-events",
+        "authors": "Ockenfuß, P.; Gergely, M.; Frech, M.; Kneifel, S.",
+        "author-short": "Ockenfuß et al.",
+        "year": "2025",
+        "publication-title": "Spatial and temporal scales of riming events in nonconvective clouds derived from long-term cloud radar observations in Germany",
+        "container-title": "Journal of Geophysical Research: Atmospheres",
+        "volume": "130",
+        "issue": "4",
+        "pages": "e2024JD042180",
+        "doi": "10.1029/2024JD042180",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-ockenfuss-2023-issw",
+      "markup": "Ockenfuß, P., 2023: Exploring spatial scales and favorable conditions of riming using long-term cloud radar observations, 4th International Summer Snowfall Workshop, 11 - 13 September 2023, Leipzig, Germany, oral presentation, [[https://monsun.meteo.uni-leipzig.de/~drops/issw4/]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-ockenfuss-2023-issw",
+        "authors": "Ockenfuß, P.",
+        "author-short": "Ockenfuß",
+        "year": "2023",
+        "publication-title": "Exploring spatial scales and favorable conditions of riming using long-term cloud radar observations",
+        "container-title": "4th International Summer Snowfall Workshop",
+        "url": "https://monsun.meteo.uni-leipzig.de/~drops/issw4/",
+        "type": "misc",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-ockenfuss-2024-iccp",
+      "markup": "Ockenfuß, P., S. Kneifel, M. Gergely, M. Frech, 2024: Spatial and Temporal Scales of Riming Events Derived from Long-term Cloud Radar Observations in Germany, International Conference on Clouds and Precipitation, 14 – 19 July 2024, Jeju, South Korea.",
+      "attrs": {
+        "id": "ref-pomodori-2025-ockenfuss-2024-iccp",
+        "authors": "Ockenfuß, P.; Kneifel, S.; Gergely, M.; Frech, M.",
+        "author-short": "Ockenfuß et al.",
+        "year": "2024",
+        "publication-title": "Spatial and Temporal Scales of Riming Events Derived from Long-term Cloud Radar Observations in Germany",
+        "container-title": "International Conference on Clouds and Precipitation",
+        "type": "misc",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-ockenfuss-2024-erad",
+      "markup": "Ockenfuß, P., S. Kneifel, M. Gergely, and M. Frech, 2024: Potential for Profiling of Snow and Precipitation with Operational C-Band Birdbath Scans. In 12th European conference on RADar in meteorology and hydrology. Book of Abstracts, [[https://doi.org/10.5281/ZENODO.14099624]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-ockenfuss-2024-erad",
+        "authors": "Ockenfuß, P.; Kneifel, S.; Gergely, M.; Frech, M.",
+        "author-short": "Ockenfuß et al.",
+        "year": "2024",
+        "publication-title": "Potential for Profiling of Snow and Precipitation with Operational C-Band Birdbath Scans",
+        "container-title": "12th European conference on RADar in meteorology and hydrology. Book of Abstracts",
+        "doi": "10.5281/ZENODO.14099624",
+        "type": "inproceedings",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-ockenfuss-2025-prepep",
+      "markup": "Ockenfuß, P., M. Gergely, S. Kneifel, and M. Frech, 2025: Melting Layer and Riming Detection from Vertically Pointing C-band Radar Observations, PrePEP - Conference: Precipitation Processes – Estimation and Prediction, 16 - 21 March 2025, University of Bonn, Germany, oral presentation, Book of Abstracts, [[https://doi.org/10.5281/ZENODO.15735778]].",
+      "attrs": {
+        "id": "ref-pomodori-2025-ockenfuss-2025-prepep",
+        "authors": "Ockenfuß, P.; Gergely, M.; Kneifel, S.; Frech, M.",
+        "author-short": "Ockenfuß et al.",
+        "year": "2025",
+        "publication-title": "Melting Layer and Riming Detection from Vertically Pointing C-band Radar Observations",
+        "container-title": "PrePEP - Conference: Precipitation Processes – Estimation and Prediction",
+        "doi": "10.5281/ZENODO.15735778",
+        "type": "inproceedings",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2025-ockenfuss-2025-egu",
+      "markup": "Ockenfuß, P., G. Köcher, and S. Kneifel, 2025: Visualizing the Spatial Structure of Strong Riming Events using Scanning Cloud Radars, EGU General Assembly 2025, 27 April - 2 May 2025, Vienna, Austria, oral presentation.",
+      "attrs": {
+        "id": "ref-pomodori-2025-ockenfuss-2025-egu",
+        "authors": "Ockenfuß, P.; Köcher, G.; Kneifel, S.",
+        "author-short": "Ockenfuß et al.",
+        "year": "2025",
+        "publication-title": "Visualizing the Spatial Structure of Strong Riming Events using Scanning Cloud Radars",
+        "container-title": "EGU General Assembly 2025",
+        "doi": "10.5194/egusphere-egu25-18125",
+        "type": "misc",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2024-frech-2017",
+      "markup": "Frech, M., Hagen, M., and Mammen, T., 2017: Monitoring the absolute calibration of a polarimetric weather radar, J. Atmos. Oceanic Technol. 34, doi: 10.1175/JTECH-D-16-0076.1, [[https://journals.ametsoc.org/view/journals/atot/34/3/jtech-d-16-0076.1.xml]].",
+      "attrs": {
+        "id": "ref-pomodori-2024-frech-2017",
+        "authors": "Frech, M.; Hagen, M.; Mammen, T.",
+        "author-short": "Frech et al.",
+        "year": "2017",
+        "publication-title": "Monitoring the absolute calibration of a polarimetric weather radar",
+        "container-title": "Journal of Atmospheric and Oceanic Technology",
+        "volume": "34",
+        "issue": "3",
+        "pages": "599-615",
+        "doi": "10.1175/JTECH-D-16-0076.1",
+        "url": "https://journals.ametsoc.org/view/journals/atot/34/3/jtech-d-16-0076.1.xml",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2024-gergely-2022",
+      "markup": "Gergely, M., Schaper, M., Toussaint, M., and Frech, M., 2022: Doppler spectra from DWD’s operational C-band radar birdbath scan: sampling strategy, spectral postprocessing, and multimodal analysis for the retrieval of precipitation processes, Atmos. Meas. Tech. 15, [[https://amt.copernicus.org/articles/15/7315/2022/]].",
+      "attrs": {
+        "id": "ref-pomodori-2024-gergely-2022",
+        "authors": "Gergely, M.; Schaper, M.; Toussaint, M.; Frech, M.",
+        "author-short": "Gergely et al.",
+        "year": "2022",
+        "publication-title": "Doppler spectra from DWD’s operational C-band radar birdbath scan: sampling strategy, spectral postprocessing, and multimodal analysis for the retrieval of precipitation processes",
+        "container-title": "Atmospheric Measurement Techniques",
+        "volume": "15",
+        "issue": "24",
+        "pages": "7315-7335",
+        "doi": "10.5194/amt-15-7315-2022",
+        "url": "https://amt.copernicus.org/articles/15/7315/2022/",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "hidden/projects/pomodori.txt",
+      "id": "ref-pomodori-2024-kneifel-2020",
+      "markup": "Kneifel, S., and Moisseev D., 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, J. Atmos. Sci. 77, doi: 10.1175/JAS-D-20-0007.1, [[https://journals.ametsoc.org/view/journals/atsc/77/10/jasD200007.xml]].",
+      "attrs": {
+        "id": "ref-pomodori-2024-kneifel-2020",
+        "authors": "Kneifel, S.; Moisseev, D.",
+        "author-short": "Kneifel and Moisseev",
+        "year": "2020",
+        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
+        "container-title": "Journal of the Atmospheric Sciences",
+        "volume": "77",
+        "issue": "10",
+        "pages": "3495-3508",
+        "doi": "10.1175/JAS-D-20-0007.1",
+        "url": "https://journals.ametsoc.org/view/journals/atsc/77/10/jasD200007.xml",
+        "type": "article"
       }
     },
     {
@@ -1603,14 +2714,7 @@
       "markup": "Frech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar, J. Atmos. Oceanic Technol. 34, [[https://doi.org/10.1175/JTECH-D-16-0076.1|doi: 10.1175/JTECH-D-16-0076.1]].",
       "attrs": {
         "id": "ref-2023-frech-2017",
-        "author-short": "Frech et al.",
-        "year": "2017",
-        "authors": "Frech, M.; Hagen, M.; Mammen, T.",
-        "publication-title": "Monitoring the absolute calibration of a polarimetric weather radar",
-        "container-title": "Journal of Atmospheric and Oceanic Technology",
-        "volume": "34",
-        "doi": "10.1175/JTECH-D-16-0076.1",
-        "type": "article"
+        "container-title": "Journal of Atmospheric and Oceanic Technology"
       }
     },
     {
@@ -1620,14 +2724,7 @@
       "markup": "Gergely, M., M. Schaper, M. Toussaint, and M. Frech, 2022: Doppler spectra from DWD’s operational C-band radar birdbath scan: sampling strategy, spectral postprocessing, and multimodal analysis for the retrieval of precipitation processes, Atmos. Meas. Tech. 15, [[https://doi.org/10.5194/amt-15-7315-2022|doi: 10.5194/amt-15-7315-2022]].",
       "attrs": {
         "id": "ref-2023-gergely-2022",
-        "author-short": "Gergely et al.",
-        "year": "2022",
-        "authors": "Gergely, M.; Schaper, M.; Toussaint, M.; Frech, M.",
-        "publication-title": "Doppler spectra from DWD’s operational C-band radar birdbath scan: sampling strategy, spectral postprocessing, and multimodal analysis for the retrieval of precipitation processes",
-        "container-title": "Atmospheric Measurement Techniques",
-        "volume": "15",
-        "doi": "10.5194/amt-15-7315-2022",
-        "type": "article"
+        "container-title": "Atmospheric Measurement Techniques"
       }
     },
     {
@@ -1637,14 +2734,7 @@
       "markup": "Kneifel, S., and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, J. Atmos. Sci. 77, [[https://doi.org/10.1175/JAS-D-20-0007.1|doi: 10.1175/JAS-D-20-0007.1]].",
       "attrs": {
         "id": "ref-2023-kneifel-moisseev-2020",
-        "author-short": "Kneifel and Moisseev",
-        "year": "2020",
-        "authors": "Kneifel, S.; Moisseev, D.",
-        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
-        "container-title": "Journal of the Atmospheric Sciences",
-        "volume": "77",
-        "doi": "10.1175/JAS-D-20-0007.1",
-        "type": "article"
+        "container-title": "Journal of the Atmospheric Sciences"
       }
     },
     {
@@ -1654,31 +2744,17 @@
       "markup": "Zängl, G., D. Reinert, P. Ripodas, and M. Baldauf, 2015: The ICON (ICOsahedral Non-hydrostatic) modelling framework of DWD and MPI-M: description of the non-hydrostatic dynamical core, Q. J. Roy. Meteor. Soc. 141, 563–579, [[https://doi.org/10.1002/qj.2378|doi: 10.1002/qj.2378]].",
       "attrs": {
         "id": "ref-2023-zaengl-2015",
-        "author-short": "Zängl et al.",
-        "year": "2015",
-        "authors": "Zängl, G.; Reinert, D.; Ripodas, P.; Baldauf, M.",
-        "publication-title": "The ICON (ICOsahedral Non-hydrostatic) modelling framework of DWD and MPI-M: description of the non-hydrostatic dynamical core",
-        "container-title": "Quarterly Journal of the Royal Meteorological Society",
-        "volume": "141",
-        "pages": "563–579",
-        "doi": "10.1002/qj.2378",
-        "type": "article"
+        "container-title": "Quarterly Journal of the Royal Meteorological Society"
       }
     },
     {
       "site": "spp2115",
       "page": "projects/hydrocolumn.txt",
       "id": "ref-2021-campello-2013",
-      "markup": "Campello, R. J. G. B., D. Moulavi, and J. Sander, 2013: Density-Based Clustering Based on Hierarchical Density Estimates. In: Pei J., Tseng V.S., Cao L., Motoda H., Xu G. (eds): Advances in Knowledge Discovery and Data Mining. PAKDD 2013. Lecture Notes in Computer Science, vol 7819. Springer, Berlin, Heidelberg, [[https://doi.org/10.1007/978-3-642-37456-2_14|doi: 10.1007/978-3-642-37456-2_14]].",
+      "markup": "Campello, R. J. G. B., D. Moulavi, and J. Sander, 2013: Density-Based Clustering Based on Hierarchical Density Estimates. In: Pei J., Tseng V.S., Cao L., Motoda H., Xu G. (eds): //Advances in Knowledge Discovery and Data Mining//. PAKDD 2013. Lecture Notes in Computer Science, vol 7819. Springer, Berlin, Heidelberg, [[https://doi.org/10.1007/978-3-642-37456-2_14|doi: 10.1007/978-3-642-37456-2_14]].",
       "attrs": {
         "id": "ref-2021-campello-2013",
-        "author-short": "Campello et al.",
-        "year": "2013",
-        "authors": "Campello, R. J. G. B.; Moulavi, D.; Sander, J.",
-        "publication-title": "Density-Based Clustering Based on Hierarchical Density Estimates",
-        "container-title": "Advances in Knowledge Discovery and Data Mining",
-        "volume": "7819",
-        "doi": "10.1007/978-3-642-37456-2_14",
+        "content-source": "manual",
         "type": "inproceedings"
       }
     },
@@ -1689,14 +2765,7 @@
       "markup": "Frech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar, J. Atmos. Oceanic Technol. 34, [[https://doi.org/10.1175/JTECH-D-16-0076.1|doi: 10.1175/JTECH-D-16-0076.1]].",
       "attrs": {
         "id": "ref-2021-frech-2017",
-        "author-short": "Frech et al.",
-        "year": "2017",
-        "authors": "Frech, M.; Hagen, M.; Mammen, T.",
-        "publication-title": "Monitoring the absolute calibration of a polarimetric weather radar",
-        "container-title": "Journal of Atmospheric and Oceanic Technology",
-        "volume": "34",
-        "doi": "10.1175/JTECH-D-16-0076.1",
-        "type": "article"
+        "container-title": "Journal of Atmospheric and Oceanic Technology"
       }
     },
     {
@@ -1706,14 +2775,7 @@
       "markup": "Frech, M., and J. Hubbert, 2020: Monitoring the differential reflectivity and receiver calibration of the German polarimetric weather radar network, Atmos. Meas. Tech. 13, [[https://doi.org/10.5194/amt-13-1051-2020|doi: 10.5194/amt-13-1051-2020]].",
       "attrs": {
         "id": "ref-2021-frech-hubbert-2020",
-        "author-short": "Frech and Hubbert",
-        "year": "2020",
-        "authors": "Frech, M.; Hubbert, J.",
-        "publication-title": "Monitoring the differential reflectivity and receiver calibration of the German polarimetric weather radar network",
-        "container-title": "Atmospheric Measurement Techniques",
-        "volume": "13",
-        "doi": "10.5194/amt-13-1051-2020",
-        "type": "article"
+        "container-title": "Atmospheric Measurement Techniques"
       }
     },
     {
@@ -1723,14 +2785,7 @@
       "markup": "Kneifel, S., and D. Moisseev, 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations, J. Atmos. Sci. 77, [[https://doi.org/10.1175/JAS-D-20-0007.1|doi: 10.1175/JAS-D-20-0007.1]].",
       "attrs": {
         "id": "ref-2021-kneifel-moisseev-2020",
-        "author-short": "Kneifel and Moisseev",
-        "year": "2020",
-        "authors": "Kneifel, S.; Moisseev, D.",
-        "publication-title": "Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations",
-        "container-title": "Journal of the Atmospheric Sciences",
-        "volume": "77",
-        "doi": "10.1175/JAS-D-20-0007.1",
-        "type": "article"
+        "container-title": "Journal of the Atmospheric Sciences"
       }
     },
     {
@@ -1739,28 +2794,20 @@
       "id": "ref-2021-maurus-plant-2016",
       "markup": "Maurus, S., and C. Plant, 2016: Skinny-dip: clustering in a sea of noise, In: Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, [[https://doi.org/10.1145/2939672.2939740|doi: 10.1145/2939672.2939740]].",
       "attrs": {
-        "id": "ref-2021-maurus-plant-2016",
-        "author-short": "Maurus and Plant",
-        "year": "2016",
-        "authors": "Maurus, S.; Plant, C.",
-        "publication-title": "Skinny-dip: clustering in a sea of noise",
-        "container-title": "Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining",
-        "doi": "10.1145/2939672.2939740",
-        "type": "inproceedings"
+        "id": "ref-2021-maurus-plant-2016"
       }
     },
     {
       "site": "spp2115",
       "page": "projects/hydrocolumn.txt",
       "id": "ref-2021-troemel-2021",
-      "markup": "Trömel, S., ..., M. Frech, M. Gergely, and others, 2021: Overview: Fusion of Radar Polarimetry and Numerical Atmospheric Modelling Towards an Improved Understanding of Cloud and Precipitation Processes, Atmos. Chem. Phys. Discuss., [[https://doi.org/10.5194/acp-2021-346|https://doi.org/10.5194/acp-2021-346]], in review.",
+      "markup": "Trömel, S., ..., M. Frech, M. Gergely, and others, 2021: Overview: Fusion of Radar Polarimetry and Numerical Atmospheric Modelling Towards an Improved Understanding of Cloud and Precipitation Processes, //Atmos. Chem. Phys. Discuss.//, [[https://doi.org/10.5194/acp-2021-346|https://doi.org/10.5194/acp-2021-346]], in review.",
       "attrs": {
         "id": "ref-2021-troemel-2021",
+        "content-source": "manual",
         "author-short": "Trömel et al.",
         "year": "2021",
-        "publication-title": "Overview: Fusion of Radar Polarimetry and Numerical Atmospheric Modelling Towards an Improved Understanding of Cloud and Precipitation Processes",
         "container-title": "Atmospheric Chemistry and Physics Discussions",
-        "doi": "10.5194/acp-2021-346",
         "type": "article"
       }
     },
@@ -1771,11 +2818,415 @@
       "markup": "Voigt, C., and others, 2021: Aerosol and Cloud Changes during the Corona Lockdown in 2020 - First highlights from the BLUESKY campaign; EGU21-13134, [[https://meetingorganizer.copernicus.org/EGU21/session/40818|https://meetingorganizer.copernicus.org/EGU21/session/40818]].",
       "attrs": {
         "id": "ref-2021-voigt-2021",
+        "content-source": "manual",
         "author-short": "Voigt et al.",
-        "year": "2021",
         "publication-title": "Aerosol and Cloud Changes during the Corona Lockdown in 2020 - First highlights from the BLUESKY campaign",
-        "url": "https://meetingorganizer.copernicus.org/EGU21/session/40818",
         "type": "misc"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-han-2019",
+      "markup": "Han, B., J. Fan, A. Varble, H. Morrison, C. R. Williams, B. Chen, X. Dong, S. E. Giangrande, A. Khain, E. Mansell, J. A. Milbrandt, J. Shpund, and G. Thompson, 2019: Cloud-Resolving Model Intercomparison of an MC3E Squall Line Case: Part II. Stratiform Precipitation Properties, Journal of Geophysical Research: Atmospheres, 124, 1090–1117, [[https://doi.org/10.1029/2018jd029596]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-han-2019"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-heske-2025",
+      "markup": "Heske, C., F. Ewald, and S. Groß, 2025: Augmenting the German weather radar network with vertically pointing cloud radars: implications of resolution and attenuation, In: Atmospheric Measurement Techniques 18.19 (2025), pp. 5177–5198, DOI: 10.5194/amt-18-5177-2025, [[https://amt.copernicus.org/articles/18/5177/2025/]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-heske-2025"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-hohenegger-2007",
+      "markup": "Hohenegger, C. and C. Schär, 2007: Predictability and Error Growth Dynamics in Cloud-Resolving Models, Journal of the Atmospheric Sciences, 64, 4467–4478, [[https://doi.org/10.1175/2007jas2143.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-hohenegger-2007"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-kocher-2025",
+      "markup": "Köcher, G. and T. Zinner, 2025: The spatial distribution of convective precipitation – an evaluation of cloud microphysics schemes with polarimetric radar observations, EGUsphere [preprint], [[https://doi.org/10.5194/egusphere-2025-2475]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-kocher-2025"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-morrison-2009",
+      "markup": "Morrison, H., G. Thompson, and V. Tatarskii, 2009: Impact of Cloud Microphysics on the Development of Trailing Stratiform Precipitation in a Simulated Squall Line: Comparison of One- and Two-Moment Schemes, Monthly Weather Review, 137, 991–1007, [[https://doi.org/10.1175/2008mwr2556.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-morrison-2009"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-morrison-milbrandt-2015",
+      "markup": "Morrison, H. and J. A. Milbrandt, 2015: Parameterization of Cloud Microphysics Based on the Prediction of Bulk Ice Particle Properties. Part I: Scheme Description and Idealized Tests, Journal of the Atmospheric Sciences, 72, 287–311, [[https://doi.org/10.1175/jas-d-14-0065.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-morrison-milbrandt-2015"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-qian-2018",
+      "markup": "Qian, Q., Y. Lin, Y. Luo, X. Zhao, Z. Zhao, Y. Luo, and X. Liu, 2018: Sensitivity of a Simulated Squall Line During Southern China Monsoon Rainfall Experiment to Parameterization of Microphysics, Journal of Geophysical Research: Atmospheres, 123, 4197–4220, [[https://doi.org/10.1002/2017jd027734]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-qian-2018"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-selz-2015",
+      "markup": "Selz, T. and G. C. Craig, 2015: Upscale Error Growth in a High-Resolution Simulation of a Summertime Weather Event over Europe, Monthly Weather Review, 143, 813–827, [[https://doi.org/10.1175/mwr-d-14-00140.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-selz-2015"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-shpund-2019",
+      "markup": "Shpund, J., A. Khain, B. Lynn, J. Fan, B. Han, A. Ryzhkov, J. Snyder, J. Dudhia, and D. Gill, 2019: Simulating a Mesoscale Convective System Using WRF With a New Spectral Bin Microphysics: 1: Hail vs Graupel, Journal of Geophysical Research: Atmospheres, 124, 14 072–14 101, [[https://doi.org/10.1029/2019jd030576]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-shpund-2019"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-shrestha-2022",
+      "markup": "Shrestha, P., S. Trömel, R. Evaristo, and C. Simmer, 2022: Evaluation of modelled summertime convective storms using polarimetric radar observations, Atmospheric Chemistry and Physics, 22, 7593–7618, [[https://doi.org/10.5194/acp-22-7593-2022]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-shrestha-2022"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-sokolowsky-2024",
+      "markup": "Sokolowsky, G. A., et al., 2024: tobacv1.5: introducing fast 3D tracking, splits and mergers, and other enhancements for identifying and analysing meteorological phenomena, Geoscientific Model Development, 17, 5309–5330, [[https://doi.org/10.5194/gmd-17-5309-2024]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-sokolowsky-2024"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-thompson-2008",
+      "markup": "Thompson, G., R. Field, R. M. Rasmussen, and W. D. Hall, 2008: Explicit Forecasts of Winter Precipitation Using an Improved Bulk Microphysics Scheme. Part II: Implementation of a New Snow Parameterization, Monthly Weather Review, 136, 5095–5115, [[https://doi.org/10.1175/2008mwr2387.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-thompson-2008"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2025-thompson-eidhammer-2014",
+      "markup": "Thompson, G. and T. Eidhammer, 2014: A Study of Aerosol Impacts on Clouds and Precipitation Development in a Large Winter Cyclone, Journal of the Atmospheric Sciences, 71, 3636–3658, [[https://doi.org/10.1175/jas-d-13-0305.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2025-thompson-eidhammer-2014"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2023-brown-francis-1995",
+      "markup": "Brown, P. R. A. and Francis, P. N., 1995: Improved Measurements of the Ice Water Content in Cirrus Using a Total-Water Probe, J. Atmos. Oceanic Technol., 12, 410–414, [[https://doi.org/10.1175/1520-0426(1995)012<0410:IMOTIW>2.0.CO;2]].",
+      "attrs": {
+        "id": "ref-icepolcka-2023-brown-francis-1995"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2023-fridlind-2019",
+      "markup": "Fridlind, A. M., van Lier-Walqui, M., Collis, S., Giangrande, S. E., Jackson, R. C., Li, X., Matsui, T., Orville, R., Picel, M. H., Rosenfeld, D., Ryzhkov, A., Weitz, R., and Zhang, P.,2019: Use of polarimetric radar measurements to constrain simulated convective cell evolution: a pilot study with Lagrangian tracking, Atmos. Meas. Tech., 12, 2979–3000, [[https://doi.org/10.5194/amt-12-2979-2019]].",
+      "attrs": {
+        "id": "ref-icepolcka-2023-fridlind-2019"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2023-hogan-2012",
+      "markup": "Hogan, Robin J., Lin Tian, Philip R. A. Brown, Christopher D. Westbrook, Andrew J. Heymsfield, and Jon D. Eastment, 2021: Radar Scattering from Ice Aggregates Using the Horizontally Aligned Oblate Spheroid Approximation, Journal of Applied Meteorology and Climatology 51, 3 (2012): 655-671, accessed Mar 31, 2021, [[https://doi.org/10.1175/JAMC-D-11-074.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2023-hogan-2012"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2023-leinonen-2014",
+      "markup": "Leinonen, J., 2014: High-level interface to T-matrix scattering calculations: architecture, capabilities and limitations, Opt. Express, 22, 1655–1660, [[https://doi.org/10.1364/OE.22.001655]].",
+      "attrs": {
+        "id": "ref-icepolcka-2023-leinonen-2014"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2023-morrison-milbrandt-2015",
+      "markup": "Morrison, Hugh, and Jason A. Milbrandt, 2021: Parameterization of Cloud Microphysics Based on the Prediction of Bulk Ice Particle Properties. Part I: Scheme Description and Idealized Tests\", Journal of the Atmospheric Sciences 72, 1 (2015): 287-311, accessed Jul 8, 2021, [[https://doi.org/10.1175/JAS-D-14-0065.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2023-morrison-milbrandt-2015"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2023-oue-2020",
+      "markup": "Oue, M., Tatarevic, A., Kollias, P., Wang, D., Yu, K., and Vogelmann, A. M., 2021: The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3: description and applications of a virtual observatory, Geosci. Model Dev., 13, 1975–1998, [[https://doi.org/10.5194/gmd-13-1975-2020]].",
+      "attrs": {
+        "id": "ref-icepolcka-2023-oue-2020"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2023-shpund-2019",
+      "markup": "Shpund, J., Khain, A., Lynn, B., Fan, J., Han, B., Ryzhkov, A., et al., 2019: Simulating a mesoscale convective system using WRF with a new spectral bin microphysics: 1: Hail vs Graupel. Journal of Geophysical Research: Atmospheres, 2019; 124: 14072– 14101. [[https://doi.org/10.1029/2019JD030576]].",
+      "attrs": {
+        "id": "ref-icepolcka-2023-shpund-2019"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2023-thompson-2008",
+      "markup": "Thompson, Gregory, Paul R. Field, Roy M. Rasmussen, and William D. Hall., 2021: Explicit Forecasts of Winter Precipitation Using an Improved Bulk Microphysics Scheme. Part II: Implementation of a New Snow Parameterization, Monthly Weather Review 136, 12 (2008): 5095-5115, accessed Jul 8, 2021, [[https://doi.org/10.1175/2008MWR2387.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2023-thompson-2008"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2023-yang-2000",
+      "markup": "Yang, P., Liou, K.N., Wyser, K., Mitchell, D., 2000: Parameterization of the scattering and absorption properties of individual ice crystals. J. Geophys. Res. Atmospheres 105, 4699–4718. [[https://doi.org/10.1029/1999JD900755]].",
+      "attrs": {
+        "id": "ref-icepolcka-2023-yang-2000"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2021-brown-francis-1995",
+      "markup": "Brown, P. R. A. and Francis, P. N., 1995: Improved Measurements of the Ice Water Content in Cirrus Using a Total-Water Probe, J. Atmos. Oceanic Technol., 12, 410–414, [[https://doi.org/10.1175/1520-0426(1995)012<0410:IMOTIW>2.0.CO;2]].",
+      "attrs": {
+        "id": "ref-icepolcka-2021-brown-francis-1995"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2021-fridlind-2019",
+      "markup": "Fridlind, A. M., van Lier-Walqui, M., Collis, S., Giangrande, S. E., Jackson, R. C., Li, X., Matsui, T., Orville, R., Picel, M. H., Rosenfeld, D., Ryzhkov, A., Weitz, R., and Zhang, P.,2019: Use of polarimetric radar measurements to constrain simulated convective cell evolution: a pilot study with Lagrangian tracking, Atmos. Meas. Tech., 12, 2979–3000, https://doi.org/10.5194/amt-12-2979-2019.",
+      "attrs": {
+        "id": "ref-icepolcka-2021-fridlind-2019"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2021-hogan-2012",
+      "markup": "Hogan, Robin J., Lin Tian, Philip R. A. Brown, Christopher D. Westbrook, Andrew J. Heymsfield, and Jon D. Eastment, 2021: Radar Scattering from Ice Aggregates Using the Horizontally Aligned Oblate Spheroid Approximation, Journal of Applied Meteorology and Climatology 51, 3 (2012): 655-671, accessed Mar 31, 2021, [[https://doi.org/10.1175/JAMC-D-11-074.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2021-hogan-2012"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2021-leinonen-2014",
+      "markup": "Leinonen, J., 2014: High-level interface to T-matrix scattering calculations: architecture, capabilities and limitations, Opt. Express, 22, 1655–1660, [[https://doi.org/10.1364/OE.22.001655]].",
+      "attrs": {
+        "id": "ref-icepolcka-2021-leinonen-2014"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2021-morrison-milbrandt-2015",
+      "markup": "Morrison, Hugh, and Jason A. Milbrandt, 2021: Parameterization of Cloud Microphysics Based on the Prediction of Bulk Ice Particle Properties. Part I: Scheme Description and Idealized Tests\", Journal of the Atmospheric Sciences 72, 1 (2015): 287-311, accessed Jul 8, 2021, https://doi.org/10.1175/JAS-D-14-0065.1.",
+      "attrs": {
+        "id": "ref-icepolcka-2021-morrison-milbrandt-2015"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2021-oue-2020",
+      "markup": "Oue, M., Tatarevic, A., Kollias, P., Wang, D., Yu, K., and Vogelmann, A. M., 2021: The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3: description and applications of a virtual observatory, Geosci. Model Dev., 13, 1975–1998, https://doi.org/10.5194/gmd-13-1975-2020.",
+      "attrs": {
+        "id": "ref-icepolcka-2021-oue-2020"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2021-shpund-2019",
+      "markup": "Shpund, J., Khain, A., Lynn, B., Fan, J., Han, B., Ryzhkov, A., et al., 2019: Simulating a mesoscale convective system using WRF with a new spectral bin microphysics: 1: Hail vs Graupel. Journal of Geophysical Research: Atmospheres, 2019; 124: 14072– 14101. https://doi.org/10.1029/2019JD030576.",
+      "attrs": {
+        "id": "ref-icepolcka-2021-shpund-2019"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2021-thompson-2008",
+      "markup": "Thompson, Gregory, Paul R. Field, Roy M. Rasmussen, and William D. Hall., 2021: Explicit Forecasts of Winter Precipitation Using an Improved Bulk Microphysics Scheme. Part II: Implementation of a New Snow Parameterization, Monthly Weather Review 136, 12 (2008): 5095-5115, accessed Jul 8, 2021, [[https://doi.org/10.1175/2008MWR2387.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2021-thompson-2008"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2021-yang-2000",
+      "markup": "Yang, P., Liou, K.N., Wyser, K., Mitchell, D., 2000: Parameterization of the scattering and absorption properties of individual ice crystals. J. Geophys. Res. Atmospheres 105, 4699–4718. https://doi.org/10.1029/1999JD900755.",
+      "attrs": {
+        "id": "ref-icepolcka-2021-yang-2000"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-bony-2017",
+      "markup": "Bony, S., Stevens, B., Ament, F. et al. EUREC4A, 2017: A Field Campaign to Elucidate the Couplings Between Clouds, Convection and Circulation. Surv. Geophys., 38, 1529–1568, [[https://doi.org/10.1007/s10712-017-9428-0]].",
+      "attrs": {
+        "id": "ref-icepolcka-2019-bony-2017"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-ewald-2019",
+      "markup": "Ewald, F., Groß, S., Hagen, M., Hirsch, L., Delanoë, J., and Bauer-Pfundstein, M., 2019: Calibration of a 35 GHz airborne cloud radar: lessons learned and intercomparisons with 94 GHz cloud radars, Atmos. Meas. Tech., 12, 1815–1839, [[https://doi.org/10.5194/amt-12-1815-2019]].",
+      "attrs": {
+        "id": "ref-icepolcka-2019-ewald-2019"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-fan-2012",
+      "markup": "Fan, J., Leung, L.R., Li, Z., Morrison, H., Chen, H., Zhou, Y., Qian, Y. and Wang, Y., 2012: Aerosol impacts on clouds and precipitation in eastern China: Results from bin and bulk microphysics. Journal of Geophysical Research: Atmospheres, 117(D16), [[https://doi.org/10.1029/2011jd016537]].",
+      "attrs": {
+        "id": "ref-icepolcka-2019-fan-2012"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-fridlind-2019",
+      "markup": "Fridlind, A.M., van Lier-Walqui, M., Collis, S., Giangrande, S.E., Jackson, R.C., Li, X., Matsui, T., Orville, R., Picel, M.H., Rosenfeld, D. and Ryzhkov, A., 2019: Use of polarimetric radar measurements to constrain simulated convective cell evolution: a pilot study with Lagrangian tracking, [[https://doi.org/10.5194/amt-12-2979-2019]].",
+      "attrs": {
+        "id": "ref-icepolcka-2019-fridlind-2019"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-itu-2016",
+      "markup": "ITU, 2016: Recommendation ITU-R P.676-11: Attenuation by atmospheric gases, International Telecommunications Union.",
+      "attrs": {
+        "id": "ref-icepolcka-2019-itu-2016"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-kneifel-2011",
+      "markup": "Kneifel, S., Kulie, M. S., and Bennartz, R., 2011: A triple-frequency approach to retrieve microphysical snowfall parameters, Journal of Geophysical Research: Atmospheres, 116(D11), D11203, [[https://doi.org/10.1029/2010JD015430]].",
+      "attrs": {
+        "id": "ref-icepolcka-2019-kneifel-2011"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-morrison-2009",
+      "markup": "Morrison, H., Thompson, G. and Tatarskii, V., 2009: Impact of cloud microphysics on the development of trailing stratiform precipitation in a simulated squall line: Comparison of one-and two-moment schemes. Monthly weather review, 137(3), \tpp.991-1007, [[https://doi.org/10.1175/2008MWR2556.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2019-morrison-2009"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-morrison-milbrandt-2015",
+      "markup": "Morrison, H. and Milbrandt, J.A., 2015: Parameterization of cloud microphysics based on the prediction of bulk ice particle properties. Part I. Scheme description and idealized tests. Journal of the Atmospheric Sciences, 72(1), pp.287-311, [[https://doi.org/10.1175/JAS-D-14-0065.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2019-morrison-milbrandt-2015"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-oue-2019",
+      "markup": "Oue, M., Tatarevic, A., Kollias, P., Wang, D., Yu, K. and Vogelmann, A. M., 2019:  The Cloud Resolving Model Radar Simulator (CR-SIM) Version 3.2: Description and Applications of a Virtual Observatory. Geosci Model Devel Discuss., [[https://doi.org/10.5194/gmd-2019-207]].",
+      "attrs": {
+        "id": "ref-icepolcka-2019-oue-2019"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-thompson-2008",
+      "markup": "Thompson, G., Field, P.R., Rasmussen, R.M. and Hall, W.D., 2008: Explicit forecasts of winter precipitation using an improved bulk microphysics scheme. Part II: Implementation of a new snow parameterization. Monthly Weather Review, 136(12), pp.5095-5115, [[https://doi.org/10.1175/2008MWR2387.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2019-thompson-2008"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/icepolcka.txt",
+      "id": "ref-icepolcka-2019-thompson-eidhammer-2014",
+      "markup": "Thompson, G. and Eidhammer, T., 2014: A study of aerosol impacts on clouds and precipitation development in a large winter \tcyclone. Journal of the atmospheric sciences, 71(10), pp.3636-3658, [[https://doi.org/10.1175/JAS-D-13-0305.1]].",
+      "attrs": {
+        "id": "ref-icepolcka-2019-thompson-eidhammer-2014"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/ilacpr.txt",
+      "id": "ref-ilacpr-2022-shrestha-2022a",
+      "markup": "Shrestha, P., J. Mendrok and D. Brunner, 2022a: Aerosol characteristics and polarimetric signatures for a deep convective storm over north-western part of Europe – modeling and observations, Atmos. Chem. Phys., 22(21), 14095–14117, https://doi.org/10.5194/acp-22-14095-2022.",
+      "attrs": {
+        "id": "ref-ilacpr-2022-shrestha-2022a"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/ilacpr.txt",
+      "id": "ref-ilacpr-2022-shrestha-2022b",
+      "markup": "Shrestha, P., S. Trömel, R. Evaristo and C. Simmer, 2022b: Evaluation of modelled summertime convective storms using polarimetric radar observations, Atmos. Chem. Phys., 22, 7593–7618, https://doi.org/10.5194/acp-22-7593-2022.",
+      "attrs": {
+        "id": "ref-ilacpr-2022-shrestha-2022b"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/ilacpr.txt",
+      "id": "ref-ilacpr-2022-shrestha-2022c",
+      "markup": "Shrestha P., J. Mendrok, V. Pejcic, S. Trömel, U. Blahak and J.T. Carlin, 2022c: Evaluation of the COSMO model (v5.1) in polarimetric radar space – impact of uncertainties in model microphysics, retrievals and forward operators, Geoscientific Model Development, 15(1), 291–313, https://doi.org/10.5194/gmd-15-291-2022.",
+      "attrs": {
+        "id": "ref-ilacpr-2022-shrestha-2022c"
       }
     },
     {
@@ -1990,17 +3441,11 @@
     {
       "site": "spp2115",
       "page": "projects/operation_hydrometeors.txt",
-      "id": "ref-operation-hydrometeors-2024-blahak-2020",
-      "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
+      "ignoredTab": true,
+      "id": "chen2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
       "attrs": {
-        "id": "ref-operation-hydrometeors-2024-blahak-2020",
-        "authors": "Blahak, U.; de Lozar, A.; Mendrok, J.",
-        "author-short": "Blahak et al.",
-        "year": "2020",
-        "publication-title": "EMVORADO — Efficient Modular VOlume scan RADar Operator",
-        "container-title": "A User's Guide",
-        "type": "misc",
-        "content-source": "manual"
+        "id": "chen2021"
       }
     },
     {
@@ -2162,8 +3607,7 @@
         "container-title": "Advances in Weather Radar, Volume 2: Precipitation science, scattering and processing algorithms",
         "pages": "293-344",
         "doi": "10.1049/SBRA557G_ch7",
-        "type": "incollection",
-        "content-source": "manual"
+        "type": "incollection"
       }
     },
     {
@@ -2206,7 +3650,7 @@
       "site": "spp2115",
       "page": "projects/operation_hydrometeors.txt",
       "id": "ref-operation-hydrometeors-2021-blahak-2016",
-      "markup": "Blahak, U., 2016: RADAR_MIE_LM and RADAR_MIELIB - Calculation of Radar Reflectivity from Model Output, COSMO Technical Report 28, Consortium for Small Scale Modeling (COSMO), [[http://www.cosmo-model.org/content/model/documentation/techReports/docs/techReport28.pdf]].",
+      "markup": "Blahak, U., 2016: RADAR_MIE_LM and RADAR_MIELIB - Calculation of Radar Reflectivity from Model Output, COSMO Technical Report 28, //Consortium for Small Scale Modeling (COSMO)//, [[http://www.cosmo-model.org/content/model/documentation/techReports/docs/techReport28.pdf]].",
       "attrs": {
         "id": "ref-operation-hydrometeors-2021-blahak-2016",
         "authors": "Blahak, U.",
@@ -2215,8 +3659,7 @@
         "publication-title": "RADAR_MIE_LM and RADAR_MIELIB - Calculation of Radar Reflectivity from Model Output",
         "container-title": "COSMO Technical Report 28",
         "url": "http://www.cosmo-model.org/content/model/documentation/techReports/docs/techReport28.pdf",
-        "type": "techreport",
-        "content-source": "manual"
+        "type": "techreport"
       }
     },
     {
@@ -2304,8 +3747,7 @@
         "year": "2021",
         "publication-title": "Implementation of radar polarimetry into the efficient modular volume scan radar forward operator EMVORADO",
         "container-title": "Geoscientific Model Development",
-        "type": "misc",
-        "content-source": "manual"
+        "type": "misc"
       }
     },
     {
@@ -2340,8 +3782,7 @@
         "container-title": "2021 21st International Radar Symposium (IRS)",
         "pages": "1-10",
         "doi": "10.23919/IRS51887.2021.9466201",
-        "type": "inproceedings",
-        "content-source": "manual"
+        "type": "inproceedings"
       }
     },
     {
@@ -2404,7 +3845,7 @@
       "site": "spp2115",
       "page": "projects/operation_hydrometeors.txt",
       "id": "ref-operation-hydrometeors-2020-evaristo-2013",
-      "markup": "Evaristo, R. , X. Xie, S. Trömel and C. Simmer, 2013: A holsitic view of precipitation systems freom macro- and microscopic perspective, 36th Conference on Radar Meteorology, [[https://ams.confex.com/ams/36Radar/webprogram/Paper229078.html]].",
+      "markup": "Evaristo, R. , X. Xie, S. Trömel and C. Simmer, 2013: A holsitic view of precipitation systems freom macro- and microscopic perspective, //36th Conference on Radar Meteorology//, [[https://ams.confex.com/ams/36Radar/webprogram/Paper229078.html]].",
       "attrs": {
         "id": "ref-operation-hydrometeors-2020-evaristo-2013",
         "authors": "Evaristo, R.; Xie, X.; Trömel, S.; Simmer, C.",
@@ -2413,8 +3854,7 @@
         "publication-title": "A holistic view of precipitation systems from macro- and microscopic perspective",
         "container-title": "36th Conference on Radar Meteorology",
         "url": "https://ams.confex.com/ams/36Radar/webprogram/Paper229078.html",
-        "type": "inproceedings",
-        "content-source": "manual"
+        "type": "inproceedings"
       }
     },
     {
@@ -2485,8 +3925,7 @@
         "publication-title": "Radar Polarimetry for Weather Observations",
         "container-title": "Springer Atmospheric Science",
         "doi": "10.1007/978-3-030-05093-1",
-        "type": "book",
-        "content-source": "manual"
+        "type": "book"
       }
     },
     {
@@ -3145,6 +4584,7 @@
     {
       "site": "spp2115",
       "page": "projects/polarimetric_phased_array_radar.txt",
+      "ignoredTab": true,
       "id": "ref-operation-hydrometeors-2024-blahak-2020",
       "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
       "attrs": {
@@ -3248,7 +4688,249 @@
     },
     {
       "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2024-gergely-2022",
+      "markup": "Gergely, M., Schaper, M., Toussaint, M., & Frech, M., 2022: Doppler spectra from DWD's operational C-band radar birdbath scan: sampling strategy, spectral postprocessing, and multimodal analysis for the retrieval of precipitation processes. Atmospheric Measurement Techniques, 15(24), 7315-7335, https://doi.org/10.5194/amt-15-7315-2022.",
+      "attrs": {
+        "id": "ref-police-2024-gergely-2022"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2024-kneifel-moisseev-2020",
+      "markup": "Kneifel, S., & Moisseev, D., 2020: Long-term statistics of riming in nonconvective clouds derived from ground-based Doppler cloud radar observations. Journal of the Atmospheric Sciences, 77(10), 3495-3508, [[https://doi.org/10.1175/JAS-D-20-0007.1]].",
+      "attrs": {
+        "id": "ref-police-2024-kneifel-moisseev-2020"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2024-matrosov-2004",
+      "markup": "Matrosov, S. Y., 2004: Depolarization estimates from linear H and V measurements with weather radars operating in simultaneous transmission–simultaneous receiving mode. Journal of Atmospheric and Oceanic Technology, 21(4), 574-583, [[https://journals.ametsoc.org/view/journals/atot/21/4/1520-0426_2004_021_0574_deflha_2_0_co_2.xml]].",
+      "attrs": {
+        "id": "ref-police-2024-matrosov-2004"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2024-matthews-1975",
+      "markup": "Matthews, B. W., 1975: Comparison of the predicted and observed secondary structure of T4 phage lysozyme. Biochimica et Biophysica Acta (BBA)-Protein Structure, 405(2), 442-451 , [[https://doi.org/10.1016/0005-2795(75)90109-9]].",
+      "attrs": {
+        "id": "ref-police-2024-matthews-1975",
+        "publication-title": "Comparison of the predicted and observed secondary structure of T4 phage lysozyme",
+        "container-title": "Biochimica et Biophysica Acta (BBA)-Protein Structure",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2024-ryzhkov-2017",
+      "markup": "Ryzhkov, A., Matrosov, S. Y., Melnikov, V., Zrnic, D., Zhang, P., Cao, Q., ... & Troemel, S., 2017: Estimation of depolarization ratio using weather radars with simultaneous transmission/reception. Journal of Applied Meteorology and Climatology, 56(7), 1797-1816, [[https://doi.org/10.1175/JAMC-D-16-0098.1]].",
+      "attrs": {
+        "id": "ref-police-2024-ryzhkov-2017",
+        "author-short": "Ryzhkov et al.",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2023-klingebiel-2023",
+      "markup": "Klingebiel, M., Ehrlich, A., Ruiz-Donoso, E., Risse, N., Schirmacher, I., Jäkel, E., Schäfer, M., Wolf, K., Mech, M., Moser, M., Voigt, C., and Wendisch, M., 2023: Variability and properties of liquid-dominated clouds over the ice-free and sea-ice-covered Arctic Ocean, [[https://doi.org/10.5194/acp-2022-848]].",
+      "attrs": {
+        "id": "ref-police-2023-klingebiel-2023",
+        "publication-title": "Variability and properties of liquid-dominated clouds over the ice-free and sea-ice-covered Arctic Ocean",
+        "type": "misc"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2023-mech-2022",
+      "markup": "Mech, M., Ehrlich, A., Herber, A., Lüpkes, C., Wendisch, M., Becker, S., Boose, Y., Chechin, D., Crewell, S., Dupuy, R., Gourbeyre, C., Hartmann, J., Jäkel, E., Jourdan, O., Kliesch, L.-L., Klingebiel, M., Kulla, B. S., Mioche, G., Moser, M., Risse, N., Ruiz-Donoso, E., Schäfer, M., Stapf, J., and Voigt, C., 2022: MOSAiC-ACA and AFLUX - Arctic airborne campaigns characterizing the exit area of MOSAiC, Scientific Data, 9, [[https://doi.org/10.1038/s41597-022-01900-7]].",
+      "attrs": {
+        "id": "ref-police-2023-mech-2022"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2023-shupe-2022",
+      "markup": "Shupe, M. D., Rex, M., Blomquist, B., Persson, P. O. G., Schmale, J., Uttal, T., Althausen, D., Angot, H., Archer, S., Bariteau, L., Beck, I., Bilberry, J., Bucci, S., Buck, C., Boyer, M., Brasseur, Z., Brooks, I. M., Calmer, R., Cassano, J., Castro, V., Chu, D., Costa, D., Cox, C. J., Creamean, J., Crewell, S., Dahlke, S., Damm, E., de Boer, G., Deckelmann, H., Dethloff, K., Dütsch, M., Ebell, K., Ehrlich, A., Ellis, J., Engelmann, R., Fong, A. A., Frey, M. M., Gallagher, M. R., Ganzeveld, L., Gradinger, R., Graeser, J., Greenamyer, V., Griesche, H., Griffiths, S., Hamilton, J., Heinemann, G., Helmig, D., Herber, A., Heuzé, C., Hofer, J., Houchens, T., Howard, D., Inoue, J., Jacobi, H.- W., Jaiser, R., Jokinen, T., Jourdan, O., Jozef, G., King, W., Kirchgaessner, A., Klingebiel, M., Krassovski, M., Krumpen, T., Lampert, A., Landing, W., Laurila, T., Lawrence, D., Lonardi, M., Loose, B., Lüpkes, C., Maahn, M., Macke, A., Maslowski, W., Marsay, C., Maturilli, M., Mech, M., Morris, S., Moser, M., Nicolaus, M., Ortega, P., Osborn, J., Pätzold, F., Perovich, D. K., Petäjä, T., Pilz, C., Pirazzini, R., Posman, K., Powers, H., Pratt, K. A., Preußer, A., Quéléver, L., Radenz, M., Rabe, B., Rinke, A., Sachs, T., Schulz, A., Siebert, H., Silva, T., Solomon, A., Sommerfeld, A., Spreen, G., Stephens, M., Stohl, A., Svensson, G., Uin, J., Viegas, J., Voigt, C., von der Gathen, P., Wehner, B., Welker, J. M., Wendisch, M., Werner, M., Xie, Z., and Yue, F., 2022: Overview of the MOSAiC expedition—Atmosphere, Elementa: Science of the Anthropocene, 10, [[https://doi.org/10.1525/elementa.2021.00060]].",
+      "attrs": {
+        "id": "ref-police-2023-shupe-2022",
+        "extract": "off",
+        "authors": "Shupe, M. D.; Rex, M.; Blomquist, B.; Persson, P. O. G.; Schmale, J.; Uttal, T.; Althausen, D.; Angot, H.; Archer, S.; Bariteau, L.; Beck, I.; Bilberry, J.; Bucci, S.; Buck, C.; Boyer, M.; Brasseur, Z.; Brooks, I. M.; Calmer, R.; Cassano, J.; Castro, V.; Chu, D.; Costa, D.; Cox, C. J.; Creamean, J.; Crewell, S.; Dahlke, S.; Damm, E.; de Boer, G.; Deckelmann, H.; Dethloff, K.; Dütsch, M.; Ebell, K.; Ehrlich, A.; Ellis, J.; Engelmann, R.; Fong, A. A.; Frey, M. M.; Gallagher, M. R.; Ganzeveld, L.; Gradinger, R.; Graeser, J.; Greenamyer, V.; Griesche, H.; Griffiths, S.; Hamilton, J.; Heinemann, G.; Helmig, D.; Herber, A.; Heuzé, C.; Hofer, J.; Houchens, T.; Howard, D.; Inoue, J.; Jacobi, H.- W.; Jaiser, R.; Jokinen, T.; Jourdan, O.; Jozef, G.; King, W.; Kirchgaessner, A.; Klingebiel, M.; Krassovski, M.; Krumpen, T.; Lampert, A.; Landing, W.; Laurila, T.; Lawrence, D.; Lonardi, M.; Loose, B.; Lüpkes, C.; Maahn, M.; Macke, A.; Maslowski, W.; Marsay, C.; Maturilli, M.; Mech, M.; Morris, S.; Moser, M.; Nicolaus, M.; Ortega, P.; Osborn, J.; Pätzold, F.; Perovich, D. K.; Petäjä, T.; Pilz, C.; Pirazzini, R.; Posman, K.; Powers, H.; Pratt, K. A.; Preußer, A.; Quéléver, L.; Radenz, M.; Rabe, B.; Rinke, A.; Sachs, T.; Schulz, A.; Siebert, H.; Silva, T.; Solomon, A.; Sommerfeld, A.; Spreen, G.; Stephens, M.; Stohl, A.; Svensson, G.; Uin, J.; Viegas, J.; Voigt, C.; von der Gathen, P.; Wehner, B.; Welker, J. M.; Wendisch, M.; Werner, M.; Xie, Z.; Yue, F.",
+        "year": "2022",
+        "publication-title": "Overview of the MOSAiC expedition—Atmosphere",
+        "container-title": "Elementa: Science of the Anthropocene",
+        "volume": "10",
+        "doi": "10.1525/elementa.2021.00060",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2023-wendisch-2017",
+      "markup": "Wendisch, M., Brückner, M., Burrows, J., Crewell, S., Dethloff, K., Ebell, K., Lüpkes, C., Macke, A., Notholt, J., Quaas, J., Rinke, A., and Tegen, I., 2017: Understanding Causes and Effects of Rapid Warming in the Arctic, Eos, 98(8), 22-26, [[https://doi.org/10.1029/2017eo064803]].",
+      "attrs": {
+        "id": "ref-police-2023-wendisch-2017",
+        "publication-title": "Understanding Causes and Effects of Rapid Warming in the Arctic",
+        "container-title": "Eos",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2023-wendisch-2022",
+      "markup": "Wendisch, M., Brückner, M., Crewell, S., Ehrlich, A., Notholt, J., Lüpkes, C., Macke, A., Burrows, J. P., Rinke, A., Quaas, J., Maturilli, M., Schemann, V., Shupe, M. D., Akansu, E. F., Barrientos-Velasco, C., Bärfuss, K., Blechschmidt, A.-M., Block, K., Bougoudis, I., Bozem, H., Böckmann, C., Bracher, A., Bresson, H., Bretschneider, L., Buschmann, M., Chechin, D. G., Chylik, J., Dahlke, S., Deneke, H., Dethloff, K., Donth, T., Dorn, W., Dupuy, R., Ebell, K., Egerer, U., Engelmann, R., Eppers, O., Gerdes, R., Gierens, R., Gorodetskaya, I. V., Gottschalk, M., Griesche, H., Gryanik, V. M., Handorf, D., Harm-Altstädter, B., Hartmann, J., Hartmann, M., Heinold, B., Herber, A., Herrmann, H., Heygster, G., Höschel, I., Hofmann, Z., Hölemann, J., Hünerbein, A., Jafariserajehlou, S., Jäkel, E., Jacobi, C., Janout, M., Jansen, F., Jourdan, O., Jurányi, Z., Kalesse-Los, H., Kanzow, T., Käthner, R., Kliesch, L. L., Klingebiel, M., Knudsen, E. M., Kovács, T., Körtke, W., Krampe, D., Kretzschmar, J., Kreyling, D., Kulla, B., Kunkel, D., Lampert, A., Lauer, M., Lelli, L., von Lerber, A., Linke, O., Löhnert, U., Lonardi, M., Losa, S. N., Losch, M., Maahn, M., Mech, M., Mei, L., Mertes, S., Metzner, E., Mewes, D., Michaelis, J., Mioche, G., Moser, M., Nakoudi, K., Neggers, R., Neuber, R., Nomokonova, T., Oelker, J., Papakonstantinou-Presvelou, I., Pätzold, F., Pefanis, V., Pohl, C., van Pinxteren, M., Radovan, A., Rhein, M., Rex, M., Richter, A., Risse, N., Ritter, C., Rostosky, P., Rozanov, V. V., Donoso, E. R., Saavedra-Garfias, P., Salzmann, M., Schacht, J., Schäfer, M., Schneider, J., Schnierstein, N., Seifert, P., Seo, S., Siebert, H., Soppa, M. A., Spreen, G., Stachlewska, I. S., Stapf, J., Stratmann, F., Tegen, I., Viceto, C., Voigt, C., Vountas, M., Walbröl, A., Walter, M., Wehner, B., Wex, H., Willmes, S., Zanatta, M., and Zeppenfeld, S., 2022: Atmospheric and Surface Processes, and Feedback Mechanisms Determining Arctic Amplification: A Review of First Results and Prospects of the (AC)3 Project, Bulletin of the American Meteorological Society, [[https://doi.org/10.1175/bams-d-21-0218.1]].",
+      "attrs": {
+        "id": "ref-police-2023-wendisch-2022",
+        "extract": "off",
+        "authors": "Wendisch, M.; Brückner, M.; Crewell, S.; Ehrlich, A.; Notholt, J.; Lüpkes, C.; Macke, A.; Burrows, J. P.; Rinke, A.; Quaas, J.; Maturilli, M.; Schemann, V.; Shupe, M. D.; Akansu, E. F.; Barrientos-Velasco, C.; Bärfuss, K.; Blechschmidt, A.-M.; Block, K.; Bougoudis, I.; Bozem, H.; Böckmann, C.; Bracher, A.; Bresson, H.; Bretschneider, L.; Buschmann, M.; Chechin, D. G.; Chylik, J.; Dahlke, S.; Deneke, H.; Dethloff, K.; Donth, T.; Dorn, W.; Dupuy, R.; Ebell, K.; Egerer, U.; Engelmann, R.; Eppers, O.; Gerdes, R.; Gierens, R.; Gorodetskaya, I. V.; Gottschalk, M.; Griesche, H.; Gryanik, V. M.; Handorf, D.; Harm-Altstädter, B.; Hartmann, J.; Hartmann, M.; Heinold, B.; Herber, A.; Herrmann, H.; Heygster, G.; Höschel, I.; Hofmann, Z.; Hölemann, J.; Hünerbein, A.; Jafariserajehlou, S.; Jäkel, E.; Jacobi, C.; Janout, M.; Jansen, F.; Jourdan, O.; Jurányi, Z.; Kalesse-Los, H.; Kanzow, T.; Käthner, R.; Kliesch, L. L.; Klingebiel, M.; Knudsen, E. M.; Kovács, T.; Körtke, W.; Krampe, D.; Kretzschmar, J.; Kreyling, D.; Kulla, B.; Kunkel, D.; Lampert, A.; Lauer, M.; Lelli, L.; von Lerber, A.; Linke, O.; Löhnert, U.; Lonardi, M.; Losa, S. N.; Losch, M.; Maahn, M.; Mech, M.; Mei, L.; Mertes, S.; Metzner, E.; Mewes, D.; Michaelis, J.; Mioche, G.; Moser, M.; Nakoudi, K.; Neggers, R.; Neuber, R.; Nomokonova, T.; Oelker, J.; Papakonstantinou-Presvelou, I.; Pätzold, F.; Pefanis, V.; Pohl, C.; van Pinxteren, M.; Radovan, A.; Rhein, M.; Rex, M.; Richter, A.; Risse, N.; Ritter, C.; Rostosky, P.; Rozanov, V. V.; Donoso, E. R.; Saavedra-Garfias, P.; Salzmann, M.; Schacht, J.; Schäfer, M.; Schneider, J.; Schnierstein, N.; Seifert, P.; Seo, S.; Siebert, H.; Soppa, M. A.; Spreen, G.; Stachlewska, I. S.; Stapf, J.; Stratmann, F.; Tegen, I.; Viceto, C.; Voigt, C.; Vountas, M.; Walbröl, A.; Walter, M.; Wehner, B.; Wex, H.; Willmes, S.; Zanatta, M.; Zeppenfeld, S.",
+        "year": "2022",
+        "publication-title": "Atmospheric and Surface Processes, and Feedback Mechanisms Determining Arctic Amplification: A Review of First Results and Prospects of the (AC)3 Project",
+        "container-title": "Bulletin of the American Meteorological Society",
+        "doi": "10.1175/bams-d-21-0218.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-allabakash-2019",
+      "markup": "Allabakash, S., Lim, S., & Jang, B. J., 2019: Melting layer detection and characterization based on range height indicator–quasi vertical profiles. Remote Sensing, 11(23), 2848, [[https://doi.org/10.3390/rs11232848]].",
+      "attrs": {
+        "id": "ref-police-2021-allabakash-2019"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-bukovcic-2020",
+      "markup": "Bukovčić, P., Ryzhkov, A., & Zrnić, D., 2020: Polarimetric relations for snow estimation—Radar verification. Journal of Applied Meteorology and Climatology, 59(5), 991-1009, [[https://doi.org/10.1175/JAMC-D-19-0140.1]].",
+      "attrs": {
+        "id": "ref-police-2021-bukovcic-2020"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-bukovcic-2018",
+      "markup": "Bukovčić, P., Ryzhkov, A., Zrnić, D., & Zhang, G., 2018: Polarimetric radar relations for quantification of snow based on disdrometer data. Journal of Applied Meteorology and Climatology, 57(1), 103-120, [[https://doi.org/10.1175/JAMC-D-17-0090.1]].",
+      "attrs": {
+        "id": "ref-police-2021-bukovcic-2018"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-carlin-2021",
+      "markup": "Carlin, J. T., Reeves, H. D., & Ryzhkov, A. V., 2021: Polarimetric Observations and Simulations of Sublimating Snow: Implications for Nowcasting. Submitted to Journal of Applied Meteorology and Climatology, [[https://doi.org/10.1175/JAMC-D-21-0038.1]].",
+      "attrs": {
+        "id": "ref-police-2021-carlin-2021",
+        "publication-title": "Polarimetric Observations and Simulations of Sublimating Snow: Implications for Nowcasting",
+        "container-title": "Journal of Applied Meteorology and Climatology",
+        "status": "submitted",
+        "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-houze-2017",
+      "markup": "Houze Jr, R. A., McMurdie, L. A., Petersen, W. A., Schwaller, M. R., Baccus, W., Lundquist, J. D., ... & Chandrasekar, V., 2017: The olympic mountains experiment (OLYMPEX). Bulletin of the American Meteorological Society, 98(10), 2167-2188, [[https://doi.org/10.1175/BAMS-D-16-0182.1]].",
+      "attrs": {
+        "id": "ref-police-2021-houze-2017",
+        "author-short": "Houze et al.",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-houze-2018",
+      "markup": "Houze Jr, R. A., Wurman, J., Brodzik, S. and Framback, A., 2018: GPM Ground Validation Doppler on Wheels (DOW) OLYMPEX V2. Dataset available online from the NASA Global Hydrology Resource Center DAAC, Huntsville, Alabama, U.S.A., [[http://dx.doi.org/10.5067/GPMGV/OLYMPEX/DOW/DATA201]].",
+      "attrs": {
+        "id": "ref-police-2021-houze-2018",
+        "author-short": "Houze et al.",
+        "publication-title": "GPM Ground Validation Doppler on Wheels (DOW) OLYMPEX V2",
+        "type": "dataset"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-murphy-2020",
+      "markup": "Murphy, A. M., Ryzhkov, A., & Zhang, P., 2020: Columnar vertical profile (CVP) methodology for validating polarimetric radar retrievals in ice using in situ aircraft measurements. Journal of Atmospheric and Oceanic Technology, 37(9), 1623-1642, [[https://doi.org/10.1175/JTECH-D-20-0011.1]].",
+      "attrs": {
+        "id": "ref-police-2021-murphy-2020"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-poellot-2017",
+      "markup": "Poellot, M. R., Heymsfield, A. J.  and Bansemer, A., 2017: GPM Ground Validation UND Citation Cloud Microphysics OLYMPEX. Dataset available online from the NASA Global Hydrology Resource Center DAAC, Huntsville, Alabama, U.S.A., [[http://dx.doi.org/10.5067/GPMGV/OLYMPEX/MULTIPLE/DATA201]].",
+      "attrs": {
+        "id": "ref-police-2021-poellot-2017",
+        "publication-title": "GPM Ground Validation UND Citation Cloud Microphysics OLYMPEX",
+        "type": "dataset"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-ryzhkov-2016",
+      "markup": "Ryzhkov, A., Zhang, P., Reeves, H., Kumjian, M., Tschallener, T., Trömel, S., & Simmer, C., 2016: Quasi-vertical profiles—A new way to look at polarimetric radar data. Journal of Atmospheric and Oceanic Technology, 33(3), 551-562, [[https://doi.org/10.1175/JTECH-D-15-0020.1]].",
+      "attrs": {
+        "id": "ref-police-2021-ryzhkov-2016"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-ryzhkov-zrnic-2019",
+      "markup": "Ryzhkov, A. V., & Zrnic, D. S., 2019: Radar polarimetry for weather observations. Springer, [[https://doi.org/10.1007/978-3-030-05093-1]].",
+      "attrs": {
+        "id": "ref-police-2021-ryzhkov-zrnic-2019",
+        "publication-title": "Radar polarimetry for weather observations",
+        "publisher": "Springer",
+        "type": "book"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2021-voigt-2021",
+      "markup": "Voigt, C., Lelieveld, J., Schlager, H., Schneider, J., Sauer, D., Meerkötter, R., Pöhlker, M., Bugliaro, L., Curtius, J., Erbertseder, T., Hahn, V., Jöckel, P., Li, Q., Marsing, A., Mertens, M., Pöhlker, C., Pöschl, U., Pozzer, A., Tomsche, L., and Schumann, U., 2021: Aerosol and Cloud Changes during the Corona Lockdown in 2020 – First highlights from the BLUESKY campaign, EGU General Assembly 2021, online, 19–30 April 2021, EGU21-13134, [[https://doi.org/10.5194/egusphere-egu21-13134]].",
+      "attrs": {
+        "id": "ref-police-2021-voigt-2021",
+        "publication-title": "Aerosol and Cloud Changes during the Corona Lockdown in 2020 – First highlights from the BLUESKY campaign",
+        "container-title": "EGU General Assembly 2021",
+        "type": "abstract"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/police.txt",
+      "id": "ref-police-2020-spec",
+      "markup": "[[http://www.specinc.com/high-volume-precipitation-spectrometer|Stratton Park Engineering Company]]. SPEC inc. [Online] .",
+      "attrs": {
+        "id": "ref-police-2020-spec",
+        "url": "http://www.specinc.com/high-volume-precipitation-spectrometer"
+      }
+    },
+    {
+      "site": "spp2115",
       "page": "projects/pomodori.txt",
+      "ignoredTab": true,
       "id": "ref-operation-hydrometeors-2024-blahak-2020",
       "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
       "attrs": {
@@ -3578,6 +5260,114 @@
         "doi": "10.1175/JAS-D-20-0007.1",
         "url": "https://journals.ametsoc.org/view/journals/atsc/77/10/jasD200007.xml",
         "type": "article"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2025-brdar2018",
+      "markup": "Brdar, S. and A. Seifert, 2018: McSnow: A Monte-Carlo Particle Model for Riming and Aggregation of Ice Particles in a Multidimensional Microphysical Phase Space, //J. Adv. Model. Earth Syst.//,10, 187–206, https://doi.org/10.1002/2017MS001167.",
+      "attrs": {
+        "id": "pristine-2025-brdar2018"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2025-reiter2005",
+      "markup": "Reiter, C. A., 2005: A local cellular model for snow crystal growth //Chaos, Solitons & Fractals//, 23 (4), 1111-1119, https://doi.org/10.1016/j.chaos.2004.06.071.",
+      "attrs": {
+        "id": "pristine-2025-reiter2005"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2025-schrom2018",
+      "markup": "Schrom, R.S. and M. R. Kumjian, 2018: Bulk-density representations of branched planar ice crystals: errors in the polarimetric radar variables, //J Appl Meteor Climatol.//, 57(2), 333–346, https://doi.org/10.1175/JAMC-D-17-0114.1.",
+      "attrs": {
+        "id": "pristine-2025-schrom2018"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2025-seifert2006",
+      "markup": "Seifert, A. and K. Beheng, 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description. //Meteorol. Atmos. Phys.// 92, 45–66, https://doi.org/10.1007/s00703-005-0112-4.",
+      "attrs": {
+        "id": "pristine-2025-seifert2006"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2025-troemel2023",
+      "markup": "Trömel, S., U. Blahak, R. Evaristo, J. Mendrok, L. Neef, V. Pejcic, T. Scharbach, P. Shrestha, and C. Simmer, 2023: Fusion of radar polarimetry and atmospheric modeling, In: Bringi, V. N. , Mishra, K.V., and Thurai, M. (Eds.): //Advances in Weather Radar, Volume 2: Precipitation science, scattering and processing algorithms//, 293–344, https://doi.org/10.1049/SBRA557G_ch7.",
+      "attrs": {
+        "id": "pristine-2025-troemel2023"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2025-yurkin2007",
+      "markup": "Yurkin, M. A. and A. G. Hoekstra, 2007: The discrete dipole approximation: An overview and recent developments, //J Quant Spectrosc Radiat Transf//, 106, 558-589, https://doi.org/10.1016/j.jqsrt.2007.01.034.",
+      "attrs": {
+        "id": "pristine-2025-yurkin2007"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2024-brdar2018",
+      "markup": "Brdar, S. and A. Seifert, 2018: McSnow: A Monte-Carlo Particle Model for Riming and Aggregation of Ice Particles in a Multidimensional Microphysical Phase Space, //J. Adv. Model. Earth Syst.//,10, 187–206, https://doi.org/10.1002/2017MS001167.",
+      "attrs": {
+        "id": "pristine-2024-brdar2018"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2024-reiter2005",
+      "markup": "Reiter, C. A., 2005: A local cellular model for snow crystal growth //Chaos, Solitons & Fractals//, 23 (4), 1111-1119, https://doi.org/10.1016/j.chaos.2004.06.071.",
+      "attrs": {
+        "id": "pristine-2024-reiter2005"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2024-schrom2018",
+      "markup": "Schrom, R.S. and M. R. Kumjian, 2018: Bulk-density representations of branched planar ice crystals: errors in the polarimetric radar variables, //J Appl Meteor Climatol.//, 57(2), 333–346, https://doi.org/10.1175/JAMC-D-17-0114.1.",
+      "attrs": {
+        "id": "pristine-2024-schrom2018"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2024-seifert2006",
+      "markup": "Seifert, A. and K. Beheng, 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description. //Meteorol. Atmos. Phys.// 92, 45–66, https://doi.org/10.1007/s00703-005-0112-4.",
+      "attrs": {
+        "id": "pristine-2024-seifert2006"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2024-troemel2023",
+      "markup": "Trömel, S., U. Blahak, R. Evaristo, J. Mendrok, L. Neef, V. Pejcic, T. Scharbach, P. Shrestha, and C. Simmer, 2023: Fusion of radar polarimetry and atmospheric modeling, In: Bringi, V. N. , Mishra, K.V., and Thurai, M. (Eds.): //Advances in Weather Radar, Volume 2: Precipitation science, scattering and processing algorithms//, 293–344, https://doi.org/10.1049/SBRA557G_ch7.",
+      "attrs": {
+        "id": "pristine-2024-troemel2023"
+      }
+    },
+    {
+      "site": "spp2115",
+      "page": "projects/pristine.txt",
+      "id": "pristine-2024-yurkin2007",
+      "markup": "Yurkin, M. A. and A. G. Hoekstra, 2007: The discrete dipole approximation: An overview and recent developments, //J Quant Spectrosc Radiat Transf//, 106, 558-589, https://doi.org/10.1016/j.jqsrt.2007.01.034.",
+      "attrs": {
+        "id": "pristine-2024-yurkin2007"
       }
     },
     {
@@ -6117,6 +7907,1055 @@
     },
     {
       "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "belleflamme2023",
+      "markup": "Belleflamme, A., K. Goergen, N. Wagner, S. Kollet, et al., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. //Front. Water//, 5, 1183642, https://doi.org/10.3389/frwa.2023.1183642",
+      "attrs": {
+        "id": "belleflamme2023"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "bowler2006",
+      "markup": "Bowler, N. E., C. E. Pierce, and A. W. Seed, 2006: STEPS: A probabilistic precipitation forecasting scheme which merges an extrapolation nowcast with downscaled NWP. Q. J. R. Meteorol. Soc., 132, 2127–2155, https://doi.org/10.1256/qj.04.100",
+      "attrs": {
+        "id": "bowler2006"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "chen2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. //J. Hydrometeor.//, 22, 2617–2631, https://doi.org/10.1175/JHM-D-20-0299.1",
+      "attrs": {
+        "id": "chen2021",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "chen2023",
+      "markup": "Chen, J.-Y., R. Reinoso-Rondinel, S. Trömel, C. Simmer, and A. Ryzhkov, 2023: A radar-based quantitative precipitation estimation algorithm to overcome the impact of vertical gradients of warm-rain precipitation: the flood in western Germany on 14 July 2021. //J. Hydrometeor.//, 24, 521–536, https://doi.org/10.1175/JHM-D-22-0111.1",
+      "attrs": {
+        "id": "chen2023",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "evensen2003",
+      "markup": "Evensen, G., 2003: The Ensemble Kalman Filter: theoretical formulation and practical implementation. Ocean Dynamics, 53, 343–367, https://doi.org/10.1007/s10236-003-0036-9",
+      "attrs": {
+        "id": "evensen2003"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ficchi2019",
+      "markup": "Ficchì, A., C. Perrin, and V. Andréassian, 2019: Hydrological modelling at multiple sub-daily time steps: model improvement via flux-matching. J. Hydrol., 575, 1308–1327, https://doi.org/10.1016/j.jhydrol.2019.05.084",
+      "attrs": {
+        "id": "ficchi2019"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "kollet2006",
+      "markup": "Kollet, S. J., and R. M. Maxwell, 2006: Integrated surface–groundwater flow modeling: A free-surface overland flow boundary condition in a parallel groundwater flow model. Adv. Water Resour., 29, 945–958, https://doi.org/10.1016/j.advwatres.2005.08.006",
+      "attrs": {
+        "id": "kollet2006"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "kuffour2020",
+      "markup": "Kuffour, B. N. O., N. B. Engdahl, C. S. Woodward, L. E. Condon, S. Kollet, and R. M. Maxwell, 2020: Simulating coupled surface–subsurface flows with ParFlow v3.5.0: capabilities, applications, and ongoing development of an open-source, massively parallel, integrated hydrologic model. Geosci. Model Dev., 13, 1373–1397, https://doi.org/10.5194/gmd-13-1373-2020",
+      "attrs": {
+        "id": "kuffour2020"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "maxwell2013",
+      "markup": "Maxwell, R. M., 2013: A terrain-following grid transform and preconditioner for parallel, large-scale, integrated hydrologic modeling. Adv. Water Resour., 53, 109–117, https://doi.org/10.1016/j.advwatres.2012.10.001",
+      "attrs": {
+        "id": "maxwell2013"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "saadi2023a",
+      "markup": "Saadi, M., C. Furusho-Percot, A. Belleflamme, J.-Y. Chen, S. Trömel and S. Kollet, 2023a: How uncertain are precipitation and peak flow estimates for the July 2021 flooding event? //Nat. Hazards Earth Syst. Sci.//, 23(1), 159–177, https://doi.org/10.5194/nhess-23-159-2023.",
+      "attrs": {
+        "id": "saadi2023a"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "saadi2023b",
+      "markup": "Saadi, M., C. Furusho-Percot, A. Belleflamme, S. Trömel, S. Kollet and R. Reinoso-Rondinel, 2023b: Comparison of Three Radar-Based Precipitation Nowcasts for the Extreme July 2021 Flooding Event in Germany. Journal of Hydrometeorology, 24(7), 1241–1261, https://doi.org/10.1175/JHM-D-22-0121.1.",
+      "attrs": {
+        "id": "saadi2023b"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "seed2003",
+      "markup": "Seed, A. W., 2003: A dynamic and spatial scaling approach to advection forecasting. J. Appl. Meteor., 42, 381–388, https://doi.org/10.1175/1520-0450%282003%29042%3C0381%3AADASSA%3E2.0.CO%3B2",
+      "attrs": {
+        "id": "seed2003"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "soltani2026",
+      "markup": "Soltani, S.S., Z. Mohammadi, A. Izadi, et al., 2026: Enhancing Flood Forecasting with Machine Learning Informed by Integrated ParFlow-CLM Hydrological Modeling, //Earth Syst Environ// 10, 5781–5802, https://doi.org/10.1007/s41748-025-00923-5.",
+      "attrs": {
+        "id": "soltani2026"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-bowler-2006",
+      "markup": "Bowler, N.E., C. E. Pierce, A. W. Seed, 2006: STEPS: A probabilistic precipitation forecasting scheme which merges an extrapolation nowcast with downscaled NWP. Q. J. R. Meteorol. Soc. 132, 2127–2155. [[https://doi.org/10.1256/qj.04.100]].",
+      "attrs": {
+        "id": "ref-2023-bowler-2006",
+        "authors": "Bowler, N. E.; Pierce, C. E.; Seed, A. W.",
+        "author-short": "Bowler et al.",
+        "year": "2006",
+        "publication-title": "STEPS: A probabilistic precipitation forecasting scheme which merges an extrapolation nowcast with downscaled NWP",
+        "container-title": "Quarterly Journal of the Royal Meteorological Society",
+        "volume": "132",
+        "issue": "620",
+        "pages": "2127-2155",
+        "doi": "10.1256/qj.04.100",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-chen-2023",
+      "markup": "Chen, J.-Y., R. Reinoso-Rondinel, S. Trömel, C. Simmer, A. Ryzhkov, 2023: A Radar-Based Quantitative Precipitation Estimation Algorithm to Overcome the Impact of Vertical Gradients of Warm-Rain Precipitation: The Flood in Western Germany on 14 July 2021. J. Hydrometeorol. 24, 521–536. [[https://doi.org/10.1175/JHM-D-22-0111.1]].",
+      "attrs": {
+        "id": "ref-2023-chen-2023",
+        "authors": "Chen, J.-Y.; Reinoso-Rondinel, R.; Trömel, S.; Simmer, C.; Ryzhkov, A.",
+        "author-short": "Chen et al.",
+        "year": "2023",
+        "publication-title": "A Radar-Based Quantitative Precipitation Estimation Algorithm to Overcome the Impact of Vertical Gradients of Warm-Rain Precipitation: The Flood in Western Germany on 14 July 2021",
+        "container-title": "Journal of Hydrometeorology",
+        "volume": "24",
+        "issue": "3",
+        "pages": "521-536",
+        "doi": "10.1175/JHM-D-22-0111.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-chen-2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network. J. Hydrometeorol. 22, 2617–2631. [[https://doi.org/10.1175/JHM-D-20-0299.1]].",
+      "attrs": {
+        "id": "ref-2023-chen-2021",
+        "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+        "author-short": "Chen et al.",
+        "year": "2021",
+        "publication-title": "Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network",
+        "container-title": "Journal of Hydrometeorology",
+        "volume": "22",
+        "issue": "10",
+        "pages": "2617-2631",
+        "doi": "10.1175/JHM-D-20-0299.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-ficchi-2019",
+      "markup": "Ficchì, A., C. Perrin, V. Andréassian, 2019: Hydrological modelling at multiple sub-daily time steps: Model improvement via flux-matching. J. Hydrol. 575, 1308–1327. [[https://doi.org/10.1016/j.jhydrol.2019.05.084]].",
+      "attrs": {
+        "id": "ref-2023-ficchi-2019",
+        "authors": "Ficchì, A.; Perrin, C.; Andréassian, V.",
+        "author-short": "Ficchì et al.",
+        "year": "2019",
+        "publication-title": "Hydrological modelling at multiple sub-daily time steps: Model improvement via flux-matching",
+        "container-title": "Journal of Hydrology",
+        "volume": "575",
+        "pages": "1308-1327",
+        "doi": "10.1016/j.jhydrol.2019.05.084",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-kollet-2006",
+      "markup": "Kollet, S., R. M. Maxwell, 2006: Integrated surface–groundwater flow modeling: A free-surface overland flow boundary condition in a parallel groundwater flow model. Adv. Water Resour. 29, 945–958. [[https://doi.org/10.1016/j.advwatres.2005.08.006]].",
+      "attrs": {
+        "id": "ref-2023-kollet-2006",
+        "authors": "Kollet, S. J.; Maxwell, R. M.",
+        "author-short": "Kollet and Maxwell",
+        "year": "2006",
+        "publication-title": "Integrated surface–groundwater flow modeling: A free-surface overland flow boundary condition in a parallel groundwater flow model",
+        "container-title": "Advances in Water Resources",
+        "volume": "29",
+        "issue": "7",
+        "pages": "945-958",
+        "doi": "10.1016/j.advwatres.2005.08.006",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-kuffour-2020",
+      "markup": "Kuffour, B. N. O., N. B., Engdahl, C. S. Woodward, L. E. Condon, L.E., S. Kollet, R. M. Maxwell, 2020: Simulating coupled surface–subsurface flows with ParFlow v3.5.0: capabilities, applications, and ongoing development of an open-source, massively parallel, integrated hydrologic model. Geosci. Model Dev. 13, 1373–1397. [[https://doi.org/10.5194/gmd-13-1373-2020]].",
+      "attrs": {
+        "id": "ref-2023-kuffour-2020",
+        "authors": "Kuffour, B. N. O.; Engdahl, N. B.; Woodward, C. S.; Condon, L. E.; Kollet, S.; Maxwell, R. M.",
+        "author-short": "Kuffour et al.",
+        "year": "2020",
+        "publication-title": "Simulating coupled surface–subsurface flows with ParFlow v3.5.0: capabilities, applications, and ongoing development of an open-source, massively parallel, integrated hydrologic model",
+        "container-title": "Geoscientific Model Development",
+        "volume": "13",
+        "issue": "3",
+        "pages": "1373-1397",
+        "doi": "10.5194/gmd-13-1373-2020",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-maxwell-2013",
+      "markup": "Maxwell, R. M., 2013: A terrain-following grid transform and preconditioner for parallel, large-scale, integrated hydrologic modeling. Adv. Water Resour. 53, 109–117. [[https://doi.org/10.1016/j.advwatres.2012.10.001]].",
+      "attrs": {
+        "id": "ref-2023-maxwell-2013",
+        "authors": "Maxwell, R. M.",
+        "author-short": "Maxwell",
+        "year": "2013",
+        "publication-title": "A terrain-following grid transform and preconditioner for parallel, large-scale, integrated hydrologic modeling",
+        "container-title": "Advances in Water Resources",
+        "volume": "53",
+        "pages": "109-117",
+        "doi": "10.1016/j.advwatres.2012.10.001",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-nash-1970",
+      "markup": "Nash, J. E., J. V. Sutcliffe, 1970: River flow forecasting through conceptual models part I — A discussion of principles. J. Hydrol. 10, 282–290. [[https://doi.org/10.1016/0022-1694(70)90255-6]].",
+      "attrs": {
+        "id": "ref-2023-nash-1970",
+        "authors": "Nash, J. E.; Sutcliffe, J. V.",
+        "author-short": "Nash and Sutcliffe",
+        "year": "1970",
+        "publication-title": "River flow forecasting through conceptual models part I — A discussion of principles",
+        "container-title": "Journal of Hydrology",
+        "volume": "10",
+        "issue": "3",
+        "pages": "282-290",
+        "doi": "10.1016/0022-1694(70)90255-6",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-saadi-2023a",
+      "markup": "Saadi, M., C. Furusho-Percot, A. Belleflamme, A., J.-Y. Chen, S. Trömel, S. Kollet, 2023a: How uncertain are precipitation and peak flow estimates for the July 2021 flooding event? Nat. Hazards Earth Syst. Sci. 23, 159–177. [[https://doi.org/10.5194/nhess-23-159-2023]].",
+      "attrs": {
+        "id": "ref-2023-saadi-2023a",
+        "authors": "Saadi, M.; Furusho-Percot, C.; Belleflamme, A.; Chen, J.-Y.; Trömel, S.; Kollet, S.",
+        "author-short": "Saadi et al.",
+        "year": "2023",
+        "year-suffix": "a",
+        "publication-title": "How uncertain are precipitation and peak flow estimates for the July 2021 flooding event?",
+        "container-title": "Natural Hazards and Earth System Sciences",
+        "volume": "23",
+        "issue": "1",
+        "pages": "159-177",
+        "doi": "10.5194/nhess-23-159-2023",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-saadi-2023b",
+      "markup": "Saadi, M., C. Furusho-Percot, A. Belleflamme, S. Trömel, S. Kollet, R. Reinoso-Rondinel, 2023b: Comparison of three radar-based precipitation nowcasts for the extreme July 2021 flooding event in Germany. J. Hydrometeorol. (Online). [[https://doi.org/10.1175/JHM-D-22-0121.1]].",
+      "attrs": {
+        "id": "ref-2023-saadi-2023b",
+        "authors": "Saadi, M.; Furusho-Percot, C.; Belleflamme, A.; Trömel, S.; Kollet, S.; Reinoso-Rondinel, R.",
+        "author-short": "Saadi et al.",
+        "year": "2023",
+        "year-suffix": "b",
+        "publication-title": "Comparison of Three Radar-Based Precipitation Nowcasts for the Extreme July 2021 Flooding Event in Germany",
+        "container-title": "Journal of Hydrometeorology",
+        "volume": "24",
+        "issue": "7",
+        "pages": "1241-1261",
+        "doi": "10.1175/JHM-D-22-0121.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/hydro.txt",
+      "id": "ref-2023-seed-2003",
+      "markup": "Seed, A. W., 2003: A Dynamic and Spatial Scaling Approach to Advection Forecasting. J. Appl. Meteorol. Climatol. 42, 381–388. [[https://doi.org/10.1175/1520-0450(2003)042<0381:ADASSA>2.0.CO;2]].",
+      "attrs": {
+        "id": "ref-2023-seed-2003",
+        "authors": "Seed, A. W.",
+        "author-short": "Seed",
+        "year": "2003",
+        "publication-title": "A Dynamic and Spatial Scaling Approach to Advection Forecasting",
+        "container-title": "Journal of Applied Meteorology",
+        "volume": "42",
+        "issue": "3",
+        "pages": "381-388",
+        "doi": "10.1175/1520-0450(2003)042<0381:ADASSA>2.0.CO;2",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "chen2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "attrs": {
+        "id": "chen2021"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "kotsche-2026",
+      "markup": "Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.",
+      "attrs": {
+        "id": "kotsche-2026",
+        "doi": "10.5194/acp-26-3277-2026",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2025-chen-2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617–2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "attrs": {
+        "id": "ref-2025-chen-2021",
+        "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+        "author-short": "Chen et al.",
+        "year": "2021",
+        "publication-title": "Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network",
+        "container-title": "Journal of Hydrometeorology",
+        "volume": "22",
+        "issue": "10",
+        "pages": "2617-2631",
+        "doi": "10.1175/JHM-D-20-0299.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2025-chen-2023",
+      "markup": "Chen, J.-Y., R. Reinoso-Rondinel, S. Trömel, C. Simmer, and A. Ryzhkov, 2023: A Radar-Based Quantitative Precipitation Estimation Algorithm to Overcome the Impact of Vertical Gradients of Warm-Rain Precipitation: The Flood in Western Germany on 14 July 2021, Journal of Hydrometeorology, https://doi.org/10.1175/JHM-D-22-0111.1.",
+      "attrs": {
+        "id": "ref-2025-chen-2023",
+        "authors": "Chen, J.-Y.; Reinoso-Rondinel, R.; Trömel, S.; Simmer, C.; Ryzhkov, A.",
+        "author-short": "Chen et al.",
+        "year": "2023",
+        "publication-title": "A Radar-Based Quantitative Precipitation Estimation Algorithm to Overcome the Impact of Vertical Gradients of Warm-Rain Precipitation: The Flood in Western Germany on 14 July 2021",
+        "container-title": "Journal of Hydrometeorology",
+        "volume": "24",
+        "issue": "3",
+        "pages": "521-536",
+        "doi": "10.1175/JHM-D-22-0111.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2025-ryzhkov-zrnic-2019",
+      "markup": "Ryzhkov, A., and D. Zrnic, 2019: Polarimetric microphysical retrievals. In Radar polarimetry for weather observations, pp. 435-464.",
+      "attrs": {
+        "id": "ref-2025-ryzhkov-zrnic-2019",
+        "authors": "Ryzhkov, A. V.; Zrnic, D. S.",
+        "author-short": "Ryzhkov and Zrnić",
+        "year": "2019",
+        "publication-title": "Polarimetric Microphysical Retrievals",
+        "container-title": "Radar Polarimetry for Weather Observations",
+        "pages": "435-464",
+        "doi": "10.1007/978-3-030-05093-1_11",
+        "type": "incollection"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2025-reimann-2021",
+      "markup": "Reimann, L., C. Simmer, and S. Trömel, 2021: Dual-polarimetric radar estimators of liquid water content over Germany, Meteor. Z., 30, 237–249, https://doi.org/10.1127/metz/2021/1072.",
+      "attrs": {
+        "id": "ref-2025-reimann-2021",
+        "authors": "Reimann, L.; Simmer, C.; Trömel, S.",
+        "author-short": "Reimann et al.",
+        "year": "2021",
+        "publication-title": "Dual-polarimetric radar estimators of liquid water content over Germany",
+        "container-title": "Meteorologische Zeitschrift",
+        "volume": "30",
+        "issue": "3",
+        "pages": "237-249",
+        "doi": "10.1127/metz/2021/1072",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2025-bukovcic-2020",
+      "markup": "Bukovčić, P., A. Ryzhkov, D. Zrnić, 2020: Polarimetric Relations for Snow Estimation— Radar Verification, Journal of Applied Meteorology and Climatology, 59(5), 991-1009. Retrieved Feb 17, 2023, from https://journals.ametsoc.org/view/journals/apme/59/5/jamc-d-19-0140.1.xml.",
+      "attrs": {
+        "id": "ref-2025-bukovcic-2020",
+        "authors": "Bukovčić, P.; Ryzhkov, A.; Zrnić, D.",
+        "author-short": "Bukovčić et al.",
+        "year": "2020",
+        "publication-title": "Polarimetric Relations for Snow Estimation—Radar Verification",
+        "container-title": "Journal of Applied Meteorology and Climatology",
+        "volume": "59",
+        "issue": "5",
+        "pages": "991-1009",
+        "doi": "10.1175/JAMC-D-19-0140.1",
+        "type": "article",
+        "url": "https://journals.ametsoc.org/view/journals/apme/59/5/jamc-d-19-0140.1.xml"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2025-wang-2022",
+      "markup": "Wang, Y., et al., 2022: PredRNN: A Recurrent Neural Network for Spatiotemporal Predictive Learning, https://arxiv.org/abs/2103.09504.",
+      "attrs": {
+        "id": "ref-2025-wang-2022",
+        "authors": "Wang, Y.; Wu, H.; Zhang, J.; Gao, Z.; Wang, J.; Yu, P. S.; Long, M.",
+        "author-short": "Wang et al.",
+        "year": "2022",
+        "publication-title": "PredRNN: A Recurrent Neural Network for Spatiotemporal Predictive Learning",
+        "container-title": "arXiv",
+        "pages": "2103.09504",
+        "doi": "10.48550/arXiv.2103.09504",
+        "type": "misc",
+        "url": "https://arxiv.org/abs/2103.09504"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2025-reinoso-rondinel-2022",
+      "markup": "Reinoso-Rondinel R., M. Rempel, M. Schultze, and S. Trömel, 2022: Nationwide Radar-Based Precipitation Nowcasting – A Localization Filtering Approach and its Application for Germany. IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing, 15, 1670–1691, DOI: 10.1109/JSTARS.2022.3144342, https://ieeexplore.ieee.org/document/9689956.",
+      "attrs": {
+        "id": "ref-2025-reinoso-rondinel-2022",
+        "authors": "Reinoso-Rondinel, R.; Rempel, M.; Schultze, M.; Trömel, S.",
+        "author-short": "Reinoso-Rondinel et al.",
+        "year": "2022",
+        "publication-title": "Nationwide Radar-Based Precipitation Nowcasting—A Localization Filtering Approach and its Application for Germany",
+        "container-title": "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing",
+        "volume": "15",
+        "pages": "1670-1691",
+        "doi": "10.1109/JSTARS.2022.3144342",
+        "type": "article",
+        "url": "https://ieeexplore.ieee.org/document/9689956"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2025-ravuri-2021",
+      "markup": "Ravuri, S., K. Lenc, M. Willson, 2021: Skilful precipitation nowcasting using deep generative models of radar. Nature 597, 672–677. DOI: https://doi.org/10.1038/s41586-021-03854-z.",
+      "attrs": {
+        "id": "ref-2025-ravuri-2021",
+        "authors": "Ravuri, S.; Lenc, K.; Willson, M.; Kangin, D.; Lam, R.; Mirowski, P.; Fitzsimons, M.; Athanassiadou, M.; Kashem, S.; Madge, S.; Prudden, R.; Mandhane, A.; Clark, A.; Brock, A.; Simonyan, K.; Hadsell, R.; Robinson, N.; Clancy, E.; Arribas, A.; Mohamed, S.",
+        "author-short": "Ravuri et al.",
+        "year": "2021",
+        "publication-title": "Skilful precipitation nowcasting using deep generative models of radar",
+        "container-title": "Nature",
+        "volume": "597",
+        "issue": "7878",
+        "pages": "672-677",
+        "doi": "10.1038/s41586-021-03854-z",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2023-chen-2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617–2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "attrs": {
+        "id": "ref-2023-chen-2021",
+        "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+        "author-short": "Chen et al.",
+        "year": "2021",
+        "publication-title": "Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network",
+        "container-title": "Journal of Hydrometeorology",
+        "volume": "22",
+        "issue": "10",
+        "pages": "2617-2631",
+        "doi": "10.1175/JHM-D-20-0299.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2023-gu-2011",
+      "markup": "Gu, J., A. V. Ryzhkov, P. Zhang, P. Neilley, M. Knight, B. Wolf, and D. Lee, 2011: Polarimetric attenuation correction in heavy rain at C Band. J. Appl. Meteor. Climatol., 50, 39-58, https://doi.org/10.1175/2010JAMC2258.1.",
+      "attrs": {
+        "id": "ref-2023-gu-2011",
+        "authors": "Gu, J.; Ryzhkov, A. V.; Zhang, P.; Neilley, P.; Knight, M.; Wolf, B.; Lee, D.",
+        "author-short": "Gu et al.",
+        "year": "2011",
+        "publication-title": "Polarimetric Attenuation Correction in Heavy Rain at C Band",
+        "container-title": "Journal of Applied Meteorology and Climatology",
+        "volume": "50",
+        "issue": "1",
+        "pages": "39-58",
+        "doi": "10.1175/2010JAMC2258.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/infrastructure.txt",
+      "id": "ref-2023-reinoso-rondinel-2022",
+      "markup": "Reinoso-Rondinel R., M. Rempel, M. Schultze, S. Trömel, 2022: Nationwide Radar-Based Precipitation Nowcasting – A Localization Filtering Approach and its Application for Germany. IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing, 15, 1670–1691, doi: 10.1109/JSTARS.2022.3144342, https://ieeexplore.ieee.org/document/9689956.",
+      "attrs": {
+        "id": "ref-2023-reinoso-rondinel-2022",
+        "authors": "Reinoso-Rondinel, R.; Rempel, M.; Schultze, M.; Trömel, S.",
+        "author-short": "Reinoso-Rondinel et al.",
+        "year": "2022",
+        "publication-title": "Nationwide Radar-Based Precipitation Nowcasting—A Localization Filtering Approach and its Application for Germany",
+        "container-title": "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing",
+        "volume": "15",
+        "pages": "1670-1691",
+        "doi": "10.1109/JSTARS.2022.3144342",
+        "type": "article",
+        "url": "https://ieeexplore.ieee.org/document/9689956"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpf.txt",
+      "id": "chen2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "attrs": {
+        "id": "chen2021"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpf.txt",
+      "id": "kotsche-2026",
+      "markup": "Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.",
+      "attrs": {
+        "id": "kotsche-2026",
+        "doi": "10.5194/acp-26-3277-2026",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpf.txt",
+      "id": "ref-2023-blanke-2023",
+      "markup": "Blanke A., A. J. Heymsfield, M. Moser, S. Trömel, 2023: Evaluation of polarimetric ice microphysical retrievals with OLYMPEX campaign data. Submitted to Atmospheric Measurement Techniques. DOI: 10.5194/egusphere-2022-1488.",
+      "attrs": {
+        "id": "ref-2023-blanke-2023",
+        "authors": "Blanke, A.; Heymsfield, A. J.; Moser, M.; Trömel, S.",
+        "author-short": "Blanke et al.",
+        "year": "2023",
+        "publication-title": "Evaluation of polarimetric ice microphysical retrievals with OLYMPEX campaign data",
+        "container-title": "EGUsphere",
+        "doi": "10.5194/egusphere-2022-1488",
+        "type": "misc"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpf.txt",
+      "id": "ref-2023-carlin-2021",
+      "markup": "Carlin J. T., H. D. Reeves, A. Ryzhkov, 2021: Polarimetric Observations and Simulations of Sublimating Snow: Implications for Nowcasting. In Journal of Applied Meteorology and Climatology 60 (8), pp. 1035–1054. DOI: 10.1175/JAMC-D-21-0038.1.",
+      "attrs": {
+        "id": "ref-2023-carlin-2021",
+        "authors": "Carlin, J. T.; Reeves, H. D.; Ryzhkov, A. V.",
+        "author-short": "Carlin et al.",
+        "year": "2021",
+        "publication-title": "Polarimetric Observations and Simulations of Sublimating Snow: Implications for Nowcasting",
+        "container-title": "Journal of Applied Meteorology and Climatology",
+        "volume": "60",
+        "issue": "8",
+        "pages": "1035-1054",
+        "doi": "10.1175/JAMC-D-21-0038.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpf.txt",
+      "id": "ref-2023-reimann-2021",
+      "markup": "Reimann L., C. Simmer, S. Trömel, 2021: Dual-polarimetric radar estimators of liquid water content over Germany. In Meteorologische Zeitschrift 30 (3), pp. 237–249. DOI: 10.1127/metz/2021/1072.",
+      "attrs": {
+        "id": "ref-2023-reimann-2021",
+        "authors": "Reimann, L.; Simmer, C.; Trömel, S.",
+        "author-short": "Reimann et al.",
+        "year": "2021",
+        "publication-title": "Dual-polarimetric radar estimators of liquid water content over Germany",
+        "container-title": "Meteorologische Zeitschrift",
+        "volume": "30",
+        "issue": "3",
+        "pages": "237-249",
+        "doi": "10.1127/metz/2021/1072",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpf.txt",
+      "id": "ref-2023-roberts-lean-2008",
+      "markup": "Roberts N. M., H. W. Lean, 2008: Scale-Selective Verification of Rainfall Accumulations from High-Resolution Forecasts of Convective Events. In Monthly Weather Review 136 (1), pp. 78–97. DOI: 10.1175/2007MWR2123.1.",
+      "attrs": {
+        "id": "ref-2023-roberts-lean-2008",
+        "authors": "Roberts, N. M.; Lean, H. W.",
+        "author-short": "Roberts and Lean",
+        "year": "2008",
+        "publication-title": "Scale-Selective Verification of Rainfall Accumulations from High-Resolution Forecasts of Convective Events",
+        "container-title": "Monthly Weather Review",
+        "volume": "136",
+        "issue": "1",
+        "pages": "78-97",
+        "doi": "10.1175/2007MWR2123.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpf.txt",
+      "id": "ref-2023-vobig-2021",
+      "markup": "Vobig, K., et al., 2021: Targeted covariance inflation for 3D-volume radar reflectivity assimilation with the LETKF. RMetS, 147(740), 3789–3805.",
+      "attrs": {
+        "id": "ref-2023-vobig-2021",
+        "authors": "Vobig, K.; Stephan, K.; Blahak, U.; Khosravian, K.; Potthast, R.",
+        "author-short": "Vobig et al.",
+        "year": "2021",
+        "publication-title": "Targeted covariance inflation for 3D-volume radar reflectivity assimilation with the LETKF",
+        "container-title": "Quarterly Journal of the Royal Meteorological Society",
+        "volume": "147",
+        "issue": "740",
+        "pages": "3789-3805",
+        "doi": "10.1002/qj.4157",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpf.txt",
+      "id": "ref-2023-potthast-2022",
+      "markup": "Potthast, R., et al., 2022: Data Assimilation of Nowcasted Observations. Monthly Weather Review, 150, 969–980.",
+      "attrs": {
+        "id": "ref-2023-potthast-2022",
+        "authors": "Potthast, R.; Vobig, K.; Blahak, U.; Simmer, C.",
+        "author-short": "Potthast et al.",
+        "year": "2022",
+        "publication-title": "Data Assimilation of Nowcasted Observations",
+        "container-title": "Monthly Weather Review",
+        "volume": "150",
+        "issue": "5",
+        "pages": "969-980",
+        "doi": "10.1175/MWR-D-21-0017.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpf.txt",
+      "id": "ref-2021-carlin-2016",
+      "markup": "Carlin, J. T., A. V. Ryzhkov, J. C. Snyder, A. Khain, 2016: Hydrometeor Mixing Ratio Retrievals for Storm-Scale Radar Data Assimilation: Utility of Current Relations and Potential Benefits of Polarimetry. Monthly Weather Review, 144(8), 2981–3001. https://doi.org/10.1175/MWR-D-15-0423.1.",
+      "attrs": {
+        "id": "ref-2021-carlin-2016",
+        "authors": "Carlin, J. T.; Ryzhkov, A. V.; Snyder, J. C.; Khain, A.",
+        "author-short": "Carlin et al.",
+        "year": "2016",
+        "publication-title": "Hydrometeor Mixing Ratio Retrievals for Storm-Scale Radar Data Assimilation: Utility of Current Relations and Potential Benefits of Polarimetry",
+        "container-title": "Monthly Weather Review",
+        "volume": "144",
+        "issue": "8",
+        "pages": "2981-3001",
+        "doi": "10.1175/MWR-D-15-0423.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "chen2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "attrs": {
+        "id": "chen2021"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "kotsche-2026",
+      "markup": "Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.",
+      "attrs": {
+        "id": "kotsche-2026",
+        "doi": "10.5194/acp-26-3277-2026",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2025-preusker-2021",
+      "markup": "Preusker, R., C. Carbajal Henken, J. Fischer, 2021: Retrieval of daytime total column water vapour from OLCI measurements over land surfaces. Remote Sens., 13(5), 932, https://doi.org/10.3390/rs13050932.",
+      "attrs": {
+        "id": "ref-2025-preusker-2021",
+        "authors": "Preusker, R.; Carbajal Henken, C.; Fischer, J.",
+        "author-short": "Preusker et al.",
+        "year": "2021",
+        "publication-title": "Retrieval of Daytime Total Column Water Vapour from OLCI Measurements over Land Surfaces",
+        "container-title": "Remote Sensing",
+        "volume": "13",
+        "issue": "5",
+        "pages": "932",
+        "doi": "10.3390/rs13050932",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2025-el-kassar-2021",
+      "markup": "El Kassar, J., C. Carbajal Henken, R. Preusker, J. Fischer, 2021: Optimal Estimation MSG-SEVIRI Clear-Sky Total Column Water Vapour Retrieval Using the Split Window Difference. Atmosphere, 12(10), 1256, https://doi.org/10.3390/atmos12101256.",
+      "attrs": {
+        "id": "ref-2025-el-kassar-2021",
+        "authors": "El Kassar, J.; Carbajal Henken, C.; Preusker, R.; Fischer, J.",
+        "author-short": "El Kassar et al.",
+        "year": "2021",
+        "publication-title": "Optimal Estimation MSG-SEVIRI Clear-Sky Total Column Water Vapour Retrieval Using the Split Window Difference",
+        "container-title": "Atmosphere",
+        "volume": "12",
+        "issue": "10",
+        "pages": "1256",
+        "doi": "10.3390/atmos12101256",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2025-el-kassar-2024",
+      "markup": "El Kassar, J., C. Carbajal Henken, X. Calbet, P. Rípodas, R. Preusker, and J. Fischer, 2024: Optimal Estimation Retrieval Framework for Daytime Clear-Sky Total Column Water Vapour from MTG-FCI Near-Infrared Measurements, EGUsphere [preprint], https://doi.org/10.5194/egusphere-2024-3605.",
+      "attrs": {
+        "id": "ref-2025-el-kassar-2024",
+        "authors": "El Kassar, J.; Carbajal Henken, C.; Calbet, X.; Rípodas, P.; Preusker, R.; Fischer, J.",
+        "author-short": "El Kassar et al.",
+        "year": "2024",
+        "publication-title": "Optimal Estimation Retrieval Framework for Daytime Clear-Sky Total Column Water Vapour from MTG-FCI Near-Infrared Measurements",
+        "container-title": "EGUsphere",
+        "doi": "10.5194/egusphere-2024-3605",
+        "type": "misc"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2025-carbajal-henken-2025",
+      "markup": "Carbajal Henken, C., J. El Kassar, R. Preusker, 2025: CAPE sharpening: an enhanced view on pre-convective environments in Germany using OLCI TCWV retrievals, submitted.",
+      "attrs": {
+        "id": "ref-2025-carbajal-henken-2025",
+        "authors": "Carbajal Henken, C.; El Kassar, J.; Preusker, R.",
+        "author-short": "Carbajal Henken et al.",
+        "year": "2025",
+        "publication-title": "CAPE sharpening: an enhanced view on pre-convective environments in Germany using OLCI TCWV retrievals",
+        "type": "unpublished"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2023-evaristo-2021",
+      "markup": "Evaristo, R., R. Reinoso-Rondinel, S. Trömel, C. Simmer, 2021: Validation of Wind Fields Retrieved by Dual-Doppler Techniques Using a Vertically Pointing Radar. 2021 21st International Radar Symposium (IRS), Berlin, Germany, 2021, 1-7, https://doi.org/10.23919/IRS51887.2021.9466173.",
+      "attrs": {
+        "id": "ref-2023-evaristo-2021",
+        "authors": "Evaristo, R.; Reinoso-Rondinel, R.; Trömel, S.; Simmer, C.",
+        "author-short": "Evaristo et al.",
+        "year": "2021",
+        "publication-title": "Validation of Wind Fields Retrieved by Dual-Doppler Techniques Using a Vertically Pointing Radar",
+        "container-title": "2021 21st International Radar Symposium (IRS)",
+        "pages": "1-7",
+        "doi": "10.23919/IRS51887.2021.9466173",
+        "type": "inproceedings"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2023-reinoso-rondinel-2022",
+      "markup": "Reinoso-Rondinel, R., M. Rempel, M. Schultze, S. Trömel, 2022: Nationwide Radar-Based Precipitation Nowcasting – A localization filtering approach and its Application for Germany. IEE J. Select. Topics Appl. Earth observation. and Remote Sensing, (15), 1670-1691, https://doi.org/10.1109/JSTARS.2022.3144342.",
+      "attrs": {
+        "id": "ref-2023-reinoso-rondinel-2022",
+        "authors": "Reinoso-Rondinel, R.; Rempel, M.; Schultze, M.; Trömel, S.",
+        "author-short": "Reinoso-Rondinel et al.",
+        "year": "2022",
+        "publication-title": "Nationwide Radar-Based Precipitation Nowcasting—A Localization Filtering Approach and its Application for Germany",
+        "container-title": "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing",
+        "volume": "15",
+        "pages": "1670-1691",
+        "doi": "10.1109/JSTARS.2022.3144342",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2023-reinoso-rondinel-2021",
+      "markup": "Reinoso-Rondinel, R., R. Evaristo, M. Schmidt, F. Crijnen, S. Trömel, 2021: Storm Cell Observation And Prediction Using Polarimetric Weather Radars. 2021 21st International Radar Symposium (IRS), Berlin, Germany, 2021, 1-7, https://doi.org/10.23919/IRS51887.2021.9466168.",
+      "attrs": {
+        "id": "ref-2023-reinoso-rondinel-2021",
+        "authors": "Reinoso-Rondinel, R.; Evaristo, R.; Schmidt, M.; Crijnen, F.; Trömel, S.; Simmer, C.",
+        "author-short": "Reinoso-Rondinel et al.",
+        "year": "2021",
+        "publication-title": "Storm Cell Observation and Prediction Using Polarimetric Weather Radars",
+        "container-title": "2021 21st International Radar Symposium (IRS)",
+        "pages": "1-7",
+        "doi": "10.23919/IRS51887.2021.9466168",
+        "type": "inproceedings"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2023-chen-2021",
+      "markup": "Chen, J., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the Benefits of Specific Attenuation for Quantitative precipitation Estimation with a C-band Radar Network. J. of hydrometeor., (22)(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+      "attrs": {
+        "id": "ref-2023-chen-2021",
+        "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+        "author-short": "Chen et al.",
+        "year": "2021",
+        "publication-title": "Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network",
+        "container-title": "Journal of Hydrometeorology",
+        "volume": "22",
+        "issue": "10",
+        "pages": "2617-2631",
+        "doi": "10.1175/JHM-D-20-0299.1",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2023-preusker-2021",
+      "markup": "Preusker, R., C. Carbajal Henken , J. Fischer, 2021: Retrieval of daytime total column water vapour from OLCI measurements over land surfaces. Remote Sens., 13(5), 932, https://doi.org/10.3390/rs13050932.",
+      "attrs": {
+        "id": "ref-2023-preusker-2021",
+        "authors": "Preusker, R.; Carbajal Henken, C.; Fischer, J.",
+        "author-short": "Preusker et al.",
+        "year": "2021",
+        "publication-title": "Retrieval of Daytime Total Column Water Vapour from OLCI Measurements over Land Surfaces",
+        "container-title": "Remote Sensing",
+        "volume": "13",
+        "issue": "5",
+        "pages": "932",
+        "doi": "10.3390/rs13050932",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2023-el-kassar-2021",
+      "markup": "El Kassar, J., C. Carbajal Henken, R. Preusker, J. Fischer, 2021: Optimal Estimation MSG-SEVIRI Clear-Sky Total Column Water Vapour Retrieval Using the Split Window Difference. Atmosphere, 12(10), 1256, https://doi.org/10.3390/atmos12101256.",
+      "attrs": {
+        "id": "ref-2023-el-kassar-2021",
+        "authors": "El Kassar, J.; Carbajal Henken, C.; Preusker, R.; Fischer, J.",
+        "author-short": "El Kassar et al.",
+        "year": "2021",
+        "publication-title": "Optimal Estimation MSG-SEVIRI Clear-Sky Total Column Water Vapour Retrieval Using the Split Window Difference",
+        "container-title": "Atmosphere",
+        "volume": "12",
+        "issue": "10",
+        "pages": "1256",
+        "doi": "10.3390/atmos12101256",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "hidden/projects/qpn.txt",
+      "id": "ref-2021-bowler-2006",
+      "markup": "Bowler, N., C. E. Pierce, and A. W. Seed, 2006: STEPS: A probabilistic rainfall forecasting scheme which merges an extrapolation nowcast with downscales NWP, Q. J. R. Meteorol. Soc., 132, 2127–2155.",
+      "attrs": {
+        "id": "ref-2021-bowler-2006",
+        "authors": "Bowler, N. E.; Pierce, C. E.; Seed, A. W.",
+        "author-short": "Bowler et al.",
+        "year": "2006",
+        "publication-title": "STEPS: A probabilistic precipitation forecasting scheme which merges an extrapolation nowcast with downscaled NWP",
+        "container-title": "Quarterly Journal of the Royal Meteorological Society",
+        "volume": "132",
+        "issue": "620",
+        "pages": "2127-2155",
+        "doi": "10.1256/qj.04.100",
+        "type": "article"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "belleflamme2023",
+      "markup": "Belleflamme, A., K. Goergen, N. Wagner, S. Kollet, et al., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. //Front. Water//, 5, 1183642, https://doi.org/10.3389/frwa.2023.1183642",
+      "attrs": {
+        "id": "belleflamme2023",
+        "extract": "off",
+        "type": "article",
+        "authors": "Belleflamme, A.; Goergen, K.; Wagner, N.; Kollet, S.; others",
+        "year": "2023",
+        "publication-title": "Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany",
+        "container-title": "Front. Water",
+        "volume": "5",
+        "pages": "1183642",
+        "doi": "10.3389/frwa.2023.1183642"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "bowler2006",
+      "markup": "Bowler, N. E., C. E. Pierce, and A. W. Seed, 2006: STEPS: A probabilistic precipitation forecasting scheme which merges an extrapolation nowcast with downscaled NWP. Q. J. R. Meteorol. Soc., 132, 2127–2155, https://doi.org/10.1256/qj.04.100",
+      "attrs": {
+        "id": "bowler2006"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "chen2021",
+      "markup": "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. //J. Hydrometeor.//, 22, 2617–2631, https://doi.org/10.1175/JHM-D-20-0299.1",
+      "attrs": {
+        "id": "chen2021",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "chen2023",
+      "markup": "Chen, J.-Y., R. Reinoso-Rondinel, S. Trömel, C. Simmer, and A. Ryzhkov, 2023: A radar-based quantitative precipitation estimation algorithm to overcome the impact of vertical gradients of warm-rain precipitation: the flood in western Germany on 14 July 2021. //J. Hydrometeor.//, 24, 521–536, https://doi.org/10.1175/JHM-D-22-0111.1",
+      "attrs": {
+        "id": "chen2023",
+        "content-source": "manual"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "evensen2003",
+      "markup": "Evensen, G., 2003: The Ensemble Kalman Filter: theoretical formulation and practical implementation. Ocean Dynamics, 53, 343–367, https://doi.org/10.1007/s10236-003-0036-9",
+      "attrs": {
+        "id": "evensen2003"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "ficchi2019",
+      "markup": "Ficchì, A., C. Perrin, and V. Andréassian, 2019: Hydrological modelling at multiple sub-daily time steps: model improvement via flux-matching. J. Hydrol., 575, 1308–1327, https://doi.org/10.1016/j.jhydrol.2019.05.084",
+      "attrs": {
+        "id": "ficchi2019"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "kollet2006",
+      "markup": "Kollet, S. J., and R. M. Maxwell, 2006: Integrated surface–groundwater flow modeling: A free-surface overland flow boundary condition in a parallel groundwater flow model. Adv. Water Resour., 29, 945–958, https://doi.org/10.1016/j.advwatres.2005.08.006",
+      "attrs": {
+        "id": "kollet2006"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "kuffour2020",
+      "markup": "Kuffour, B. N. O., N. B. Engdahl, C. S. Woodward, L. E. Condon, S. Kollet, and R. M. Maxwell, 2020: Simulating coupled surface–subsurface flows with ParFlow v3.5.0: capabilities, applications, and ongoing development of an open-source, massively parallel, integrated hydrologic model. Geosci. Model Dev., 13, 1373–1397, https://doi.org/10.5194/gmd-13-1373-2020",
+      "attrs": {
+        "id": "kuffour2020"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "maxwell2013",
+      "markup": "Maxwell, R. M., 2013: A terrain-following grid transform and preconditioner for parallel, large-scale, integrated hydrologic modeling. Adv. Water Resour., 53, 109–117, https://doi.org/10.1016/j.advwatres.2012.10.001",
+      "attrs": {
+        "id": "maxwell2013"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "saadi2023a",
+      "markup": "Saadi, M., C. Furusho-Percot, A. Belleflamme, J.-Y. Chen, S. Trömel and S. Kollet, 2023a: How uncertain are precipitation and peak flow estimates for the July 2021 flooding event? //Nat. Hazards Earth Syst. Sci.//, 23(1), 159–177, https://doi.org/10.5194/nhess-23-159-2023.",
+      "attrs": {
+        "id": "saadi2023a"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "saadi2023b",
+      "markup": "Saadi, M., C. Furusho-Percot, A. Belleflamme, S. Trömel, S. Kollet and R. Reinoso-Rondinel, 2023b: Comparison of Three Radar-Based Precipitation Nowcasts for the Extreme July 2021 Flooding Event in Germany. Journal of Hydrometeorology, 24(7), 1241–1261, https://doi.org/10.1175/JHM-D-22-0121.1.",
+      "attrs": {
+        "id": "saadi2023b"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "seed2003",
+      "markup": "Seed, A. W., 2003: A dynamic and spatial scaling approach to advection forecasting. J. Appl. Meteor., 42, 381–388, https://doi.org/10.1175/1520-0450%282003%29042%3C0381%3AADASSA%3E2.0.CO%3B2",
+      "attrs": {
+        "id": "seed2003"
+      }
+    },
+    {
+      "site": "realpep",
+      "page": "projects/hydro.txt",
+      "id": "soltani2026",
+      "markup": "Soltani, S.S., Z. Mohammadi, A. Izadi, et al., 2026: Enhancing Flood Forecasting with Machine Learning Informed by Integrated ParFlow-CLM Hydrological Modeling, //Earth Syst Environ// 10, 5781–5802, https://doi.org/10.1007/s41748-025-00923-5.",
+      "attrs": {
+        "id": "soltani2026"
+      }
+    },
+    {
+      "site": "realpep",
       "page": "projects/hydro.txt",
       "id": "ref-2023-bowler-2006",
       "markup": "Bowler, N.E., C. E. Pierce, A. W. Seed, 2006: STEPS: A probabilistic precipitation forecasting scheme which merges an extrapolation nowcast with downscaled NWP. Q. J. R. Meteorol. Soc. 132, 2127–2155. [[https://doi.org/10.1256/qj.04.100]].",
@@ -6327,6 +9166,7 @@
     {
       "site": "realpep",
       "page": "projects/infrastructure.txt",
+      "ignoredTab": true,
       "id": "ref-operation-hydrometeors-2024-blahak-2020",
       "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
       "attrs": {
@@ -6676,6 +9516,7 @@
     {
       "site": "realpep",
       "page": "projects/qpf.txt",
+      "ignoredTab": true,
       "id": "ref-operation-hydrometeors-2024-blahak-2020",
       "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
       "attrs": {
@@ -6822,6 +9663,7 @@
     {
       "site": "realpep",
       "page": "projects/qpn.txt",
+      "ignoredTab": true,
       "id": "ref-operation-hydrometeors-2024-blahak-2020",
       "markup": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide.",
       "attrs": {

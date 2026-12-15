@@ -9,17 +9,25 @@ import {
   domBodyPieces,
 } from "./referenceBody";
 import type { ExtractionResult, extractReference } from "./referenceExtract";
+import { relatedLinks } from "./referenceRelated";
 import {
+  extractionContext,
+  extractionHints,
   fold,
   missingRequired,
   profileType,
   RESOLVED_FIELDS,
   type ReferenceAnalysis,
   type ReferenceIssue,
-  type ResolvedField,
+  type ReferenceProvenance,
   reconstructionBlockers,
+  residualRole,
   resolveFields,
+  resolveTypeHint,
 } from "./referenceResolve";
+
+export { relatedLinks };
+
 import { getRuntimeConfigOverride } from "./runtimeConfigState";
 import { isSafeUrl } from "./urlSafety";
 
@@ -41,6 +49,22 @@ export type ReferenceMetadata = {
   type?: string;
   bibtexKey?: string;
   publisher?: string;
+  /** The kind of work within its type (`Dissertation`, `PhD thesis`). */
+  genre?: string;
+  /** Release of a dataset or software (`version`: `1.2`, `v3.0`). */
+  version?: string;
+  /** How far a dataset is processed (`processing-level`: `Level 2`). */
+  processingLevel?: string;
+  /** Related addresses, one per line: `role\tlabel\turl` (see relatedLinks()). */
+  related?: string;
+  /** Authored subset when the resolved collection includes inferred links. */
+  explicitRelated?: string;
+  /** When the event the work was given at took place. */
+  eventDate?: string;
+  /** Where it took place (`Bonn, Germany`, `online`). */
+  eventPlace?: string;
+  /** How the work was given (`oral presentation`, `poster`). */
+  presentation?: string;
   editor?: string;
   isbn?: string;
   issn?: string;
@@ -61,15 +85,15 @@ export type ReferenceMetadata = {
   undated?: boolean;
   /** Plain-text form of the authoritative authored light-DOM body. */
   bodyText?: string;
-  /** Fields inferred from the body (`extract`), never authored attributes. */
-  provenance?: Partial<Record<ResolvedField, "extracted">>;
+  /** Fields with inferred values. Mixed links retain their authored subset. */
+  provenance?: ReferenceProvenance;
   /** Extraction and resolution findings (resolved ones never block). */
   issues?: ReferenceIssue[];
   /** Present when the body was analysed: what extraction could not place. */
   analysis?: ReferenceAnalysis;
 };
 
-const CONTENT_SOURCES = ["auto", "manual", "generated"] as const;
+const CONTENT_SOURCES = ["auto", "manual", "generated", "enhanced"] as const;
 export type ContentSource = (typeof CONTENT_SOURCES)[number];
 const AUTHOR_STYLES = [
   "meteo",
@@ -198,7 +222,7 @@ export function parkedBodyHost(node: Node): Element | undefined {
  */
 export function showReferenceBranch(
   element: Element,
-  branch: "manual" | "generated" | "empty",
+  branch: "manual" | "enhanced" | "generated" | "empty",
 ): void {
   const generated = Array.from(element.children).filter((child) =>
     child.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE),
@@ -238,7 +262,7 @@ export function showReferenceBranch(
   }
 }
 
-type ResolvedReferenceContent = "manual" | "generated" | "empty";
+type ResolvedReferenceContent = "manual" | "enhanced" | "generated" | "empty";
 
 export type ContentDecision = {
   content: ResolvedReferenceContent;
@@ -251,23 +275,61 @@ export type ContentDecision = {
 };
 
 /**
+ * The metadata an export (BibTeX, RIS, CSL, structured data) may carry.
+ * A generated entry has been checked against its body, so everything
+ * extracted is exported. A manual or enhanced entry has not: its
+ * extracted work type is only a guess from the shape of the body, so it
+ * is left out and the export falls back to the type the explicit fields
+ * imply. Authored attributes are always kept.
+ */
+export function exportableMetadata(
+  metadata: ReferenceMetadata,
+  content: ResolvedReferenceContent,
+): ReferenceMetadata {
+  if (content === "generated") return metadata;
+  // Field by field: an extracted value is exported only when nothing
+  // about it is unresolved; the extracted work type never (the entry was
+  // not checked against the body, so the type is a guess).
+  const doubtful = new Set<string>(
+    (metadata.issues ?? [])
+      .filter((issue) => !issue.resolved && issue.field)
+      .map((issue) => issue.field as string),
+  );
+  const result: ReferenceMetadata = { ...metadata };
+  for (const [field, source] of Object.entries(metadata.provenance ?? {})) {
+    if (source === "extracted" && (field === "type" || doubtful.has(field)))
+      delete result[field as keyof ReferenceMetadata];
+  }
+  if (metadata.provenance?.related) {
+    if (metadata.explicitRelated) result.related = metadata.explicitRelated;
+    else delete result.related;
+  }
+  return result;
+}
+
+/**
  * Which representation of a reference is shown - the ONE decision the
  * live entry, the preview, the docs compiler and the server
  * (bibresolve.php decideContent()) share:
  *
- * | content-source | no body          | body, analysed (`extract` on) | body, not analysed           |
- * |----------------|------------------|-------------------------------|------------------------------|
- * | `manual`       | metadata entry   | body                          | body                         |
- * | `auto`         | metadata entry   | generated if reconstructable  | body                         |
- * | `generated`    | metadata entry   | generated if reconstructable  | generated if the explicit    |
- * |                |                  |                               | metadata meets its type's    |
- * |                |                  |                               | required fields, else body   |
+ * | content-source | no body        | body, analysed (`extract` on)        | body, not analysed           |
+ * |----------------|----------------|--------------------------------------|------------------------------|
+ * | `manual`       | metadata entry | body, exactly as authored            | body                         |
+ * | `enhanced`     | metadata entry | body, recognised fields formatted    | body, fields formatted       |
+ * | `auto`         | metadata entry | generated if reconstructable,        | body                         |
+ * |                |                | else enhanced                        |                              |
+ * | `generated`    | metadata entry | generated if reconstructable         | generated if the explicit    |
+ * |                |                | (unresolved text blocks it), else    | metadata meets its type's    |
+ * |                |                | enhanced                             | required fields, else body   |
  *
  * "Reconstructable": the type's required fields are present, no
  * unresolved ambiguity touches a field, and nothing of the body is left
- * unrepresented (unparsed text, other links, markup the entry would lose).
+ * unrepresented (unresolved text, other links, markup the entry would
+ * lose). Text that restates the fields is `represented` (left out, it is
+ * stated once); a short note no field holds is carried over (`residual`).
  * Without analysis `generated` trusts explicit metadata (the long-standing
  * metadata-first workflow) but never claims to have checked the body.
+ * Enhancement never edits the body (referenceEnhance.ts).
  */
 export function decideReferenceContent(
   metadata: ReferenceMetadata,
@@ -276,27 +338,30 @@ export function decideReferenceContent(
 ): ContentDecision {
   const { segments, shown, unplaced } = referenceEntry(metadata, presentation);
   const renderable = segments.length > 0;
+  const source = presentation.contentSource;
   if (!hasBody)
     return { content: renderable ? "generated" : "empty", blockers: [] };
-  if (presentation.contentSource === "manual")
-    return { content: "manual", blockers: [] };
+  if (source === "manual") return { content: "manual", blockers: [] };
   if (metadata.analysis) {
     // The entry is constructed from the fields, extracted or explicit
     // alike, unless that would misstate or lose something of the body
-    // (blockers). Text no field holds is carried over as written (notes).
-    const { blockers, notes } = reconstructionBlockers(
-      metadata,
-      shown,
-      unplaced,
-    );
+    // (blockers). A short note no field holds is carried over (notes).
+    const found = reconstructionBlockers(metadata, shown, unplaced);
+    // Unresolved text always blocks: the default never drops what the
+    // author wrote, it shows the authored text (enhanced) instead.
+    const blockers = [...found.blockers];
+    const notes = [...found.notes];
     if (!renderable) blockers.push("empty-entry");
-    return {
-      content: blockers.length === 0 ? "generated" : "manual",
-      blockers,
-      ...(notes.length > 0 ? { notes } : {}),
-    };
+    const content =
+      source === "enhanced"
+        ? "enhanced"
+        : blockers.length === 0
+          ? "generated"
+          : "enhanced";
+    return { content, blockers, ...(notes.length > 0 ? { notes } : {}) };
   }
-  if (presentation.contentSource === "auto")
+  if (source === "enhanced") return { content: "enhanced", blockers: [] };
+  if (source === "auto")
     return { content: "manual", blockers: ["not-analysed"] };
   const blockers = missingRequired(metadata).map((field) => `missing:${field}`);
   if (!renderable) blockers.push("empty-entry");
@@ -362,6 +427,13 @@ export function referenceRecordFromAttributes(
     type: read("type"),
     bibtexKey: read("bibtex-key"),
     publisher: read("publisher"),
+    genre: read("genre"),
+    version: read("version"),
+    processingLevel: read("processing-level"),
+    related: relatedAttributes(read),
+    eventDate: read("event-date"),
+    eventPlace: read("event-place"),
+    presentation: read("presentation"),
     editor: read("editor"),
     isbn: read("isbn"),
     issn: read("issn"),
@@ -476,6 +548,18 @@ function referenceBodyModel(element: Element): BodyModel {
 const SERVER_EXTRACTED_ATTRIBUTE = "data-met-extracted";
 
 /** A reference's extraction mode: its own `extract`, else its bibliography's. */
+/** The entry's own `type-hint`, else its bibliography's. */
+function referenceTypeHint(element: Element): string | undefined {
+  return (
+    resolveTypeHint(element.getAttribute("type-hint")) ??
+    resolveTypeHint(
+      element.parentElement
+        ?.closest("met-bibliography")
+        ?.getAttribute("data-met-bibliography-type-hint"),
+    )
+  );
+}
+
 function referenceExtractMode(element: Element): ExtractMode {
   return (
     resolveExtractMode(element.getAttribute("extract")) ??
@@ -538,11 +622,13 @@ function serverExtraction(
   if (!raw) return undefined;
   try {
     const parsed = JSON.parse(raw) as Partial<ExtractionResult> & {
+      v?: number;
       fp?: string;
     };
-    // Another body (edited since), another extractor version, or the
-    // server read the body differently: extract here instead.
-    if (parsed.fp !== fingerprint) return undefined;
+    // Another rules version, another body (edited since), or the server
+    // read the body differently: extract here instead.
+    if (parsed.v !== RULES_VERSION || parsed.fp !== fingerprint)
+      return undefined;
     return {
       fields: parsed.fields ?? {},
       issues: parsed.issues ?? [],
@@ -557,12 +643,21 @@ function serverExtraction(
 function extractedFor(
   element: HTMLElement,
   body: BodyModel,
+  explicit: ReferenceMetadata,
 ): ExtractionResult | undefined {
   if (!body.text) return undefined;
-  const fingerprint = bodyFingerprint(body, RULES_VERSION);
+  // Keyed by everything the extraction read: the body, the rules and the
+  // explicit metadata that informs segmentation - never by presentation.
+  const hints = extractionHints(explicit, referenceTypeHint(element));
+  const fingerprint = bodyFingerprint(
+    body,
+    RULES_VERSION,
+    extractionContext(hints),
+  );
   const cached = extractions.get(element);
   if (cached?.fingerprint === fingerprint) return cached.result;
-  const result = serverExtraction(element, fingerprint) ?? extractor?.(body);
+  const result =
+    serverExtraction(element, fingerprint) ?? extractor?.(body, { hints });
   if (!result) {
     requestExtractor();
     return undefined;
@@ -580,9 +675,10 @@ function extractedFor(
 export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
   const body = referenceBodyModel(element);
   const explicit = readExplicitMetadata(element, body.text || undefined);
-  if (referenceExtractMode(element) === "off") return explicit;
-  const extraction = extractedFor(element, body);
-  if (!extraction) return explicit;
+  if (referenceExtractMode(element) === "off")
+    return resolveFields(explicit, undefined);
+  const extraction = extractedFor(element, body, explicit);
+  if (!extraction) return resolveFields(explicit, undefined);
   return resolveReferenceRecord(explicit, body, extraction);
 }
 
@@ -673,6 +769,8 @@ export function formatAuthors(
   incomplete = false,
 ): string | undefined {
   const formatted = splitAuthors(authors).map((author, index) => {
+    // "…": names left out here; the gap keeps its place.
+    if (author === "\u2026") return author;
     const literal = /^\{(.+)\}$/su.exec(author)?.[1];
     if (literal) return literal;
     const [family, given, ...suffixParts] = author
@@ -689,8 +787,10 @@ export function formatAuthors(
     return natural;
   });
   if (formatted.length === 0) return undefined;
-  // An incomplete list is never joined as if it were complete.
-  if (incomplete) return `${formatted.join(", ")}, et al.`;
+  // An incomplete list is never joined as if it were complete; one whose
+  // gap is shown in place ("…") already says so.
+  if (incomplete && !formatted.includes("\u2026"))
+    return `${formatted.join(", ")}, et al.`;
   return joinAuthors(formatted, conjunction);
 }
 
@@ -718,7 +818,10 @@ export function deriveAuthorShort(
   authors: string | undefined,
   incomplete = false,
 ): string | undefined {
-  const names = splitAuthors(authors).map(familyName).filter(Boolean);
+  const names = splitAuthors(authors)
+    .filter((author) => author !== "\u2026")
+    .map(familyName)
+    .filter(Boolean);
   const [first, second] = names;
   if (!first) return undefined;
   // An incomplete list never reads as a complete one.
@@ -1201,12 +1304,22 @@ export const resolveDoiStyle = (value: unknown): DoiStyle =>
 
 /** Everything that shapes a generated entry's text, with the defaults
  * that reproduce the department's convention exactly. */
+const LINK_TARGETS = ["new-tab", "same-tab"] as const;
+/** Where the links a reference renders open: a new tab unless asked. */
+export type LinkTarget = (typeof LINK_TARGETS)[number];
+export const resolveLinkTarget = (value: unknown): LinkTarget =>
+  LINK_TARGETS.includes(value as LinkTarget)
+    ? (value as LinkTarget)
+    : "new-tab";
+
 export type ReferencePresentation = {
   authorStyle?: AuthorStyle;
   authorConjunction?: AuthorConjunction;
   containerStyle?: ContainerStyle;
   titleStyle?: TitleStyle;
   doiStyle?: DoiStyle;
+  /** Where rendered links open (`new-tab` by default). */
+  linkTarget?: LinkTarget;
 };
 
 /**
@@ -1280,6 +1393,12 @@ function referenceEntry(
   for (const raw of metadata.analysis?.residual ?? []) {
     const part = raw.replace(/\s+/gu, " ").trim();
     if (!part || seen.has(fold(part))) continue;
+    // Only what adds to the fields is carried over (residualRole()).
+    if (
+      !/^(?:link|url|doi):/u.test(part) &&
+      residualRole(part, metadata) !== "supplementary"
+    )
+      continue;
     seen.add(fold(part));
     // A bare address left in the text is a link too.
     const link =
@@ -1593,11 +1712,11 @@ export function referenceCoverage(
   }
 
   // "in press", "accepted": shown where the year does not already hold it.
-  if (metadata.year && metadata.status)
-    push(
-      { kind: "text", value: `(${metadata.status})` },
-      container ? " " : ", ",
-    );
+  // "J. Atmos. Sci. (submitted)": a status qualifies the container it was
+  // sent to; with none it closes the details ("..., University of
+  // Leipzig, submitted").
+  if (metadata.year && metadata.status && container)
+    push({ kind: "text", value: `(${metadata.status})` }, " ");
 
   const details: string[] = [];
   if (type === "techreport" && metadata.number && !container) {
@@ -1641,6 +1760,37 @@ export function referenceCoverage(
       shown.add("editor");
     }
   }
+  // "EMS Annual Meeting, 4–9 September 2022, Bonn, Germany, poster":
+  // when, where and how the work was given follow the event's name.
+  for (const field of ["eventDate", "eventPlace", "presentation"] as const) {
+    const value = metadata[field];
+    if (value) {
+      details.push(value);
+      shown.add(field);
+    }
+  }
+  // "Dissertation, University of Leipzig": the kind of degree leads its
+  // school.
+  // "Version 1.2, Level 2": which release and product of a dataset.
+  if (metadata.version) {
+    details.push(versionLabel(metadata.version));
+    shown.add("version");
+  }
+  // A level the title already states ("Level 0 data for: ...") is shown
+  // there and not repeated.
+  if (metadata.processingLevel) {
+    if (
+      !(metadata.title ?? "")
+        .toLowerCase()
+        .includes(metadata.processingLevel.toLowerCase())
+    )
+      details.push(metadata.processingLevel);
+    shown.add("processingLevel");
+  }
+  if (metadata.genre) {
+    details.push(metadata.genre);
+    shown.add("genre");
+  }
   if (metadata.publisher) {
     details.push(metadata.publisher);
     shown.add("publisher");
@@ -1659,6 +1809,8 @@ export function referenceCoverage(
     details.push(`ISSN ${metadata.issn}`);
     shown.add("issn");
   }
+  if (metadata.year && metadata.status && !container)
+    details.push(metadata.status);
   if (details.length > 0)
     push({ kind: "text", value: details.join(", ") }, ", ");
 
@@ -1725,6 +1877,20 @@ export function referenceCoverage(
     );
     shown.add("arxiv");
   }
+  // "Data: https://...": what else the work comes with, labelled as
+  // written.
+  for (const link of relatedLinks(metadata)) {
+    if (!isSafeUrl(link.url, false)) continue;
+    // "Data: ..." - or "data are available at ...", as written.
+    const joiner = /\s(?:at|from|on|in|via)$/iu.test(link.label) ? " " : ": ";
+    push({ kind: "text", value: `${link.label}${joiner}` }, ", ");
+    segments.push({
+      kind: "link",
+      value: displayUrl(link.url),
+      href: link.url,
+    });
+    shown.add("related");
+  }
   if (metadata.pmid && /^\d+$/u.test(metadata.pmid)) {
     push(
       {
@@ -1769,4 +1935,40 @@ export function formatReferenceFallback(
   })
     .map((segment) => segment.value)
     .join("");
+}
+
+/** "1.2" reads "Version 1.2"; "v1.2" or "Version 1.2" stays as written. */
+function versionLabel(version: string): string {
+  return /^\d/u.test(version) ? `Version ${version}` : version;
+}
+
+const RELATED_ROLE_NAMES = [
+  "data",
+  "code",
+  "supplement",
+  "preprint",
+  "slides",
+  "poster",
+  "video",
+] as const;
+const RELATED_SLOTS = ["related", "related-2", "related-3"] as const;
+
+/** `related-url`/`related-role`/`related-label` (and `related-2-*`,
+ * `related-3-*`) as the record's `related` lines. */
+function relatedAttributes(
+  read: (name: string) => string | undefined,
+): string | undefined {
+  const lines = RELATED_SLOTS.flatMap((slot) => {
+    const url = read(`${slot}-url`)?.trim();
+    if (!url) return [];
+    const role = (read(`${slot}-role`) ?? "").trim().toLowerCase();
+    const known = (RELATED_ROLE_NAMES as readonly string[]).includes(role)
+      ? role
+      : "related";
+    const label =
+      read(`${slot}-label`)?.trim() ||
+      known.charAt(0).toUpperCase() + known.slice(1);
+    return [`${known}\t${label}\t${url}`];
+  });
+  return lines.length > 0 ? lines.join("\n") : undefined;
 }

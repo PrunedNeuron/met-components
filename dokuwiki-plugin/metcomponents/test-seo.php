@@ -250,12 +250,27 @@ foreach ($list as $n) {
 $check('removing a dangling reference from a list leaves a list, not a sparse object', json_encode($cited) === '[{"@id":"https:\/\/w\/#r"}]' || json_encode($cited) === '{"@id":"https:\/\/w\/#r"}', json_encode($cited));
 
 echo "\nreferences and bibliographies\n";
-$out = $buildFrom("<met bibliography id=\"bib\" label=\"Literature\">\n"
+$out = $buildFrom("As shown by <met cite ref=\"k\">.\n\n<met bibliography id=\"bib\" label=\"Literature\">\n"
     . "<met reference id=\"k\" authors=\"Kötsche, A.; {World Meteorological Organization}\" year=\"2026\" publication-title=\"Snow in turbulence\" container-title=\"ACP\" volume=\"26\" issue=\"3\" pages=\"1-2\" doi=\"https://doi.org/10.5194/acp-26-3277-2026\" license=\"CC BY 4.0\" language=\"en\">\nBody.\n</met>\n"
     . "<met reference id=\"b\" type=\"book\" authors=\"Author, B.\" year=\"2020\" publication-title=\"A Book\" publisher=\"Springer\" isbn=\"978-3-16-148410-0\" url=\"https://example.org/book\">\n</met>\n"
     . "<met reference id=\"t\" type=\"phdthesis\" authors=\"Student, S.\" year=\"2019\" publication-title=\"A Thesis\" container-title=\"University of Bonn\">\n</met>\n"
     . "<met reference id=\"r\" type=\"techreport\" publication-title=\"A Report\" year=\"2018\">\n</met>\n"
     . "<met reference id=\"dup\" doi=\"10.5194/acp-26-3277-2026\" publication-title=\"Snow in turbulence\">\n</met>\n"
+    . "<met reference id=\"ds\" type=\"dataset\" publication-title=\"Cloud mask\" container-title=\"PANGAEA\" year=\"2022\" version=\"2.0\" doi=\"10.1594/PANGAEA.900000\">\n</met>\n"
+    . "<met reference id=\"gap\" type=\"article\" publication-title=\"Gapped\" container-title=\"J. Atmos. Sci.\" year=\"2023\" doi=\"10.1175/gap\" authors=\"Doe, J.; Roe, A.; …; Zoe, Z.\">\n</met>\n"
+    . "<met reference id=\"rl\" type=\"article\" publication-title=\"Snowfall retrievals\" container-title=\"J. Atmos. Sci.\" year=\"2023\" doi=\"10.1175/rl\" related-url=\"https://doi.org/10.5281/zenodo.1\" related-role=\"data\" related-2-url=\"https://example.org/slides\" related-2-role=\"slides\">\n</met>\n"
+    . "<met reference id=\"rf\" related-url=\"https://example.org/files#processed\" related-role=\"data\" related-label=\"Processed\">\nSmith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, https://doi.org/10.1234/rf. Data: https://example.org/files#raw\n</met>\n"
+    . "<met reference id=\"rb\" related-url=\"https://doi.org/10.5281/zenodo.7\" related-role=\"data\">\nSmith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, https://doi.org/10.1234/rb. Code: https://example.org/code\n</met>\n"
+    . "<met reference id=\"pc\" publication-title=\"A talk\" container-title=\"EGU General Assembly 2022\" year=\"2022\">\n</met>\n"
+    . "<met reference id=\"th\" type=\"phdthesis\" authors=\"Ockenfuss, P.\" year=\"2026\" publication-title=\"Radar-based characterization of riming in non-convective clouds\" publisher=\"Ludwig-Maximilians-University of Munich\" genre=\"Dissertation\" doi=\"10.5282/edoc.37599\">\n</met>\n"
+    . "<met reference id=\"zd\" type=\"dataset\" publication-title=\"Doppler spectra\" container-title=\"Zenodo\" year=\"2024\" doi=\"10.5281/zenodo.9\">\n</met>\n"
+    . "<met reference id=\"sw\" type=\"software\" publication-title=\"PyBath\" container-title=\"GitHub\" year=\"2024\" url=\"https://github.com/x/pybath\">\n</met>\n"
+    . "<met reference id=\"ip\" type=\"inproceedings\" publication-title=\"Birdbath scans\" container-title=\"12th European Conference on Radar in Meteorology and Hydrology (ERAD 2024). Book of Extended Abstracts\" year=\"2024\">\n</met>\n"
+    . "<met reference id=\"ch\" type=\"incollection\" publication-title=\"A chapter\" container-title=\"Radar Meteorology\" year=\"2019\">\n</met>\n"
+    . "<met reference id=\"ri\" type=\"techreport\" publication-title=\"Operational radar network\" container-title=\"Deutscher Wetterdienst\" year=\"2017\">\n</met>\n"
+    . "<met reference id=\"repo\" type=\"article\" publication-title=\"Model files\" container-title=\"CRC/TR32 Database (TR32DB)\" year=\"2021\">\n</met>\n"
+    . "<met reference id=\"rt\" type=\"techreport\" publication-title=\"Field observations\" container-title=\"Radar programme\" year=\"2017\">\n</met>\n"
+    . "<met reference id=\"rs\" type=\"techreport\" publication-title=\"Technical note\" container-title=\"COSMO Technical Reports\" year=\"2017\">\n</met>\n"
     . "<met reference id=\"n\">\nNo metadata at all.\n</met>\n</met>");
 $g = $graphOf($out);
 $valid('a bibliography', $out);
@@ -268,11 +283,61 @@ $book = $g['https://wiki.example/p#/schema/reference/b'] ?? [];
 $check('a reference without a DOI gets a page-scoped @id from its anchor', ($book['@type'] ?? '') === 'Book' && ($book['publisher']['name'] ?? '') === 'Springer' && ($book['isbn'] ?? '') === '978-3-16-148410-0' && ($book['url'] ?? '') === 'https://example.org/book');
 $check('a thesis, a report and a metadata-less reference', ($g['https://wiki.example/p#/schema/reference/t']['@type'] ?? '') === 'Thesis'
     && ($g['https://wiki.example/p#/schema/reference/r']['@type'] ?? '') === 'Report' && !isset($g['https://wiki.example/p#/schema/reference/n']));
+$gapAuthors = array_map(static fn($a) => $a['familyName'] ?? $a['name'] ?? '', $g['https://doi.org/10.1175/gap']['author'] ?? []);
+$check('a gap in an author list names no one in structured data', $gapAuthors === ['Doe', 'Roe', 'Zoe'], json_encode($gapAuthors));
+$rl = $g['https://doi.org/10.1175/rl'] ?? [];
+$check('a related data address is what the work is based on; slides are not', ($rl['isBasedOn'][0]['@type'] ?? '') === 'Dataset' && ($rl['isBasedOn'][0]['url'] ?? '') === 'https://doi.org/10.5281/zenodo.1' && count($rl['isBasedOn'] ?? []) === 1, json_encode($rl));
+$rb = $g['https://doi.org/10.1234/rb'] ?? [];
+$rbBased = array_map(static fn($n) => $n['url'] ?? '', $rb['isBasedOn'] ?? []);
+$check('an attribute\'s related data link and the code link the text names are both kept', in_array('https://doi.org/10.5281/zenodo.7', $rbBased, true) && in_array('https://example.org/code', $rbBased, true), json_encode($rb));
+$rfBased = array_map(static fn($n) => $n['url'] ?? '', $g['https://doi.org/10.1234/rf']['isBasedOn'] ?? []);
+$check('two fragments of one page are two data resources, neither dropped', $rfBased === ['https://example.org/files#raw', 'https://example.org/files#processed'], json_encode($rfBased));
+$node = static fn(string $anchor) => $g['https://wiki.example/p#/schema/reference/' . $anchor] ?? [];
+$th = $g['https://doi.org/10.5282/edoc.37599'] ?? [];
+$check('a thesis\'s university is its sourceOrganization, not its publisher or container', ($th['@type'] ?? '') === 'Thesis' && ($th['sourceOrganization']['name'] ?? '') === 'Ludwig-Maximilians-University of Munich'
+    && !isset($th['publisher']) && !isset($th['isPartOf']) && ($th['genre'] ?? '') === 'Dissertation', json_encode($th));
+$check('an authored thesis container is its sourceOrganization', ($node('t')['sourceOrganization']['name'] ?? '') === 'University of Bonn' && !isset($node('t')['isPartOf']), json_encode($node('t')));
+$zd = $g['https://doi.org/10.5281/zenodo.9'] ?? [];
+$check('a dataset\'s repository is a data catalogue, not a periodical', ($zd['includedInDataCatalog']['@type'] ?? '') === 'DataCatalog' && ($zd['includedInDataCatalog']['name'] ?? '') === 'Zenodo' && !isset($zd['isPartOf']), json_encode($zd));
+$check('a PANGAEA dataset is in a data catalogue', ($g['https://doi.org/10.1594/PANGAEA.900000']['includedInDataCatalog']['name'] ?? '') === 'PANGAEA');
+$check('software gets no container node', ($node('sw')['@type'] ?? '') === 'SoftwareSourceCode' && !isset($node('sw')['isPartOf']) && !isset($node('sw')['includedInDataCatalog']), json_encode($node('sw')));
+$check('a proceedings paper is part of a creative work, not a periodical', ($node('ip')['isPartOf']['@type'] ?? '') === 'CreativeWork', json_encode($node('ip')));
+$check('a chapter is part of a book', ($node('ch')['isPartOf']['@type'] ?? '') === 'Book', json_encode($node('ch')));
+$check('a report issued by an institution names it as publisher', ($node('ri')['publisher']['name'] ?? '') === 'Deutscher Wetterdienst' && !isset($node('ri')['isPartOf']), json_encode($node('ri')));
+$check('an article label does not make a database a journal', ($node('repo')['isPartOf']['@type'] ?? '') === 'CreativeWork', json_encode($node('repo')));
+$check('a report container alone does not establish a series', ($node('rt')['isPartOf']['@type'] ?? '') === 'CreativeWork', json_encode($node('rt')));
+$check('a report in a series is part of the series', ($node('rs')['isPartOf']['@type'] ?? '') === 'CreativeWorkSeries', json_encode($node('rs')));
+$check('an untyped container without volume or issue is never a periodical', ($node('pc')['isPartOf']['@type'] ?? '') === 'CreativeWork', json_encode($node('pc')));
+$check('a dataset reference carries its version', ($g['https://doi.org/10.1594/PANGAEA.900000']['version'] ?? '') === '2.0', json_encode($g['https://doi.org/10.1594/PANGAEA.900000'] ?? null));
+$check('an untyped reference with only a container is a CreativeWork, not a ScholarlyArticle', ($g['https://wiki.example/p#/schema/reference/pc']['@type'] ?? '') === 'CreativeWork', json_encode($g['https://wiki.example/p#/schema/reference/pc'] ?? null));
 $check('two references with one DOI are one node', count(array_filter($g, static function ($n) { return ($n['@id'] ?? '') === 'https://doi.org/10.5194/acp-26-3277-2026'; })) === 1);
 $collection = $g['https://wiki.example/p#/schema/bibliography/bib'] ?? [];
 $check('the bibliography is a Collection of its references (by reference, each once)', ($collection['@type'] ?? '') === 'Collection' && ($collection['name'] ?? '') === 'Literature' && count($collection['hasPart'] ?? []) >= 4);
 $page = $g['https://wiki.example/p#webpage'] ?? [];
 $check('the page cites them by reference', count($page['citation'] ?? []) >= 4 && isset($page['citation'][0]['@id']));
+
+echo "\npublication archives and cited works\n";
+foreach (['manual', 'enhanced', 'generated'] as $mode) {
+    $out = $buildFrom("<met bibliography>\n<met reference id=\"mix\" content-source=\"$mode\" related-url=\"https://example.org/data\" related-role=\"data\">\n"
+        . "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, https://doi.org/10.1234/mix. Code: https://example.org/code\n</met>\n</met>");
+    $links = $graphOf($out)['https://doi.org/10.1234/mix']['isBasedOn'] ?? [];
+    $expected = [['@type' => 'Dataset', 'url' => 'https://example.org/data']];
+    if ($mode === 'generated') {
+        array_unshift($expected, ['@type' => 'SoftwareSourceCode', 'url' => 'https://example.org/code']);
+    }
+    $check("$mode retains authored links and only checked inferred links", $links === $expected, json_encode($links));
+}
+$refA = "<met reference id=\"pa\" type=\"article\" authors=\"Doe, J.\" year=\"2020\" publication-title=\"Archived\" container-title=\"JAS\" doi=\"10.1000/pa\">\n</met>\n";
+$refB = "<met reference id=\"pb\" type=\"article\" authors=\"Roe, J.\" year=\"2021\" publication-title=\"Cited\" container-title=\"JAS\" doi=\"10.1000/pb\">\n</met>\n";
+$citedIds = static function (array $g): array {
+    return array_map(static fn($r) => $r['@id'] ?? '', $g['https://wiki.example/p#webpage']['citation'] ?? []);
+};
+$g = $graphOf($buildFrom("<met bibliography id=\"pubs\" label=\"Publications\">\n" . $refA . "</met>\n\nAs shown by <met cite ref=\"pb\">.\n\n<met bibliography id=\"lit\">\n" . $refB . "</met>"));
+$check('a bibliography no citation points into is an archive: listed, not cited', !in_array('https://doi.org/10.1000/pa', $citedIds($g), true)
+    && in_array(['@id' => 'https://doi.org/10.1000/pa'], $g['https://wiki.example/p#/schema/bibliography/pubs']['hasPart'] ?? [], true), json_encode($citedIds($g)));
+$check('a bibliography the page cites into is cited', in_array('https://doi.org/10.1000/pb', $citedIds($g), true), json_encode($citedIds($g)));
+$g = $graphOf($buildFrom("<met bibliography kind=\"cited\">\n" . $refA . "</met>\n<met bibliography kind=\"archive\">\n" . $refB . "</met>\nSee <met cite ref=\"pb\">."));
+$check('kind="cited" and kind="archive" override what the citations suggest', $citedIds($g) === ['https://doi.org/10.1000/pa'], json_encode($citedIds($g)));
 
 echo "\nextracted reference metadata\n";
 $out = $buildFrom("<met bibliography id=\"ex\" extract=\"auto\">\n<met reference id=\"chen\" year=\"2021\">\n"

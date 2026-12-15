@@ -3,13 +3,22 @@
  * on demand (the export actions import it when used), so pages pay
  * nothing for it until a reader copies a record.
  */
-import { parseAuthorName, type ReferenceMetadata } from "./referenceMetadata";
 
+import { eventDateIso, parseEventDate } from "./eventDate";
+import {
+  parseAuthorName,
+  type ReferenceMetadata,
+  relatedLinks,
+} from "./referenceMetadata";
+import { relatedKey } from "./referenceRelated";
+
+/** The named entries of a list; a "…" gap names no one (the list is
+ * marked incomplete instead). */
 const splitNames = (value: string | undefined) =>
   (value ?? "")
     .split(";")
     .map((part) => part.trim())
-    .filter(Boolean);
+    .filter((part) => part && part !== "\u2026");
 
 const asciiFold = (value: string) =>
   value.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -144,6 +153,27 @@ function containerField(type: string): string | undefined {
   }
 }
 
+/** Keep values without a dedicated field once, in the format's notes.
+ * CSL accepts literal event dates, BibLaTeX requires ISO, RIS has no tag. */
+function recordNotes(
+  metadata: ReferenceMetadata,
+  format: ExportFormat,
+  eventIso?: string,
+): string[] {
+  const notes: string[] = [];
+  if (
+    metadata.presentation &&
+    (format === "bibtex" || metadata.genre) &&
+    metadata.genre !== metadata.presentation
+  )
+    notes.push(metadata.presentation);
+  if (metadata.eventDate && format !== "csl" && !eventIso)
+    notes.push(`Event date: ${metadata.eventDate}`);
+  if (metadata.processingLevel)
+    notes.push(`Processing level: ${metadata.processingLevel}`);
+  return notes;
+}
+
 /** Surname-based key: "chen2021", "vonterzi2022a", "worldmeteorological2017". */
 function bibtexKey(metadata: ReferenceMetadata): string {
   if (metadata.bibtexKey) {
@@ -177,14 +207,19 @@ function bibtexKey(metadata: ReferenceMetadata): string {
 export function referenceToBibtex(metadata: ReferenceMetadata): string {
   const type = entryType(metadata);
   const container = containerField(type);
+  const thesis = container === "school";
+  const { publisher, containerTitle } = publicationFields(metadata, type);
+  const date = metadata.eventDate && parseEventDate(metadata.eventDate);
+  const eventIso = date ? eventDateIso(date) : undefined;
   const fields: Array<[string, string | undefined]> = [
     ["author", encodeNames(metadata.authors, metadata.authorsIncomplete)],
     ["editor", encodeNames(metadata.editor)],
     // Double braces keep "C-band", "PAMTRA" and "Doppler" as written.
     ["title", metadata.title ? `{${escapeText(metadata.title)}}` : undefined],
+    ["school", thesis && publisher ? escapeText(publisher) : undefined],
     [
-      container ?? "howpublished",
-      metadata.containerTitle && escapeText(metadata.containerTitle),
+      thesis ? "howpublished" : (container ?? "howpublished"),
+      containerTitle && escapeText(containerTitle),
     ],
     ["year", metadata.year?.replace(/[a-z]$/i, "")],
     ["volume", metadata.volume && escapeText(metadata.volume)],
@@ -195,7 +230,19 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
         escapeText((metadata.issue ?? metadata.number) as string),
     ],
     ["pages", metadata.pages && encodePages(metadata.pages)],
-    ["publisher", metadata.publisher && escapeText(metadata.publisher)],
+    ["publisher", !thesis && publisher ? escapeText(publisher) : undefined],
+    // A thesis or report states its kind ("Dissertation").
+    ["type", metadata.genre && escapeText(metadata.genre)],
+    ["version", metadata.version && escapeText(metadata.version)],
+    // Where a conference contribution was given (biblatex `venue`).
+    ["venue", metadata.eventPlace && escapeText(metadata.eventPlace)],
+    // When it was given (biblatex `eventdate`, ISO 8601).
+    ["eventdate", eventIso],
+    [
+      "note",
+      recordNotes(metadata, "bibtex", eventIso).map(escapeText).join(". ") ||
+        undefined,
+    ],
     ["isbn", metadata.isbn && escapeText(metadata.isbn)],
     ["issn", metadata.issn && escapeText(metadata.issn)],
     ["abstract", metadata.abstract && escapeText(metadata.abstract)],
@@ -220,10 +267,25 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
   return `@${EXPORT_TYPES[type]?.bibtex ?? type}{${bibtexKey(metadata)}${rendered.length ? `,\n${rendered.join("\n")}\n` : "\n"}}`;
 }
 
+// The extractor stores the university in publisher. A container can
+// stand in for it. Keep a distinct series, never repeat the university.
+function publicationFields(metadata: ReferenceMetadata, type: string) {
+  if (containerField(type) !== "school") return metadata;
+  const publisher = metadata.publisher ?? metadata.containerTitle;
+  return {
+    publisher,
+    containerTitle:
+      metadata.containerTitle === publisher
+        ? undefined
+        : metadata.containerTitle,
+  };
+}
+
 /* ---------- RIS ---------- */
 
 function referenceToRis(metadata: ReferenceMetadata): string {
   const type = entryType(metadata);
+  const publication = publicationFields(metadata, type);
   const lines: string[] = [`TY  - ${EXPORT_TYPES[type]?.ris ?? "GEN"}`];
   const add = (tag: string, value: string | undefined) => {
     if (value) lines.push(`${tag}  - ${value.replace(/\s+/g, " ")}`);
@@ -235,7 +297,7 @@ function referenceToRis(metadata: ReferenceMetadata): string {
     add("ED", parseAuthorName(name).literal ?? name);
   }
   add("TI", metadata.title);
-  add(type === "article" ? "JO" : "T2", metadata.containerTitle);
+  add(type === "article" ? "JO" : "T2", publication.containerTitle);
   add("PY", metadata.year?.replace(/[a-z]$/i, ""));
   add("DA", metadata.date);
   add("VL", metadata.volume);
@@ -243,7 +305,11 @@ function referenceToRis(metadata: ReferenceMetadata): string {
   const [start, end] = (metadata.pages ?? "").split(/\s*[-‐-―]+\s*/u);
   add("SP", start);
   add("EP", end);
-  add("PB", metadata.publisher);
+  add("PB", publication.publisher);
+  add("M3", metadata.genre ?? metadata.presentation);
+  add("ET", metadata.version);
+  add("CY", metadata.eventPlace);
+  for (const note of recordNotes(metadata, "ris")) add("N1", note);
   add("SN", metadata.isbn ?? metadata.issn);
   add("AB", metadata.abstract);
   add("LA", metadata.language);
@@ -252,6 +318,15 @@ function referenceToRis(metadata: ReferenceMetadata): string {
   }
   add("DO", metadata.doi);
   add("UR", metadata.url);
+  // Related addresses are further links of the record.
+  if (metadata.related) {
+    const seen = new Set(metadata.url ? [relatedKey(metadata.url)] : []);
+    for (const link of relatedLinks(metadata)) {
+      const key = relatedKey(link.url);
+      if (!seen.has(key)) add("UR", link.url);
+      seen.add(key);
+    }
+  }
   lines.push("ER  - ");
   return `${lines.join("\r\n")}\r\n`;
 }
@@ -282,6 +357,7 @@ function cslNames(value: string | undefined): CslName[] | undefined {
 /** One CSL-JSON item (https://citeproc-js.readthedocs.io/en/latest/csl-json/markup.html). */
 function referenceToCsl(metadata: ReferenceMetadata): Record<string, unknown> {
   const type = entryType(metadata);
+  const publication = publicationFields(metadata, type);
   // CSL has no "and others" name: an incomplete list carries the names
   // given only, and says so in a note (a literal "others" would print as
   // an author).
@@ -292,11 +368,14 @@ function referenceToCsl(metadata: ReferenceMetadata): Record<string, unknown> {
     author: cslNames(metadata.authors),
     editor: cslNames(metadata.editor),
     title: metadata.title,
-    "container-title": metadata.containerTitle,
+    "container-title": publication.containerTitle,
     volume: metadata.volume,
     issue: metadata.issue,
     page: metadata.pages,
-    publisher: metadata.publisher,
+    publisher: publication.publisher,
+    genre: metadata.genre ?? metadata.presentation,
+    version: metadata.version,
+    "event-place": metadata.eventPlace,
     DOI: metadata.doi,
     URL: metadata.url,
     ISBN: metadata.isbn,
@@ -308,10 +387,20 @@ function referenceToCsl(metadata: ReferenceMetadata): Record<string, unknown> {
     "year-suffix": metadata.yearSuffix,
     number: metadata.number,
     status: !metadata.year ? metadata.status : undefined,
-    note: metadata.authorsIncomplete
-      ? "Author list incomplete (et al.)"
-      : undefined,
+    note:
+      [
+        ...(metadata.authorsIncomplete
+          ? ["Author list incomplete (et al.)"]
+          : []),
+        ...recordNotes(metadata, "csl"),
+      ].join(". ") || undefined,
   };
+  if (metadata.eventDate) {
+    const date = parseEventDate(metadata.eventDate);
+    item["event-date"] = date
+      ? { "date-parts": date.end ? [date.start, date.end] : [date.start] }
+      : { literal: metadata.eventDate };
+  }
   const dateParts = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(
     metadata.date ?? metadata.year ?? "",
   );

@@ -6,15 +6,8 @@ import {
   parseAttributes,
 } from "./ReferenceLab";
 
-const SETTINGS = {
-  extract: "auto",
-  "content-source": "generated",
-  "author-style": "meteo",
-  "author-conjunction": "and",
-  "container-style": "italic",
-  "title-style": "plain",
-  "doi-style": "url",
-} as const;
+/** Every setting left to inherit: the site defaults. */
+const SETTINGS = {} as const;
 
 describe("Reference lab", () => {
   it.each(LAB_PRESETS.map((p) => [p.label, p] as const))("%s", (_, preset) => {
@@ -28,7 +21,7 @@ describe("Reference lab", () => {
     const family = /\(([\w-]+)\)$/u.exec(preset.label)?.[1];
     if (preset.label.startsWith("Kept: ")) {
       // An entry from the fields would misstate the text: kept as written.
-      expect(result.decision.content).toBe("manual");
+      expect(["manual", "enhanced"]).toContain(result.decision.content);
       expect(families).toContain(family);
     } else {
       // Constructed from the fields, with the props applied; text no
@@ -88,7 +81,7 @@ describe("Reference lab", () => {
     ).toBe(
       '<met bibliography doi-style="doi">\n<met reference id="lab" volume="3">\nText.\n</met>\n</met>',
     );
-    // extract="auto" is the default, so only a non-default mode is written.
+    // Only a setting the author gives is written.
     expect(labMarkup("Text.", {}, { ...SETTINGS, extract: "off" })).toContain(
       '<met bibliography extract="off">',
     );
@@ -96,5 +89,57 @@ describe("Reference lab", () => {
       year: "2020",
       volume: "34",
     });
+  });
+
+  it("applies a profile, and an explicit setting over it", () => {
+    const text =
+      "Chen, J.-Y., and S. Trömel, 2020: Radar networks. J. Hydrometeor., 21, 1-10.";
+    const entry = (attrs: Record<string, string>, settings = {}) =>
+      analyseLab(text, attrs, settings)
+        .result.segments.map((s) => s.value)
+        .join("");
+    expect(entry({})).toContain("Chen, J.-Y. and S. Trömel, 2020");
+    expect(entry({}, { profile: "surname-ampersand" })).toContain(
+      "Chen, J.-Y. & Trömel, S., 2020",
+    );
+    // The reference's own profile beats its bibliography's.
+    expect(
+      entry({ profile: "surname-ampersand" }, { profile: "meteo" }),
+    ).toContain("Chen, J.-Y. & Trömel, S., 2020");
+    // An explicit setting beats the profile.
+    expect(
+      entry({ profile: "surname-ampersand", "author-conjunction": "and" }, {}),
+    ).toContain("Chen, J.-Y. and Trömel, S., 2020");
+    expect(labMarkup("Text.", {}, { profile: "apa" })).toContain(
+      '<met bibliography profile="apa">',
+    );
+  });
+
+  it("reads a type hint when the text does not settle the type", () => {
+    const text = "Doe, J., 2020: Cloud mask product. Zenodo.";
+    const typed = analyseLab(text, {}, { "type-hint": "dataset" });
+    expect(typed.fields.find((f) => f.field === "type")?.value).toBe("dataset");
+  });
+
+  it("exports the new metadata kinds", () => {
+    const find = (prefix: string) => {
+      const preset = LAB_PRESETS.find((p) => p.label.startsWith(prefix));
+      if (!preset) throw new Error(prefix);
+      return analyseLab(preset.text, parseAttributes(preset.attrs ?? ""), {});
+    };
+    const bib = (a: ReturnType<typeof analyseLab>) =>
+      a.exports.find((e) => e.format === "bibtex")?.text ?? "";
+    expect(bib(find("Conference"))).toContain(
+      "eventdate = {2026-08-24/2026-08-28}",
+    );
+    expect(bib(find("Dissertation"))).toContain(
+      "school = {Ludwig-Maximilians-University of Munich}",
+    );
+    expect(bib(find("Dissertation"))).not.toContain("publisher");
+    const dataset = find("Dataset");
+    expect(bib(dataset)).toContain("note = {Processing level: L1}");
+    expect(dataset.exports.find((e) => e.format === "ris")?.text).toMatch(
+      /^UR {2}- https:\/\/github\.com\/maahn\/VISSS$/mu,
+    );
   });
 });

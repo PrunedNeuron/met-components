@@ -158,6 +158,12 @@ export function domBodyPieces(nodes: Iterable<Node>): BodyPiece[] {
       return;
     }
     if (!(node instanceof Element)) return;
+    // An enhancement (referenceEnhance.ts) is a view of the body, not
+    // part of it: its text is read as if the wrapper were not there.
+    if (node.hasAttribute("data-met-enhanced")) {
+      for (const child of node.childNodes) walk(child, href, kinds);
+      return;
+    }
     const tag = node.localName;
     if (tag === "br") {
       pieces.push({ text: " " });
@@ -174,9 +180,30 @@ export function domBodyPieces(nodes: Iterable<Node>): BodyPiece[] {
   return pieces;
 }
 
+/**
+ * FNV-1a 32 over the UTF-8 text alone, 8 hex digits: independent of the
+ * rules version, for anchors (an ingested list item's `ref-<hash>`, see
+ * component.php ingestBibliographyLists()).
+ */
+export function textHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(text)) {
+    hash ^= byte;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
 /** FNV-1a 32 over UTF-8 - see the module comment for the exact input. */
-export function bodyFingerprint(body: BodyModel, version: number): string {
-  const input = `v${version}\u0001${body.text}\u0001${body.links.map((l) => `${l.start}:${l.end}:${l.href}`).join("\u0002")}\u0001${body.spans.map((s) => `${s.start}:${s.end}:${s.kind}`).join("\u0002")}`;
+export function bodyFingerprint(
+  body: BodyModel,
+  version: number,
+  context = "",
+): string {
+  // `context`: what else the extraction read (the explicit metadata that
+  // informs segmentation, extractionContext()); empty for a body read on
+  // its own, which keeps those fingerprints as they were.
+  const input = `v${version}\u0001${body.text}\u0001${body.links.map((l) => `${l.start}:${l.end}:${l.href}`).join("\u0002")}\u0001${body.spans.map((s) => `${s.start}:${s.end}:${s.kind}`).join("\u0002")}${context ? `\u0001${context}` : ""}`;
   let hash = 0x811c9dc5;
   for (const byte of new TextEncoder().encode(input)) {
     hash ^= byte;

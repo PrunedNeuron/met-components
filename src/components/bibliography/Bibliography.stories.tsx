@@ -34,3 +34,8 @@ export const NumberedTwoColumns: Story = exampleStory(
   "bibliography",
   "numbered-list",
 );
+export const Profiles: Story = exampleStory("bibliography", "profile");
+export const ListIngestion: Story = exampleStory(
+  "bibliography",
+  "list-ingestion",
+);

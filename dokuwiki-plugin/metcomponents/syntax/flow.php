@@ -663,6 +663,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             // decision, the same as the client's (referenceMetadata.ts
             // decideReferenceContent()), so hydration never flips branches.
             $generatedFallback = '';
+            $enhancements = [];
             $referenceRecord = null;
             $extractedJson = '';
             if ($referencePresentation !== null) {
@@ -673,7 +674,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                     is_string($data['referenceBody'] ?? null) && trim($data['referenceBody']) !== '' => [['text' => $data['referenceBody']]],
                     default => null,
                 };
-                $resolution = metcomponents_component_manifest::resolveReference($parsedAttrs, $pieces, $referencePresentation['extract']);
+                $resolution = metcomponents_component_manifest::resolveReference($parsedAttrs, $pieces, $referencePresentation['extract'], $referencePresentation['typeHint']);
                 $referenceRecord = $resolution['record'];
                 $extractedJson = metcomponents_component_manifest::extractedAttribute($resolution);
                 $shown = [];
@@ -683,6 +684,12 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 $decision = metcomponents_bibresolve::decideContent($referenceRecord, $referencePresentation['contentSource'], $hasBody, $html !== '', $shown, $unplaced);
                 if ($decision['content'] === 'generated') {
                     $generatedFallback = $html;
+                } elseif ($decision['content'] === 'enhanced' && $pieces !== null) {
+                    $enhancements = metcomponents_component_manifest::referenceEnhancements(
+                        metcomponents_bibextract::bodyModel($pieces)['text'],
+                        $referenceRecord,
+                        $referencePresentation['containerStyle'],
+                    );
                 }
             }
             // The tab its `<met-tabs>` opens first, shown alone before the
@@ -712,7 +719,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             if ($data['name'] === 'reference') {
                 // Where this reference's body starts, to tell at EXIT
                 // whether anything was authored - see referenceFallbackHtml().
-                self::$referenceBodies[] = [strlen($renderer->doc), $referenceRecord, $referencePresentation, $generatedFallback];
+                self::$referenceBodies[] = [strlen($renderer->doc), $referenceRecord, $referencePresentation, $generatedFallback, $enhancements];
             }
             if ($data['name'] === 'text') {
                 // Where the content starts, to rewrite it at EXIT into its
@@ -768,7 +775,13 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         } elseif ($data['state'] === DOKU_LEXER_EXIT) {
             $tag = metcomponents_component_manifest::outputTag($data['name']);
             if ($data['name'] === 'reference' && self::$referenceBodies !== []) {
-                [$start, $record, $presentation, $fallback] = array_pop(self::$referenceBodies);
+                [$start, $record, $presentation, $fallback, $enhancements] = array_pad(array_pop(self::$referenceBodies), 5, []);
+                // The enhanced view: recognised fields of the authored body
+                // formatted in place (component.php enhanceReferenceHtml()).
+                if ($enhancements !== [] && $start <= strlen($renderer->doc)) {
+                    $renderer->doc = substr($renderer->doc, 0, $start)
+                        . metcomponents_component_manifest::enhanceReferenceHtml(substr($renderer->doc, $start), $enhancements, (string) ($presentation['linkTarget'] ?? 'new-tab'));
+                }
                 $hasBody = $start <= strlen($renderer->doc)
                     && trim(strip_tags(substr($renderer->doc, $start))) !== '';
                 // Keep authored markup intact. A named fallback slot is

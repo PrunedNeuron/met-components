@@ -51,6 +51,8 @@ import {
 } from "../../src/shared/referenceMetadata";
 import { canonicalPipeline } from "../../src/shared/referencePipeline.fixture";
 import annotations from "../fixtures/bibliography/corpus.annotations.json";
+import archiveAnnotations from "../fixtures/bibliography/corpus.archive.annotations.json";
+import archiveCorpus from "../fixtures/bibliography/corpus.archive.json";
 import corpus from "../fixtures/bibliography/corpus.json";
 import { wikiPieces } from "./corpusBody";
 
@@ -187,6 +189,66 @@ function tokenDiff(body: string, generated: string) {
   return { dropped: less(a, b), added: less(b, a) };
 }
 
+/**
+ * The archive's loss measure. Words are compared after the formatting a
+ * generated entry legitimately applies: locator labels ("Volume128",
+ * "pp."), digit grouping (an ISBN's hyphens) and initials written
+ * together ("Bringi VN" -> "V. N. Bringi"). `dropped`: a word of the
+ * authored text absent from the entry (information loss). `added`: a
+ * word the entry states more often than the text (duplication).
+ */
+/** Words of the body the output drops, and words it adds. `linked` is
+ * the DOI link targets the body carries: a DOI written out from its own
+ * link is in the source, any other new word is not. */
+function archiveDiff(body: string, generated: string, linked = "") {
+  const LABELS = new Set([
+    "pp",
+    "p",
+    "vol",
+    "volume",
+    "no",
+    "issue",
+    "eds",
+    "ed",
+    // "Editors:" is the same label as "(Eds.)", spelled out.
+    "editors",
+    "editor",
+  ]);
+  const words = (text: string) =>
+    fold(
+      text
+        .replace(/https?:\/\/(?:dx\.)?doi\.org\//giu, " ")
+        .replace(/\bdoi:\s*/giu, " ")
+        .replace(
+          /\bISBN(?:-1[03])?\s*:?\s*([\dXx][\dXx\s\u2010-\u2015-]{8,})/gu,
+          (_, n: string) => `isbn ${n.replace(/[^\dXx]/gu, "")}`,
+        )
+        .replace(/\b([A-Za-z]+)(\d+)\b/gu, "$1 $2")
+        .replace(/\b([A-Z])\.?\s*([A-Z])\.?(?=[\s,;]|$)/gu, "$1$2"),
+    )
+      .split(" ")
+      .filter(
+        (t) =>
+          t &&
+          !LABELS.has(t) &&
+          !["and", "https", "http", "doi", "in", "et", "al", "to"].includes(t),
+      );
+  const a = words(body);
+  const b = words(generated);
+  const inB = new Set(b);
+  const count = (list: string[]) => {
+    const m = new Map<string, number>();
+    for (const t of list) m.set(t, (m.get(t) ?? 0) + 1);
+    return m;
+  };
+  const ca = count([...a, ...words(linked)]);
+  const dropped = [...new Set(a)].filter((t) => !inB.has(t));
+  const added = [...count(b)]
+    .filter(([t, n]) => n > (ca.get(t) ?? 0))
+    .map(([t]) => t);
+  return { dropped, added };
+}
+
 const plain = (segments: unknown[][]) => segments.map((s) => s[1]).join("");
 
 /** Resolved field -> the attribute that gives it explicitly. */
@@ -211,6 +273,12 @@ const ATTRIBUTE_OF: Record<string, string> = {
   isbn: "isbn",
   issn: "issn",
   pmid: "pmid",
+  genre: "genre",
+  version: "version",
+  processingLevel: "processing-level",
+  eventDate: "event-date",
+  eventPlace: "event-place",
+  presentation: "presentation",
 };
 
 /** The display order of fields in a generated entry. */
@@ -422,7 +490,49 @@ function judge(
 describe.skipIf(!ENABLED)("corpus evaluation", () => {
   it("reports field accuracy, types and regeneration outcomes", () => {
     const entries = corpus.entries.filter((e) => e.markup);
+    // The verdict depends only on an entry's markup and attributes, so a
+    // review of one entry holds for every byte-identical copy of it (the
+    // same reference repeated on a hidden or testing copy of a page).
+    // Two different reviews of identical input are a contradiction.
+    const reviewOf = new Map<string, Annotation>();
+    for (const entry of entries) {
+      const annotation = ANNOTATIONS[key(entry)];
+      if (!annotation) continue;
+      const signature = JSON.stringify([entry.markup, entry.attrs]);
+      const other = reviewOf.get(signature);
+      if (other && JSON.stringify(other) !== JSON.stringify(annotation))
+        throw new Error(
+          `conflicting reviews of identical input: ${key(entry)}`,
+        );
+      reviewOf.set(signature, annotation);
+    }
     const halves = split(corpus.entries);
+    // Production: what visitors read. Hidden, testing, backup, ignored and
+    // playground pages, and byte-identical copies of an earlier production
+    // entry, are non-production - still judged and gated (regression
+    // coverage), reported apart so they do not inflate the numbers.
+    const NON_PRODUCTION =
+      /(?:^|\/)(?:hidden|testing|backup|ignore[^/]*|playground)(?:\/|$)/iu;
+    const productionSignatures = new Set<string>();
+    const scope = (entry: (typeof entries)[number]) => {
+      const signature = JSON.stringify([entry.markup, entry.attrs]);
+      if ("ignoredTab" in entry && entry.ignoredTab) return "ignoredTab";
+      if (NON_PRODUCTION.test(entry.page)) return "nonProduction";
+      if (productionSignatures.has(signature)) return "nonProduction";
+      productionSignatures.add(signature);
+      return "production";
+    };
+    const byScope = {
+      production: { entries: 0, correct: 0, incorrect: 0, review: 0, kept: 0 },
+      ignoredTab: { entries: 0, correct: 0, incorrect: 0, review: 0, kept: 0 },
+      nonProduction: {
+        entries: 0,
+        correct: 0,
+        incorrect: 0,
+        review: 0,
+        kept: 0,
+      },
+    };
     type Tally = {
       correct: number;
       wrong: number;
@@ -441,6 +551,8 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         incorrect: 0,
         review: 0,
         kept: 0,
+        enhanced: 0,
+        omitted: 0,
         withLeftovers: 0,
         unnecessary: 0,
       },
@@ -450,6 +562,8 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
         incorrect: 0,
         review: 0,
         kept: 0,
+        enhanced: 0,
+        omitted: 0,
         withLeftovers: 0,
         unnecessary: 0,
       },
@@ -466,7 +580,12 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     for (const entry of entries) {
       const id = key(entry);
       const half = halves.get(id) ?? "dev";
-      const annotation = ANNOTATIONS[id] ?? {};
+      const s = byScope[scope(entry)];
+      s.entries += 1;
+      const annotation =
+        ANNOTATIONS[id] ??
+        reviewOf.get(JSON.stringify([entry.markup, entry.attrs])) ??
+        {};
       const pieces = wikiPieces(entry.markup as string);
       const body = pieces.map((p) => p.text).join("");
       // Extraction alone (no authored attributes): what an author who
@@ -524,13 +643,18 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       // Every constructed entry is judged, with or without text appended.
       if (bare.content === "generated") {
         r.generated += 1;
-        if ((bare.notes ?? []).length > 0) r.withLeftovers += 1;
+        if ((bare.notes ?? []).some((n) => n.startsWith("residual:")))
+          r.withLeftovers += 1;
+        // Text an explicit `generated` left out (noted, never silent).
+        if ((bare.notes ?? []).some((n) => n.startsWith("omitted:")))
+          r.omitted += 1;
         const judged = judge(entry, annotation, body, bare, pieces);
         // A reviewed error stays an error; a fixed one must drop its note.
         const verdict: Verdict = annotation.known
           ? { kind: "incorrect", why: `known: ${annotation.known}` }
           : judged;
         if (annotation.known && judged.kind === "correct") fixedKnown.push(id);
+        s[verdict.kind] += 1;
         if (verdict.kind === "correct") {
           r.correct += 1;
           // Same fields, same entry: the fields read from the text, given
@@ -571,7 +695,11 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
           );
         }
       } else {
+        s.kept += 1;
         r.kept += 1;
+        // Kept wording, recognised fields formatted in place (a safe
+        // fallback, never counted as a regeneration).
+        if (bare.content === "enhanced") r.enhanced += 1;
         for (const b of bare.blockers) {
           const k = b.replace(/:.*$/u, "");
           blockers[k] = (blockers[k] ?? 0) + 1;
@@ -587,6 +715,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     const report = {
       fields: fieldTally,
       regeneration: regen,
+      scope: byScope,
       types,
       blockers,
       incorrect,
@@ -607,6 +736,7 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
       ),
     );
     console.table(regen);
+    console.table(byScope);
     console.log(JSON.stringify({ blockers, types }, null, 1));
     // Every shown field of every regeneration has reviewed ground truth,
     // and the only incorrect regenerations are the reviewed, reported ones
@@ -615,5 +745,140 @@ describe.skipIf(!ENABLED)("corpus evaluation", () => {
     expect(unexpected).toEqual([]);
     expect(inequivalent).toEqual([]);
     expect(fixedKnown).toEqual([]);
+  });
+
+  // The archive: ordinary publication lists outside <met bibliography>
+  // (corpus.archive.json), evaluated on their own. Structural checks
+  // and human review of individual fields are independent.
+  it("reports the publication archive separately", () => {
+    const ACCEPT: Record<string, readonly string[]> = {
+      conference: ["inproceedings", "conference", "presentation", "poster"],
+      article: ["article"],
+      thesis: ["phdthesis", "mastersthesis", "thesis"],
+      dataset: ["dataset"],
+    };
+    // A page's heading is a prior, not ground truth: a "peer-reviewed
+    // publications" list also holds preprints, proceedings papers and
+    // chapters. Those types are plausible there - counted apart, never as
+    // correct and never as wrong. Only a reviewed type (`fields.type`)
+    // is ground truth.
+    const PLAUSIBLE: Record<string, readonly string[]> = {
+      article: ["preprint", "inproceedings", "incollection"],
+    };
+    const known = archiveAnnotations.entries as Record<
+      string,
+      { known?: string; fields?: Record<string, string>; note?: string }
+    >;
+    // Include enhanced records in the coverage report, independently of
+    // the generated-only structural and verification counts.
+    const missingFields: string[] = [];
+    const fieldMisses: string[] = [];
+    const groups: Record<string, Record<string, number>> = {};
+    const lossy: { key: string; dropped: string[]; added: string[] }[] = [];
+    const typeMisses: { key: string; expect: string; got: string }[] = [];
+    const contents: Record<string, string> = {};
+    for (const entry of archiveCorpus.entries) {
+      const id = `${entry.site}:${entry.page}:${entry.line}`;
+      const group = `${entry.site} ${entry.expect}`;
+      groups[group] ??= {
+        items: 0,
+        generated: 0,
+        enhanced: 0,
+        manual: 0,
+        incorrect: 0,
+        structural: 0,
+        verified: 0,
+        partial: 0,
+        missingFields: 0,
+        needsReview: 0,
+        typeCorrect: 0,
+        typePlausible: 0,
+        typeWrong: 0,
+        typeMissing: 0,
+        typeAbstained: 0,
+      };
+      const g = groups[group] as Record<string, number>;
+      g.items += 1;
+      const pieces = wikiPieces(entry.markup);
+      const body = pieces.map((p) => p.text).join("");
+      const result = canonicalPipeline({ id: "a" }, pieces, {
+        extract: "auto",
+      });
+      g[result.content] = (g[result.content] ?? 0) + 1;
+      contents[id] = result.content;
+      const record = result.record as Record<string, unknown>;
+      const reviewed = Object.entries(known[id]?.fields ?? {});
+      let missing = 0;
+      let wrong = false;
+      for (const [field, value] of reviewed) {
+        const got = record[field];
+        if (got == null || got === "") {
+          missing++;
+          g.missingFields += 1;
+          missingFields.push(`${id} ${field}: ${JSON.stringify(value)}`);
+        } else if (got !== value) {
+          wrong = true;
+          fieldMisses.push(
+            `${id} ${field}: ${JSON.stringify(value)} -> ${JSON.stringify(got)}`,
+          );
+        }
+      }
+      if (result.content === "generated") {
+        const linked = pieces
+          .flatMap((p) =>
+            p.href && /^https?:\/\/(?:dx\.)?doi\.org\//iu.test(p.href)
+              ? [p.href]
+              : [],
+          )
+          .join(" ");
+        const { dropped, added } = archiveDiff(
+          body,
+          plain(result.segments),
+          linked,
+        );
+        if (dropped.length > 0 || added.length > 0) {
+          g.incorrect += 1;
+          if (!known[id]?.known) lossy.push({ key: id, dropped, added });
+        } else {
+          // Every word kept (structurally preserved); verified when a
+          // person has checked its fields, else it still needs review.
+          g.structural += 1;
+          if (wrong || missing === reviewed.length) g.needsReview += 1;
+          else if (missing > 0) g.partial += 1;
+          else g.verified += 1;
+        }
+      }
+      const reviewedType = known[id]?.fields?.type;
+      const accept = reviewedType ? [reviewedType] : ACCEPT[entry.expect];
+      if (accept) {
+        const got = String(record.type ?? "");
+        if (!got && reviewedType) g.typeMissing += 1;
+        else if (!got) g.typeAbstained += 1;
+        else if (accept.includes(got)) g.typeCorrect += 1;
+        else if (!reviewedType && PLAUSIBLE[entry.expect]?.includes(got))
+          g.typePlausible += 1;
+        else {
+          g.typeWrong += 1;
+          typeMisses.push({ key: id, expect: entry.expect, got });
+        }
+      }
+    }
+    const report = {
+      groups,
+      lossy,
+      typeMisses,
+      fieldMisses,
+      missingFields,
+      contents,
+    };
+    const out = process.env.MET_EVAL_ARCHIVE_REPORT;
+    if (out) writeFileSync(out, JSON.stringify(report, null, 2));
+    console.table(groups);
+    if (missingFields.length)
+      console.log("Missing reviewed fields", missingFields);
+    // Losing or repeating the author's words is never acceptable.
+    expect(lossy).toEqual([]);
+    // A reviewed field the extraction now reads differently is a regression.
+    expect(fieldMisses).toEqual([]);
   });
 });

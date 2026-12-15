@@ -124,7 +124,9 @@ final class metcomponents_seo_build
         $images = $this->imageNodes();
         $galleries = $this->galleryNodes();
         $parts = array_merge($galleries, $this->tableNodes(), $this->tabNodes(), $this->sectionNodes());
-        $citations = $this->referenceNodes();
+        // Works the page cites; a publication archive lists its works
+        // (bibliographyNodes()) without citing them.
+        $citations = array_diff_key($this->referenceNodes(), $this->archivedReferences());
         $parts = array_merge($parts, $this->bibliographyNodes());
         $lists = ($ctx['cards'] ?? true) === false ? [] : $this->cardLists();
 
@@ -496,7 +498,7 @@ final class metcomponents_seo_build
     /** @var array<int, string> recorded reference index => node @id */
     private $referenceIds = [];
 
-    /** schema.org type of a BibTeX entry type (blank = article when it has a container). */
+    /** Schema.org type supported by the work and container metadata. */
     private static function referenceType(array $ref): string
     {
         $type = strtolower(preg_replace('/[^a-z]/i', '', (string) ($ref['type'] ?? '')) ?? '');
@@ -510,10 +512,67 @@ final class metcomponents_seo_build
             'software' => 'SoftwareSourceCode', 'code' => 'SoftwareSourceCode',
             'online' => 'WebPage', 'webpage' => 'WebPage', 'electronic' => 'WebPage', 'www' => 'WebPage',
         ];
+        // Untyped: a container with a volume or issue is a journal's
+        // article; a container alone (a proceedings, a report series, a
+        // data repository) says nothing reliable about the kind of work.
         if ($type === '') {
-            return isset($ref['container-title']) ? 'ScholarlyArticle' : 'CreativeWork';
+            return isset($ref['container-title']) && (isset($ref['volume']) || isset($ref['issue'])) ? 'ScholarlyArticle' : 'CreativeWork';
         }
         return $map[$type] ?? 'CreativeWork';
+    }
+
+    /**
+     * Where a cited work appeared, as its type allows - never guessed: a
+     * journal (Periodical > Volume > Issue) only for an article, or an
+     * untyped work with a volume or issue; proceedings and book series as
+     * plain creative works; a chapter's book; a dataset's repository as a
+     * data catalogue. A thesis's university is its sourceOrganization and
+     * software's repository is no container, so neither gets one here.
+     */
+    private function referenceContainer(array &$work, array $ref, string $type): void
+    {
+        $name = $ref['container-title'];
+        $bibType = strtolower(preg_replace('/[^a-z]/i', '', (string) ($ref['type'] ?? '')) ?? '');
+        $journal = in_array($bibType, ['article', 'journal', 'journalarticle'], true)
+            || ($bibType === '' && (isset($ref['volume']) || isset($ref['issue'])));
+        if ($type === 'Thesis' || $type === 'SoftwareSourceCode') {
+            return;
+        }
+        if ($type === 'Dataset') {
+            $work['includedInDataCatalog'] = ['@type' => 'DataCatalog', 'name' => $name];
+            return;
+        }
+        if ($type === 'Chapter') {
+            $work['isPartOf'] = ['@type' => 'Book', 'name' => $name];
+            return;
+        }
+        if ($type === 'Report') {
+            // A report's container is its issuing institution, or a series.
+            if (preg_match('/\b(?:Institut[a-z]*|Universit[\p{L}]*|Laborator[a-z]*|Agency|Service|Centre|Center|Office|Organi[sz]ation|Administration|Wetterdienst|Survey)\b/iu', $name) === 1) {
+                $work['publisher'] ??= ['@type' => 'Organization', 'name' => $name];
+            } else {
+                $series = preg_match('/\b(?:series|reports|notes|papers)\b/iu', $name) === 1;
+                $work['isPartOf'] = ['@type' => $series ? 'CreativeWorkSeries' : 'CreativeWork', 'name' => $name];
+            }
+            return;
+        }
+        // A volume or article label alone cannot turn a repository or
+        // institution into a journal. Keep uncertain containers generic.
+        if (!$journal || preg_match('/^(?:Zenodo|PANGAEA|GitHub|GitLab|University of |Universität )|\b(?:database|repository|data catalog|data catalogue)\b/iu', $name) === 1) {
+            $work['isPartOf'] = ['@type' => 'CreativeWork', 'name' => $name];
+            return;
+        }
+        $container = ['@type' => 'Periodical', 'name' => $name];
+        if (isset($ref['issn'])) {
+            $container['issn'] = $ref['issn'];
+        }
+        if (isset($ref['volume'])) {
+            $container = ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $container];
+        }
+        if (isset($ref['issue'])) {
+            $container = ['@type' => 'PublicationIssue', 'issueNumber' => $ref['issue'], 'isPartOf' => $container];
+        }
+        $work['isPartOf'] = $container;
     }
 
     /**
@@ -559,24 +618,30 @@ final class metcomponents_seo_build
                 $date = $ref['year'];
             }
             $work['datePublished'] = $date;
-            if (isset($ref['publisher'])) {
+            // A thesis's university grants it (sourceOrganization, below);
+            // it is not the thesis's publisher.
+            if (isset($ref['publisher']) && $type !== 'Thesis') {
                 $work['publisher'] = ['@type' => 'Organization', 'name' => $ref['publisher']];
             }
-            if (isset($ref['container-title'])) {
-                $container = ['@type' => $type === 'Chapter' ? 'Book' : ($type === 'ScholarlyArticle' && preg_match('/^(?:inproceedings|conference|proceedings)$/', strtolower((string) ($ref['type'] ?? ''))) === 1 ? 'CreativeWork' : 'Periodical'), 'name' => $ref['container-title']];
-                if ($container['@type'] === 'Periodical') {
-                    // Periodical > PublicationVolume > PublicationIssue, as deep as the metadata goes.
-                    if (isset($ref['issn'])) {
-                        $container['issn'] = $ref['issn'];
-                    }
-                    if (isset($ref['volume'])) {
-                        $container = ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $container];
-                    }
-                    if (isset($ref['issue'])) {
-                        $container = ['@type' => 'PublicationIssue', 'issueNumber' => $ref['issue'], 'isPartOf' => $container];
-                    }
+            if (isset($ref['version'])) {
+                $work['version'] = $ref['version'];
+            }
+            // The data and code a work rests on (related-role data/code).
+            $basedOn = [];
+            foreach (explode("\n", (string) ($ref['related'] ?? '')) as $line) {
+                $parts = explode("\t", $line);
+                if (count($parts) === 3 && in_array($parts[0], ['data', 'code'], true) && metcomponents_seo::isHttpUrl($parts[2])) {
+                    $basedOn[] = ['@type' => $parts[0] === 'data' ? 'Dataset' : 'SoftwareSourceCode', 'url' => $parts[2]];
                 }
-                $work['isPartOf'] = $container;
+            }
+            if ($basedOn !== []) {
+                $work['isBasedOn'] = $basedOn;
+            }
+            if (isset($ref['genre']) || isset($ref['presentation'])) {
+                $work['genre'] = $ref['genre'] ?? $ref['presentation'];
+            }
+            if (isset($ref['container-title'])) {
+                $this->referenceContainer($work, $ref, $type);
             }
             if (isset($ref['pages'])) {
                 $work['pagination'] = $ref['pages'];
@@ -606,8 +671,11 @@ final class metcomponents_seo_build
             $licence = metcomponents_seo::license($ref['license'] ?? '');
             $work['license'] = $licence['url'];
             $work['keywords'] = isset($ref['keywords']) ? implode(', ', metcomponents_seo::listOf($ref['keywords'], ',', 20)) : null;
-            if ($type === 'Thesis' && isset($ref['container-title'])) {
-                $work['sourceOrganization'] = ['@type' => 'Organization', 'name' => $ref['container-title']];
+            // The university a thesis was written at: the extracted
+            // publisher, else an authored container.
+            $institution = $ref['publisher'] ?? $ref['container-title'] ?? null;
+            if ($type === 'Thesis' && $institution !== null) {
+                $work['sourceOrganization'] = ['@type' => 'Organization', 'name' => $institution];
             }
             $this->add($work);
             if ($anchor !== null) {
@@ -617,6 +685,40 @@ final class metcomponents_seo_build
         }
         $this->referenceIds = $ids;
         return $ids;
+    }
+
+    /**
+     * The references held by publication archives: bibliographies marked
+     * `kind="archive"`, or (`auto`) that no citation on the page points
+     * into. Keyed by reference index.
+     *
+     * @return array<int, true>
+     */
+    private function archivedReferences(): array
+    {
+        $cites = array_flip(array_map('strval', is_array($this->rec['cites'] ?? null) ? $this->rec['cites'] : []));
+        $references = is_array($this->rec['references'] ?? null) ? $this->rec['references'] : [];
+        $out = [];
+        foreach (is_array($this->rec['bibliographies'] ?? null) ? $this->rec['bibliographies'] : [] as $bibliography) {
+            $refs = is_array($bibliography['refs'] ?? null) ? $bibliography['refs'] : [];
+            $kind = $bibliography['kind'] ?? 'auto';
+            if ($kind === 'auto') {
+                $cited = false;
+                foreach ($refs as $index) {
+                    if (isset($references[$index]['id'], $cites[(string) $references[$index]['id']])) {
+                        $cited = true;
+                        break;
+                    }
+                }
+                $kind = $cited ? 'cited' : 'archive';
+            }
+            if ($kind === 'archive') {
+                foreach ($refs as $index) {
+                    $out[(int) $index] = true;
+                }
+            }
+        }
+        return $out;
     }
 
     /**

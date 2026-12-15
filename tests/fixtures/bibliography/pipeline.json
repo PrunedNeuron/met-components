@@ -951,7 +951,7 @@
             }
           ]
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["missing:authors", "authors-ambiguous:authors"],
         "segments": [
           ["text", "2026: Title of a paper, "],
@@ -1704,7 +1704,7 @@
             "doi": "extracted"
           }
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["markup:i"],
         "notes": ["residual:Berlin"],
         "segments": [
@@ -2152,7 +2152,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["link-mismatch"],
         "notes": ["residual:link:https://example.org/elsewhere"],
         "segments": [
@@ -4112,14 +4112,7 @@
       },
       "pieces": [
         {
-          "text": "Teisseire, A., Seifert, P., and Radenz, M., 2023: Determination of particle shape using scanning cloud radar, EGUsphere, 2023, 1–26, "
-        },
-        {
-          "text": "https://doi.org/10.5194/egusphere-2022-1431",
-          "href": "https://doi.org/10.5194/egusphere-2022-1431"
-        },
-        {
-          "text": "."
+          "text": "Belleflamme, A., K. Goergen, N. Wagner, and S. Kollet, 2023: Hydrological forecasting at impact scale over Germany. Front. Water, 5, 1183642."
         }
       ],
       "presentation": {
@@ -4127,19 +4120,22 @@
       },
       "expected": {
         "record": {
-          "authors": "Teisseire, A.; Seifert, P.; Radenz, M.",
+          "authors": "Belleflamme, A.; Goergen, K.; Wagner, N.; Kollet, S.",
           "year": "2023",
-          "title": "Determination of particle shape using scanning cloud radar",
-          "pages": "1–26",
-          "doi": "10.5194/egusphere-2022-1431",
+          "volume": "5",
+          "pages": "1183642",
           "provenance": {
             "authors": "extracted",
             "year": "extracted",
-            "title": "extracted",
-            "pages": "extracted",
-            "doi": "extracted"
+            "volume": "extracted",
+            "pages": "extracted"
           },
           "issues": [
+            {
+              "code": "ambiguous",
+              "field": "title",
+              "resolved": false
+            },
             {
               "code": "ambiguous",
               "field": "containerTitle",
@@ -4147,20 +4143,22 @@
             }
           ]
         },
-        "content": "manual",
-        "blockers": ["ambiguous:containerTitle"],
-        "notes": ["residual:EGUsphere"],
+        "content": "enhanced",
+        "blockers": [
+          "missing:title",
+          "missing:containerTitle|doi|url|publisher",
+          "ambiguous:title",
+          "ambiguous:containerTitle"
+        ],
+        "notes": [
+          "residual:Hydrological forecasting at impact scale over Germany",
+          "residual:Front. Water"
+        ],
         "segments": [
           [
             "text",
-            "Teisseire, A., P. Seifert, and M. Radenz, 2023: Determination of particle shape using scanning cloud radar, 1–26, EGUsphere, "
-          ],
-          [
-            "a",
-            "https://doi.org/10.5194/egusphere-2022-1431",
-            "https://doi.org/10.5194/egusphere-2022-1431"
-          ],
-          ["text", "."]
+            "Belleflamme, A., K. Goergen, N. Wagner, and S. Kollet, 2023, 5, 1183642, Hydrological forecasting at impact scale over Germany, Front. Water."
+          ]
         ]
       }
     },
@@ -4685,7 +4683,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["markup:sub"],
         "segments": [
           ["text", "Doe, J., 2020: CO2 uptake and CO2 release, "],
@@ -4792,7 +4790,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["markup:sup"],
         "segments": [
           ["text", "Doe, J., 2020: Rates of 10-3 and 10-3 per second, "],
@@ -4899,7 +4897,7 @@
             "type": "extracted"
           }
         },
-        "content": "manual",
+        "content": "enhanced",
         "blockers": ["markup:i"],
         "segments": [
           [
@@ -4960,6 +4958,3337 @@
           ["i", "Journal of Climate"],
           ["text", ", 34(2), 100-110. "],
           ["a", "https://example.org/rain", "https://example.org/rain"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: an abbreviated journal and the title as first written beside explicit metadata are stated once (RealPEP QPN, Reinoso-Rondinel 2022)",
+      "attrs": {
+        "id": "x",
+        "authors": "Reinoso-Rondinel, R.; Rempel, M.; Schultze, M.; Trömel, S.",
+        "author-short": "Reinoso-Rondinel et al.",
+        "year": "2022",
+        "publication-title": "Nationwide Radar-Based Precipitation Nowcasting—A Localization Filtering Approach and its Application for Germany",
+        "container-title": "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing",
+        "volume": "15",
+        "pages": "1670-1691",
+        "doi": "10.1109/JSTARS.2022.3144342",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Reinoso-Rondinel, R., M. Rempel, M. Schultze, S. Trömel, 2022: Nationwide Radar-Based Precipitation Nowcasting – A localization filtering approach and its Application for Germany. IEE J. Select. Topics Appl. Earth observation. and Remote Sensing, (15), 1670-1691, "
+        },
+        {
+          "text": "https://doi.org/10.1109/JSTARS.2022.3144342.",
+          "href": "https://doi.org/10.1109/JSTARS.2022.3144342."
+        }
+      ],
+      "presentation": {
+        "contentSource": "generated"
+      },
+      "expected": {
+        "record": {
+          "authors": "Reinoso-Rondinel, R.; Rempel, M.; Schultze, M.; Trömel, S.",
+          "year": "2022",
+          "title": "Nationwide Radar-Based Precipitation Nowcasting—A Localization Filtering Approach and its Application for Germany",
+          "containerTitle": "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing",
+          "volume": "15",
+          "pages": "1670-1691",
+          "doi": "10.1109/JSTARS.2022.3144342",
+          "type": "article",
+          "authorShort": "Reinoso-Rondinel et al.",
+          "issues": [
+            {
+              "code": "conflict",
+              "field": "title",
+              "resolved": true,
+              "detail": "Nationwide Radar-Based Precipitation Nowcasting – A localization filtering approach and its Application for Germany"
+            },
+            {
+              "code": "ambiguous",
+              "field": "containerTitle",
+              "resolved": true
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": [
+          "represented:and Remote Sensing",
+          "represented:(15)",
+          "represented:IEE J. Select. Topics Appl. Earth observation"
+        ],
+        "segments": [
+          [
+            "text",
+            "Reinoso-Rondinel, R., M. Rempel, M. Schultze, and S. Trömel, 2022: Nationwide Radar-Based Precipitation Nowcasting—A Localization Filtering Approach and its Application for Germany, "
+          ],
+          [
+            "i",
+            "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing"
+          ],
+          ["text", ", 15, 1670-1691, "],
+          [
+            "a",
+            "https://doi.org/10.1109/JSTARS.2022.3144342",
+            "https://doi.org/10.1109/JSTARS.2022.3144342"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: \"J. of hydrometeor., (22)(10)\" beside the explicit journal and volume is stated once (RealPEP QPN, Chen 2021)",
+      "attrs": {
+        "id": "x",
+        "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+        "author-short": "Chen et al.",
+        "year": "2021",
+        "publication-title": "Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network",
+        "container-title": "Journal of Hydrometeorology",
+        "volume": "22",
+        "issue": "10",
+        "pages": "2617-2631",
+        "doi": "10.1175/JHM-D-20-0299.1",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the Benefits of Specific Attenuation for Quantitative precipitation Estimation with a C-band Radar Network. J. of hydrometeor., (22)(10), 2617-2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1.",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
+        }
+      ],
+      "presentation": {
+        "contentSource": "generated"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "authorShort": "Chen et al."
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["represented:(22)(10)"],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the Benefits of Specific Attenuation for Quantitative Precipitation Estimation with a C-Band Radar Network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: a title and subtitle the extractor left over are not repeated after the entry (PROM PICNICC, Seifert & Beheng 2006)",
+      "attrs": {
+        "id": "x",
+        "authors": "Seifert, A.; Beheng, K. D.",
+        "author-short": "Seifert & Beheng",
+        "year": "2006",
+        "publication-title": "A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description",
+        "container-title": "Meteorology and Atmospheric Physics",
+        "volume": "92",
+        "pages": "45-66",
+        "doi": "10.1007/s00703-005-0112-4",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Seifert, A. & Beheng, K. D., 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description Meteorol. Atmos. Phys., 92, 45-66, "
+        },
+        {
+          "text": "https://doi.org/10.1007/s00703-005-0112-4",
+          "href": "https://doi.org/10.1007/s00703-005-0112-4"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "generated"
+      },
+      "expected": {
+        "record": {
+          "authors": "Seifert, A.; Beheng, K. D.",
+          "year": "2006",
+          "title": "A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description",
+          "containerTitle": "Meteorology and Atmospheric Physics",
+          "volume": "92",
+          "pages": "45-66",
+          "doi": "10.1007/s00703-005-0112-4",
+          "type": "article",
+          "authorShort": "Seifert & Beheng",
+          "issues": [
+            {
+              "code": "ambiguous",
+              "field": "title",
+              "resolved": true
+            },
+            {
+              "code": "ambiguous",
+              "field": "containerTitle",
+              "resolved": true
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": [
+          "represented:A two-moment cloud microphysics parameterization for mixed-phase clouds",
+          "represented:Part 1: Model description Meteorol. Atmos. Phys."
+        ],
+        "segments": [
+          [
+            "text",
+            "Seifert, A. and K. D. Beheng, 2006: A two-moment cloud microphysics parameterization for mixed-phase clouds. Part 1: Model description, "
+          ],
+          ["i", "Meteorology and Atmospheric Physics"],
+          ["text", ", 92, 45-66, "],
+          [
+            "a",
+            "https://doi.org/10.1007/s00703-005-0112-4",
+            "https://doi.org/10.1007/s00703-005-0112-4"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: an abbreviated journal keeps its final point (\"J. Hydrometeor.\")",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network. "
+        },
+        {
+          "text": "J. Hydrometeor.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 22, 2617–2631, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JHM-D-20-0299.1",
+          "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "J. Hydrometeor.",
+          "volume": "22",
+          "pages": "2617–2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "J. Hydrometeor."],
+          ["text", ", 22, 2617–2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: authored italics over the journal settle where the title ends (\"//Front. Water//\")",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Belleflamme, A., K. Goergen, N. Wagner, S. Kollet, et al., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. "
+        },
+        {
+          "text": "Front. Water",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 5, 1183642, "
+        },
+        {
+          "text": "https://doi.org/10.3389/frwa.2023.1183642",
+          "href": "https://doi.org/10.3389/frwa.2023.1183642"
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Belleflamme, A.; Goergen, K.; Wagner, N.; Kollet, S.",
+          "year": "2023",
+          "title": "Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany",
+          "containerTitle": "Front. Water",
+          "volume": "5",
+          "pages": "1183642",
+          "doi": "10.3389/frwa.2023.1183642",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Belleflamme, A., K. Goergen, N. Wagner, S. Kollet, et al., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany, "
+          ],
+          ["i", "Front. Water"],
+          ["text", ", 5, 1183642, "],
+          [
+            "a",
+            "https://doi.org/10.3389/frwa.2023.1183642",
+            "https://doi.org/10.3389/frwa.2023.1183642"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: pages with thousands grouped by a space (\"14 072–14 101\")",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Shpund, J., A. Khain, B. Lynn, J. Fan, B. Han, A. Ryzhkov, J. Snyder, J. Dudhia, and D. Gill, 2019: Simulating a Mesoscale Convective System Using WRF With a New Spectral Bin Microphysics: 1: Hail vs Graupel, Journal of Geophysical Research: Atmospheres, 124, 14 072–14 101, "
+        },
+        {
+          "text": "https://doi.org/10.1029/2019jd030576",
+          "href": "https://doi.org/10.1029/2019jd030576"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Shpund, J.; Khain, A.; Lynn, B.; Fan, J.; Han, B.; Ryzhkov, A.; Snyder, J.; Dudhia, J.; Gill, D.",
+          "year": "2019",
+          "title": "Simulating a Mesoscale Convective System Using WRF With a New Spectral Bin Microphysics: 1: Hail vs Graupel",
+          "containerTitle": "Journal of Geophysical Research: Atmospheres",
+          "volume": "124",
+          "pages": "14072–14101",
+          "doi": "10.1029/2019jd030576",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Shpund, J., A. Khain, B. Lynn, J. Fan, B. Han, A. Ryzhkov, J. Snyder, J. Dudhia, and D. Gill, 2019: Simulating a Mesoscale Convective System Using WRF With a New Spectral Bin Microphysics: 1: Hail vs Graupel, "
+          ],
+          ["i", "Journal of Geophysical Research: Atmospheres"],
+          ["text", ", 124, 14072–14101, "],
+          [
+            "a",
+            "https://doi.org/10.1029/2019jd030576",
+            "https://doi.org/10.1029/2019jd030576"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: Vancouver locators after the journal (\"2019; 124: 14072– 14101\")",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Shpund, J., Khain, A., Lynn, B., Fan, J., Han, B., Ryzhkov, A., et al., 2019: Simulating a mesoscale convective system using WRF with a new spectral bin microphysics: 1: Hail vs Graupel. Journal of Geophysical Research: Atmospheres, 2019; 124: 14072– 14101. "
+        },
+        {
+          "text": "https://doi.org/10.1029/2019JD030576",
+          "href": "https://doi.org/10.1029/2019JD030576"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Shpund, J.; Khain, A.; Lynn, B.; Fan, J.; Han, B.; Ryzhkov, A.",
+          "year": "2019",
+          "title": "Simulating a mesoscale convective system using WRF with a new spectral bin microphysics: 1: Hail vs Graupel",
+          "containerTitle": "Journal of Geophysical Research: Atmospheres",
+          "volume": "124",
+          "pages": "14072–14101",
+          "doi": "10.1029/2019JD030576",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Shpund, J., A. Khain, B. Lynn, J. Fan, B. Han, A. Ryzhkov, et al., 2019: Simulating a mesoscale convective system using WRF with a new spectral bin microphysics: 1: Hail vs Graupel, "
+          ],
+          ["i", "Journal of Geophysical Research: Atmospheres"],
+          ["text", ", 124, 14072–14101, "],
+          [
+            "a",
+            "https://doi.org/10.1029/2019JD030576",
+            "https://doi.org/10.1029/2019JD030576"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: a bracketed preprint marker is kept as written (\"EGUsphere [preprint]\")",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Köcher, G. and T. Zinner, 2025: The spatial distribution of convective precipitation – an evaluation of cloud microphysics schemes with polarimetric radar observations, EGUsphere [preprint], "
+        },
+        {
+          "text": "https://doi.org/10.5194/egusphere-2025-2475",
+          "href": "https://doi.org/10.5194/egusphere-2025-2475"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Köcher, G.; Zinner, T.",
+          "year": "2025",
+          "title": "The spatial distribution of convective precipitation – an evaluation of cloud microphysics schemes with polarimetric radar observations",
+          "containerTitle": "EGUsphere",
+          "doi": "10.5194/egusphere-2025-2475",
+          "type": "preprint",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:[preprint]"],
+        "segments": [
+          [
+            "text",
+            "Köcher, G. and T. Zinner, 2025: The spatial distribution of convective precipitation – an evaluation of cloud microphysics schemes with polarimetric radar observations, "
+          ],
+          ["i", "EGUsphere"],
+          ["text", ", [preprint], "],
+          [
+            "a",
+            "https://doi.org/10.5194/egusphere-2025-2475",
+            "https://doi.org/10.5194/egusphere-2025-2475"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: \"Submitted to Tellus\" and \"[preprint]\" - the more specific status, the marker kept",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Seifert, A., F. Jakub, C. Siewert, M. Szakáll, L. von Terzi, and S. Kneifel, 2026: Lagrangian particle simulations of an idealized deep convective squall line: Aggregation, fragmentation, and their polarimetric signatures. Submitted to Tellus. "
+        },
+        {
+          "text": "arXiv:2611.28805",
+          "href": "https://arxiv.org/abs/2611.28805"
+        },
+        {
+          "text": " [preprint]."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Seifert, A.; Jakub, F.; Siewert, C.; Szakáll, M.; von Terzi, L.; Kneifel, S.",
+          "year": "2026",
+          "status": "submitted",
+          "title": "Lagrangian particle simulations of an idealized deep convective squall line: Aggregation, fragmentation, and their polarimetric signatures",
+          "containerTitle": "Tellus",
+          "arxiv": "2611.28805",
+          "type": "preprint",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "arxiv": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:[preprint]"],
+        "segments": [
+          [
+            "text",
+            "Seifert, A., F. Jakub, C. Siewert, M. Szakáll, L. von Terzi, and S. Kneifel, 2026: Lagrangian particle simulations of an idealized deep convective squall line: Aggregation, fragmentation, and their polarimetric signatures, "
+          ],
+          ["i", "Tellus"],
+          ["text", " (submitted), [preprint], "],
+          ["a", "arXiv:2611.28805", "https://arxiv.org/abs/2611.28805"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: a year after the authors and another among the locators are ambiguous (an access date)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Hogan, Robin J., Lin Tian, Philip R. A. Brown, Christopher D. Westbrook, Andrew J. Heymsfield, and Jon D. Eastment, 2021: Radar Scattering from Ice Aggregates Using the Horizontally Aligned Oblate Spheroid Approximation, Journal of Applied Meteorology and Climatology 51, 3 (2012): 655-671, accessed Mar 31, 2021, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAMC-D-11-074.1",
+          "href": "https://doi.org/10.1175/JAMC-D-11-074.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Hogan, Robin J.; Tian, Lin; Brown, Philip R. A.; Westbrook, Christopher D.; Heymsfield, Andrew J.; Eastment, Jon D.",
+          "year": "2021",
+          "title": "Radar Scattering from Ice Aggregates Using the Horizontally Aligned Oblate Spheroid Approximation",
+          "containerTitle": "Journal of Applied Meteorology and Climatology 51",
+          "volume": "3",
+          "issue": "2012",
+          "pages": "655-671",
+          "doi": "10.1175/JAMC-D-11-074.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "ambiguous",
+              "field": "year",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "enhanced",
+        "blockers": ["ambiguous:year"],
+        "notes": ["residual:accessed Mar 31"],
+        "segments": [
+          [
+            "text",
+            "Hogan, R. J., L. Tian, P. R. A. Brown, C. D. Westbrook, A. J. Heymsfield, and J. D. Eastment, 2021: Radar Scattering from Ice Aggregates Using the Horizontally Aligned Oblate Spheroid Approximation, "
+          ],
+          ["i", "Journal of Applied Meteorology and Climatology 51"],
+          ["text", ", 3(2012), 655-671, accessed Mar 31, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAMC-D-11-074.1",
+            "https://doi.org/10.1175/JAMC-D-11-074.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: one-letter link labels are text, never an abbreviation of a field",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Marcolli, C., B. Nagare, A. Welti, and U. Lohmann, 2016: Ice nucleation efficiency of AgI: review and new insights, Atmos. Chem. Phys., 16, 8915–8937, a, b, c, d, e, f, "
+        },
+        {
+          "text": "https://doi.org/10.5194/acp-16-8915-2016",
+          "href": "https://doi.org/10.5194/acp-16-8915-2016"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Marcolli, C.; Nagare, B.; Welti, A.; Lohmann, U.",
+          "year": "2016",
+          "title": "Ice nucleation efficiency of AgI: review and new insights",
+          "containerTitle": "Atmos. Chem. Phys.",
+          "volume": "16",
+          "pages": "8915–8937",
+          "doi": "10.5194/acp-16-8915-2016",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": [
+          "residual:a",
+          "residual:b",
+          "residual:c",
+          "residual:d",
+          "residual:e",
+          "residual:f"
+        ],
+        "segments": [
+          [
+            "text",
+            "Marcolli, C., B. Nagare, A. Welti, and U. Lohmann, 2016: Ice nucleation efficiency of AgI: review and new insights, "
+          ],
+          ["i", "Atmos. Chem. Phys."],
+          ["text", ", 16, 8915–8937, a, b, c, d, e, f, "],
+          [
+            "a",
+            "https://doi.org/10.5194/acp-16-8915-2016",
+            "https://doi.org/10.5194/acp-16-8915-2016"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: conference event dates and place are kept (RealPEP Chen 2022, EMS)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., R. Reinoso-Rondinel, S. Trömel, C. Simmer, A. Ryzhkov, 2022: A radar-based quantitative precipitation estimation algorithm to overcome the impact of vertical gradients of warm-rain precipitation: the flood in western Germany on 14 July 2021, EMS Annual Meeting. 4–9 September 2022, Bonn, Germany."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Reinoso-Rondinel, R.; Trömel, S.; Simmer, C.; Ryzhkov, A.",
+          "year": "2022",
+          "title": "A radar-based quantitative precipitation estimation algorithm to overcome the impact of vertical gradients of warm-rain precipitation: the flood in western Germany on 14 July 2021",
+          "containerTitle": "EMS Annual Meeting",
+          "eventDate": "4–9 September 2022",
+          "eventPlace": "Bonn, Germany",
+          "type": "inproceedings",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "eventDate": "extracted",
+            "eventPlace": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., R. Reinoso-Rondinel, S. Trömel, C. Simmer, and A. Ryzhkov, 2022: A radar-based quantitative precipitation estimation algorithm to overcome the impact of vertical gradients of warm-rain precipitation: the flood in western Germany on 14 July 2021, "
+          ],
+          ["i", "EMS Annual Meeting"],
+          ["text", ", 4–9 September 2022, Bonn, Germany."]
+        ]
+      }
+    },
+    {
+      "name": "production: conference city, state and online note are kept (PROM Blanke 2022, AMS)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Blanke, A., M. Moser, A. J. Heymsfield, C. Voigt, and S. Trömel, 2022: Evaluation of State-of-the-Art Polarimetry-Based Ice Microphysical Retrievals using OLYMPEX Campaign Data, 102nd AMS Annual Meeting, 23–27 January 2022, Houston, Texas, online."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Blanke, A.; Moser, M.; Heymsfield, A. J.; Voigt, C.; Trömel, S.",
+          "year": "2022",
+          "title": "Evaluation of State-of-the-Art Polarimetry-Based Ice Microphysical Retrievals using OLYMPEX Campaign Data",
+          "containerTitle": "102nd AMS Annual Meeting",
+          "eventDate": "23–27 January 2022",
+          "eventPlace": "Houston, Texas, online",
+          "type": "inproceedings",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "eventDate": "extracted",
+            "eventPlace": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Blanke, A., M. Moser, A. J. Heymsfield, C. Voigt, and S. Trömel, 2022: Evaluation of State-of-the-Art Polarimetry-Based Ice Microphysical Retrievals using OLYMPEX Campaign Data, "
+          ],
+          ["i", "102nd AMS Annual Meeting"],
+          ["text", ", 23–27 January 2022, Houston, Texas, online."]
+        ]
+      }
+    },
+    {
+      "name": "production: conference country and presentation kind are kept (PROM Blanke 2022, EGU)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Blanke, A., A. J. Heymsfield , M. Moser, and S. Trömel, 2022: Evaluation of state-of-the-art polarimetric ice microphysical retrievals exploiting ground based radar and airborne in-situ measurements, EGU General Assembly, 23–27 May 2022, Vienna, Austria, oral presentation."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Blanke, A.; Heymsfield, A. J.; Moser, M.; Trömel, S.",
+          "year": "2022",
+          "title": "Evaluation of state-of-the-art polarimetric ice microphysical retrievals exploiting ground based radar and airborne in-situ measurements",
+          "containerTitle": "EGU General Assembly",
+          "eventDate": "23–27 May 2022",
+          "eventPlace": "Vienna, Austria",
+          "presentation": "oral presentation",
+          "type": "inproceedings",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "eventDate": "extracted",
+            "eventPlace": "extracted",
+            "presentation": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Blanke, A., A. J. Heymsfield, M. Moser, and S. Trömel, 2022: Evaluation of state-of-the-art polarimetric ice microphysical retrievals exploiting ground based radar and airborne in-situ measurements, "
+          ],
+          ["i", "EGU General Assembly"],
+          ["text", ", 23–27 May 2022, Vienna, Austria, oral presentation."]
+        ]
+      }
+    },
+    {
+      "name": "production: a dissertation statement ends the title and types the thesis (PROM Ockenfuss 2026)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Ockenfuss, P., 2026: Radar-based characterization of riming in non-convective clouds. Dissertation, Ludwig-Maximilians-University of Munich, Faculty of Physics, https://doi.org/10.5282/edoc.37599."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Ockenfuss, P.",
+          "year": "2026",
+          "title": "Radar-based characterization of riming in non-convective clouds",
+          "publisher": "Ludwig-Maximilians-University of Munich",
+          "genre": "Dissertation",
+          "doi": "10.5282/edoc.37599",
+          "type": "phdthesis",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "genre": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:Faculty of Physics"],
+        "segments": [
+          [
+            "text",
+            "Ockenfuss, P., 2026: Radar-based characterization of riming in non-convective clouds, Dissertation, Ludwig-Maximilians-University of Munich, Faculty of Physics, "
+          ],
+          [
+            "a",
+            "https://doi.org/10.5282/edoc.37599",
+            "https://doi.org/10.5282/edoc.37599"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "production: a dissertation statement ends the title and types the thesis (PROM Köcher 2023)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Köcher, G., 2023: Convective cloud microphysical parameterizations in a numerical weather prediction model: an evaluation with polarimetric radar observations. Dissertation, Ludwig-Maximilians-University of Munich, Faculty of Physics, https://doi.org/10.5282/edoc.32170."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Köcher, G.",
+          "year": "2023",
+          "title": "Convective cloud microphysical parameterizations in a numerical weather prediction model: an evaluation with polarimetric radar observations",
+          "publisher": "Ludwig-Maximilians-University of Munich",
+          "genre": "Dissertation",
+          "doi": "10.5282/edoc.32170",
+          "type": "phdthesis",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "genre": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:Faculty of Physics"],
+        "segments": [
+          [
+            "text",
+            "Köcher, G., 2023: Convective cloud microphysical parameterizations in a numerical weather prediction model: an evaluation with polarimetric radar observations, Dissertation, Ludwig-Maximilians-University of Munich, Faculty of Physics, "
+          ],
+          [
+            "a",
+            "https://doi.org/10.5282/edoc.32170",
+            "https://doi.org/10.5282/edoc.32170"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: a list's kind types an entry with no evidence of its own",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Hajipour, M., 2024: Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations. University of Leipzig."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "phdthesis"
+      },
+      "expected": {
+        "record": {
+          "authors": "Hajipour, M.",
+          "year": "2024",
+          "title": "Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations",
+          "publisher": "University of Leipzig",
+          "type": "phdthesis",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Hajipour, M., 2024: Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations, University of Leipzig."
+          ]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: the same entry without the hint has no type",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Hajipour, M., 2024: Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations. University of Leipzig."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Hajipour, M.",
+          "year": "2024",
+          "title": "Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations",
+          "containerTitle": "University of Leipzig",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Hajipour, M., 2024: Identification of hydrometeor types in Doppler spectra from polarimetric cloud radar observations, "
+          ],
+          ["i", "University of Leipzig"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: evidence wins over the list's kind",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "dataset"
+      },
+      "expected": {
+        "record": {
+          "authors": "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.",
+          "year": "2021",
+          "title": "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+          "containerTitle": "Journal of Hydrometeorology",
+          "volume": "22",
+          "issue": "10",
+          "pages": "2617-2631",
+          "doi": "10.1175/JHM-D-20-0299.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "issue": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Chen, J.-Y., S. Trömel, A. Ryzhkov, and C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, "
+          ],
+          ["i", "Journal of Hydrometeorology"],
+          ["text", ", 22(10), 2617-2631, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JHM-D-20-0299.1",
+            "https://doi.org/10.1175/JHM-D-20-0299.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "version: a standalone release segment is the dataset's version",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, A., and B. Jones, 2023: Radar precipitation composite. Zenodo, Version 1.2, https://doi.org/10.5281/zenodo.123456."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, A.; Jones, B.",
+          "year": "2023",
+          "title": "Radar precipitation composite",
+          "containerTitle": "Zenodo",
+          "version": "Version 1.2",
+          "doi": "10.5281/zenodo.123456",
+          "type": "dataset",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "version": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Smith, A. and B. Jones, 2023: Radar precipitation composite, "
+          ],
+          ["i", "Zenodo"],
+          ["text", ", Version 1.2, "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.123456",
+            "https://doi.org/10.5281/zenodo.123456"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "processing level: a standalone level segment types a dataset",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2022: Cloud mask product. PANGAEA, Level 2, https://doi.org/10.1594/PANGAEA.900000."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2022",
+          "title": "Cloud mask product",
+          "containerTitle": "PANGAEA",
+          "processingLevel": "Level 2",
+          "doi": "10.1594/PANGAEA.900000",
+          "type": "dataset",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "processingLevel": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2022: Cloud mask product, "],
+          ["i", "PANGAEA"],
+          ["text", ", Level 2, "],
+          [
+            "a",
+            "https://doi.org/10.1594/PANGAEA.900000",
+            "https://doi.org/10.1594/PANGAEA.900000"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "processing level: a level the title states is not repeated",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "von Terzi, L., 2025: Level 0 data for: A Microwave Scattering Database. Zenodo, https://doi.org/10.5281/zenodo.1."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "von Terzi, L.",
+          "year": "2025",
+          "title": "Level 0 data for: A Microwave Scattering Database",
+          "containerTitle": "Zenodo",
+          "processingLevel": "Level 0",
+          "doi": "10.5281/zenodo.1",
+          "type": "dataset",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "processingLevel": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "von Terzi, L., 2025: Level 0 data for: A Microwave Scattering Database, "
+          ],
+          ["i", "Zenodo"],
+          ["text", ", "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.1",
+            "https://doi.org/10.5281/zenodo.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "version and level attributes are formatted after the container",
+      "attrs": {
+        "id": "x",
+        "authors": "Doe, J.",
+        "year": "2022",
+        "publication-title": "Cloud mask",
+        "container-title": "PANGAEA",
+        "version": "2.0",
+        "processing-level": "L1B",
+        "type": "dataset"
+      },
+      "pieces": [],
+      "presentation": {
+        "contentSource": "generated"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2022",
+          "title": "Cloud mask",
+          "containerTitle": "PANGAEA",
+          "version": "2.0",
+          "processingLevel": "L1B",
+          "type": "dataset"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2022: Cloud mask, "],
+          ["i", "PANGAEA"],
+          ["text", ", Version 2.0, L1B."]
+        ]
+      }
+    },
+    {
+      "name": "repository: a Zenodo record with no version, volume or pages is no article",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Roe, J., 2024: Slides on radar calibration. Zenodo, https://doi.org/10.5281/zenodo.777."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Roe, J.",
+          "year": "2024",
+          "title": "Slides on radar calibration",
+          "containerTitle": "Zenodo",
+          "doi": "10.5281/zenodo.777",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "doi": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Roe, J., 2024: Slides on radar calibration, "],
+          ["i", "Zenodo"],
+          ["text", ", "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.777",
+            "https://doi.org/10.5281/zenodo.777"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "version: a version inside a title stays in the title",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Oue, M., 2020: The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3: description and applications. Geosci. Model Dev., 13, 1975-1998."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Oue, M.",
+          "year": "2020",
+          "title": "The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3: description and applications",
+          "containerTitle": "Geosci. Model Dev.",
+          "volume": "13",
+          "pages": "1975-1998",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Oue, M., 2020: The Cloud-resolving model Radar SIMulator (CR-SIM) Version 3.3: description and applications, "
+          ],
+          ["i", "Geosci. Model Dev."],
+          ["text", ", 13, 1975-1998."]
+        ]
+      }
+    },
+    {
+      "name": "related: 'Data:' and 'Code:' before addresses are related links, words kept",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., and A. Roe, 2023: Snowfall retrievals from radar. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ", Data: "
+        },
+        {
+          "text": "https://doi.org/10.5281/zenodo.123",
+          "href": "https://doi.org/10.5281/zenodo.123"
+        },
+        {
+          "text": ", Code: "
+        },
+        {
+          "text": "https://github.com/example/retrieval",
+          "href": "https://github.com/example/retrieval"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, A.",
+          "year": "2023",
+          "title": "Snowfall retrievals from radar",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "related": "data\tData\thttps://doi.org/10.5281/zenodo.123\ncode\tCode\thttps://github.com/example/retrieval",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Doe, J. and A. Roe, 2023: Snowfall retrievals from radar, "
+          ],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.123",
+            "https://doi.org/10.5281/zenodo.123"
+          ],
+          ["text", ", Code: "],
+          [
+            "a",
+            "https://github.com/example/retrieval",
+            "https://github.com/example/retrieval"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: a longer role phrase is kept as written",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ", supplementary material: "
+        },
+        {
+          "text": "https://example.org/supp.pdf",
+          "href": "https://example.org/supp.pdf"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "related": "supplement\tsupplementary material\thttps://example.org/supp.pdf",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", supplementary material: "],
+          ["a", "https://example.org/supp.pdf", "https://example.org/supp.pdf"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: a second bare address beside a DOI stays the landing page",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "https://example.org/landing",
+          "href": "https://example.org/landing"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "url": "https://example.org/landing",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "url": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", "],
+          ["a", "https://example.org/landing", "https://example.org/landing"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: a role word inside the title is the title",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Data: a tale of radar. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Data: a tale of radar",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Data: a tale of radar, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: 'data available at' introduces its address, as written",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ", data available at "
+        },
+        {
+          "text": "https://example.org/d",
+          "href": "https://example.org/d"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "related": "data\tdata available at\thttps://example.org/d",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", data available at "],
+          ["a", "https://example.org/d", "https://example.org/d"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: 'Code is available from' introduces its address",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ". Code is available from "
+        },
+        {
+          "text": "https://github.com/x/y",
+          "href": "https://github.com/x/y"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "related": "code\tCode is available from\thttps://github.com/x/y",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", Code is available from "],
+          ["a", "https://github.com/x/y", "https://github.com/x/y"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: a word running into an address with no colon blocks generation",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-22-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-22-0001.1"
+        },
+        {
+          "text": ", code "
+        },
+        {
+          "text": "https://github.com/x/y",
+          "href": "https://github.com/x/y"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "doi": "10.1175/JAS-D-22-0001.1",
+          "url": "https://github.com/x/y",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "url": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "address-introduced",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "enhanced",
+        "blockers": ["address-introduced"],
+        "notes": ["residual:code"],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, code, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-22-0001.1",
+            "https://doi.org/10.1175/JAS-D-22-0001.1"
+          ],
+          ["text", ", "],
+          ["a", "https://github.com/x/y", "https://github.com/x/y"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: authored related-url/-role/-label attributes",
+      "attrs": {
+        "id": "x",
+        "authors": "Doe, J.",
+        "year": "2023",
+        "publication-title": "Snowfall retrievals",
+        "container-title": "J. Atmos. Sci.",
+        "volume": "80",
+        "pages": "1-20",
+        "related-url": "https://doi.org/10.5281/zenodo.1",
+        "related-role": "data",
+        "related-2-url": "https://github.com/x/y",
+        "related-2-role": "code",
+        "related-2-label": "Retrieval code",
+        "related-3-url": "https://GITHUB.com:443/x/y",
+        "related-3-role": "code",
+        "related-3-label": "Retrieval code",
+        "type": "article"
+      },
+      "pieces": [],
+      "presentation": {
+        "contentSource": "generated"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "related": "data\tData\thttps://doi.org/10.5281/zenodo.1\ncode\tRetrieval code\thttps://github.com/x/y",
+          "type": "article"
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20, Data: "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.1",
+            "https://doi.org/10.5281/zenodo.1"
+          ],
+          ["text", ", Retrieval code: "],
+          ["a", "https://github.com/x/y", "https://github.com/x/y"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "omitted authors: a gap before the last author keeps its place",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., A. Roe, B. Poe, …, and Z. Zoe, 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, A.; Poe, B.; …; Zoe, Z.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Doe, J., A. Roe, B. Poe, …, and Z. Zoe, 2023: Snowfall retrievals, "
+          ],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20."]
+        ]
+      }
+    },
+    {
+      "name": "omitted authors: three dots and a bracketed gap read the same",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., A. Roe, B. Poe [...] Z. Zoe, 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, A.; Poe, B.; …; Zoe, Z.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Doe, J., A. Roe, B. Poe, …, and Z. Zoe, 2023: Snowfall retrievals, "
+          ],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20."]
+        ]
+      }
+    },
+    {
+      "name": "omitted authors: a trailing et al. is still an incomplete list",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., A. Roe, et al., 2023: Snowfall retrievals. "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        },
+        {
+          "text": ", 80, 1-20."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.; Roe, A.",
+          "year": "2023",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "80",
+          "pages": "1-20",
+          "type": "article",
+          "authorsIncomplete": true,
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-incomplete",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., A. Roe, et al., 2023: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 80, 1-20."]
+        ]
+      }
+    },
+    {
+      "name": "status: a submitted thesis keeps its type; the status closes its details",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2024: Radar-based characterization of riming. Dissertation, University of Leipzig, submitted."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2024",
+          "status": "submitted",
+          "title": "Radar-based characterization of riming",
+          "publisher": "University of Leipzig",
+          "genre": "Dissertation",
+          "type": "phdthesis",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "publisher": "extracted",
+            "genre": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Doe, J., 2024: Radar-based characterization of riming, Dissertation, University of Leipzig, submitted."
+          ]
+        ]
+      }
+    },
+    {
+      "name": "status: a dataset in preparation stays a dataset",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., in preparation: Cloud mask product. Zenodo, Version 1.0, "
+        },
+        {
+          "text": "https://doi.org/10.5281/zenodo.9.",
+          "href": "https://doi.org/10.5281/zenodo.9."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "status": "in preparation",
+          "title": "Cloud mask product",
+          "containerTitle": "Zenodo",
+          "version": "Version 1.0",
+          "doi": "10.5281/zenodo.9",
+          "type": "dataset",
+          "provenance": {
+            "authors": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "version": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., in preparation: Cloud mask product, "],
+          ["i", "Zenodo"],
+          ["text", ", Version 1.0, "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.9",
+            "https://doi.org/10.5281/zenodo.9"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "status: 'submitted to' a journal keeps the journal's abbreviation dot",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2024: Snowfall retrievals, submitted to "
+        },
+        {
+          "text": "J. Atmos. Sci.",
+          "kinds": ["i"]
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2024",
+          "status": "submitted",
+          "title": "Snowfall retrievals",
+          "containerTitle": "J. Atmos. Sci.",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2024: Snowfall retrievals, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", " (submitted)."]
+        ]
+      }
+    },
+    {
+      "name": "chapter: a book title before its editors is the book, not an editor",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., in press: Riming in models. In: Clouds and Climate, A. Roe (Ed.), Springer, 1-20."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "status": "in press",
+          "title": "Riming in models",
+          "containerTitle": "Clouds and Climate",
+          "pages": "1-20",
+          "publisher": "Springer",
+          "editor": "Roe, A.",
+          "type": "incollection",
+          "provenance": {
+            "authors": "extracted",
+            "status": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "pages": "extracted",
+            "publisher": "extracted",
+            "editor": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., in press: Riming in models, In: A. Roe (Ed.), "],
+          ["i", "Clouds and Climate"],
+          ["text", ", 1-20, Springer."]
+        ]
+      }
+    },
+    {
+      "name": "chapter: editors before the book title",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Doe, J., 2020: Riming. In: A. Roe and B. Poe (Eds.), Clouds and Climate, Springer, 1-20."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Doe, J.",
+          "year": "2020",
+          "title": "Riming",
+          "containerTitle": "Clouds and Climate",
+          "pages": "1-20",
+          "publisher": "Springer",
+          "editor": "Roe, A.; Poe, B.",
+          "type": "incollection",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "pages": "extracted",
+            "publisher": "extracted",
+            "editor": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Doe, J., 2020: Riming, In: A. Roe and B. Poe (Eds.), "],
+          ["i", "Clouds and Climate"],
+          ["text", ", 1-20, Springer."]
+        ]
+      }
+    },
+    {
+      "name": "related: an explicit data link keeps the code link the text names",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://example.org/data",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Code: "
+        },
+        {
+          "text": "https://example.org/code",
+          "href": "https://example.org/code"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "code\tCode\thttps://example.org/code\ndata\tData\thttps://example.org/data",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "mixed",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Code: "],
+          ["a", "https://example.org/code", "https://example.org/code"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/data", "https://example.org/data"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: one destination can provide both code and data",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://example.org/code",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Code: "
+        },
+        {
+          "text": "https://example.org/code",
+          "href": "https://example.org/code"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "code\tCode\thttps://example.org/code\ndata\tData\thttps://example.org/code",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "mixed",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Code: "],
+          ["a", "https://example.org/code", "https://example.org/code"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/code", "https://example.org/code"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: two data links from the text and a third from an attribute are all kept, in order",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://example.org/data-3",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/data-1",
+          "href": "https://example.org/data-1"
+        },
+        {
+          "text": ", Data: "
+        },
+        {
+          "text": "https://example.org/data-2",
+          "href": "https://example.org/data-2"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/data-1\ndata\tData\thttps://example.org/data-2\ndata\tData\thttps://example.org/data-3",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "mixed",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/data-1", "https://example.org/data-1"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/data-2", "https://example.org/data-2"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/data-3", "https://example.org/data-3"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: a container with only a DOI is the collection's dataset (Shrestha 2021, TR32DB)",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Shrestha, P., 2021: High resolution hydrological simulations over Bonn Radar Domain. CRC/TR32 Database (TR32DB), "
+        },
+        {
+          "text": "https://dx.doi.org/10.5880/TR32DB.40",
+          "href": "https://dx.doi.org/10.5880/TR32DB.40"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "dataset"
+      },
+      "expected": {
+        "record": {
+          "authors": "Shrestha, P.",
+          "year": "2021",
+          "title": "High resolution hydrological simulations over Bonn Radar Domain",
+          "containerTitle": "CRC/TR32 Database (TR32DB)",
+          "doi": "10.5880/TR32DB.40",
+          "type": "dataset",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Shrestha, P., 2021: High resolution hydrological simulations over Bonn Radar Domain, "
+          ],
+          ["i", "CRC/TR32 Database (TR32DB)"],
+          ["text", ", "],
+          [
+            "a",
+            "https://doi.org/10.5880/TR32DB.40",
+            "https://doi.org/10.5880/TR32DB.40"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: a journal with volume and pages stays an article in a dataset list",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Roe, A., 2020: A title, J. Atmos. Sci., 77, 1-20, "
+        },
+        {
+          "text": "https://doi.org/10.1175/JAS-D-20-0001.1",
+          "href": "https://doi.org/10.1175/JAS-D-20-0001.1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "dataset"
+      },
+      "expected": {
+        "record": {
+          "authors": "Roe, A.",
+          "year": "2020",
+          "title": "A title",
+          "containerTitle": "J. Atmos. Sci.",
+          "volume": "77",
+          "pages": "1-20",
+          "doi": "10.1175/JAS-D-20-0001.1",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Roe, A., 2020: A title, "],
+          ["i", "J. Atmos. Sci."],
+          ["text", ", 77, 1-20, "],
+          [
+            "a",
+            "https://doi.org/10.1175/JAS-D-20-0001.1",
+            "https://doi.org/10.1175/JAS-D-20-0001.1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: a preprint stays a preprint in a dataset list",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Roe, A., 2024: A title, EGUsphere [preprint], "
+        },
+        {
+          "text": "https://doi.org/10.5194/egusphere-2024-1",
+          "href": "https://doi.org/10.5194/egusphere-2024-1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "dataset"
+      },
+      "expected": {
+        "record": {
+          "authors": "Roe, A.",
+          "year": "2024",
+          "title": "A title",
+          "containerTitle": "EGUsphere",
+          "doi": "10.5194/egusphere-2024-1",
+          "type": "preprint",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "notes": ["residual:[preprint]"],
+        "segments": [
+          ["text", "Roe, A., 2024: A title, "],
+          ["i", "EGUsphere"],
+          ["text", ", [preprint], "],
+          [
+            "a",
+            "https://doi.org/10.5194/egusphere-2024-1",
+            "https://doi.org/10.5194/egusphere-2024-1"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "type-hint: an explicit type outranks the collection's hint",
+      "attrs": {
+        "id": "x",
+        "type": "article"
+      },
+      "pieces": [
+        {
+          "text": "Shrestha, P., 2021: High resolution hydrological simulations over Bonn Radar Domain. CRC/TR32 Database (TR32DB), "
+        },
+        {
+          "text": "https://dx.doi.org/10.5880/TR32DB.40",
+          "href": "https://dx.doi.org/10.5880/TR32DB.40"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto",
+        "typeHint": "dataset"
+      },
+      "expected": {
+        "record": {
+          "authors": "Shrestha, P.",
+          "year": "2021",
+          "title": "High resolution hydrological simulations over Bonn Radar Domain",
+          "containerTitle": "CRC/TR32 Database (TR32DB)",
+          "doi": "10.5880/TR32DB.40",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "doi": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          [
+            "text",
+            "Shrestha, P., 2021: High resolution hydrological simulations over Bonn Radar Domain, "
+          ],
+          ["i", "CRC/TR32 Database (TR32DB)"],
+          ["text", ", "],
+          [
+            "a",
+            "https://doi.org/10.5880/TR32DB.40",
+            "https://doi.org/10.5880/TR32DB.40"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: an equivalent spelling of the same address (host case, default port) is one resource, its label wins",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://EXAMPLE.org:443/code",
+        "related-role": "code",
+        "related-label": "Source code"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Code: "
+        },
+        {
+          "text": "https://example.org/code",
+          "href": "https://example.org/code"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "code\tSource code\thttps://example.org/code",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "mixed",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Source code: "],
+          ["a", "https://example.org/code", "https://example.org/code"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: two fragments of one page are two resources, each keeps its own label",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://example.org/files#processed",
+        "related-role": "data",
+        "related-label": "Processed"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/files#raw",
+          "href": "https://example.org/files#raw"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/files#raw\ndata\tProcessed\thttps://example.org/files#processed",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "mixed",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://example.org/files#raw",
+            "https://example.org/files#raw"
+          ],
+          ["text", ", Processed: "],
+          [
+            "a",
+            "https://example.org/files#processed",
+            "https://example.org/files#processed"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: query values differing only in case are two resources",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://example.org/get?id=a",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/get?id=A",
+          "href": "https://example.org/get?id=A"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/get?id=A\ndata\tData\thttps://example.org/get?id=a",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "mixed",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/get?id=A", "https://example.org/get?id=A"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/get?id=a", "https://example.org/get?id=a"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: a trailing slash makes a different address",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://example.org/files/",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/files",
+          "href": "https://example.org/files"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/files\ndata\tData\thttps://example.org/files/",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "mixed",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/files", "https://example.org/files"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/files/", "https://example.org/files/"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: http and https are different addresses",
+      "attrs": {
+        "id": "x",
+        "related-url": "http://example.org/data",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/data",
+          "href": "https://example.org/data"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/data\ndata\tData\thttp://example.org/data",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "mixed",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          ["a", "https://example.org/data", "https://example.org/data"],
+          ["text", ", Data: "],
+          ["a", "http://example.org/data", "http://example.org/data"],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: dx.doi.org and doi.org name one DOI, the attribute label wins",
+      "attrs": {
+        "id": "x",
+        "related-url": "http://dx.doi.org/10.5281/ZENODO.7",
+        "related-role": "data",
+        "related-label": "Archived data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://doi.org/10.5281/zenodo.7",
+          "href": "https://doi.org/10.5281/zenodo.7"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tArchived data\thttps://doi.org/10.5281/zenodo.7",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "mixed",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Archived data: "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.7",
+            "https://doi.org/10.5281/zenodo.7"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: two different DOIs are two resources",
+      "attrs": {
+        "id": "x",
+        "related-url": "https://doi.org/10.5281/zenodo.8",
+        "related-role": "data"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://doi.org/10.5281/zenodo.7",
+          "href": "https://doi.org/10.5281/zenodo.7"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://doi.org/10.5281/zenodo.7\ndata\tData\thttps://doi.org/10.5281/zenodo.8",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "mixed",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.7",
+            "https://doi.org/10.5281/zenodo.7"
+          ],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://doi.org/10.5281/zenodo.8",
+            "https://doi.org/10.5281/zenodo.8"
+          ],
+          ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "related: two data links differing only in fragment are both kept, in order",
+      "attrs": {
+        "id": "x"
+      },
+      "pieces": [
+        {
+          "text": "Smith, J., 2024: Radar observations, Journal of Climate, 12, 100-110, "
+        },
+        {
+          "text": "https://doi.org/10.1234/abc",
+          "href": "https://doi.org/10.1234/abc"
+        },
+        {
+          "text": ". Data: "
+        },
+        {
+          "text": "https://example.org/files#raw",
+          "href": "https://example.org/files#raw"
+        },
+        {
+          "text": ", Data: "
+        },
+        {
+          "text": "https://example.org/files#processed",
+          "href": "https://example.org/files#processed"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "presentation": {
+        "contentSource": "auto"
+      },
+      "expected": {
+        "record": {
+          "authors": "Smith, J.",
+          "year": "2024",
+          "title": "Radar observations",
+          "containerTitle": "Journal of Climate",
+          "volume": "12",
+          "pages": "100-110",
+          "related": "data\tData\thttps://example.org/files#raw\ndata\tData\thttps://example.org/files#processed",
+          "doi": "10.1234/abc",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "related": "extracted",
+            "doi": "extracted",
+            "type": "extracted"
+          }
+        },
+        "content": "generated",
+        "blockers": [],
+        "segments": [
+          ["text", "Smith, J., 2024: Radar observations, "],
+          ["i", "Journal of Climate"],
+          ["text", ", 12, 100-110, "],
+          ["a", "https://doi.org/10.1234/abc", "https://doi.org/10.1234/abc"],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://example.org/files#raw",
+            "https://example.org/files#raw"
+          ],
+          ["text", ", Data: "],
+          [
+            "a",
+            "https://example.org/files#processed",
+            "https://example.org/files#processed"
+          ],
           ["text", "."]
         ]
       }

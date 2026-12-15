@@ -315,12 +315,13 @@
       "fields": {
         "year": "2008",
         "authors": "Trömel, S.",
+        "genre": "Ph.D. thesis",
         "publisher": "University of Bonn",
         "title": "Rainfall estimation with polarimetric radar",
         "type": "phdthesis"
       },
       "issues": [],
-      "residual": ["Ph.D. thesis", "150 pp"]
+      "residual": ["150 pp"]
     },
     {
       "name": "arXiv preprint",
@@ -454,11 +455,11 @@
       "fields": {
         "authors": "Grabowski, W. W.; Morrison, H.",
         "year": "2016",
-        "title": "Untangling microphysical impacts on deep convection",
-        "containerTitle": "J Atmos Sci",
         "volume": "73",
         "issue": "9",
         "pages": "3749-70",
+        "title": "Untangling microphysical impacts on deep convection",
+        "containerTitle": "J Atmos Sci",
         "type": "article"
       },
       "issues": [],
@@ -470,11 +471,11 @@
       "fields": {
         "authors": "Smith, J.; Doe, A. B.",
         "year": "2020",
-        "title": "Radar meets lidar",
-        "containerTitle": "Atmos Res",
         "volume": "245",
         "issue": "3",
         "pages": "105-20",
+        "title": "Radar meets lidar",
+        "containerTitle": "Atmos Res",
         "type": "article"
       },
       "issues": [],
@@ -484,8 +485,8 @@
       "name": "status after an abbreviated journal and a comma",
       "input": "Doe, J., 2022: Ice processes. Atmos. Chem. Phys., in press.",
       "fields": {
-        "authors": "Doe, J.",
         "year": "2022",
+        "authors": "Doe, J.",
         "status": "in press",
         "title": "Ice processes",
         "containerTitle": "Atmos. Chem. Phys."
@@ -585,15 +586,32 @@
     },
     {
       "name": "ambiguous container keeps its text as residual",
+      "input": "Belleflamme, A., K. Goergen, N. Wagner, and S. Kollet, 2023: Hydrological forecasting at impact scale over Germany. Front. Water, 5, 1183642.",
+      "fields": {
+        "year": "2023",
+        "authors": "Belleflamme, A.; Goergen, K.; Wagner, N.; Kollet, S.",
+        "volume": "5",
+        "pages": "1183642"
+      },
+      "issues": ["ambiguous:title", "ambiguous:containerTitle"],
+      "residual": [
+        "Hydrological forecasting at impact scale over Germany",
+        "Front. Water"
+      ]
+    },
+    {
+      "name": "extractor rule: the year repeated among the locators is never part of the container",
       "input": "Doe, J., 2023: Cloud particle shape from scanning radar, EGUsphere, 2023, 1–26.",
       "fields": {
         "year": "2023",
         "authors": "Doe, J.",
         "pages": "1–26",
-        "title": "Cloud particle shape from scanning radar"
+        "title": "Cloud particle shape from scanning radar",
+        "containerTitle": "EGUsphere",
+        "type": "preprint"
       },
-      "issues": ["ambiguous:containerTitle"],
-      "residual": ["EGUsphere"]
+      "issues": [],
+      "residual": []
     },
     {
       "name": "extractor rule: a repeated year after the volume is skipped",
@@ -717,6 +735,290 @@
       "residual": [
         "Recommendation ITU-R P.676-11: Attenuation by atmospheric gases",
         "International Telecommunication Union"
+      ]
+    },
+    {
+      "name": "extractor rule: a container with no letter is a locator, so the split is abstained",
+      "input": "Belleflamme, A., Goergen, K., Kollet, S., and Shrestha, P., 2023: Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. Front. Water, 5:1183642, doi:10.3389/frwa.2023.1183642",
+      "fields": {
+        "doi": "10.3389/frwa.2023.1183642",
+        "year": "2023",
+        "authors": "Belleflamme, A.; Goergen, K.; Kollet, S.; Shrestha, P."
+      },
+      "issues": ["ambiguous:title", "ambiguous:containerTitle"],
+      "residual": [
+        "Hydrological forecasting at impact scale: the integrated ParFlow hydrological model at 0.6 km for climate resilient water resource management over Germany. Front. Water",
+        "5:1183642"
+      ]
+    },
+    {
+      "name": "a second author-year date inside the title is ambiguous (Heske 2020/2025)",
+      "input": "Heske, C., F. Ewald, and S. Groß, 2020: Augmenting the German weather radar network with vertically pointing cloud radars, 2025: implications of resolution and attenuation, EGUsphere [preprint], https://doi.org/10.5194/egusphere-2025-691.",
+      "fields": {
+        "doi": "10.5194/egusphere-2025-691",
+        "year": "2020",
+        "authors": "Heske, C.; Ewald, F.; Groß, S.",
+        "title": "Augmenting the German weather radar network with vertically pointing cloud radars, 2025: implications of resolution and attenuation",
+        "containerTitle": "EGUsphere",
+        "type": "preprint"
+      },
+      "issues": ["ambiguous:year"],
+      "residual": ["[preprint]"]
+    },
+    {
+      "name": "a year that only starts a title part is not a second date",
+      "input": "Roe, A., 2021: Climate 2030: scenarios for the Rhine, Hydrol. Earth Syst. Sci., 25, 1–20.",
+      "fields": {
+        "year": "2021",
+        "authors": "Roe, A.",
+        "volume": "25",
+        "pages": "1–20",
+        "title": "Climate 2030: scenarios for the Rhine",
+        "containerTitle": "Hydrol. Earth Syst. Sci.",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "an availability phrase is not a container (Houze 2018)",
+      "input": "Houze Jr, R. A., Wurman, J., Brodzik, S. and Framback, A., 2018: GPM Ground Validation Doppler on Wheels (DOW) OLYMPEX V2. Dataset available online from the NASA Global Hydrology Resource Center DAAC, Huntsville, Alabama, U.S.A., http://dx.doi.org/10.5067/GPMGV/OLYMPEX/DOW/DATA201.",
+      "fields": {
+        "doi": "10.5067/GPMGV/OLYMPEX/DOW/DATA201",
+        "year": "2018",
+        "authors": "Houze Jr, R. A.; Wurman, J.; Brodzik, S.; Framback, A.",
+        "title": "GPM Ground Validation Doppler on Wheels (DOW) OLYMPEX V2",
+        "type": "dataset"
+      },
+      "issues": ["ambiguous:containerTitle"],
+      "residual": [
+        "Huntsville",
+        "Alabama",
+        "U.S.A",
+        "Dataset available online from the NASA Global Hydrology Resource Center DAAC"
+      ]
+    },
+    {
+      "name": "a capitalised word Available in a journal name is not an availability phrase",
+      "input": "Roe, A., 2020: A title, Open Access Available Journal, 3, 1–9.",
+      "fields": {
+        "year": "2020",
+        "authors": "Roe, A.",
+        "volume": "3",
+        "pages": "1–9",
+        "title": "A title",
+        "containerTitle": "Open Access Available Journal",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a lowercase bachelor thesis is a generic thesis",
+      "input": "Roe, A., 2022: Snow on radar, bachelor thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "bachelor thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "thesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a B.Sc. thesis is a generic thesis",
+      "input": "Roe, A., 2022: Snow on radar, B.Sc. thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "B.Sc. thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "thesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a Bachelor's thesis is a generic thesis",
+      "input": "Roe, A., 2022: Snow on radar, Bachelor's thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "Bachelor's thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "thesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a master's thesis (any case) is a master's thesis",
+      "input": "Roe, A., 2022: Snow on radar, master's thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "master's thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "mastersthesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a Ph.D. thesis is a doctoral thesis",
+      "input": "Roe, A., 2022: Snow on radar, Ph.D. thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "Ph.D. thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "phdthesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a dissertation is a doctoral thesis",
+      "input": "Roe, A., 2022: Snow on radar, Dissertation, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Roe, A.",
+        "genre": "Dissertation",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "phdthesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "a Master elsewhere in a doctoral entry does not make it a master's thesis",
+      "input": "Master, A., 2022: Snow on radar, PhD thesis, University of Bonn.",
+      "fields": {
+        "year": "2022",
+        "authors": "Master, A.",
+        "genre": "PhD thesis",
+        "publisher": "University of Bonn",
+        "title": "Snow on radar",
+        "type": "phdthesis"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "conference: an ordinal event, its book of abstracts and a labelled editor list (ERAD 2024)",
+      "input": "Gergely, M., P. Ockenfuß, S. Kneifel, and M. Frech, 2024: Postprocessing methods to characterize multimodal precipitation in Doppler spectra from DWD’s C-band radar birdbath scan, 12th European conference on Radar in Meteorology and Hydrology (ERAD 2024). Book of Extended Abstracts, Editors: Baldini, L., M. Montopoli, E. Adirosi, A. Bracci, F. Napolitano, and N. Pierdicca, Citta Universitaria Sapienza University of Rome, Italy, https://doi.org/10.5281/zenodo.14170845.",
+      "fields": {
+        "doi": "10.5281/zenodo.14170845",
+        "year": "2024",
+        "authors": "Gergely, M.; Ockenfuß, P.; Kneifel, S.; Frech, M.",
+        "title": "Postprocessing methods to characterize multimodal precipitation in Doppler spectra from DWD’s C-band radar birdbath scan",
+        "containerTitle": "12th European conference on Radar in Meteorology and Hydrology (ERAD 2024). Book of Extended Abstracts",
+        "editor": "Baldini, L.; Montopoli, M.; Adirosi, E.; Bracci, A.; Napolitano, F.; Pierdicca, N.",
+        "type": "inproceedings"
+      },
+      "issues": [],
+      "residual": ["Citta Universitaria Sapienza University of Rome", "Italy"]
+    },
+    {
+      "name": "conference: an ordinal meeting ends the title and its session is not the container",
+      "input": "Mendrok, J., and U. Blahak, 2021: Recent developments in the radar forward operator EMVORADO: Polarimetric upgrade and technical changes, 23rd COSMO General Meeting, WG1 Radar Data Session, 6 September 2021, online, oral presentation.",
+      "fields": {
+        "year": "2021",
+        "authors": "Mendrok, J.; Blahak, U.",
+        "eventDate": "6 September 2021",
+        "presentation": "oral presentation",
+        "eventPlace": "online",
+        "title": "Recent developments in the radar forward operator EMVORADO: Polarimetric upgrade and technical changes",
+        "containerTitle": "23rd COSMO General Meeting",
+        "type": "inproceedings"
+      },
+      "issues": [],
+      "residual": ["WG1 Radar Data Session"]
+    },
+    {
+      "name": "conference: a named event without an ordinal",
+      "input": "Mendrok, J., and U. Blahak, 2021: Polarimetric radar forward operator for model validation and data assimilation, ICCARUS 2021, 08–12 March 2021, online, poster.",
+      "fields": {
+        "year": "2021",
+        "authors": "Mendrok, J.; Blahak, U.",
+        "eventDate": "08–12 March 2021",
+        "presentation": "poster",
+        "eventPlace": "online",
+        "title": "Polarimetric radar forward operator for model validation and data assimilation",
+        "containerTitle": "ICCARUS 2021",
+        "type": "inproceedings"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "conference lookalike: a title naming a conference without an ordinal stays the title",
+      "input": "Doe, J., 2020: Lessons from the conference on cloud seeding. Journal of Weather, 12, 1–10.",
+      "fields": {
+        "year": "2020",
+        "authors": "Doe, J.",
+        "volume": "12",
+        "pages": "1–10",
+        "title": "Lessons from the conference on cloud seeding",
+        "containerTitle": "Journal of Weather",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "conference lookalike: a title naming proceedings stays the title",
+      "input": "Doe, J., 2020: Proceedings of nature: snow growth revisited. Journal of Weather, 12, 1–10.",
+      "fields": {
+        "year": "2020",
+        "authors": "Doe, J.",
+        "volume": "12",
+        "pages": "1–10",
+        "title": "Proceedings of nature: snow growth revisited",
+        "containerTitle": "Journal of Weather",
+        "type": "article"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "type: a data-repository DOI (GFZ Data Services / TR32DB) with no volume or pages is no journal article",
+      "input": "Shrestha, P., 2021: High resolution hydrological simulations over Bonn Radar Domain. CRC/TR32 Database (TR32DB), https://dx.doi.org/10.5880/TR32DB.40.",
+      "fields": {
+        "doi": "10.5880/TR32DB.40",
+        "year": "2021",
+        "authors": "Shrestha, P.",
+        "title": "High resolution hydrological simulations over Bonn Radar Domain",
+        "containerTitle": "CRC/TR32 Database (TR32DB)"
+      },
+      "issues": [],
+      "residual": []
+    },
+    {
+      "name": "type: a talk with an event date and an ISBN is not a book",
+      "input": "Evaristo, R., R. Reinoso-Rondinel, S. Trömel, C. Simmer, 2021: Validation of Wind Fields Retrieved by Dual-Doppler Techniques Using a Vertically Pointing Radar, Proc. 21st International Radar Symposium (IRS), 21–22 June 2021, ONLINE. Organizer DGON Germany. Publisher IEEE ISBN: 978-3-944976-31-0. https://ieeexplore.ieee.org/document/9466173.",
+      "fields": {
+        "url": "https://ieeexplore.ieee.org/document/9466173",
+        "isbn": "9783944976310",
+        "year": "2021",
+        "authors": "Evaristo, R.; Reinoso-Rondinel, R.; Trömel, S.; Simmer, C.",
+        "eventDate": "21–22 June 2021",
+        "publisher": "Publisher IEEE",
+        "eventPlace": "ONLINE"
+      },
+      "issues": ["ambiguous:title", "ambiguous:containerTitle"],
+      "residual": [
+        "21st International Radar Symposium (IRS)",
+        "Organizer DGON Germany.",
+        "Validation of Wind Fields Retrieved by Dual-Doppler Techniques Using a Vertically Pointing Radar",
+        "Proc."
       ]
     }
   ]
