@@ -3559,7 +3559,7 @@ final class metcomponents_component_manifest
      */
     public static function referenceRecord(array $attrs): array
     {
-        $clean = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', (string) ($attrs[$key] ?? '')) ?? '');
+        $clean = static fn(string $key): string => trim(metcomponents_bibextract::canonicalPiece((string) ($attrs[$key] ?? ''), false));
         $record = [];
         foreach (metcomponents_bibextract::ATTRIBUTES as $field => $attribute) {
             $value = $clean($attribute);
@@ -4607,6 +4607,13 @@ final class metcomponents_component_manifest
      */
     public static function plainText(string $html): string
     {
+        // Mirror mathSource.ts protectComparisons before stripping HTML.
+        if (str_contains($html, '<') && strpbrk($html, '$\\') !== false) {
+            $html = preg_replace_callback(self::delimiterPattern(), static fn(array $match): string =>
+                preg_replace('~<(?=[a-z])(?![a-z][\w-]*(?:\s[^<>]*)?/?>)~i', '&lt;', $match[0]) ?? $match[0],
+                $html,
+            ) ?? $html;
+        }
         $text = preg_replace('/<br[\t\n\f\r ]*\/?>/i', ' ', $html) ?? '';
         $text = preg_replace('/<[^>]*>/', '', $text) ?? '';
         $text = preg_replace_callback(
@@ -4621,7 +4628,7 @@ final class metcomponents_component_manifest
             },
             $text,
         ) ?? '';
-        return self::trimHtmlSpace(preg_replace('/[\t\n\f\r ]+/', ' ', $text) ?? '');
+        return self::trimHtmlSpace(metcomponents_bibextract::canonicalPiece($text, false));
     }
 
     /** Run-time-only (never stored in the Handler's per-parse status bag,

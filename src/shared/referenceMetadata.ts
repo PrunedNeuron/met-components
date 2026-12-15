@@ -1,6 +1,7 @@
 import { version as RULES_VERSION } from "./bibliographyProfiles.json";
 import { displayUrl, doiDisplayUrl, doiUrl, normalizeDoi } from "./doi";
 import { type ExtractMode, resolveExtractMode } from "./extractMode";
+import { normalizeProse } from "./mathSource";
 import {
   type BodyModel,
   bodyFingerprint,
@@ -359,7 +360,7 @@ export function decideReferenceContent(
 const collapseWhitespace = (
   value: string | null | undefined,
 ): string | undefined => {
-  const normalized = value?.replace(/\s+/g, " ").trim();
+  const normalized = value && normalizeProse(value);
   return normalized || undefined;
 };
 

@@ -4,7 +4,11 @@ import {
   type ProfiledSetting,
   profileSetting,
 } from "../../../shared/bibliographySettings";
-import { delimitedSource } from "../../../shared/mathSource";
+import {
+  delimitedSource,
+  normalizeProse,
+  protectComparisons,
+} from "../../../shared/mathSource";
 import {
   type BodyPiece,
   buildBodyModel,
@@ -2178,7 +2182,9 @@ function stripTags(html: string): string {
 
 /** inc/component.php plainText(): a rich caption's visible text, for alt text. */
 function plainText(html: string): string {
-  const text = stripTags(html.replace(/<br[\t\n\f\r ]*\/?>/gi, " ")).replace(
+  const text = stripTags(
+    protectComparisons(html).replace(/<br[\t\n\f\r ]*\/?>/gi, " "),
+  ).replace(
     /&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));/g,
     (match, dec?: string, hex?: string, name?: string) => {
       if (name) return BASIC_ENTITIES[name] ?? match;
@@ -2190,7 +2196,7 @@ function plainText(html: string): string {
       return valid ? String.fromCodePoint(code) : match;
     },
   );
-  return trimHtmlSpace(text.replace(/[\t\n\f\r ]+/g, " "));
+  return normalizeProse(text);
 }
 
 /**

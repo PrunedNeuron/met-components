@@ -123,17 +123,9 @@ export class SliderBehavior implements LightElementBehavior {
       },
     });
     this.#resize = new ResizeObserver(() => this.#onResize());
-    this.#children = new MutationObserver((records) => {
-      for (const { target } of records) {
-        const node = target instanceof Element ? target : target.parentElement;
-        const text = node?.closest<HTMLElement>(".met-slide__text");
-        if (!text || node?.closest("mjx-container")) continue;
-        this.#prepared.delete(text);
-        this.#complete.delete(text);
-        this.#pending.delete(text);
-      }
-      this.#scheduleUpdate();
-    });
+    this.#children = new MutationObserver((records) =>
+      this.#onChanges(records),
+    );
 
     Object.defineProperties(host, {
       next: { value: () => this.step(1, "api"), configurable: true },
@@ -212,6 +204,24 @@ export class SliderBehavior implements LightElementBehavior {
           attributeFilter: ["data-met-rich", "data-no-math", "contenteditable"],
         });
     }
+  }
+
+  // Drain synchronous renderer writes before the observer runs. Preserve
+  // edits to other slides, including changes in the same microtask.
+  #onChanges(records: MutationRecord[], committed?: HTMLElement): void {
+    let changed = false;
+    for (const { target } of records) {
+      if (committed?.contains(target)) continue;
+      const node = target instanceof Element ? target : target.parentElement;
+      if (node?.closest("mjx-container")) continue;
+      changed = true;
+      const text = node?.closest<HTMLElement>(".met-slide__text");
+      if (!text) continue;
+      this.#prepared.delete(text);
+      this.#complete.delete(text);
+      this.#pending.delete(text);
+    }
+    if (changed) this.#scheduleUpdate();
   }
 
   #scheduleUpdate(): void {
@@ -719,15 +729,20 @@ export class SliderBehavior implements LightElementBehavior {
     if (this.#prepared.has(text) && !presented()) return;
     const token = Symbol();
     pending.set(text, token);
-    const current = () =>
-      this.#connected &&
-      this.#pending === pending &&
-      pending.get(text) === token &&
-      slide.parentElement === this.#track &&
-      slide.contains(text) &&
-      slide.getAttribute("caption") === this.#captions.get(slide) &&
-      text.isConnected &&
-      text.getAttribute("data-met-rich") === html;
+    const committed = () => this.#onChanges(this.#children.takeRecords(), text);
+    const current = () => {
+      this.#onChanges(this.#children.takeRecords());
+      return (
+        this.#connected &&
+        this.#pending === pending &&
+        pending.get(text) === token &&
+        slide.parentElement === this.#track &&
+        slide.contains(text) &&
+        slide.getAttribute("caption") === this.#captions.get(slide) &&
+        text.isConnected &&
+        text.getAttribute("data-met-rich") === html
+      );
+    };
     void loadRichCore()
       .then(async (core) => {
         if (!current()) return;
@@ -739,12 +754,13 @@ export class SliderBehavior implements LightElementBehavior {
         }
         if (!this.#prepared.has(text)) {
           core.prepareRichDom(text);
+          committed();
           this.#prepared.add(text);
           text.setAttribute("data-met-enhanced", "");
           this.#fitActive();
         }
         if (!presented()) return;
-        if ((await core.typesetMath(text, current)) && current()) {
+        if ((await core.typesetMath(text, current, committed)) && current()) {
           this.#complete.add(text);
           if (presented()) this.#fitActive();
         }

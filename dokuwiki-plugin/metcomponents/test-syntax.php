@@ -2984,7 +2984,13 @@ if ($bodyPath === null) {
         echo "  FAIL  cannot read $bodyPath\n";
     } else {
         $mathBody = metcomponents_bibextract::bodyModel($bodyCases['math']['pieces']);
-        if ($mathBody !== $bodyCases['math']['expected']) {
+        $title = "Flux   " . $bodyCases['math']['pieces'][1]['text'] . "   end";
+        $metadata = metcomponents_component_manifest::referenceRecord(['publication-title' => $title, 'container-title' => $title]);
+        if (metcomponents_component_manifest::plainText('$x<y$ <b>next</b>') !== '$x<y$ next'
+            || $mathBody !== $bodyCases['math']['expected']
+            || $metadata['title'] !== $mathBody['text']
+            || $metadata['containerTitle'] !== $mathBody['text']
+            || metcomponents_component_manifest::plainText($title) !== $mathBody['text']) {
             $failures++;
             echo '  FAIL  multiline TeX body ' . json_encode($mathBody) . "\n";
         }

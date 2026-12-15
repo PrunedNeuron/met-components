@@ -7,17 +7,19 @@ import {
   shift,
   size,
 } from "@floating-ui/dom";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Math as InlineMath } from "../components/math/Math";
 import { ensureCopyMathAsTexListener } from "./copyableMath";
 import { copyText } from "./copyText";
 import { disabledOnPage } from "./delimiterMath";
 import { isPlainPrimaryClick } from "./domEvents";
+import { loadRichCore } from "./lazyRichCore";
 import { fragmentReference } from "./lineFragment";
 import { findDelimitedMath } from "./mathDelimiters.mjs";
-import { mapProse } from "./mathSource";
+import { mapProse, normalizeProse, previewCaption } from "./mathSource";
 import { prefersReducedMotion } from "./prefersReducedMotion";
 import { doiUrl, type ReferenceMetadata } from "./referenceMetadata";
+import { readableContent } from "./scholarHostLabel";
 
 /** Must stay in sync with --met-scholar-preview-exit-duration in
  * scholar-inline.css - the JS timer that finally calls hidePopover() adds
@@ -53,6 +55,8 @@ export type ScholarPreviewModel =
       label: string;
       title?: string;
       caption?: string;
+      titleSource?: string;
+      captionSource?: string | Element;
       image?: string;
     };
 
@@ -203,16 +207,65 @@ function typeLabel(type: string | undefined): string {
 /** Key this component by its text. Unchanged fields survive closing, while
  * changed fields wait for an open preview before starting a conversion.
  * No custom-element host means no registration with the equation index. */
-function PreviewText({ text, open }: { text: string; open: boolean }) {
+function PreviewText({
+  text: plain,
+  open,
+  source,
+  excerpt,
+}: {
+  text: string;
+  open: boolean;
+  source?: string | Element;
+  excerpt?: boolean;
+}) {
   const [started, setStarted] = useState(open);
+  const [parsed, setParsed] = useState<{
+    source: string;
+    content: ReturnType<typeof readableContent>;
+  }>();
+  const enabled = (open || started) && !disabledOnPage();
+  const markup =
+    typeof source === "string" && source.includes("<") && /[$\\]/.test(plain)
+      ? source
+      : undefined;
   useEffect(() => {
-    if (open) {
-      ensureCopyMathAsTexListener();
-      setStarted(true);
-    }
+    if (open) setStarted(true);
   }, [open]);
-  if ((!open && !started) || disabledOnPage()) return text;
-  const matches = findDelimitedMath(text);
+  useEffect(() => {
+    if (!open || !enabled || !markup || parsed?.source === markup) return;
+    let cancelled = false;
+    void loadRichCore()
+      .then((core) => {
+        if (!cancelled)
+          setParsed({
+            source: markup,
+            content: readableContent(core.previewFragment(markup)),
+          });
+      })
+      .catch((error) => console.warn("Could not read figure preview", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [open, enabled, markup, parsed]);
+  const content = useMemo(() => {
+    if (!enabled) return { text: plain, matches: [] };
+    if (source instanceof Element) return readableContent(source);
+    if (markup)
+      return parsed?.source === markup
+        ? parsed.content
+        : { text: plain, matches: [] };
+    return { text: plain, matches: findDelimitedMath(plain) };
+  }, [enabled, plain, source, markup, parsed]);
+  const text = excerpt
+    ? previewCaption(content.text, content.matches)
+    : content.text;
+  const matches =
+    text === content.text
+      ? content.matches
+      : content.matches.filter((match) => match.end <= text.length - 1);
+  useEffect(() => {
+    if (matches.length) ensureCopyMathAsTexListener();
+  }, [matches.length]);
   if (!matches.length) return text;
   const parts = [];
   let pos = 0;
@@ -235,7 +288,7 @@ function PreviewText({ text, open }: { text: string; open: boolean }) {
 /** Collapses authored whitespace (line breaks, indentation, non-breaking
  * runs) that would otherwise open wide gaps in the preview. */
 function tidyPreviewText(value: string | undefined): string {
-  return mapProse(value ?? "", (part) => part.replace(/\s+/gu, " ")).trim();
+  return normalizeProse(value ?? "");
 }
 
 /** "Journal 22(10), 2617–2631" - the department convention, typographic dash. */
@@ -687,13 +740,30 @@ export function ScholarPreview({
             <>
               {figureTitle ? (
                 <p className="met-scholar-preview__title">
-                  {renderText(figureTitle)}
+                  <PreviewText
+                    key={model.titleSource ?? figureTitle}
+                    open={open}
+                    text={figureTitle}
+                    source={model.titleSource}
+                  />
                 </p>
               ) : null}
               {model.caption &&
               tidyPreviewText(model.caption) !== figureTitle ? (
                 <div className="met-scholar-preview__meta">
-                  <p>{renderText(tidyPreviewText(model.caption))}</p>
+                  <p>
+                    <PreviewText
+                      key={
+                        typeof model.captionSource === "string"
+                          ? model.captionSource
+                          : model.caption
+                      }
+                      open={open}
+                      text={model.caption}
+                      source={model.captionSource}
+                      excerpt
+                    />
+                  </p>
                 </div>
               ) : null}
               <p className="met-scholar-preview__hint">

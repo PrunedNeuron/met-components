@@ -1,5 +1,5 @@
 import { decodeHTML } from "entities/decode";
-import { findDelimitedMath } from "./mathDelimiters.mjs";
+import { normalizeProse, protectComparisons } from "./mathSource";
 
 /**
  * Strips HTML markup and decodes entities to produce read-aloud-safe
@@ -63,18 +63,9 @@ function tagName(html: string, start: number): string {
  */
 function stripMarkup(html: string): string {
   if (!html.includes("<")) return html;
-  // An unescaped comparison in TeX (e.g. $x<y$) is not an HTML tag.
-  // Only accept matches starting outside markup, never inside an attribute.
-  const ends = new Map(findDelimitedMath(html).map((m) => [m.start, m.end]));
   let out = "";
   let i = 0;
   while (i < html.length) {
-    const end = ends.get(i);
-    if (end !== undefined) {
-      out += html.slice(i, end);
-      i = end;
-      continue;
-    }
     const ch = html[i] as string;
     if (ch !== "<") {
       out += ch;
@@ -114,5 +105,5 @@ export function toPlainText(html: string): string {
   // Entities are decoded last, after all markup is gone, so an encoded
   // `&lt;b&gt;` reads as the literal text "<b>" - the same as the
   // browser's own textContent would give.
-  return decodeHTML(stripMarkup(html)).replace(/\s+/g, " ").trim();
+  return normalizeProse(decodeHTML(stripMarkup(protectComparisons(html))));
 }

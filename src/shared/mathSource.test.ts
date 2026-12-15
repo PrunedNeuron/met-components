@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { mapProse, mathSource, previewCaption } from "./mathSource";
 import { toPlainText } from "./plainText";
+import { referenceRecordFromAttributes } from "./referenceMetadata";
+import { readableContent } from "./scholarHostLabel";
 
 describe("preview source", () => {
   it.each([
@@ -26,4 +28,23 @@ describe("preview source", () => {
     host.innerHTML = '<span slot="met-fallback">fallback</span>';
     expect(mathSource(host)).toBe(String.raw`\[a+b\]`);
   });
+});
+
+it("keeps TeX comments and normalizes prose in titles and captions", () => {
+  const tex = "\\[a  % comment\n + b\\]";
+  const title = `Flux   ${tex}`;
+  expect(toPlainText(title)).toBe(`Flux ${tex}`);
+  const root = document.createElement("span");
+  root.innerHTML = `<code>$x$</code> ${title} <span contenteditable>$y$</span>`;
+  const result = readableContent(root);
+  expect(result.text).toBe(`$x$ Flux ${tex} $y$`);
+  expect(result.matches.map((m) => result.text.slice(m.start, m.end))).toEqual([
+    tex,
+  ]);
+  const metadata = referenceRecordFromAttributes(
+    (key) => (key.endsWith("title") ? title : undefined),
+    "test",
+  );
+  expect(metadata.title).toBe(`Flux ${tex}`);
+  expect(metadata.containerTitle).toBe(`Flux ${tex}`);
 });

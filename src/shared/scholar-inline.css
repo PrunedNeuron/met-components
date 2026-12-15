@@ -169,6 +169,11 @@
 }
 
 .met-scholar-preview__body .met-math {
+  position: relative;
+  white-space: nowrap;
+}
+
+.met-scholar-preview__body .met-math__visual {
   display: inline-block;
   position: relative;
   max-inline-size: 100%;
@@ -181,7 +186,8 @@
   letter-spacing: normal;
 }
 
-.met-scholar-preview__body .met-math--display {
+.met-scholar-preview__body .met-math--display,
+.met-scholar-preview__body .met-math--display .met-math__visual {
   display: block;
 }
 

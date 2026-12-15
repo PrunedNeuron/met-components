@@ -162,11 +162,11 @@ final class metcomponents_bibextract
     // ------------------------------------------------------------ body model
 
     /** Same prose/TeX boundary as referenceBody.ts. Offsets here are bytes. */
-    private static function canonicalPiece(string $text): string
+    public static function canonicalPiece(string $text, bool $nfc = true): string
     {
         $text = str_replace(["\r\n", "\r"], "\n", $text);
-        $prose = static function (string $part): string {
-            if (class_exists('Normalizer')) {
+        $prose = static function (string $part) use ($nfc): string {
+            if ($nfc && class_exists('Normalizer')) {
                 $part = Normalizer::normalize($part, Normalizer::FORM_C) ?: $part;
             }
             return preg_replace('/' . self::WHITESPACE . '+/u', ' ', $part) ?? $part;

@@ -10,6 +10,11 @@
   display: none;
 }
 
+/* Keep trailing sentence punctuation with the inline CHTML box. */
+.met-math:not(.met-math--display) {
+  white-space: nowrap;
+}
+
 .met-math {
   display: inline;
   position: relative;

@@ -368,7 +368,13 @@ export async function scanTexNumbering(
 export async function renderMathInScope(
   el: HTMLElement,
   isCurrent: () => boolean,
-  matches: { range: Range; source: string; original: string }[],
+  matches: {
+    range: Range;
+    source: string;
+    original: string;
+    eligible: () => boolean;
+  }[],
+  committed?: () => void,
 ): Promise<string | null> {
   const engine = await ensureEngine();
   await preparePackages(engine, matches.map((m) => m.source).join("\n"));
@@ -405,14 +411,24 @@ export async function renderMathInScope(
         if (
           !match ||
           !output ||
+          !match.eligible() ||
           !el.contains(match.range.commonAncestorContainer) ||
           match.range.toString() !== match.original
         )
           continue;
         output.setAttribute("data-tex", match.source);
         match.range.deleteContents();
-        match.range.insertNode(output);
+        // An inline (non-atomic) nowrap parent keeps following punctuation
+        // attached to the atomic CHTML box without changing clipboard text.
+        if (output.hasAttribute("display")) match.range.insertNode(output);
+        else {
+          const inline = document.createElement("span");
+          inline.style.whiteSpace = "nowrap";
+          inline.append(output);
+          match.range.insertNode(inline);
+        }
       }
+      committed?.();
     } finally {
       // Output has moved into live ranges, so clearing by input subtree
       // would retain those DOM nodes in the shared document.

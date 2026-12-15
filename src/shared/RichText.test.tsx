@@ -273,7 +273,7 @@ describe("rich math eligibility", () => {
   it("ignores HTML attributes, excluded regions and separate fields", async () => {
     typeset.mockClear();
     const raw =
-      '<strong>$left</strong>right$ <a href="/$attr$">$link$</a><span contenteditable>$edit$</span><code>$x$</code><pre>$y$</pre><span data-no-math>$skip$</span>';
+      '<strong>$left</strong>right$ <a href="/$attr$">link</a><span contenteditable>$edit$</span><code>$x$</code><pre>$y$</pre><span data-no-math>$skip$</span>';
     const el = cell(sanitizeRichText(raw));
     postProcess(el, raw);
     const control = cell("$ok$");
@@ -281,10 +281,25 @@ describe("rich math eligibility", () => {
     await vi.waitFor(() => expect(typeset).toHaveBeenCalledWith(control));
     expect(typeset).toHaveBeenCalledTimes(1);
   });
+  it("typesets linked text without nesting links", async () => {
+    typeset.mockClear();
+    const el = cell('<a href="/detail">www.example.org $x$</a>');
+    enhanceRichDom(el);
+    await vi.waitFor(() => expect(typeset).toHaveBeenCalledWith(el));
+    expect(el.querySelectorAll("a")).toHaveLength(1);
+  });
   it("keeps adjacent text and line-break markup within one expression", async () => {
     typeset.mockClear();
     const el = cell("<b>$a<wbr>+b$</b>");
     enhanceRichDom(el);
     await vi.waitFor(() => expect(typeset).toHaveBeenCalledWith(el));
   });
+});
+
+it("protects mathematical comparisons before sanitizing rich text", () => {
+  const html = sanitizeRichText(
+    '<b>Test</b> $x<y$ and $a<wbr>+b$ <img src="a" onerror="bad()">',
+  );
+  expect(html).toContain("<b>Test</b> $x&lt;y$ and $a<wbr>+b$");
+  expect(html).not.toContain("onerror");
 });

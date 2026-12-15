@@ -445,31 +445,43 @@ class TableBehavior implements LightElementBehavior {
       (node instanceof Element ? node : node.parentElement)?.closest(
         "mjx-container, .katex",
       ) != null;
-    const authoredMath = (r: MutationRecord) => {
-      if (insideMath(r.target)) return false;
-      if (r.type === "attributes")
-        return mightContainMath(r.target.textContent ?? "");
-      if (r.type === "characterData") {
-        return mightContainMath((r.target as CharacterData).data);
-      }
-      return [...r.addedNodes].some(
-        (n) =>
-          !insideMath(n) &&
-          (n instanceof Text
-            ? mightContainMath(n.data)
-            : n instanceof Element && mightContainMath(n.textContent ?? "")),
-      );
-    };
+    const cells = new Set<HTMLTableCellElement>();
     let tableChanged = false;
     let hostChanged = false;
     for (const r of records) {
       if (r.target === this.#host) hostChanged = true;
-      else if (
-        structural(r.addedNodes) ||
-        structural(r.removedNodes) ||
-        authoredMath(r)
-      ) {
+      else if (structural(r.addedNodes) || structural(r.removedNodes))
         tableChanged = true;
+      else if (
+        !insideMath(r.target) &&
+        !(
+          r.type === "childList" &&
+          r.addedNodes.length &&
+          [...r.addedNodes].every(insideMath)
+        )
+      ) {
+        // A single edit can complete a delimiter pair across adjacent
+        // text nodes or a wbr. Check the enclosing cell once per batch.
+        const element =
+          r.target instanceof Element ? r.target : r.target.parentElement;
+        const cell = element?.closest<HTMLTableCellElement>("td,th");
+        if (cell) cells.add(cell);
+        else if (r.type === "attributes") tableChanged = true;
+      }
+    }
+    if (!tableChanged && !hostChanged) {
+      for (const cell of cells) {
+        if (
+          !this.#table?.contains(cell) ||
+          !mightContainMath(cell.textContent ?? "")
+        )
+          continue;
+        if (richCore) {
+          if (richCore.hasMathDelimiter(cell)) richCore.enhanceRichDom(cell);
+        } else {
+          tableChanged = true;
+          break;
+        }
       }
     }
     if (!hostChanged && !tableChanged) return;

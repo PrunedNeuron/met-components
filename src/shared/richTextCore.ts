@@ -7,6 +7,7 @@ import { LinkifyIt } from "linkify-it";
 import { ensureCopyMathAsTexListener } from "./copyableMath";
 import { findDelimitedMath } from "./mathDelimiters.mjs";
 import { NO_MATH_SELECTOR } from "./mathDetect";
+import { protectComparisons } from "./mathSource";
 import { adoptIntoShadowRoot, updateSheet } from "./stylesheets";
 
 // Registered once at module load - one document-level listener covers
@@ -151,6 +152,17 @@ DOMPurify.addHook("uponSanitizeAttribute", (node, data) => {
   }
 });
 
+/** Read-only projection. Sanitized nodes stay detached and are never mounted. */
+export function previewFragment(html: string): DocumentFragment {
+  return (
+    DOMPurify.sanitize(protectComparisons(html), {
+      ALLOWED_TAGS,
+      ALLOWED_ATTR,
+      RETURN_DOM_FRAGMENT: true,
+    }) ?? document.createDocumentFragment()
+  );
+}
+
 /** Set while sanitizing a mirror (a lightbox's copy of a caption). */
 let markMirrors = false;
 DOMPurify.addHook("afterSanitizeElements", (node) => {
@@ -174,7 +186,10 @@ export function sanitizeRichText(
 ): string {
   markMirrors = Boolean(options.mirror);
   try {
-    return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });
+    return DOMPurify.sanitize(protectComparisons(html), {
+      ALLOWED_TAGS,
+      ALLOWED_ATTR,
+    });
   } finally {
     markMirrors = false;
   }
@@ -185,17 +200,17 @@ export { mightContainMath } from "./mathDetect";
 const linkify = new LinkifyIt();
 
 /**
- * Text nodes enhancement may touch. Anything inside an existing link, code
+ * Text nodes enhancement may touch. Only URL detection skips existing links. Anything inside code
  * or preformatted text, typeset math output, or an inline `<met math>` is
  * authored/rendered content that must never be rewritten - which is also
  * what makes enhancement idempotent: a second pass finds neither bare URLs
  * (already anchors) nor math delimiters (already rendered).
  */
-const SKIPPED_ANCESTORS = `${NO_MATH_SELECTOR}, a, met-cite, met-xref, wiki-cite, wiki-xref`;
+const SKIPPED_ANCESTORS = `${NO_MATH_SELECTOR}, met-cite, met-xref, wiki-cite, wiki-xref`;
 
-function eligibleTextNodes(root: Node): Text[] {
+function eligibleTextNodes(root: Node, skip = SKIPPED_ANCESTORS): Text[] {
   const rootElement = root instanceof Element ? root : root.parentElement;
-  if (rootElement?.closest(SKIPPED_ANCESTORS)) return [];
+  if (rootElement?.closest(skip)) return [];
   // Elements are visited too so a skipped one (rendered math, code, a
   // link) is rejected with its whole subtree in one step, instead of
   // testing `closest()` for every text node inside it.
@@ -205,7 +220,7 @@ function eligibleTextNodes(root: Node): Text[] {
     {
       acceptNode(node) {
         if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
-        return (node as Element).matches(SKIPPED_ANCESTORS)
+        return (node as Element).matches(skip)
           ? NodeFilter.FILTER_REJECT
           : NodeFilter.FILTER_SKIP;
       },
@@ -282,7 +297,7 @@ function isCurrent(el: HTMLElement, generation: number): boolean {
  * parent. Never join sibling blocks, title and caption, or skipped subtrees.
  * Keep live ranges so only the matched source is replaced after conversion. */
 function mathRanges(el: HTMLElement) {
-  const ranges: { range: Range; source: string; original: string }[] = [];
+  const ranges = [];
   for (const first of eligibleTextNodes(el)) {
     if (!first.nextSibling && !/[$\\]/.test(first.data)) continue;
     let prev = first.previousSibling;
@@ -316,6 +331,10 @@ function mathRanges(el: HTMLElement) {
       range.setEnd(end.node, match.end - end.offset);
       ranges.push({
         range,
+        eligible: () =>
+          start.node.parentElement !== null &&
+          start.node.parentElement === end.node.parentElement &&
+          !start.node.parentElement.closest(SKIPPED_ANCESTORS),
         original: range.toString(),
         source: value.slice(match.start, match.end),
       });
@@ -324,9 +343,14 @@ function mathRanges(el: HTMLElement) {
   return ranges;
 }
 
+/** Cheap mutation precheck. Only the full scan allocates live ranges. */
+export function hasMathDelimiter(el: HTMLElement): boolean {
+  return eligibleTextNodes(el).some((node) => /[$\\]/.test(node.data));
+}
+
 /** Link preparation is safe for inactive slides. It never imports MathJax. */
 export function prepareRichDom(el: HTMLElement): void {
-  autoLinkifyUrls(eligibleTextNodes(el));
+  autoLinkifyUrls(eligibleTextNodes(el, `${SKIPPED_ANCESTORS}, a`));
 }
 
 /** Process replaced caption content, invalidating even a pending math-to-plain update. */
@@ -340,6 +364,7 @@ export function postProcess(el: HTMLElement, _html: string): void {
 export async function typesetMath(
   el: HTMLElement,
   current: () => boolean = () => true,
+  committed?: () => void,
 ): Promise<boolean> {
   const ranges = mathRanges(el);
   if (!ranges.length) return true;
@@ -348,10 +373,8 @@ export async function typesetMath(
   try {
     const { renderMathInScope } = await import("./mathjax/engine");
     if (!valid()) return false;
-    const css = await renderMathInScope(el, valid, ranges);
-    // A successful commit can itself notify a caption observer. Always
-    // adopt the cumulative CSS for committed output, even after invalidation.
-    if (css === null) return false;
+    const css = await renderMathInScope(el, valid, ranges, committed);
+    if (css === null || !valid()) return false;
     adoptIntoShadowRoot(el, updateSheet("mathjax", css));
     return true;
   } catch (err) {

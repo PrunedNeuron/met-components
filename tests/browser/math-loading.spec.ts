@@ -144,6 +144,30 @@ test("autoplay first requests math when it presents the mathematical slide", asy
   await page.goto("/math-demand.html", { waitUntil: "networkidle" });
   expect(urls.filter(mathRequest)).toEqual([]);
   await page.locator("#slides").evaluate((el) => {
+    const slide = el.querySelectorAll("met-slide")[1];
+    if (!slide) throw new Error("Missing math slide");
+    const mark = () => performance.mark("math-presented");
+    if (el.getAttribute("data-mode") === "fade") {
+      const observer = new MutationObserver(() => {
+        if (slide.hasAttribute("data-active")) {
+          mark();
+          observer.disconnect();
+        }
+      });
+      observer.observe(slide, { attributeFilter: ["data-active"] });
+    } else {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries)
+            if (entry.intersectionRatio >= 0.5) {
+              performance.mark("math-presented", { startTime: entry.time });
+              observer.disconnect();
+            }
+        },
+        { root: slide.parentElement, threshold: 0.5 },
+      );
+      observer.observe(slide);
+    }
     el.setAttribute("autoplay-delay", "1000");
     el.setAttribute("autoplay", "true");
   });
@@ -152,6 +176,16 @@ test("autoplay first requests math when it presents the mathematical slide", asy
     "",
   );
   await expect(page.locator("#slides mjx-container")).toHaveCount(1);
+  const timing = await page.evaluate((files) => {
+    const first = performance
+      .getEntriesByType("resource")
+      .find((entry) => files.some((file) => entry.name.endsWith(`/${file}`)));
+    return {
+      start: first?.startTime,
+      presented: performance.getEntriesByName("math-presented")[0]?.startTime,
+    };
+  }, mathAssets);
+  expect(timing.start).toBeGreaterThanOrEqual(timing.presented ?? Infinity);
 });
 
 test("only an open mathematical preview loads math and reuses its output", async ({
@@ -167,13 +201,13 @@ test("only an open mathematical preview loads math and reuses its output", async
   const preview = page.locator("#math .met-scholar-preview");
   await expect(preview.locator("mjx-container")).toHaveCount(2);
   await expect(preview.locator(".met-math__mml math")).toHaveCount(2);
-  await expect(preview.locator(".met-math").last()).toHaveJSProperty(
+  await expect(preview.locator(".met-math__visual").last()).toHaveJSProperty(
     "scrollLeft",
     0,
   );
   expect(
     await preview
-      .locator(".met-math")
+      .locator(".met-math__visual")
       .last()
       .evaluate((n) => n.scrollWidth > n.clientWidth),
   ).toBe(true);
@@ -210,7 +244,7 @@ test("figure and manual previews preserve source and leave page labels intact", 
  <met-xref id="fig-ref" target="plot" text="Figure"></met-xref>
  <met-cite id="manual" ref="entry" text="Manual"></met-cite>
  <met-reference id="entry" content-source="manual" extract="off">Flux <met-math tex="F_0"></met-math></met-reference>
- <met-figure id="plot" title="Result $T$" src="/samples/radar-1.svg"><span slot="caption">Body <met-math tex="a+b"></met-math></span></met-figure>
+ <met-figure id="plot" title="Result $T$" src="/samples/radar-1.svg"><span slot="caption">Body <code>$code$</code> <met-math tex="a+b"></met-math></span></met-figure>
  `,
     );
   });
@@ -343,4 +377,143 @@ test("in-place caption edits invalidate deferred, pending and completed math", a
     "data-tex",
     "$d$",
   );
+});
+
+test("late table edits respect opt-outs, links and split text", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/chunks/engine-*.js", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/math-demand.html", { waitUntil: "networkidle" });
+  const requested = page.waitForRequest("**/chunks/engine-*.js");
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      `<met-table id="live"><table><tbody><tr>
+     <td id="opt">$z$</td><td id="edit">$a$</td>
+     <td id="split">$x<wbr>+y</td><td><a href="#live">$b$</a></td>
+     </tr></tbody></table></met-table>`,
+    ),
+  );
+  await requested;
+  await page.evaluate(() => {
+    document.querySelector("#opt")?.setAttribute("data-no-math", "");
+    document.querySelector("#edit")?.setAttribute("contenteditable", "true");
+  });
+  release();
+  await expect(
+    page.locator('#live a[href="#live"] mjx-container'),
+  ).toHaveAttribute("data-tex", "$b$");
+  await expect(page.locator("#opt, #edit")).toHaveText(["$z$", "$a$"]);
+  await page.locator("#split").evaluate((cell) => cell.append("$"));
+  await expect(page.locator("#split mjx-container")).toHaveAttribute(
+    "data-tex",
+    "$x+y$",
+  );
+  await page
+    .locator("#opt")
+    .evaluate((cell) => cell.removeAttribute("data-no-math"));
+  await expect(page.locator("#opt mjx-container")).toHaveAttribute(
+    "data-tex",
+    "$z$",
+  );
+});
+
+test("figure preview preserves literal code and TeX inequalities", async ({
+  page,
+}) => {
+  const requests = recordRequests(page);
+  await page.goto("/math-demand.html", { waitUntil: "networkidle" });
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      '<met-xref id="see" target="fig" text="Figure"></met-xref>',
+    ),
+  );
+  await page.locator("#see .met-scholar-link").focus();
+  const card = page.locator("#see .met-scholar-preview");
+  await expect(card).toContainText("$ignore$");
+  await page.waitForLoadState("networkidle");
+  expect(requests.filter(mathRequest)).toEqual([]);
+  await page
+    .locator("#fig")
+    .evaluate((el) =>
+      el.setAttribute(
+        "caption",
+        "<code>$ignore$</code> <span data-no-math>$literal$</span> $x<y$ and text",
+      ),
+    );
+  for (const surface of [page.locator("#fig"), card]) {
+    await expect(surface.locator("mjx-container")).toHaveCount(1);
+    await expect(surface.locator("mjx-math")).toHaveAttribute(
+      "data-latex",
+      "x<y",
+    );
+  }
+  await expect(card).toContainText("and text");
+});
+
+test("inline expressions keep sentence periods on their line", async ({
+  page,
+}) => {
+  await page.goto("/math-demand.html");
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      '<div id="standalone">Result <met-math tex="x+y"></met-math>.</div><met-table><table><tbody><tr><td><div id="rich">Result $x+y$.</div></td></tr></tbody></table></met-table>',
+    ),
+  );
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      '<met-cite id="period-cite" ref="period-ref" text="Result"></met-cite><met-reference id="period-ref" content-source="manual" authors="Example, A." year="2025" extract="off" publication-title="Result $x+y$.">Entry</met-reference>',
+    );
+    document
+      .querySelector("#period-ref")
+      ?.setAttribute("container-title", "Flux \\[a  % comment\n + b\\]");
+  });
+  await page.locator("#period-cite .met-scholar-link").focus();
+  await expect(
+    page.locator("#period-cite .met-scholar-preview__publication mjx-math"),
+  ).toHaveAttribute("data-latex", /comment\s*\n\s*\+ b/);
+  for (const id of [
+    "#standalone",
+    "#rich",
+    "#period-cite .met-scholar-preview__title",
+  ]) {
+    const line = page.locator(id);
+    await expect(line.locator("mjx-container")).toBeVisible();
+    expect(
+      await line.evaluate(async (el) => {
+        await document.fonts.ready;
+        el.style.cssText =
+          "font:20px monospace;line-height:40px;width:max-content;white-space:normal";
+        const math = el.querySelector("met-math,mjx-container");
+        const period = document.createRange();
+        if (!math || !el.lastChild || el.lastChild.textContent !== ".")
+          return false;
+        period.selectNodeContents(el.lastChild);
+        const width = el.getBoundingClientRect().width;
+        for (let i = 1; i <= 16; i++) {
+          el.style.width = `${width - i}px`;
+          const r = period.getBoundingClientRect();
+          const m = math.getBoundingClientRect();
+          if (
+            r.top >= m.bottom ||
+            r.bottom <= m.top ||
+            el.scrollWidth > el.clientWidth + 1
+          )
+            return false;
+        }
+        return true;
+      }),
+      id,
+    ).toBe(true);
+  }
 });
