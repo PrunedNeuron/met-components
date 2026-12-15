@@ -1,10 +1,12 @@
+import { mapProse, mathSource } from "./mathSource";
+
 /**
  * The canonical body model of a reference: what extraction reads and what
  * its fingerprint covers. Small and parser-free, so every reference can
  * compute it without loading the extractor.
  *
  * Canonical form (MIRRORED by bibextract.php bodyModel()/fingerprint()):
- * - text is NFC, every whitespace run is one U+0020, trimmed;
+ * - prose is NFC with collapsed spaces. TeX retains whitespace and Unicode;
  * - links (`href`) and semantic spans (i, b, sub, sup, code) are
  *   half-open ranges in Unicode CODE POINTS (not UTF-16 units, not bytes);
  * - the fingerprint is FNV-1a 32 over the UTF-8 bytes of
@@ -58,22 +60,19 @@ function canonicalSpans(
   );
 }
 
-const WHITESPACE = /\s/u;
-
 export function buildBodyModel(pieces: readonly BodyPiece[]): BodyModel {
   const chars: string[] = [];
   const links: BodyLink[] = [];
   const spans: BodySpan[] = [];
   for (const piece of pieces) {
     const start = chars.length;
-    for (const char of Array.from(piece.text.normalize("NFC"))) {
-      if (WHITESPACE.test(char)) {
-        if (chars.length > 0 && chars[chars.length - 1] !== " ")
-          chars.push(" ");
-      } else {
-        chars.push(char);
-      }
-    }
+    // A newline terminates a TeX % comment. Normalize browser line
+    // endings first, then collapse only prose, including at piece edges.
+    const text = mapProse(piece.text.replace(/\r\n?/g, "\n"), (prose) =>
+      prose.normalize("NFC").replace(/\s+/gu, " "),
+    );
+    const skip = text.startsWith(" ") && (!start || chars[start - 1] === " ");
+    for (const char of skip ? text.slice(1) : text) chars.push(char);
     // A collapsed space at a piece's edge belongs to the text around it.
     const begin = chars[start] === " " ? start + 1 : start;
     let end = chars.length;
@@ -158,6 +157,11 @@ export function domBodyPieces(nodes: Iterable<Node>): BodyPiece[] {
       return;
     }
     if (!(node instanceof Element)) return;
+    const source = mathSource(node);
+    if (source !== undefined) {
+      pieces.push({ text: source, href, kinds });
+      return;
+    }
     // An enhancement (referenceEnhance.ts) is a view of the body, not
     // part of it: its text is read as if the wrapper were not there.
     if (node.hasAttribute("data-met-enhanced")) {

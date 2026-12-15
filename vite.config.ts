@@ -4,6 +4,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { cp as cpAsync } from "node:fs/promises";
 import {
@@ -194,10 +195,55 @@ function watchModeArtifacts(): Plugin {
   };
 }
 
+// Keep module provenance until the asset map has checked the emitted
+// imports and Vite's preload lists. This intermediate never ships.
+const preloads: Record<string, string[]> = {};
+function mathGraph(): Plugin {
+  return {
+    name: "met-components:math-graph",
+    apply: "build",
+    enforce: "post",
+    buildStart() {
+      for (const key of Object.keys(preloads)) delete preloads[key];
+    },
+    writeBundle(options, bundle) {
+      // Storybook can also load this config with its own entries.
+      if (!bundle["met-components.js"]) return;
+      const graph: Record<
+        string,
+        { imports: string[]; entry: boolean; math: boolean }
+      > = {};
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== "chunk") continue;
+        const payload = (id: string) =>
+          /\/@mathjax\/|\/mhchemparser\/|\/shared\/mathjax\/engine\.ts$/.test(
+            id,
+          );
+        const facade = chunk.facadeModuleId ?? "";
+        graph[chunk.fileName] = {
+          imports: chunk.imports,
+          entry:
+            chunk.isEntry ||
+            (chunk.isDynamicEntry &&
+              !payload(facade) &&
+              !facade.endsWith("/shared/mathjax/numbering.ts")),
+          math: chunk.moduleIds.some(payload),
+        };
+      }
+      if (!options.dir || !Object.keys(preloads).length)
+        this.error("Missing production preload graph");
+      writeFileSync(
+        resolve(options.dir, ".vite/math.json"),
+        JSON.stringify({ graph, preloads }),
+      );
+    },
+  };
+}
+
 // Vite 8 ships Rolldown as its bundler by default - no extra config needed,
 // `vite build` is already the fast Rust-based build.
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), mathjaxFontAssets(), watchModeArtifacts()],
+  plugins: [react(), mathjaxFontAssets(), watchModeArtifacts(), mathGraph()],
 
   // The bundle deploys under <wiki>/lib/plugins/metcomponents/dist/, not
   // the domain root. With the default base ("/"), Vite's preload helper
@@ -238,6 +284,12 @@ export default defineConfig(({ mode }) => ({
   // to fetch a separate file from at runtime.
   build: {
     manifest: true,
+    modulePreload: {
+      resolveDependencies(file, deps) {
+        preloads[file] = deps;
+        return deps;
+      },
+    },
     // Matches tsconfig.json's target - every browser old enough to lack
     // ES2022 also lacks Shadow DOM's adoptedStyleSheets and Container
     // Queries, both already assumed outright (no polyfill), so a more

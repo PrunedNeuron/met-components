@@ -10,3 +10,11 @@ import { hasDelimitedMath } from "./mathDelimiters.mjs";
 export function mightContainMath(text: string): boolean {
   return hasDelimitedMath(text);
 }
+
+/**
+ * Regions whose text is never math. The scanner skips them inside a
+ * component; here they also cover the component itself and everything
+ * around it, including opt-outs on an ancestor.
+ */
+export const NO_MATH_SELECTOR =
+  "code, pre, kbd, samp, script, style, textarea, noscript, template, math, svg, met-math, wiki-math, mjx-container, .katex, .MathJax, [contenteditable], [data-no-math], [slot='met-fallback']";

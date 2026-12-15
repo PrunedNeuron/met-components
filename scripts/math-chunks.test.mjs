@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  assertMathIsolation,
   classifyMathChunk,
   hasMathEnginePayload,
   looksMathRelated,
@@ -31,4 +32,20 @@ describe("math chunk classification", () => {
       "side-2.js",
     ]);
   });
+});
+
+it("reports hidden static and preload paths by module provenance", () => {
+  const graph = {
+    slide: { entry: true, math: false, imports: ["shared"] },
+    shared: { entry: false, math: false, imports: ["vendor"] },
+    vendor: { entry: false, math: true, imports: [] },
+  };
+  expect(() => assertMathIsolation(graph, {})).toThrow(
+    "slide -> shared -> vendor",
+  );
+  graph.shared.imports = [];
+  expect(() => assertMathIsolation(graph, { slide: ["vendor"] })).toThrow(
+    "slide -> modulepreload -> vendor",
+  );
+  expect(() => assertMathIsolation(graph, {})).not.toThrow();
 });

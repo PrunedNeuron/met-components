@@ -1934,25 +1934,25 @@ final class metcomponents_component_manifest
      * compares them); see that file for the rules.
      */
     public const MATH_DELIMITERS = [
-        ['\\$\\$(?!\\$)[\\s\\S]+?\\$\\$', true, 2],
+        ['(?<!\\\\)\\$\\$(?!\\$)[\\s\\S]+?\\$\\$', true, 2],
         ['(?<!\\\\)\\\\\\[[\\s\\S]+?\\\\\\]', true, 2],
         ['(?<!\\\\)\\\\\\([\\s\\S]+?\\\\\\)', false, 2],
-        ['\\\\begin\\{equation\\}[\\s\\S]*?\\\\end\\{equation\\}', true, 0],
-        ['\\\\begin\\{equation\\*\\}[\\s\\S]*?\\\\end\\{equation\\*\\}', true, 0],
-        ['\\\\begin\\{align\\}[\\s\\S]*?\\\\end\\{align\\}', true, 0],
-        ['\\\\begin\\{align\\*\\}[\\s\\S]*?\\\\end\\{align\\*\\}', true, 0],
-        ['\\\\begin\\{gather\\}[\\s\\S]*?\\\\end\\{gather\\}', true, 0],
-        ['\\\\begin\\{gather\\*\\}[\\s\\S]*?\\\\end\\{gather\\*\\}', true, 0],
-        ['\\\\begin\\{multline\\}[\\s\\S]*?\\\\end\\{multline\\}', true, 0],
-        ['\\\\begin\\{multline\\*\\}[\\s\\S]*?\\\\end\\{multline\\*\\}', true, 0],
-        ['\\\\begin\\{flalign\\}[\\s\\S]*?\\\\end\\{flalign\\}', true, 0],
-        ['\\\\begin\\{flalign\\*\\}[\\s\\S]*?\\\\end\\{flalign\\*\\}', true, 0],
-        ['\\\\begin\\{alignat\\}[\\s\\S]*?\\\\end\\{alignat\\}', true, 0],
-        ['\\\\begin\\{alignat\\*\\}[\\s\\S]*?\\\\end\\{alignat\\*\\}', true, 0],
-        ['\\\\begin\\{eqnarray\\}[\\s\\S]*?\\\\end\\{eqnarray\\}', true, 0],
-        ['\\\\begin\\{eqnarray\\*\\}[\\s\\S]*?\\\\end\\{eqnarray\\*\\}', true, 0],
-        ['\\\\begin\\{displaymath\\}[\\s\\S]*?\\\\end\\{displaymath\\}', true, 0],
-        ['\\\\begin\\{displaymath\\*\\}[\\s\\S]*?\\\\end\\{displaymath\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{equation\\}[\\s\\S]*?\\\\end\\{equation\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{equation\\*\\}[\\s\\S]*?\\\\end\\{equation\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{align\\}[\\s\\S]*?\\\\end\\{align\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{align\\*\\}[\\s\\S]*?\\\\end\\{align\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{gather\\}[\\s\\S]*?\\\\end\\{gather\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{gather\\*\\}[\\s\\S]*?\\\\end\\{gather\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{multline\\}[\\s\\S]*?\\\\end\\{multline\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{multline\\*\\}[\\s\\S]*?\\\\end\\{multline\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{flalign\\}[\\s\\S]*?\\\\end\\{flalign\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{flalign\\*\\}[\\s\\S]*?\\\\end\\{flalign\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{alignat\\}[\\s\\S]*?\\\\end\\{alignat\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{alignat\\*\\}[\\s\\S]*?\\\\end\\{alignat\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{eqnarray\\}[\\s\\S]*?\\\\end\\{eqnarray\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{eqnarray\\*\\}[\\s\\S]*?\\\\end\\{eqnarray\\*\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{displaymath\\}[\\s\\S]*?\\\\end\\{displaymath\\}', true, 0],
+        ['(?<!\\\\)\\\\begin\\{displaymath\\*\\}[\\s\\S]*?\\\\end\\{displaymath\\*\\}', true, 0],
         ['(?<![\\\\$])\\$(?![\\s$])(?:\\\\[^\\n]|[^$\\\\\\n])+?(?<!\\s)\\$(?![\\d$])', false, 1],
     ];
 
@@ -2032,6 +2032,14 @@ final class metcomponents_component_manifest
             . '</' . $tag . '>';
     }
 
+    public static function delimiterPattern(): string
+    {
+        return '/' . implode('|', array_map(
+            static fn(array $d) => '(?:' . str_replace('/', '\\/', $d[0]) . ')',
+            self::MATH_DELIMITERS,
+        )) . '/';
+    }
+
     /**
      * Escaped plain text in which every delimited-math match (the
      * MATH_DELIMITERS grammar syntax/mathdelim.php lexes) becomes
@@ -2040,10 +2048,7 @@ final class metcomponents_component_manifest
      */
     public static function textWithDelimitedMath(string $text): string
     {
-        $pattern = '/' . implode('|', array_map(
-            static fn(array $d) => '(?:' . str_replace('/', '\\/', $d[0]) . ')',
-            self::MATH_DELIMITERS,
-        )) . '/';
+        $pattern = self::delimiterPattern();
         $out = '';
         $offset = 0;
         if (preg_match_all($pattern, $text, $matches, PREG_OFFSET_CAPTURE)) {
@@ -3476,6 +3481,25 @@ final class metcomponents_component_manifest
                 continue;
             }
             switch ($name) {
+                case 'plugin':
+                    // Match mathSource.ts even when the fallback contains
+                    // MathML or is empty. Do not copy any rendered markup.
+                    $data = $args[1] ?? [];
+                    if (($args[0] ?? '') === 'metcomponents_mathdelim') {
+                        $math = self::delimitedMath((string) ($data['match'] ?? ''));
+                        if ($math !== null) {
+                            $add($math['display'] ? '\\[' . $math['tex'] . '\\]' : '\\(' . $math['tex'] . '\\)');
+                        }
+                    } elseif (($args[0] ?? '') === 'metcomponents_inline'
+                        && ($data['name'] ?? '') === 'math' && ($data['valid'] ?? true)) {
+                        $attrs = self::parseAttrs((string) ($data['attrs'] ?? ''));
+                        $tex = $attrs['tex'] ?? '';
+                        if ($tex !== '') {
+                            $display = isset($attrs['display']) && self::boolAttr($attrs['display']);
+                            $add($display ? '\\[' . $tex . '\\]' : '\\(' . $tex . '\\)');
+                        }
+                    }
+                    break;
                 case 'cdata':
                 case 'unformatted':
                     $add(is_string($args[0] ?? null) ? $args[0] : '');
@@ -3535,7 +3559,7 @@ final class metcomponents_component_manifest
      */
     public static function referenceRecord(array $attrs): array
     {
-        $clean = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', (string) ($attrs[$key] ?? '')) ?? '');
+        $clean = static fn(string $key): string => trim(metcomponents_bibextract::canonicalPiece((string) ($attrs[$key] ?? ''), false));
         $record = [];
         foreach (metcomponents_bibextract::ATTRIBUTES as $field => $attribute) {
             $value = $clean($attribute);
@@ -4583,6 +4607,13 @@ final class metcomponents_component_manifest
      */
     public static function plainText(string $html): string
     {
+        // Mirror mathSource.ts protectComparisons before stripping HTML.
+        if (str_contains($html, '<') && strpbrk($html, '$\\') !== false) {
+            $html = preg_replace_callback(self::delimiterPattern(), static fn(array $match): string =>
+                preg_replace('~<(?=[a-z])(?![a-z][\w-]*(?:\s[^<>]*)?/?>)~i', '&lt;', $match[0]) ?? $match[0],
+                $html,
+            ) ?? $html;
+        }
         $text = preg_replace('/<br[\t\n\f\r ]*\/?>/i', ' ', $html) ?? '';
         $text = preg_replace('/<[^>]*>/', '', $text) ?? '';
         $text = preg_replace_callback(
@@ -4597,7 +4628,7 @@ final class metcomponents_component_manifest
             },
             $text,
         ) ?? '';
-        return self::trimHtmlSpace(preg_replace('/[\t\n\f\r ]+/', ' ', $text) ?? '');
+        return self::trimHtmlSpace(metcomponents_bibextract::canonicalPiece($text, false));
     }
 
     /** Run-time-only (never stored in the Handler's per-parse status bag,

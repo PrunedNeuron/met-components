@@ -74,7 +74,7 @@ export function useFigureCaptionBody(
       // - well after childList/characterData settle, so this must be
       // observed too for the derived plain text to stay reactive.
       attributes: true,
-      attributeFilter: [SCHOLAR_LABEL_ATTR],
+      attributeFilter: [SCHOLAR_LABEL_ATTR, "tex", "display", "data-tex"],
     });
     return () => observer.disconnect();
   }, [host]);

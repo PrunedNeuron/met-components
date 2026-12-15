@@ -65,3 +65,30 @@ export function staticChunkImports(content) {
   }
   return imports;
 }
+
+/**
+ * Follow static imports and Vite's actual preload list for each non-math
+ * entry. A dynamic import starts its own graph, never a static edge.
+ * @param {Record<string,{imports:string[], entry:boolean, math:boolean}>} graph
+ * @param {Record<string,string[]>} preloads
+ */
+export function assertMathIsolation(graph, preloads) {
+  for (const [root, node] of Object.entries(graph)) {
+    if (!node.entry) continue;
+    const seen = new Set();
+    /** @param {string} file @param {string[]} chain */
+    function visit(file, chain) {
+      if (seen.has(file)) return;
+      seen.add(file);
+      const item = graph[file];
+      if (!item) return;
+      const path = [...chain, file];
+      if (item.math)
+        throw new Error(`Unexpected MathJax dependency: ${path.join(" -> ")}`);
+      for (const dependency of item.imports) visit(dependency, path);
+    }
+    visit(root, []);
+    for (const file of preloads[root] ?? [])
+      visit(file, [root, "modulepreload"]);
+  }
+}

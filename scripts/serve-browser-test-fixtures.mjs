@@ -15,7 +15,10 @@ import { readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
 
-const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
+import { gzipSync } from "node:zlib";
+
+const DIST_DIR =
+  process.env.BROWSER_TEST_DIST ?? "dokuwiki-plugin/metcomponents/dist";
 const PLUGIN_INC_DIR = "dokuwiki-plugin/metcomponents/inc";
 const FIXTURES_DIR = "tests/browser/fixtures";
 // The docs' sample images (samples/*.svg), for pages that paste docs code.
@@ -137,6 +140,15 @@ const server = createServer((req, res) => {
   if (req.headers["if-none-match"] === file.etag) {
     res.statusCode = 304;
     res.end();
+    return;
+  }
+  if (
+    process.env.BROWSER_TEST_GZIP &&
+    /\.(js|html|css|svg)$/.test(filePath) &&
+    req.headers["accept-encoding"]?.includes("gzip")
+  ) {
+    res.setHeader("Content-Encoding", "gzip");
+    res.end(req.method === "HEAD" ? undefined : gzipSync(file.body));
     return;
   }
   res.end(req.method === "HEAD" ? undefined : file.body);

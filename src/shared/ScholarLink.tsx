@@ -283,7 +283,7 @@ export function ScholarLink({
       {Preview && (
         <Preview
           id={previewId}
-          open={open}
+          open={open && previewEnabled}
           trigger={linkRef.current}
           anchorLine={anchorLine}
           model={previewModel}

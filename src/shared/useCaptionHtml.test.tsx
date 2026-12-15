@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { mightContainMath, useCaptionHtml } from "./useCaptionHtml";
+import { mightContainMath } from "./mathDetect";
+import { useCaptionHtml } from "./useCaptionHtml";
 
 function Harness({
   title,

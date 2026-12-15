@@ -124,6 +124,22 @@ three from 960 px - measured on the slider itself, not the window.
 
 <Example of="slider/start-slide" />
 
+### Math in live captions
+
+Advance to the radar slide to render its three inline expressions.
+
+<Example of="slider/math-caption" />
+
+The slider prepares ordinary caption markup and links independently of
+MathJax. In a single-slide view only the current slide needs math. When
+several cards fit, each presented card can request it. Autoplay, navigation
+and resizing all update that set.
+
+You can change the slide’s `caption` attribute or edit the existing caption
+text in place. A presented caption updates immediately. Other slides wait
+until presented. Editing a caption while math is loading supersedes the
+pending conversion, even if the same element previously held rendered math.
+
 ## Composition
 
 <Composition name="slider" />

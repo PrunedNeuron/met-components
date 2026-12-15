@@ -9,7 +9,10 @@ import {
   type PropContractEntry,
   shouldReflectToAttribute,
 } from "../contracts/componentContract";
-import { scanDelimitedMathOnConnect } from "../shared/delimiterMath";
+import {
+  disconnectDelimitedMath,
+  scanDelimitedMathOnConnect,
+} from "../shared/delimiterMath";
 import tokenStyles from "../shared/generated-tokens.css?inline";
 import { setRuntimeInjectedProps } from "../shared/injectedProps";
 import {
@@ -611,6 +614,7 @@ function createMetElementConstructor<Props extends object>(
       const unsubscribe = this.#unsubscribeRuntimeConfig;
       const root = this.#root;
       const cleanup = () => {
+        disconnectDelimitedMath(this);
         this.#connected = false;
         unsubscribe?.();
         this.#unsubscribeRuntimeConfig = null;

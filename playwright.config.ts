@@ -51,6 +51,20 @@ export default defineConfig({
     },
   ],
   projects: [
+    // Opt in locally with PLAYWRIGHT_FIREFOX_WRAP=1. CI installs Chromium only.
+    ...(process.env.PLAYWRIGHT_FIREFOX_WRAP
+      ? [
+          {
+            name: "firefox-wrap",
+            testDir: "./tests/browser",
+            testMatch: "scholar-wrap.spec.ts",
+            use: {
+              ...devices["Desktop Firefox"],
+              launchOptions: { executablePath: undefined },
+            },
+          },
+        ]
+      : []),
     {
       name: "chromium",
       testDir: "./tests/browser",

@@ -34,7 +34,7 @@ import {
 import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
 import { isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
-import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
+import { useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useDiagnostic } from "../../shared/useDiagnostic";
 import { useElementWidth } from "../../shared/useElementWidth";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
@@ -44,7 +44,6 @@ import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useJustifiedLayout } from "../../shared/useJustifiedLayout";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { DEFAULT_MAX_ZOOM } from "../../shared/useLightboxZoom";
-import { useMathPreload } from "../../shared/useMathPreload";
 import type { RowBalanceBox } from "../../shared/useRowBalanceLayout";
 import { useRowBalanceLayout } from "../../shared/useRowBalanceLayout";
 import {
@@ -1260,10 +1259,6 @@ export function FigureGrid({
   if (gapCss !== null) setGridVar("--met-figure-gap", gapCss);
 
   const captionHtml = useCaptionHtml(title, caption, captionStyle);
-  const captionMightNeedMath = mightContainMath(
-    `${title ?? ""} ${caption ?? ""} ${validImages.map((img) => `${img.title ?? ""} ${img.caption ?? ""} ${img.lightboxCaption ?? ""}`).join(" ")}`,
-  );
-  useMathPreload(captionMightNeedMath);
 
   // Only lightbox-participating entries, in order - the same array
   // lightboxImages below is built from, so `current` (whichever one is

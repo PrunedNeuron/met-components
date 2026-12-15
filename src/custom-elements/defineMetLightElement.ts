@@ -3,7 +3,10 @@ import {
   type PropContractEntry,
   shouldReflectToAttribute,
 } from "../contracts/componentContract";
-import { scanDelimitedMathOnConnect } from "../shared/delimiterMath";
+import {
+  disconnectDelimitedMath,
+  scanDelimitedMathOnConnect,
+} from "../shared/delimiterMath";
 import {
   buildContractAttributeTable,
   parseContractAttribute,
@@ -214,6 +217,7 @@ function createMetLightElementConstructor<Props extends object>(
     }
 
     disconnectedCallback(): void {
+      disconnectDelimitedMath(this);
       this.#behavior?.disconnected?.();
     }
 

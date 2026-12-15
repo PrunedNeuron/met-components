@@ -269,7 +269,6 @@ that logic almost certainly belongs in `shared/` instead.**
   declare identically. Spread `FRAME_PROP_CONTRACT` into a new component's
   `*.contract.ts` rather than re-listing props (see §2's "Architecture"
   prose and `src/contracts/componentContract.ts`).
-- **`shared/useMathPreload.ts`** — shared math-engine-warmup pattern.
 - **`components/figure/FigureCore.tsx`** — Figure's presentational half
   (markup only, no hooks/event-dispatch); `Figure.tsx` is the stateful
   wrapper around it. Exists so a future legacy-`images`-array data-item
@@ -354,9 +353,28 @@ and build-time MathML pre-rendering).
   and mhchem's fonts load only for `\ce`/`\pu` — verified via
   `pnpm run check:bundle-size`.
 
+Rich text uses the shared delimiter grammar on eligible DOM text. Caption
+fields, table cells and excluded content form boundaries. Light-DOM prose
+continues watching for edits even when it starts without math. The slider
+sanitizes and links captions independently, then typesets only the slides
+the fade or scroll engine presents. Autoplay can therefore load MathJax
+later. Image warming does not trigger mathematical rendering.
+
+Lightboxes and scholarly previews wait until opened. Previews render plain
+text and isolated React math expressions. They adopt the adaptive stylesheet
+inside the link's shadow root and never register page equations. Figure
+preview truncation extends to the end of a crossing expression.
+
+The build checks module provenance against static imports and Vite preload
+lists. The asset map records the deployed MathJax chunks in `mathAssets`.
+Run `node scripts/measure/perf.mjs /tmp/math.json --math-network --runs 3`
+to compare cold, gzip-compressed response bodies. Set `BROWSER_TEST_DIST`
+to measure a saved build against the same fixtures. Autoplay is off for
+these initial samples and covered separately by the browser tests.
+
 **If touching math rendering, read `src/shared/mathjax/engine.ts` first** —
 it documents why the direct/modular MathJax API is used instead of the
-"combined component" bundles, the `clearMathItemsWithin`/`options.elements`/
+"combined component" bundles, the `options.elements`/
 `reset`/`renderPromise()` recipe, why MathJax's CSS needs `stylesheets.ts`'s
 `updateSheet()` instead of `getSheet()`, and two real bugs fixed there (a
 Vite `new URL(..., import.meta.url)` asset-rewriting gotcha, and a MathJax

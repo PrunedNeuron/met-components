@@ -29,10 +29,6 @@ vi.mock("../../shared/mathjax/engine", () => ({
     );
     return "";
   }),
-  // Also called by shared/useMathPreload.ts on every Figure mount - needs
-  // a mock too, or vitest's module mock complains about the missing
-  // export the moment that effect runs.
-  warmUpEngine: vi.fn().mockResolvedValue(undefined),
 }));
 
 afterEach(() => {

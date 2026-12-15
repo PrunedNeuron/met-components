@@ -234,6 +234,8 @@ const OBSERVED_ATTRIBUTES = [
   "year-suffix",
   "authors",
   "title",
+  "tex",
+  "display",
   "publication-title",
   "container-title",
   "volume",

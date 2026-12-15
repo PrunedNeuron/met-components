@@ -37,7 +37,7 @@ const loadCore = (): Promise<RichCore> =>
  * Once the pipeline has loaded, every table is enhanced regardless.
  */
 const NEEDS_ENHANCEMENT =
-  /\$|\\\(|\\\[|\b[a-z][\w+.-]*:\/\/|\bwww\.|[^\s@]@[^\s@]|\b[\w-]+\.[a-z]{2,}\b/i;
+  /\$|\\\(|\\\[|\\begin\{|\b[a-z][\w+.-]*:\/\/|\bwww\.|[^\s@]@[^\s@]|\b[\w-]+\.[a-z]{2,}\b/i;
 
 type TableHost = HTMLElement & Partial<TableProps>;
 
@@ -399,6 +399,7 @@ class TableBehavior implements LightElementBehavior {
     this.#children.observe(this.#host, { childList: true });
     if (this.#table) {
       this.#children.observe(this.#table, {
+        attributeFilter: ["contenteditable", "data-no-math"],
         childList: true,
         subtree: true,
         characterData: true,
@@ -444,25 +445,43 @@ class TableBehavior implements LightElementBehavior {
       (node instanceof Element ? node : node.parentElement)?.closest(
         "mjx-container, .katex",
       ) != null;
-    const authoredMath = (r: MutationRecord) => {
-      if (insideMath(r.target)) return false;
-      if (r.type === "characterData") {
-        return mightContainMath((r.target as CharacterData).data);
-      }
-      return [...r.addedNodes].some(
-        (n) => n instanceof Text && mightContainMath(n.data),
-      );
-    };
+    const cells = new Set<HTMLTableCellElement>();
     let tableChanged = false;
     let hostChanged = false;
     for (const r of records) {
       if (r.target === this.#host) hostChanged = true;
-      else if (
-        structural(r.addedNodes) ||
-        structural(r.removedNodes) ||
-        authoredMath(r)
-      ) {
+      else if (structural(r.addedNodes) || structural(r.removedNodes))
         tableChanged = true;
+      else if (
+        !insideMath(r.target) &&
+        !(
+          r.type === "childList" &&
+          r.addedNodes.length &&
+          [...r.addedNodes].every(insideMath)
+        )
+      ) {
+        // A single edit can complete a delimiter pair across adjacent
+        // text nodes or a wbr. Check the enclosing cell once per batch.
+        const element =
+          r.target instanceof Element ? r.target : r.target.parentElement;
+        const cell = element?.closest<HTMLTableCellElement>("td,th");
+        if (cell) cells.add(cell);
+        else if (r.type === "attributes") tableChanged = true;
+      }
+    }
+    if (!tableChanged && !hostChanged) {
+      for (const cell of cells) {
+        if (
+          !this.#table?.contains(cell) ||
+          !mightContainMath(cell.textContent ?? "")
+        )
+          continue;
+        if (richCore) {
+          if (richCore.hasMathDelimiter(cell)) richCore.enhanceRichDom(cell);
+        } else {
+          tableChanged = true;
+          break;
+        }
       }
     }
     if (!hostChanged && !tableChanged) return;

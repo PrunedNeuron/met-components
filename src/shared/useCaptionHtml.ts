@@ -4,10 +4,6 @@ import type { CaptionStyle } from "./RichCaption";
 import { buildCaptionHtml } from "./RichCaption";
 import { sanitizeRichText } from "./RichText";
 
-// Re-exported for existing callers (Figure.tsx, FigureGrid.tsx import it
-// from here) - defined in the shared RichText module.
-export { mightContainMath } from "./RichText";
-
 /**
  * Combines title+caption into one sanitized HTML string, memoized on the
  * inputs that actually determine it. Every caption in this project (a

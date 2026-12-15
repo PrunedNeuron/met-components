@@ -1,4 +1,7 @@
 import { useEffect } from "react";
+import { findDelimitedMath } from "./mathDelimiters.mjs";
+import { NO_MATH_SELECTOR } from "./mathDetect";
+import { mathSource, normalizeProse } from "./mathSource";
 
 /**
  * The internal, generic mechanism every inline scholarly leaf component
@@ -62,25 +65,55 @@ export function useScholarHostLabel(
  * back the value those components already computed and published.
  */
 export function extractReadableText(root: Node): string {
-  const parts: string[] = [];
-  const walk = (node: Node): void => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      parts.push(node.textContent ?? "");
-      return;
+  return readableContent(root, false).text;
+}
+
+/** Preserve the eligibility of each run before discarding markup. A literal
+ * code example must never become a formula in the flattened preview. */
+export function readableContent(root: Node, collect = true) {
+  let text = "";
+  const matches: ReturnType<typeof findDelimitedMath> = [];
+  function append(value: string, eligible: boolean) {
+    if (!value) return;
+    if (/^\s/u.test(value) && text && !text.endsWith(" ")) text += " ";
+    const normalized = normalizeProse(value);
+    if (collect && eligible) {
+      for (const match of findDelimitedMath(normalized)) {
+        matches.push({
+          ...match,
+          start: text.length + match.start,
+          end: text.length + match.end,
+        });
+      }
     }
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
-    const element = node as Element;
-    const label = element.getAttribute(SCHOLAR_LABEL_ATTR);
-    if (label !== null) {
-      parts.push(label);
-      return;
-    }
-    for (const child of Array.from(node.childNodes)) {
-      walk(child);
-    }
-  };
-  for (const child of Array.from(root.childNodes)) {
-    walk(child);
+    text += normalized;
+    if (/\s$/u.test(value) && text && !text.endsWith(" ")) text += " ";
   }
-  return parts.join("").replace(/\s+/g, " ").trim();
+  function walk(node: Node, eligible: boolean) {
+    let run = "";
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        run += child.textContent;
+        continue;
+      }
+      if (!(child instanceof Element) || child.localName === "wbr") continue;
+      if (child.localName === "br") {
+        run += " ";
+        continue;
+      }
+      append(run, eligible);
+      run = "";
+      const source = mathSource(child);
+      const label = child.getAttribute(SCHOLAR_LABEL_ATTR);
+      if (source !== undefined) append(source, eligible);
+      else if (label !== null) append(label, false);
+      else walk(child, eligible && !child.matches(NO_MATH_SELECTOR));
+    }
+    append(run, eligible);
+  }
+  walk(
+    root,
+    collect && !(root instanceof Element && root.closest(NO_MATH_SELECTOR)),
+  );
+  return { text: text.trimEnd(), matches };
 }

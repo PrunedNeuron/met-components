@@ -11,6 +11,8 @@ const found = (text: string) =>
 describe("findDelimitedMath", () => {
   it.each([
     ["costs $5 and $10", []],
+    [String.raw`\$$x$$`, []],
+    [String.raw`\\begin{align}x\\end{align}`, []],
     ["between $5 and $10 dollars", []],
     [
       "$x$ and $5$",

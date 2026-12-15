@@ -11,9 +11,16 @@
 // cards are bare tags until upgrade and the one big layout shift measured is an
 // artifact of the page, not of the components.
 import { spawn } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
+// --math-network uses real fixtures, cold contexts and gzip body sizes.
+const network = process.argv.includes("--math-network");
+const dist =
+  process.env.BROWSER_TEST_DIST ?? "dokuwiki-plugin/metcomponents/dist";
+const assets = network
+  ? JSON.parse(readFileSync(`${dist}/asset-map.json`, "utf8")).mathAssets
+  : [];
 const PORT = 4390;
 const out = process.argv[2];
 const runs = Number(process.argv[process.argv.indexOf("--runs") + 1]) || 5;
@@ -38,29 +45,35 @@ const pageHtml = (
 <body><main style="max-width:72rem;margin:auto">${body}</main>
 <script type="module" src="/met-components.js"></script></body></html>`;
 
-const scenarios = {
-  "cards-12": pageHtml(
-    `<met-card-grid min-card-width="220" gap="28" card-defaults='{"variant":"flush","imageHeight":200,"hoverEffect":"lift zoom","loadAnimation":"fade-up"}'>${cards(12)}</met-card-grid>`,
-  ),
-  "cards-60": pageHtml(
-    `<met-card-grid min-card-width="220" gap="28">${cards(60)}</met-card-grid>`,
-  ),
-  "cards-200": pageHtml(
-    `<met-card-grid min-card-width="220" gap="28">${cards(200)}</met-card-grid>`,
-  ),
-  "math-inline-25": pageHtml(
-    `<p>${Array.from({ length: 25 }, (_, i) => `<met-math tex="sZ_{\\mathrm{DR_{max}}}+${i}\\,\\mathrm{m}"></met-math>`).join(" and ")}</p>`,
-  ),
-  "math-display": pageHtml(
-    `<met-math display tex="\\begin{aligned} a &= b+c \\\\ d &= \\frac{e}{f} \\end{aligned}"></met-math>`,
-  ),
-  "no-math-page": pageHtml("<p>No math here.</p>"),
-};
+const scenarios = network
+  ? { slider: null, "math-demand": null, "scholar-math": null, math: null }
+  : {
+      "cards-12": pageHtml(
+        `<met-card-grid min-card-width="220" gap="28" card-defaults='{"variant":"flush","imageHeight":200,"hoverEffect":"lift zoom","loadAnimation":"fade-up"}'>${cards(12)}</met-card-grid>`,
+      ),
+      "cards-60": pageHtml(
+        `<met-card-grid min-card-width="220" gap="28">${cards(60)}</met-card-grid>`,
+      ),
+      "cards-200": pageHtml(
+        `<met-card-grid min-card-width="220" gap="28">${cards(200)}</met-card-grid>`,
+      ),
+      "math-inline-25": pageHtml(
+        `<p>${Array.from({ length: 25 }, (_, i) => `<met-math tex="sZ_{\\mathrm{DR_{max}}}+${i}\\,\\mathrm{m}"></met-math>`).join(" and ")}</p>`,
+      ),
+      "math-display": pageHtml(
+        `<met-math display tex="\\begin{aligned} a &= b+c \\\\ d &= \\frac{e}{f} \\end{aligned}"></met-math>`,
+      ),
+      "no-math-page": pageHtml("<p>No math here.</p>"),
+    };
 
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 const server = spawn("node", ["scripts/serve-browser-test-fixtures.mjs"], {
-  env: { ...process.env, BROWSER_TEST_PORT: String(PORT) },
+  env: {
+    ...process.env,
+    BROWSER_TEST_PORT: String(PORT),
+    BROWSER_TEST_GZIP: network ? "1" : "",
+  },
   stdio: "ignore",
 });
 await new Promise((r) => setTimeout(r, 1500));
@@ -97,18 +110,31 @@ try {
         }).observe({ type: "longtask", buffered: true });
       });
       const t0 = Date.now();
-      await page.goto(`http://localhost:${PORT}/perf.html`, {
-        waitUntil: "load",
-      });
-      await page.waitForFunction(
-        () =>
-          [...document.querySelectorAll("*")]
-            .filter((e) => e.localName.startsWith("met-"))
-            .every((e) => customElements.get(e.localName)),
-        null,
-        { timeout: 30000 },
+      await page.goto(
+        `http://localhost:${PORT}/${network ? name : "perf"}.html`,
+        {
+          waitUntil: "load",
+        },
       );
-      await page.waitForTimeout(800);
+      if (!network)
+        await page.waitForFunction(
+          () =>
+            [...document.querySelectorAll("*")]
+              .filter((e) => e.localName.startsWith("met-"))
+              .every((e) => customElements.get(e.localName)),
+          null,
+          { timeout: 30000 },
+        );
+      if (network) {
+        await page.waitForLoadState("networkidle");
+        if (name === "math")
+          await page.locator("#inline mjx-container").waitFor();
+        if (name === "math-demand")
+          await page
+            .locator("#slides[data-ready] met-slide[data-active]")
+            .first()
+            .waitFor({ state: "attached" });
+      } else await page.waitForTimeout(800);
       const upgradedMs = Date.now() - t0;
       const m = await page.evaluate(() => ({
         ...window.__m,
@@ -129,6 +155,35 @@ try {
           x.value,
         ]),
       );
+      if (network)
+        Object.assign(
+          m,
+          await page.evaluate((files) => {
+            const resources = [
+              ...performance.getEntriesByType("navigation"),
+              ...performance.getEntriesByType("resource"),
+            ];
+            const math = resources.filter(
+              (e) =>
+                e.name.includes("/mathjax-fonts/") ||
+                (files
+                  ? files.some((f) => e.name.endsWith(`/${f}`))
+                  : /\/chunks\/(engine-|chtml-|FontData-)/.test(e.name)),
+            );
+            const bytes = (entries, re) =>
+              entries.reduce(
+                (total, e) => total + (re.test(e.name) ? e.encodedBodySize : 0),
+                0,
+              );
+            return {
+              mathRequests: math.length,
+              mathJS: bytes(math, /\.js$/),
+              mathFonts: bytes(math, /\.woff2$/),
+              totalJS: bytes(resources, /\.js$/),
+              totalBytes: bytes(resources, /./),
+            };
+          }, assets),
+        );
       samples.push({
         ...m,
         upgradedMs,

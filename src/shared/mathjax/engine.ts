@@ -110,17 +110,11 @@ function ensureEngine(): Promise<Engine> {
       tex,
       fontBase: new URL("../../", `${font.fontURL}/`).href,
     };
-  })();
+  })().catch((error) => {
+    enginePromise = null;
+    throw error;
+  });
   return enginePromise;
-}
-
-/**
- * Kicks off the one-time engine setup (TeX/CHTML init plus the configured
- * font module) ahead of time, without rendering anything - so the first
- * real render doesn't pay this cost cold.
- */
-export function warmUpEngine(): Promise<void> {
-  return ensureEngine().then(() => undefined);
 }
 
 /** Cumulative CSS for whatever math has been typeset so far on the page. */
@@ -358,12 +352,12 @@ export async function scanTexNumbering(
 }
 
 /**
- * Scans `el` for math delimiters and typesets them in place - used by
+ * Typesets the eligible ranges supplied by the rich-text pipeline, used by
  * RichCaption.tsx for caption HTML mixing prose and math. Returns the
  * updated cumulative CSS, or `null` without touching `el` when
  * `isCurrent()` is false by the time the queued render runs.
  *
- * The clearMathItemsWithin/options.elements/reset/renderPromise sequence
+ * The options.elements/reset/renderPromise sequence
  * mirrors what MathJax's own combined bundles do internally for
  * `typesetPromise`, run by hand here so it targets this file's shared
  * document/CHTML instance. Wrapped in `document.whenReady()` rather than
@@ -373,10 +367,17 @@ export async function scanTexNumbering(
  */
 export async function renderMathInScope(
   el: HTMLElement,
-  isCurrent: () => boolean = () => true,
+  isCurrent: () => boolean,
+  matches: {
+    range: Range;
+    source: string;
+    original: string;
+    eligible: () => boolean;
+  }[],
+  committed?: () => void,
 ): Promise<string | null> {
   const engine = await ensureEngine();
-  await preparePackages(engine, el.textContent ?? "");
+  await preparePackages(engine, matches.map((m) => m.source).join("\n"));
   let obsolete = false;
   await engine.document.whenReady(async () => {
     // Checked when this queued call actually runs, not when it was made:
@@ -389,10 +390,51 @@ export async function renderMathInScope(
     // Caption math numbers on its own, from (1), and doesn't take part in
     // the page's equation numbering.
     prepareTags(engine);
-    engine.document.clearMathItemsWithin([el]);
-    engine.document.options.elements = [el];
+    // Stage only approved expressions. Scanning the original root again
+    // would reinterpret prices, excluded regions and stale content.
+    const inputs = matches.map(({ source }) => {
+      const input = document.createElement("span");
+      input.textContent = source;
+      return input;
+    });
+    engine.document.options.elements = inputs;
     engine.document.reset();
-    await engine.document.renderPromise();
+    try {
+      await engine.document.renderPromise();
+      if (!isCurrent()) {
+        obsolete = true;
+        return;
+      }
+      for (let i = matches.length - 1; i >= 0; i--) {
+        const match = matches[i];
+        const output = inputs[i]?.querySelector("mjx-container");
+        if (
+          !match ||
+          !output ||
+          !match.eligible() ||
+          !el.contains(match.range.commonAncestorContainer) ||
+          match.range.toString() !== match.original
+        )
+          continue;
+        output.setAttribute("data-tex", match.source);
+        match.range.deleteContents();
+        // An inline (non-atomic) nowrap parent keeps following punctuation
+        // attached to the atomic CHTML box without changing clipboard text.
+        if (output.hasAttribute("display")) match.range.insertNode(output);
+        else {
+          const inline = document.createElement("span");
+          inline.style.whiteSpace = "nowrap";
+          inline.append(output);
+          match.range.insertNode(inline);
+        }
+      }
+      committed?.();
+    } finally {
+      // Output has moved into live ranges, so clearing by input subtree
+      // would retain those DOM nodes in the shared document.
+      engine.document.clear();
+      engine.document.options.elements = [];
+    }
   });
   return obsolete ? null : currentCss(engine);
 }

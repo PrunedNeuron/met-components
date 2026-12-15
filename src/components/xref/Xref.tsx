@@ -108,11 +108,11 @@ export function Xref({
   const title = titleRaw ? toPlainText(titleRaw) : undefined;
   const captionRaw =
     descriptor?.caption || figure?.getAttribute("caption") || undefined;
-  const plainCaption = captionRaw ? toPlainText(captionRaw) : undefined;
-  const caption =
-    plainCaption && plainCaption.length > 240
-      ? `${plainCaption.slice(0, 237).trimEnd()}…`
-      : plainCaption;
+  const body = figure?.querySelector(':scope > [slot="caption"]');
+  // A body descriptor is already plain text. Parsing it as markup again
+  // would discard literal text and decode entities twice.
+  const caption = body ? captionRaw : captionRaw && toPlainText(captionRaw);
+  const captionSource = body ?? captionRaw;
   const source = descriptor?.src || figure?.getAttribute("src") || undefined;
   const image = source && isSafeUrl(source, true) ? source : undefined;
   const equationNumber =
@@ -150,11 +150,13 @@ export function Xref({
             kind: "figure" as const,
             label: title || "Figure",
             title,
+            titleSource: titleRaw,
+            captionSource,
             caption,
             image,
           }
         : undefined,
-    [isFigure, title, caption, image],
+    [isFigure, title, titleRaw, caption, captionSource, image],
   );
 
   useScholarHostLabel(hostEl, targetId ? label : undefined);

@@ -7,6 +7,15 @@ import {
 } from "./referenceBody";
 
 describe("body model of authored markup (shared with component.php bodyPiecesFromCalls())", () => {
+  it("preserves TeX comment boundaries and code-point offsets", () => {
+    const body = buildBodyModel(
+      fixtures.math.pieces as Parameters<typeof buildBodyModel>[0],
+    );
+    expect(body).toEqual(fixtures.math.expected);
+    expect(bodyFingerprint(body, 1)).not.toBe(
+      bodyFingerprint({ ...body, text: body.text.replaceAll("\n", " ") }, 1),
+    );
+  });
   for (const fixture of fixtures.cases) {
     it(fixture.name, () => {
       const host = document.createElement("div");

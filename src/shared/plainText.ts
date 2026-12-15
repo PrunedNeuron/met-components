@@ -1,4 +1,5 @@
 import { decodeHTML } from "entities/decode";
+import { normalizeProse, protectComparisons } from "./mathSource";
 
 /**
  * Strips HTML markup and decodes entities to produce read-aloud-safe
@@ -61,6 +62,7 @@ function tagName(html: string, start: number): string {
  * A `<` that does not start a tag stays as text, as it does in HTML.
  */
 function stripMarkup(html: string): string {
+  if (!html.includes("<")) return html;
   let out = "";
   let i = 0;
   while (i < html.length) {
@@ -103,5 +105,5 @@ export function toPlainText(html: string): string {
   // Entities are decoded last, after all markup is gone, so an encoded
   // `&lt;b&gt;` reads as the literal text "<b>" - the same as the
   // browser's own textContent would give.
-  return decodeHTML(stripMarkup(html)).replace(/\s+/g, " ").trim();
+  return normalizeProse(decodeHTML(stripMarkup(protectComparisons(html))));
 }

@@ -17,6 +17,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const InContext: Story = exampleStory("cite", "page");
+export const MathPreview: Story = exampleStory("cite", "math-preview");
 export const Modes: Story = exampleStory("cite", "modes");
 export const MultipleReferences: Story = exampleStory("cite", "multiple");
 export const Locators: Story = exampleStory("cite", "locators");

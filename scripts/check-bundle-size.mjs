@@ -142,10 +142,21 @@ for (const file of chunkFiles) {
 const LEAN_TAGS = ["met-table", "met-text", "met-slider", "met-slide"];
 const HEAVY_STATIC =
   /^chunks\/(?:jsx-runtime|RichCaption|RichText|richTextCore|runtimeConfigStore|defineMetElement)-/;
-/** @type {{ entryImports?: string[], entryDeferred?: string[], tags?: Record<string, string[]>, deferredTags?: Record<string, string[]> }} */
+/** @type {{ mathAssets?: string[], entryImports?: string[], entryDeferred?: string[], tags?: Record<string, string[]>, deferredTags?: Record<string, string[]> }} */
 const assetMap = JSON.parse(
   readFileSync(join(DIST_DIR, "asset-map.json"), "utf8"),
 );
+const mathAssets = new Set(assetMap.mathAssets);
+if (!mathAssets.size)
+  fail("Missing MathJax module provenance. Rebuild the production bundle.");
+for (const [entry, files] of Object.entries({
+  bootstrap: assetMap.entryImports,
+  ...assetMap.tags,
+})) {
+  for (const file of files ?? [])
+    if (mathAssets.has(file))
+      fail(`MathJax in server preloads: ${entry} -> ${file}`);
+}
 for (const tag of LEAN_TAGS) {
   const heavy = (assetMap.tags?.[tag] ?? []).filter((c) =>
     HEAVY_STATIC.test(c),
@@ -234,9 +245,7 @@ if (!sliderSheet) {
 }
 
 if (!sawEngineLeak) {
-  console.log(
-    "\nBoth math rendering engines confirmed isolated to their own lazily-loaded chunk(s).",
-  );
+  console.log("\nMathJax isolated from component entries and server preloads.");
 }
 
 // Whole distribution inventory, including compressed transfer estimates.

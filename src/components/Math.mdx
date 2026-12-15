@@ -55,6 +55,13 @@ below.
 
 <VariantGallery name="math" prop="align" of="display" minWidth={260} />
 
+### Sentence punctuation
+
+Keep the period directly after the closing delimiter, as in
+`The radius is $r$.` Inline math stays with its following punctuation when
+a line wraps. The period remains part of the sentence when you copy the
+formula as LaTeX. Display equations occupy their own line.
+
 ## Specification
 
 ### Attributes
@@ -240,12 +247,15 @@ Inside any component that holds text (cards, sections, text, tabs, tables,
 captions), delimited LaTeX is math: `$...$` and `\(...\)` inline, `$$...$$`,
 `\[...\]` and `\begin{equation}` (and the other display environments)
 as display. `$` follows pandoc's rule, so "between $5 and $10" stays text;
-write `\$` for a literal dollar sign. Code, preformatted text and
-`data-no-math` regions are never scanned.
+write `\$` for a literal dollar sign. Link text can contain formulas.
+Code, preformatted text, editable regions and `data-no-math` regions
+keep literal delimiters. In a multiline expression a newline ends a TeX
+`%` comment, including in reference titles and figure previews.
 
 The DokuWiki plugin converts delimiters on the server (so they are
 pre-rendered and crawlable); the browser converts content that did not come
-through it, and only loads that code when a page has delimited math. The
+through it. The lightweight scanner watches for edits. MathJax loads when
+an eligible expression needs rendering. The
 plugin setting `math_delimiters` picks where this applies: `components`
 (default, inside met-components only, so wiki text and another math plugin
 are unaffected), `everywhere`, or `off` (in the browser too). `data-no-math`

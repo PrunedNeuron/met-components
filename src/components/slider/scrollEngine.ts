@@ -67,6 +67,7 @@ export function createScrollEngine(opts: EngineOptions): Engine {
         if (entry.intersectionRatio >= VISIBLE_RATIO) visible.add(i);
         else visible.delete(i);
       }
+      opts.onVisible?.(visible);
       if (target === null) {
         report(true);
         return;

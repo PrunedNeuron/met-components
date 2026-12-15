@@ -34,14 +34,13 @@ import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
 import { readFallbackImage } from "../../shared/responsiveImage";
 import { isSafeSrcset, isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
-import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
+import { useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useDiagnostic } from "../../shared/useDiagnostic";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useFigureCaptionBody } from "../../shared/useFigureCaptionBody";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { DEFAULT_MAX_ZOOM } from "../../shared/useLightboxZoom";
-import { useMathPreload } from "../../shared/useMathPreload";
 import { FigureCore } from "./FigureCore";
 
 // Pure layout/style modifiers ONLY - static, not tied to any interaction.
@@ -676,10 +675,6 @@ export function Figure({
     hasBodyCaption ? "" : caption,
     captionStyle,
   );
-  const captionMightNeedMath = mightContainMath(
-    `${title ?? ""} ${effectiveCaption ?? ""} ${lightboxCaption ?? ""}`,
-  );
-  useMathPreload(captionMightNeedMath);
 
   // lightboxCaption="false" or hideLightboxCaption=true always hides it;
   // otherwise it's shown only when explicitly opted back in (see the

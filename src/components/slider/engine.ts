@@ -15,6 +15,7 @@ export type EngineOptions = {
   track: HTMLElement;
   slides: readonly HTMLElement[];
   /** The engine saw the active slide change - `user` when it was not asked to. */
+  onVisible?(indices: ReadonlySet<number>): void;
   onIndex(index: number, byUser: boolean): void;
   /** A swipe/wheel asked for the neighbouring slide (fade engine only). */
   onStep(direction: 1 | -1): void;

@@ -1,6 +1,7 @@
 import { version as RULES_VERSION } from "./bibliographyProfiles.json";
 import { displayUrl, doiDisplayUrl, doiUrl, normalizeDoi } from "./doi";
 import { type ExtractMode, resolveExtractMode } from "./extractMode";
+import { normalizeProse } from "./mathSource";
 import {
   type BodyModel,
   bodyFingerprint,
@@ -129,19 +130,7 @@ export const GENERATED_REFERENCE_ATTRIBUTE = "data-met-reference-generated";
 export function referenceAuthoredBodyText(
   element: Element,
 ): string | undefined {
-  return collapseWhitespace(
-    authoredBodyNodes(element)
-      .filter(
-        (node) =>
-          node.nodeType !== Node.COMMENT_NODE &&
-          !(
-            node instanceof Element &&
-            node.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE)
-          ),
-      )
-      .map((node) => node.textContent ?? "")
-      .join(""),
-  );
+  return referenceBodyModel(element).text || undefined;
 }
 
 /**
@@ -371,7 +360,7 @@ export function decideReferenceContent(
 const collapseWhitespace = (
   value: string | null | undefined,
 ): string | undefined => {
-  const normalized = value?.replace(/\s+/g, " ").trim();
+  const normalized = value && normalizeProse(value);
   return normalized || undefined;
 };
 

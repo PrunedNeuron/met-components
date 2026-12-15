@@ -141,3 +141,30 @@ describe("scanDelimitedMathOnConnect", () => {
     expect(maths(nested)).toEqual([["A", false]]);
   });
 });
+
+it("observes initially plain prose and respects exclusions on updates", async () => {
+  const el = root("<span data-no-math>pending</span>");
+  scanDelimitedMathOnConnect(el, FLOW);
+  await settle();
+  const span = el.querySelector("span");
+  if (!span) throw new Error("Missing span");
+  span.textContent = "$x$";
+  await settle();
+  expect(maths(el)).toEqual([]);
+  span.removeAttribute("data-no-math");
+  await settle();
+  expect(maths(el)).toEqual([["x", false]]);
+});
+
+it("rechecks nested owners when their ancestor becomes eligible", async () => {
+  const outer = root("<div data-no-math><met-text>$x$</met-text></div>");
+  const inner = outer.querySelector<HTMLElement>("met-text");
+  if (!inner) throw new Error("Missing inner component");
+  scanDelimitedMathOnConnect(outer, FLOW);
+  scanDelimitedMathOnConnect(inner, FLOW);
+  await settle();
+  expect(maths(inner)).toEqual([]);
+  inner.parentElement?.removeAttribute("data-no-math");
+  await settle();
+  expect(maths(inner)).toEqual([["x", false]]);
+});
