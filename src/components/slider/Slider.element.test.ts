@@ -67,6 +67,22 @@ const active = (s: HTMLElement) =>
   );
 
 describe("<met-slider>", () => {
+  it("renumbers its own slide names when the slides change, never an authored one", async () => {
+    const s = mount();
+    const track = s.querySelector(".met-slider__track") as HTMLElement;
+    const slides = [...s.querySelectorAll("met-slide")];
+    slides[0]?.setAttribute("aria-label", "Radar at Bonn");
+    slides[2]?.remove();
+    track.append(slides[0] as Element);
+    await vi.waitFor(() =>
+      expect(
+        [...s.querySelectorAll("met-slide")].map((x) =>
+          x.getAttribute("aria-label"),
+        ),
+      ).toEqual(["1 of 2", "Radar at Bonn"]),
+    );
+  });
+
   it("builds slide markup, roles and controls in place", () => {
     const s = mount();
     expect(s.getAttribute("role")).toBe("region");

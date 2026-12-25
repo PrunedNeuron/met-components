@@ -430,6 +430,20 @@ describe("<met-card-grid> synchronization cost", () => {
     expect(insert).toHaveBeenCalledTimes(1);
   });
 
+  it("restores the authored order when the sort is switched off", async () => {
+    const { grid } = await act(async () => sortedGrid([1, 3, 2]));
+    await act(async () => {
+      document.body.appendChild(grid);
+      await flushMutations();
+    });
+    expect(order(grid)).toEqual(["c1", "c2", "c0"]);
+    await act(async () => {
+      grid.setAttribute("sort", "none");
+      await flushMutations();
+    });
+    expect(order(grid)).toEqual(["c0", "c1", "c2"]);
+  });
+
   it("observes each card's sort key once, not again on every sync", async () => {
     const observe = vi.spyOn(MutationObserver.prototype, "observe");
     const sortKeyObserves = () =>

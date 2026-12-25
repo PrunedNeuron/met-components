@@ -323,6 +323,18 @@ describe("<met-table>", () => {
     expect(typesetMath).toHaveBeenCalledTimes(1);
   });
 
+  it("makes a table that only scrolls down (max-height) reachable from the keyboard", () => {
+    const el = mount({ "max-height": "200" });
+    const frame = el.querySelector(".met-table__scroll") as HTMLElement;
+    expect(frame.hasAttribute("tabindex")).toBe(false);
+    Object.defineProperty(frame, "scrollHeight", { value: 900 });
+    Object.defineProperty(frame, "clientHeight", { value: 200 });
+    el.setAttribute("scroll-label", "Stations");
+    expect(frame.getAttribute("tabindex")).toBe("0");
+    expect(frame.getAttribute("role")).toBe("region");
+    expect(frame.getAttribute("aria-label")).toBe("Stations");
+  });
+
   it("drops the stale aria-labelledby when the caption is removed from an overflowing frame", () => {
     const el = mount({ caption: "Peak" });
     const frame = el.querySelector(".met-table__scroll") as HTMLElement;

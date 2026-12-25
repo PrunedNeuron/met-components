@@ -159,7 +159,10 @@ export function FigureCore({
       className="met-figure__media"
       part="media"
       ref={triggerRef as Ref<HTMLButtonElement>}
-      aria-label="View larger image"
+      // Names the image too: a button's `aria-label` replaces its content,
+      // so a bare "View larger image" kept the picture's alternative text
+      // from every screen reader.
+      aria-label={alt ? `View larger image: ${alt}` : "View larger image"}
       onClick={onOpen}
     >
       {mediaContent}

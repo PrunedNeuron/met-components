@@ -1,6 +1,8 @@
 import {
   createReadStream,
   existsSync,
+  mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -76,6 +78,10 @@ function mathjaxFontAssets(): Plugin {
           : null;
         if (!asset) return next();
         res.setHeader("Content-Type", asset.contentType);
+        if (asset.contentType === "text/javascript") {
+          res.end(dynamicFontModule(readFileSync(asset.filePath, "utf8")));
+          return;
+        }
         createReadStream(asset.filePath)
           .on("error", (err) => next(err))
           .pipe(res);
@@ -90,13 +96,18 @@ function mathjaxFontAssets(): Plugin {
       if (!font) return;
       const destBase = resolve(outDir, "mathjax-fonts", font.mathFont);
       rmSync(destBase, { recursive: true, force: true });
-      for (const sub of ["woff2", "dynamic"]) {
-        await cpAsync(
-          resolve(font.pkgDir, "chtml", sub),
-          resolve(destBase, sub),
-          {
-            recursive: true,
-          },
+      await cpAsync(
+        resolve(font.pkgDir, "chtml", "woff2"),
+        resolve(destBase, "woff2"),
+        { recursive: true },
+      );
+      const dynamicSrc = resolve(font.pkgDir, "chtml", "dynamic");
+      const dynamicDest = resolve(destBase, "dynamic");
+      mkdirSync(dynamicDest, { recursive: true });
+      for (const file of readdirSync(dynamicSrc)) {
+        writeFileSync(
+          resolve(dynamicDest, file),
+          dynamicFontModule(readFileSync(resolve(dynamicSrc, file), "utf8")),
         );
       }
       // mhchem's arrow glyphs: fetched only by a page whose math uses
@@ -113,6 +124,18 @@ function mathjaxFontAssets(): Plugin {
       );
     },
   };
+}
+
+/**
+ * One of a font package's `chtml/dynamic/*.js` glyph files as an ES module.
+ * They are written for MathJax's own combined bundles and read everything
+ * from a global `MathJax`, which this project's direct-API engine never
+ * creates (and which could be a wiki's own, different MathJax). Wrapped so
+ * the engine hands each file the few modules it needs instead - see
+ * `loadDynamicFont` in shared/mathjax/fonts.ts.
+ */
+export function dynamicFontModule(source: string): string {
+  return `export default (MathJax) => {\n${source}\n};\n`;
 }
 
 const FONT_ASSET_PREFIX = "/src/shared/mathjax-fonts/";

@@ -61,8 +61,9 @@ test.describe("accessibility", () => {
     const focusReturned = await page.evaluate(() => {
       const host = document.querySelector("met-figure") as HTMLElement;
       return (
-        host.shadowRoot?.activeElement?.getAttribute("aria-label") ===
-        "View larger image"
+        host.shadowRoot?.activeElement
+          ?.getAttribute("aria-label")
+          ?.startsWith("View larger image") ?? false
       );
     });
     expect(focusReturned).toBe(true);

@@ -20,7 +20,7 @@ import {
   MATH_NUMBERING,
   MATH_PACKAGES,
 } from "../mathConfig";
-import { loadMathFont } from "./fonts";
+import { dynamicFontLoader, loadMathFont } from "./fonts";
 import { packagesUsedBy, registerPackages } from "./optionalPackages.mjs";
 import { texOptions, UNDEFINED_ATTRIBUTE } from "./texSetup.mjs";
 
@@ -62,6 +62,9 @@ function ensureEngine(): Promise<Engine> {
   if (enginePromise) return enginePromise;
   enginePromise = (async () => {
     const font = await loadMathFont(MATH_FONT);
+    // Without this MathJax cannot fetch any glyph outside the font's base
+    // set and falls back to a system font with guessed metrics.
+    mathjax.asyncLoad = dynamicFontLoader(MATH_FONT, font.FontClass);
 
     const adaptor = browserAdaptor();
     RegisterHTMLHandler(adaptor);

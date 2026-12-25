@@ -40,6 +40,9 @@ function pageFragment(): string {
   }
 }
 
+/** A slide's generated accessible name. */
+const POSITION_LABEL = /^\d+ of \d+$/;
+
 /** Something inside a slide that already gives the strip a keyboard stop. */
 const FOCUSABLE_IN_SLIDE =
   'a[href], button, input, select, textarea, summary, iframe, [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
@@ -250,7 +253,7 @@ export class SliderBehavior implements LightElementBehavior {
 
   goTo(index: number, reason: Reason): void {
     const engine = this.#engine;
-    if (!engine) return;
+    if (!engine || !Number.isFinite(index)) return;
     const target = Math.min(Math.max(0, Math.trunc(index)), engine.pages() - 1);
     this.#reason = reason;
     this.#announce = reason === "user";
@@ -301,7 +304,10 @@ export class SliderBehavior implements LightElementBehavior {
       slide.dataset.index = String(i);
       if (!slide.hasAttribute("role")) slide.setAttribute("role", "group");
       slide.setAttribute("aria-roledescription", "slide");
-      if (!slide.hasAttribute("aria-label")) {
+      // Written here or by the server ("2 of 5"), so it follows a slide that
+      // is added, removed or moved; an authored label is left alone.
+      const name = slide.getAttribute("aria-label");
+      if (name === null || POSITION_LABEL.test(name)) {
         slide.setAttribute("aria-label", `${i + 1} of ${count}`);
       }
       slide
