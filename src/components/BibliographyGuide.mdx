@@ -106,6 +106,11 @@ also reads:
 - particles (*von*, *de*), suffixes (*Jr.*), hyphenated initials and
   organisations as authors;
 - a year with a letter (`2016a`);
+- lists with a slip in them: missing or repeated initials (`Myers, P. Huber,
+  and U. Wolf`), `and co-authors`, a group's name after `et al.`, unusual
+  punctuation after the year (`1992b.:`). The fields are used for citations
+  and exports, and the entry keeps its own wording (`authors-irregular`,
+  `year-irregular`);
 - titles that contain commas or colons;
 - `volume(issue)`, page ranges and article numbers;
 - a volume written after the journal name (`Nature 597`, `Geosci. Model
@@ -304,8 +309,12 @@ reference whose body is the item, read and rendered exactly like a
   kept as written, in place.
 - A listed entry is anonymous. Its anchor is `ref-` and a short hash of
   its text, unique on the page (`-2` for a repeated entry) and the same on
-  every render, but it changes when the text changes. To cite an entry,
-  write it as `<met reference id="...">`.
+  every render, but it changes when the text changes. Cite it by first
+  author and year (`kotsche-2026`); an entry whose authors cannot be read is
+  cited by the words it opens with (`campaign-2023b`).
+- For a page you will come back to, prefer `<met reference id="...">` for
+  each entry: the name to cite is then written beside it, and two works of
+  one author and year stay apart.
 - An ordered list keeps its numbers: if it mixes plain entries with items
   that are kept as written, the whole list stays as written, so no item
   is renumbered.

@@ -696,6 +696,13 @@ The project focuses on secondary ice production, especially in connection with r
 const REPORT_REFERENCES = `  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].
   * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].`;
 
+/** The same entries, each with the id its citations use. */
+const REPORT_ENTRIES = REPORT_REFERENCES.replace(
+  /^ {2}\* (\S)(.*)$/gm,
+  (_item, first: string, rest: string) =>
+    `<met reference id="${first === "K" ? "kotsche-2026" : "maahn-2024"}">${first}${rest}</met>`,
+);
+
 const SECTION_REFERENCES_LIST = `<met project-references>
 ${REPORT_REFERENCES}
 </met>`;
@@ -1018,7 +1025,7 @@ Every particle was imaged by a video in situ snowfall sensor <met cite ref="maah
 <met figure src="${SATELLITE}" alt="Experiment site" title="Figure 1" caption="The main experiment site in the Rocky Mountains." width="640">
 
 <met bibliography>
-${REPORT_REFERENCES}
+${REPORT_ENTRIES}
 </met>
 </met>
 <met tab id="report-2023" label="2023">
@@ -1086,7 +1093,7 @@ export const projectDocs: ComponentDocDescriptor = {
       id: "report",
       title: "Report page",
       description:
-        '`preset="report"` needs only the text: the prose of each tab becomes a justified `project-body`, each bibliography a `project-references`, and the lines after the title the byline. Citations name the author and year.',
+        '`preset="report"` needs only the text: the prose of each tab becomes a justified `project-body`, each bibliography a `project-references`, and the lines after the title the byline. Citations use the ids of the references.',
       markup: REPORT_PAGE,
     },
     {
@@ -1156,6 +1163,30 @@ What was found.
       description:
         'What `preset="report"` writes for you, by hand. Both render the same page; this form stays valid, for the page that needs one part different.',
       markup: REPORT_PAGE_LONG,
+    },
+    {
+      id: "report-references",
+      title: "References and citations",
+      description:
+        "Each reference has a short id, and `ref` names it. Both tabs list the same paper under one id: every citation goes to the entry in its own tab.",
+      markup: `<met project preset="report">
+<met tabs>
+<met tab id="refs-2026" label="2026">
+Riming in complex terrain was studied by <met cite ref="kotsche-2026" mode="narrative">, with images of every particle <met cite ref="maahn-2024">.
+
+<met bibliography>
+${REPORT_ENTRIES}
+</met>
+</met>
+<met tab id="refs-2024" label="2024">
+The snowfall camera was put into service <met cite ref="maahn-2024">.
+
+<met bibliography>
+${REPORT_ENTRIES.split("\n")[1]}
+</met>
+</met>
+</met>
+</met>`,
     },
     {
       id: "report-plain",

@@ -95,6 +95,10 @@ export type ExtractionResult = {
   evidence: {
     convention?: string;
     typeBasis?: string;
+    /** The name and year an entry opens with, when its authors or year
+     * cannot be read: what a citation calls it, never part of the entry. */
+    openingName?: string;
+    openingYear?: string;
     /** With `{ explain: true }`: the best segmentations and their scores. */
     candidates?: Array<{
       score: number;
@@ -121,6 +125,10 @@ const ISSN = pattern("issn", "iu");
 const PMID = pattern("pmid", "u");
 const IDENTIFIER_LABEL = pattern("identifierLabel", "giu");
 const VANCOUVER = pattern("vancouverTail");
+const ANCHOR_IRREGULAR = pattern("anchorIrregular");
+/** A year standing on its own: not in a date, a number or a range. */
+const OPENING_YEAR =
+  /(?<![\d./\u2010-\u2015-])((?:1[5-9]|20)\d{2}[a-z]?)(?![\p{L}\d/\u2010-\u2015-]|\.\d)/u;
 const INITIALS = pattern("initials");
 const COMPACT_INITIALS = pattern("compactInitials");
 const FAMILY_WORD = pattern("familyWord");
@@ -398,7 +406,7 @@ type AuthorParse =
 const AUTHOR_GAP =
   /\s*[,;]?\s*(?:\[(?:\.\.\.|\u2026)\]|\.\.\.|\u2026)\s*[,;]?\s*(?:(?:and|&|und)\s+)?/u;
 
-export function parseAuthorRun(run: string): AuthorParse {
+export function parseAuthorRun(run: string, tolerant = false): AuthorParse {
   // Names left out between named ones: each side is a list of its own,
   // and the gap keeps its place ("…") so no name moves.
   const gap = AUTHOR_GAP.exec(run);
@@ -406,8 +414,8 @@ export function parseAuthorRun(run: string): AuthorParse {
     const left = run.slice(0, gap.index);
     const right = run.slice(gap.index + gap[0].length);
     if (/\p{L}/u.test(left) && /\p{L}{2}/u.test(right)) {
-      const before = parseAuthorRun(left);
-      const after = parseAuthorRun(right);
+      const before = parseAuthorRun(left, tolerant);
+      const after = parseAuthorRun(right, tolerant);
       if (!before || !after) return undefined;
       if ("ambiguous" in before || "ambiguous" in after)
         return { ambiguous: true };
@@ -463,11 +471,20 @@ export function parseAuthorRun(run: string): AuthorParse {
       if (!match) continue;
       let [name, used] = match;
       // A suffix token ("Jr.") right after a name belongs to it.
-      const next = tokens[i + used];
+      let next = tokens[i + used];
       if (next !== undefined && SUFFIXES.has(next) && !name.startsWith("{")) {
         name = `${name}, ${next}`;
         used += 1;
+        next = tokens[i + used];
       }
+      // "J. Bühl, J., and M. Radenz": initials written twice.
+      if (
+        tolerant &&
+        rule === naturalInitials &&
+        next !== undefined &&
+        isInitials(next)
+      )
+        used += 1;
       for (const rest of parses[i + used] as string[][]) {
         const parse = [name, ...rest];
         const key = parse.join("; ");
@@ -477,11 +494,74 @@ export function parseAuthorRun(run: string): AuthorParse {
       }
       if (found.length >= 2) break;
     }
+    // "Myagkov, P. Seifert, ...": the first author's initials are missing.
+    const first = tokens[0] as string;
+    if (
+      tolerant &&
+      i === 0 &&
+      found.length === 0 &&
+      isFamily(first) &&
+      !isInitials(first) &&
+      (tokens.length > 1 || incomplete || !first.includes(" "))
+    )
+      for (const rest of parses[1] as string[][]) found.push([first, ...rest]);
   }
   const complete = parses[0] as string[][];
   if (complete.length === 0) return undefined;
   if (complete.length > 1) return { ambiguous: true };
   return { names: complete[0] as string[], incomplete };
+}
+
+/**
+ * An author list with a slip in it: missing or repeated initials, "and
+ * co-authors", a group's name after "et al.". Undefined when even that has
+ * no single reading.
+ */
+function tolerantAuthorRun(
+  run: string,
+): { names: string[]; incomplete: boolean } | undefined {
+  const text = clean(run)
+    // "S., ..., M. Frech" has lost its commas by now ("S....,").
+    .replace(/\s*\.{3}(?!\.)\s*,?\s*/gu, ", \u2026, ")
+    .replace(/\bet\s+al\.?,?\s+[\p{L}\d].*$/u, "et al.")
+    .replace(
+      /[,;]?\s*(?:and|&|und)\s+(?:co-?authors?|co-?workers|colleagues)\s*[,;.]?$/iu,
+      " et al.",
+    )
+    // "J. -N. Wells", "A-C. Roux".
+    .replace(/(?<!\p{L})(\p{Lu})\.?\s*-\s*(?=\p{Lu}\.)/gu, "$1.-");
+  const parsed = parseAuthorRun(text, true);
+  return parsed && "names" in parsed ? parsed : undefined;
+}
+
+/**
+ * What an entry whose authors cannot be read is cited by: the name it opens
+ * with ("Kuffour et al.", "Scattering database").
+ */
+function openingName(source: string): string {
+  const match = /^[^\p{L}\p{N}]*(\p{L}[^,;:.()[\]@/]*)(.*)$/su.exec(
+    source.replace(/^(?:\[\d+\]|\d+[.)])\s*/u, ""),
+  );
+  if (!match || match[2]?.startsWith("@")) return "";
+  let name = (match[1] as string).trim();
+  let others = false;
+  const etAl = /^(.+?)\s+et\s+al$/u.exec(name);
+  if (etAl) {
+    name = etAl[1] as string;
+    others = true;
+  } else {
+    const rest = /^[,.]\s*\p{Lu}{1,2}(?:[.\s,-]|$)(.*)$/su.exec(match[2] ?? "");
+    others = Boolean(
+      rest && /\p{Lu}\p{Ll}|\b(?:and|und|et\s+al)\b|&/u.test(rest[1] ?? ""),
+    );
+  }
+  const characters = codePoints(name);
+  if (characters.length > 60)
+    name = `${characters
+      .slice(0, 60)
+      .join("")
+      .replace(/\s+\S*$/u, "")}\u2026`;
+  return others ? `${name} et al.` : name;
 }
 
 // ------------------------------------------------------------------ anchors
@@ -1964,9 +2044,41 @@ export function extractReference(
       }
     }
   }
+  // Slips no convention allows: read, but reported, so the entry keeps its
+  // own wording.
+  let irregular = false;
+  if (!(authors && "names" in authors)) {
+    for (const candidate of anchors) {
+      const parsed = tolerantAuthorRun(text.slice(0, candidate.index));
+      if (!parsed) continue;
+      anchor = candidate;
+      authors = parsed;
+      irregular = true;
+      break;
+    }
+  }
+  if (!anchor) {
+    const match = ANCHOR_IRREGULAR.exec(text);
+    const run = match && parseAuthorRun(text.slice(0, match.index));
+    if (match && run && "names" in run) {
+      anchor = {
+        index: match.index,
+        length: match[0].length,
+        convention: "meteo",
+        year: match[1],
+        ...(match[2] ? { suffix: match[2] } : {}),
+      };
+      authors = run;
+      issues.push("year-irregular");
+    }
+  }
   if (!anchor) {
     issues.push("year-not-found");
     residual.push(text);
+    const year = OPENING_YEAR.exec(text);
+    if (year) evidence.openingYear = year[1];
+    const name = openingName(text.slice(0, year?.index));
+    if (name) evidence.openingName = name;
     return done(undefined);
   }
   evidence.convention = anchor.convention;
@@ -1975,11 +2087,15 @@ export function extractReference(
   if (anchor.date) fields.date = anchor.date;
   if (anchor.status) fields.status = anchor.status;
   if (anchor.undated) fields.undated = true;
-  if (authors && "names" in authors) setAuthors(fields, issues, authors);
-  else {
+  if (authors && "names" in authors) {
+    setAuthors(fields, issues, authors);
+    if (irregular) issues.push("authors-irregular");
+  } else {
     // The run is represented by `authors` once the author supplies it;
     // until then the unresolved issue blocks regeneration.
     issues.push("authors-ambiguous");
+    const name = openingName(text.slice(0, anchor.index));
+    if (name) evidence.openingName = name;
   }
   const tail = parseTail(
     text.slice(anchor.index + anchor.length).replace(/\.$/u, ""),

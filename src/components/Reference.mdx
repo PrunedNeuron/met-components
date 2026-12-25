@@ -29,6 +29,12 @@ server, so it is in the page's HTML for search engines and readers without
 JavaScript (see the "Metadata only" preset): "Authors, Year: Title,
 *Journal*, Volume(Issue), Pages, DOI link".
 
+`id` is the name citations use. Keep it short: surname and year
+(`kotsche-2026`, `saadi-2023b`), plus a word from the title when two works
+would share it (`ori-2020-icon`). On a wiki page the same `id` may be used in
+several tabs; the plugin makes the later ones unique (`kotsche-2026-2`), and
+each citation goes to the entry in its own tab.
+
 `content-source` decides what the entry shows. The entry is constructed
 from the fields, whether given as attributes or read from the text, and every
 presentation prop applies when it is constructed:

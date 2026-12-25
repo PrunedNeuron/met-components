@@ -38,35 +38,52 @@ needed to open a different one.
 
 ### References
 
-Write each reference as a list item inside `<met bibliography>`, the way
-you would in a manuscript. Authors, year, title, journal and DOI are read
-from the text. Put the bibliography wherever it belongs in the tab: text
-after it continues normally, and a tab can hold several.
+Give each reference an `id` and write the entry the way you would in a
+manuscript, one per line:
 
-Use `<met reference>` instead when an entry needs something a sentence
-cannot carry, such as a separate link to a PDF. Both kinds can be mixed.
+<Example of="project/report-references" />
+
+The `id` is the name you cite. Use the first author's surname and the
+year, with the year's letter if it has one: `saadi-2023b`. When two works
+would get the same name, add a word from the title: `ori-2020-icon`,
+`ori-2020-snowscatt`.
+
+- Authors, year, title, journal and DOI are read from the text.
+- The same paper can stand in several tabs under the same `id`. Each
+  citation goes to the entry in its own tab.
+- Put the bibliography wherever it belongs in the tab: text after it
+  continues normally, and a tab can hold several.
+
+A plain list (`  * Kötsche, A., …`) works too and needs no ids. It suits a
+draft or a short page. You then cite by author and year, as below.
 
 ### Citations
 
-Cite by first author and year. No reference needs an id for this.
+Write the reference's `id` in `<met cite>`. The label is made for you:
 
 <SpecTable
-  head={["Reference", "Write", "Shows"]}
+  head={["`id` of the reference", "Write", "Shows"]}
   rows={[
-    ["Kötsche, A., M. Maahn, …, 2026", '`<met cite ref="kotsche-2026">`', "(Kötsche et al., 2026)"],
-    ["Frech, M., and T. Seltmann, 2017", '`<met cite ref="frech-seltmann-2017">`', "(Frech and Seltmann, 2017)"],
-    ["Saadi, M., …, 2023b", '`<met cite ref="saadi-2023b">`', "(Saadi et al., 2023b)"],
+    ["`kotsche-2026`", '`<met cite ref="kotsche-2026">`', "(Kötsche et al., 2026)"],
+    ["`kotsche-2026`", '`<met cite ref="kotsche-2026" mode="narrative">`', "Kötsche et al. (2026)"],
+    ["`kotsche-2026`, `saadi-2023b`", '`<met cite ref="kotsche-2026 saadi-2023b">`', "(Kötsche et al., 2026; Saadi et al., 2023b)"],
+    ["`saadi-2023b`", '`<met cite ref="saadi-2023b">`', "(Saadi et al., 2023b)"],
   ]}
 />
 
-- Umlauts can be written either way: `kotsche-2026` and `koetsche-2026`
-  both find Kötsche.
-- The second author is only needed when two works share the first author
-  and year. If a key matches two works, the citation shows the key as
-  written, and an HTML comment in the page source says why.
+Not sure what to write? Press **Preview** in the editor. A citation that
+finds no reference, or more than one, shows a note there with the names you
+can cite in that tab. Readers never see the note.
+
+Without an `id`, `ref` finds an entry by its first author and year:
+
+- `kotsche-2026` and `koetsche-2026` both find Kötsche.
+- If two works share the first author and year, add the second author:
+  `frech-seltmann-2017`.
+- An entry without authors is found by the words it opens with:
+  `campaign-2023b` for "Campaign Second Winter, 2023b".
 - The bibliography that follows in the same tab is searched first, then
-  the rest of the tab, then the whole page.
-- An `id` you give a `<met reference>` keeps working and always wins.
+  the rest of the tab, then the whole page. A written `id` always wins.
 
 [Cite](?path=/docs/components-scientific-cite--docs) covers narrative
 forms, page numbers and several references in one citation.
@@ -120,7 +137,6 @@ Whatever you write yourself wins:
    `preset="report-plain"`, keeping any that differ from the table above.
 2. Remove the `project-body`, `project-references` and byline wrappers,
    and the attributes the preset already sets.
-3. Turn each `<met reference>` that has only an `id` and `doi` into a list
-   item ending with the DOI.
-4. Cite by author and year, and drop `text` where the generated label is
-   the same.
+3. Write each reference on one line with a short `id`, and end the text
+   with the DOI instead of a `doi` attribute.
+4. Cite those ids, and drop `text` where the generated label is the same.

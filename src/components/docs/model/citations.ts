@@ -1,4 +1,5 @@
 import {
+  type AuthorName,
   buildCitationParts,
   type CitationMode,
   parseAuthorName,
@@ -14,10 +15,16 @@ export type CompiledReference = {
 };
 
 type Entry = CompiledReference & {
+  /** The id as authored, before uniqueIds(). */
+  name: string;
+  node: HElement;
   at: number;
   tab: HElement | undefined;
   list: HElement | undefined;
 };
+
+/** A citation that names several works, or none. */
+export type CitationProblem = { target: string; ambiguous: boolean };
 
 type Place = { at: number; tab: HElement | undefined };
 
@@ -31,14 +38,16 @@ const CAPTION_CITE = /<met-cite\b[^<>]*>/g;
 
 /**
  * Citations over the compiled page - inc/citation.php: an author-year key
- * (`ref="kotsche-2025"`) becomes its reference's id, and a citation without
- * its own `text` gets its label before any script runs.
+ * (`ref="kotsche-2025"`) becomes its reference's id, an id that several tabs
+ * use means the one in the citation's own tab, and a citation without its
+ * own `text` gets its label before any script runs. (The edit preview's
+ * notes are the plugin's alone.)
  */
 export function resolveCitations(
   nodes: HNode[],
   ids: ReadonlySet<string>,
   compiled: ReadonlyMap<HElement, CompiledReference>,
-  ambiguousNote: () => HNode,
+  note: (problem: CitationProblem) => HNode,
 ): void {
   const entries: Entry[] = [];
   const cites: { node: HElement; siblings: HNode[]; place: Place }[] = [];
@@ -54,7 +63,14 @@ export function resolveCitations(
       at += 1;
       const place = { at, tab };
       const reference = compiled.get(node);
-      if (reference?.id) entries.push({ ...reference, ...place, list });
+      if (reference?.id)
+        entries.push({
+          ...reference,
+          ...place,
+          list,
+          node,
+          name: reference.id,
+        });
       if (node.tag === "met-cite") cites.push({ node, siblings, place });
       for (const attribute of node.attrs)
         if (attribute[1]?.includes("<met-cite"))
@@ -68,24 +84,32 @@ export function resolveCitations(
   };
   visit(nodes, undefined, undefined);
 
+  uniqueIds(entries, ids);
   const byId = new Map<string, ReferenceMetadata>();
   for (const { id, metadata } of entries)
     if (!byId.has(id)) byId.set(id, metadata);
 
   const withIds = (ref: string, scope: string, place: Place) => {
-    let ambiguous = false;
+    const problems: CitationProblem[] = [];
     let changed = false;
     const out = targets(ref).map((target) => {
-      if (ids.has(target)) return target;
-      const found = find(entries, target, scope, place);
-      if (found === "ambiguous") ambiguous = true;
-      else if (found !== undefined) {
-        changed = true;
-        return found;
+      const named = entries.filter((entry) => entry.name === target);
+      if (named.length === 1 || (named.length === 0 && ids.has(target)))
+        return target;
+      const found = find(
+        entries,
+        named.length > 0 ? named : withKey(entries, target),
+        scope,
+        place,
+      );
+      if (found === undefined || found === "ambiguous") {
+        problems.push({ target, ambiguous: found === "ambiguous" });
+        return target;
       }
-      return target;
+      changed = true;
+      return found.id;
     });
-    return { ref: changed ? out.join(" ") : ref, ambiguous };
+    return { ref: changed ? out.join(" ") : ref, problems };
   };
 
   for (const { node, siblings, place } of cites) {
@@ -100,8 +124,12 @@ export function resolveCitations(
     // Caption bodies carry no fallback of their own (compileInlineCaptionBody()).
     if (node.children.length > 0)
       node.children = label(node, targets(result.ref), byId) ?? node.children;
-    if (result.ambiguous && node.children.length > 0)
-      siblings.splice(siblings.indexOf(node) + 1, 0, ambiguousNote());
+    if (entries.length > 0 && node.children.length > 0)
+      siblings.splice(
+        siblings.indexOf(node) + 1,
+        0,
+        ...result.problems.map(note),
+      );
   }
   for (const { attribute, place } of captions)
     attribute[1] = (attribute[1] ?? "").replace(CAPTION_CITE, (tag) => {
@@ -111,6 +139,27 @@ export function resolveCitations(
         (_match, ref: string) => ` ref="${withIds(ref, scope, place).ref}"`,
       );
     });
+}
+
+/** Gives a reference whose id was used before its own: `id-2`, `id-3`. */
+function uniqueIds(entries: Entry[], ids: ReadonlySet<string>): void {
+  const taken = new Set(ids);
+  const next = new Map<string, number>();
+  for (const entry of entries) {
+    let n = next.get(entry.name);
+    if (n === undefined) {
+      next.set(entry.name, 2);
+      continue;
+    }
+    while (taken.has(`${entry.name}-${n}`)) n += 1;
+    next.set(entry.name, n + 1);
+    entry.id = `${entry.name}-${n}`;
+    entry.metadata = { ...entry.metadata, id: entry.id };
+    taken.add(entry.id);
+    entry.node.attrs = entry.node.attrs.map(([name, value]) =>
+      name === "id" ? [name, entry.id] : [name, value],
+    );
+  }
 }
 
 const link = (id: string, value: string): HNode =>
@@ -148,17 +197,21 @@ function label(
   );
 }
 
-function find(
-  entries: readonly Entry[],
-  key: string,
-  scope: string,
-  { at, tab }: Place,
-): string | "ambiguous" | undefined {
+/** The references an author-year key could name. */
+function withKey(entries: readonly Entry[], key: string): Entry[] {
   const wanted = [slug(key, PLAIN), slug(key, EXPANDED)];
-  const matches = entries.filter((entry) => {
+  return entries.filter((entry) => {
     const keys = keysOf(entry.metadata);
     return wanted.some((form) => keys.has(form));
   });
+}
+
+function find(
+  entries: readonly Entry[],
+  matches: readonly Entry[],
+  scope: string,
+  { at, tab }: Place,
+): Entry | "ambiguous" | undefined {
   const next = entries.find((entry) => entry.at > at && entry.tab === tab);
   const levels: ((entry: Entry) => boolean)[] = [
     (entry) =>
@@ -173,7 +226,7 @@ function find(
     if (!first) continue;
     if (here.some((entry) => !sameWork(first.metadata, entry.metadata)))
       return "ambiguous";
-    return /[\s,"'<>&]/.test(first.id) ? undefined : first.id;
+    return /[\s,"'<>&]/.test(first.id) ? undefined : first;
   }
   return undefined;
 }
@@ -227,21 +280,31 @@ function keysOf(metadata: ReferenceMetadata): Set<string> {
     .filter((entry) => entry !== "" && entry !== "\u2026")
     .map(parseAuthorName)
     .slice(0, 3);
-  if (names.length === 0 && metadata.authorShort)
-    names.push({ family: metadata.authorShort });
-  const { year } = metadata;
+  // The name the entry opens with, in full or its first word:
+  // "campaign-second-winter-2023b", "campaign-2023b".
+  const opening = (metadata.openingName ?? "").replace(/ et al\.$/u, "");
+  const lists: AuthorName[][] =
+    names.length > 0
+      ? [names]
+      : metadata.authorShort
+        ? [[{ family: metadata.authorShort }]]
+        : opening
+          ? [[{ family: opening }], [{ family: opening.split(" ")[0] ?? "" }]]
+          : [];
+  const year = metadata.year ?? metadata.openingYear;
   const years = year
     ? [`${year}${metadata.yearSuffix ?? ""}`, year]
     : [metadata.status || "nd"];
   const keys = new Set<string>();
   for (const spelling of [PLAIN, EXPANDED])
-    for (const particle of [true, false]) {
-      let author = "";
-      for (const name of names) {
-        const lead = particle && name.particle ? `${name.particle} ` : "";
-        author += `${slug(`${lead}${name.family}`, spelling)}-`;
-        for (const label of years) keys.add(author + slug(label, spelling));
+    for (const particle of [true, false])
+      for (const list of lists) {
+        let author = "";
+        for (const name of list) {
+          const lead = particle && name.particle ? `${name.particle} ` : "";
+          author += `${slug(`${lead}${name.family}`, spelling)}-`;
+          for (const label of years) keys.add(author + slug(label, spelling));
+        }
       }
-    }
   return keys;
 }

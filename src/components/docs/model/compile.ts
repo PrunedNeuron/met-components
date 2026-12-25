@@ -2573,10 +2573,16 @@ export function compile(source: DocDocument | DocNode): CompileResult {
     compiler.takenReferenceIds.add(id);
   const nodes =
     "blocks" in doc ? compiler.blocks(doc.blocks) : compiler.node(doc);
-  resolveCitations(nodes, compiler.takenReferenceIds, compiler.references, () =>
-    diagnosticComment(
-      '"met cite": the author and year match more than one reference here. Add the second author ("frech-seltmann-2017") or cite the reference\'s own id.',
-    ),
+  resolveCitations(
+    nodes,
+    compiler.takenReferenceIds,
+    compiler.references,
+    ({ target, ambiguous }) =>
+      diagnosticComment(
+        ambiguous
+          ? '"met cite": the author and year match more than one reference here. Add the second author ("frech-seltmann-2017") or cite the reference\'s own id.'
+          : `"met cite": no reference here is called "${target}".`,
+      ),
   );
   presortCardGrids(nodes);
   finishSliders(nodes);

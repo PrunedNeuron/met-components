@@ -166,13 +166,14 @@
     },
     {
       "name": "status instead of a year: the title is kept, unparseable authors are not guessed",
-      "input": "Seifert, A., and colleagues, submitted: A manuscript in preparation.",
+      "input": "Seifert, A., and 12 colleagues, submitted: A manuscript in preparation.",
       "fields": {
         "status": "submitted",
         "title": "A manuscript in preparation"
       },
       "issues": ["authors-ambiguous"],
-      "residual": []
+      "residual": [],
+      "opening": { "name": "Seifert et al." }
     },
     {
       "name": "unparseable authors keep the other fields",
@@ -1020,6 +1021,198 @@
         "Validation of Wind Fields Retrieved by Dual-Doppler Techniques Using a Vertically Pointing Radar",
         "Proc."
       ]
+    },
+    {
+      "name": "slip: the first author's initials are missing",
+      "input": "Maier, P. Huber, M. Bauer-Lang, and U. Wolf, 2016a: Snow riming seen by radar, Meteorol. Z., 26, 1-9.",
+      "fields": {
+        "year": "2016",
+        "yearSuffix": "a",
+        "authors": "Maier; Huber, P.; Bauer-Lang, M.; Wolf, U.",
+        "volume": "26",
+        "pages": "1-9",
+        "title": "Snow riming seen by radar",
+        "containerTitle": "Meteorol. Z.",
+        "type": "article"
+      },
+      "issues": ["authors-irregular"],
+      "residual": []
+    },
+    {
+      "name": "slip: only the surname",
+      "input": "Maier, 2016: Snow riming seen by radar, Meteorol. Z., 26, 1-9.",
+      "fields": {
+        "year": "2016",
+        "authors": "Maier",
+        "volume": "26",
+        "pages": "1-9",
+        "title": "Snow riming seen by radar",
+        "containerTitle": "Meteorol. Z.",
+        "type": "article"
+      },
+      "issues": ["authors-irregular"],
+      "residual": []
+    },
+    {
+      "name": "slip: initials written twice",
+      "input": "Maier, A., P. Huber, J. Bühl, J., and M. Lang, 2023: Snow riming seen by radar, Meteorol. Z., 26, 1-9.",
+      "fields": {
+        "year": "2023",
+        "authors": "Maier, A.; Huber, P.; Bühl, J.; Lang, M.",
+        "volume": "26",
+        "pages": "1-9",
+        "title": "Snow riming seen by radar",
+        "containerTitle": "Meteorol. Z.",
+        "type": "article"
+      },
+      "issues": ["authors-irregular"],
+      "residual": []
+    },
+    {
+      "name": "slip: and co-authors",
+      "input": "Maier, T., Huber, N., Lang, S. E. and co-authors, 2018: Snow riming seen by radar, Meteorol. Z., 26, 1-9.",
+      "fields": {
+        "year": "2018",
+        "authors": "Maier, T.; Huber, N.; Lang, S. E.",
+        "authorsIncomplete": true,
+        "volume": "26",
+        "pages": "1-9",
+        "title": "Snow riming seen by radar",
+        "containerTitle": "Meteorol. Z.",
+        "type": "article"
+      },
+      "issues": ["authors-incomplete", "authors-irregular"],
+      "residual": []
+    },
+    {
+      "name": "slip: a group's name after et al.",
+      "input": "Maier, S., Huber, B., Lang, F. et al. FIELD2A, 2017: Snow riming seen by radar, Meteorol. Z., 26, 1-9.",
+      "fields": {
+        "year": "2017",
+        "authors": "Maier, S.; Huber, B.; Lang, F.",
+        "authorsIncomplete": true,
+        "volume": "26",
+        "pages": "1-9",
+        "title": "Snow riming seen by radar",
+        "containerTitle": "Meteorol. Z.",
+        "type": "article"
+      },
+      "issues": ["authors-incomplete", "authors-irregular"],
+      "residual": []
+    },
+    {
+      "name": "slip: three dots before the last author",
+      "input": "Maier, A., Huber, S. Y., Lang, P., ... & Wolf, S., 2017: Snow riming seen by radar, Meteorol. Z., 26, 1-9.",
+      "fields": {
+        "year": "2017",
+        "authors": "Maier, A.; Huber, S. Y.; Lang, P.; …; Wolf, S.",
+        "authorsIncomplete": true,
+        "volume": "26",
+        "pages": "1-9",
+        "title": "Snow riming seen by radar",
+        "containerTitle": "Meteorol. Z.",
+        "type": "article"
+      },
+      "issues": ["authors-incomplete", "authors-irregular"],
+      "residual": []
+    },
+    {
+      "name": "slip: spaced and undotted hyphenated initials",
+      "input": "Maier, L., J. -N. Huber, A-C. Lang, and D. Wolf, 2020: Snow riming seen by radar, Meteorol. Z., 26, 1-9.",
+      "fields": {
+        "year": "2020",
+        "authors": "Maier, L.; Huber, J.-N.; Lang, A.-C.; Wolf, D.",
+        "volume": "26",
+        "pages": "1-9",
+        "title": "Snow riming seen by radar",
+        "containerTitle": "Meteorol. Z.",
+        "type": "article"
+      },
+      "issues": ["authors-irregular"],
+      "residual": []
+    },
+    {
+      "name": "slip: a period after the year",
+      "input": "Maier, J. P., 1992b.: Snow riming seen by radar, Meteorol. Z., 26, 1-9.",
+      "fields": {
+        "year": "1992",
+        "yearSuffix": "b",
+        "authors": "Maier, J. P.",
+        "volume": "26",
+        "pages": "1-9",
+        "title": "Snow riming seen by radar",
+        "containerTitle": "Meteorol. Z.",
+        "type": "article"
+      },
+      "issues": ["year-irregular"],
+      "residual": []
+    },
+    {
+      "name": "slip: a comma after the year",
+      "input": "Maier, J. P., and K. Huber, 1992, Snow riming seen by radar, Meteorol. Z., 26, 1-9.",
+      "fields": {
+        "year": "1992",
+        "authors": "Maier, J. P.; Huber, K.",
+        "volume": "26",
+        "pages": "1-9",
+        "title": "Snow riming seen by radar",
+        "containerTitle": "Meteorol. Z.",
+        "type": "article"
+      },
+      "issues": ["year-irregular"],
+      "residual": []
+    },
+    {
+      "name": "opening name: a list no rule reads",
+      "input": "Maier, B. N., N. B., Huber, C. S. Lang, and R. Wolf, 2020: Snow riming seen by radar, Meteorol. Z., 26, 1-9.",
+      "fields": {
+        "year": "2020",
+        "volume": "26",
+        "pages": "1-9",
+        "title": "Snow riming seen by radar",
+        "containerTitle": "Meteorol. Z.",
+        "type": "article"
+      },
+      "issues": ["authors-ambiguous"],
+      "residual": [],
+      "opening": {
+        "name": "Maier et al."
+      }
+    },
+    {
+      "name": "opening name: a campaign and its dates",
+      "input": "Campaign Second Winter (15.11.2022 - 05.06.2023), 2023b, artwork.",
+      "fields": {},
+      "issues": ["year-not-found"],
+      "residual": [
+        "Campaign Second Winter (15.11.2022 - 05.06.2023), 2023b, artwork"
+      ],
+      "opening": {
+        "name": "Campaign Second Winter",
+        "year": "2023b"
+      }
+    },
+    {
+      "name": "opening name: a title without year",
+      "input": "Scattering database: aggregate extension. Zenodo [data set].",
+      "fields": {
+        "type": "dataset"
+      },
+      "issues": ["year-not-found"],
+      "residual": [
+        "Scattering database: aggregate extension. Zenodo [data set]"
+      ],
+      "opening": {
+        "name": "Scattering database"
+      }
+    },
+    {
+      "name": "opening name: a repository address has none",
+      "input": "[1] git@example.org:cosmo/cosmo.git",
+      "fields": {},
+      "issues": ["year-not-found"],
+      "residual": ["[1] git@example.org:cosmo/cosmo.git"],
+      "opening": {}
     }
   ]
 }

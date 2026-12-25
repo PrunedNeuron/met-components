@@ -921,7 +921,7 @@
       },
       "pieces": [
         {
-          "text": "Seifert A, Blahak U, and colleagues, 2026: Title of a paper, Weather and Forecasting, 41, 1-20."
+          "text": "Seifert A, Blahak U, and 12 colleagues, 2026: Title of a paper, Weather and Forecasting, 41, 1-20."
         }
       ],
       "presentation": {
@@ -8290,6 +8290,57 @@
             "https://example.org/files#processed"
           ],
           ["text", "."]
+        ]
+      }
+    },
+    {
+      "name": "an author list with a slip is read, and the entry stays as written",
+      "attrs": {
+        "id": "maier"
+      },
+      "pieces": [
+        {
+          "text": "Maier, P. Huber, and U. Wolf, 2016a: Snow riming seen by radar, Meteorol. Z., 26, 1-9."
+        }
+      ],
+      "presentation": {},
+      "expected": {
+        "record": {
+          "authors": "Maier; Huber, P.; Wolf, U.",
+          "year": "2016",
+          "yearSuffix": "a",
+          "title": "Snow riming seen by radar",
+          "containerTitle": "Meteorol. Z.",
+          "volume": "26",
+          "pages": "1-9",
+          "type": "article",
+          "provenance": {
+            "authors": "extracted",
+            "year": "extracted",
+            "yearSuffix": "extracted",
+            "title": "extracted",
+            "containerTitle": "extracted",
+            "volume": "extracted",
+            "pages": "extracted",
+            "type": "extracted"
+          },
+          "issues": [
+            {
+              "code": "authors-irregular",
+              "field": "authors",
+              "resolved": false
+            }
+          ]
+        },
+        "content": "enhanced",
+        "blockers": ["authors-irregular:authors"],
+        "segments": [
+          [
+            "text",
+            "Maier, P. Huber, and U. Wolf, 2016a: Snow riming seen by radar, "
+          ],
+          ["i", "Meteorol. Z."],
+          ["text", ", 26, 1-9."]
         ]
       }
     }

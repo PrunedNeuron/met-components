@@ -84,6 +84,9 @@ export type ReferenceMetadata = {
   authorsIncomplete?: boolean;
   /** The reference says it is undated (`n.d.`). */
   undated?: boolean;
+  /** What a citation calls an entry whose authors or year no rule reads. */
+  openingName?: string;
+  openingYear?: string;
   /** Plain-text form of the authoritative authored light-DOM body. */
   bodyText?: string;
   /** Fields with inferred values. Mixed links retain their authored subset. */
@@ -681,6 +684,10 @@ function yearLabel(metadata: ReferenceMetadata): string | undefined {
   return `${year}${metadata.yearSuffix ?? ""}`;
 }
 
+/** The year a citation shows: an entry no rule reads has its opening year. */
+const citationYear = (metadata: ReferenceMetadata): string | undefined =>
+  yearLabel(metadata) ?? metadata.openingYear;
+
 /** One `authors` entry, structured as CSL names are. */
 export type AuthorName = {
   family: string;
@@ -824,7 +831,8 @@ export function deriveAuthorShort(
 function citationAuthor(metadata: ReferenceMetadata): string | undefined {
   return (
     metadata.authorShort ||
-    deriveAuthorShort(metadata.authors, metadata.authorsIncomplete)
+    deriveAuthorShort(metadata.authors, metadata.authorsIncomplete) ||
+    metadata.openingName
   );
 }
 
@@ -969,7 +977,7 @@ function authorYearParts(
   const groups = groupByAuthor(references, options.collapse !== false);
   const yearLinks = (group: AuthorGroup) =>
     interleave(
-      group.items.map((item) => [link(yearLabel(item) ?? item.id, item.id)]),
+      group.items.map((item) => [link(citationYear(item) ?? item.id, item.id)]),
       ", ",
     );
 
@@ -999,10 +1007,10 @@ function authorYearParts(
           // No author metadata: the year (with its suffix) still reads
           // better than an internal id, as in the other modes.
           return group.items.map((item) =>
-            link(yearLabel(item) ?? item.id, item.id),
+            link(citationYear(item) ?? item.id, item.id),
           );
         }
-        if (!group.items.some((item) => yearLabel(item))) {
+        if (!group.items.some((item) => citationYear(item))) {
           return [link(group.author, first.id)];
         }
         return [
@@ -1019,7 +1027,7 @@ function authorYearParts(
     groups.map((group) => {
       const [first, ...rest] = group.items;
       if (!first) return [];
-      const firstYear = yearLabel(first);
+      const firstYear = citationYear(first);
       const head =
         group.author && firstYear
           ? `${group.author}, ${firstYear}`
@@ -1028,7 +1036,7 @@ function authorYearParts(
         link(head, first.id),
         ...rest.flatMap((item) => [
           text(", "),
-          link(yearLabel(item) ?? item.id, item.id),
+          link(citationYear(item) ?? item.id, item.id),
         ]),
       ];
     }),
