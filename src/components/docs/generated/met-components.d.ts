@@ -1303,7 +1303,7 @@ export interface MetProjectReferencesAttributes {
  */
 export interface MetCiteAttributes {
   /**
-   * Id of the target `<met reference>` - or several, separated by spaces or commas (`ref="grabowski-2014 grabowski-2015 grabowski-morrison-2016"`), which renders one citation with every item linked to its own entry: (Grabowski, 2014, 2015; Grabowski and Morrison, 2016). On a DokuWiki page a reference needs no id: `ref="grabowski-2014"` finds the entry by its first author's surname and year (`koetsche-2025` or `kotsche-2025` for Kötsche; `saadi-2023b` for a lettered year), first in the bibliography that follows in the same tab, then on the page. If two works match, add the second author: `grabowski-morrison-2016`.
+   * Id of the target `<met reference>` - or several, separated by spaces or commas (`ref="grabowski-2014 grabowski-2015 grabowski-morrison-2016"`), which renders one citation with every item linked to its own entry: (Grabowski, 2014, 2015; Grabowski and Morrison, 2016). On a DokuWiki page an id used in several tabs means the entry in the citation's own tab, and an entry without an id is found by its first author's surname and year (`koetsche-2025` or `kotsche-2025` for Kötsche; `saadi-2023b` for a lettered year), first in the bibliography that follows in the same tab, then on the page. If two works match, add the second author: `grabowski-morrison-2016`.
    * Written `Ref` in JSX: React reserves `ref` for itself; HTML attribute names are case-insensitive, so this sets `ref`.
    */
   "Ref"?: string;
