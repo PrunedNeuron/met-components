@@ -159,10 +159,10 @@ test.describe("priority", () => {
     await expect(lastCell).toBeHidden();
     const toggle = page.locator(".met-table__toggle");
     await expect(toggle).toBeVisible();
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveText(/^Show all columns/);
     await toggle.click();
     await expect(lastCell).toBeVisible();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveText("Show fewer columns");
   });
 
   test("a spanning group header narrows to its visible columns, and is restored", async ({
