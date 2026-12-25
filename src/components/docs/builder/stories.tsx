@@ -98,8 +98,17 @@ function StoryCanvas({
     [name, example, args],
   );
   return (
-    <div className="mcb sb-unstyled" style={{ margin: 0, border: 0 }}>
-      <Preview nodes={outputs.compiled.nodes} controls={false} minHeight={0} />
+    <div
+      className="mcb sb-unstyled"
+      style={{ margin: 0, border: 0, overflow: "visible" }}
+    >
+      <Preview
+        nodes={outputs.compiled.nodes}
+        controls={false}
+        minHeight={0}
+        window={example.window}
+        page
+      />
     </div>
   );
 }
@@ -143,7 +152,10 @@ export function componentMeta(name: string): Meta {
             ctx: { args: Args; parameters: { metExample?: DocExample } },
           ) => {
             const ex = ctx.parameters.metExample ?? base;
-            return renderStory(name, ex, ctx.args).react ?? "";
+            // Page metadata renders nothing, in React or HTML: show the wiki
+            // markup the controls edit instead of an empty panel.
+            const outputs = renderStory(name, ex, ctx.args);
+            return (outputs.html && outputs.react) || outputs.dokuwiki;
           },
         },
       },

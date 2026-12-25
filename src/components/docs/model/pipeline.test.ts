@@ -36,6 +36,15 @@ describe("React output", () => {
     );
   });
 
+  it("writes style as an object on custom elements too", () => {
+    const { react } = outputs(
+      '<met slider radius="4" label="S">\n<met slide src="a.png" alt="a"></met>\n</met>',
+    );
+    expect(react).toMatch(
+      /style=\{\{ "--met-slider-radius-attr": "4px" \} as React\.CSSProperties\}/,
+    );
+  });
+
   it("writes <met-cite>'s ref attribute as Ref (React reserves ref)", () => {
     const { react } = outputs('See <met cite ref="smith2020">.');
     expect(react).toContain('Ref="smith2020"');

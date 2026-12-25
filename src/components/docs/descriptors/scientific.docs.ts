@@ -394,6 +394,7 @@ ${KOTSCHE.replace('id="kotsche-2026"', 'id="kotsche-2026-caption"')}
 export const bibliographyDocs: ComponentDocDescriptor = {
   name: "bibliography",
   title: "Bibliography",
+  wide: true,
   category: "Scientific",
   summary:
     "The reference list of a page: numbered, styled entries with DOI and BibTeX actions, backlinks to their citations, and citation previews.",

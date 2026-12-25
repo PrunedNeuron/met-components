@@ -1,4 +1,6 @@
 import type { PropContractEntry } from "../../../contracts/componentContract";
+import { entityMetadataProps } from "../../../contracts/entityMetadata.shared";
+import type { PreviewWindow } from "../builder/Preview";
 import type { PropInfo } from "../model/contractIndex";
 
 /**
@@ -16,6 +18,7 @@ export type ComponentCategory = "Media" | "Layout & content" | "Scientific";
 export type PropGroup =
   | "Content"
   | "Accessibility"
+  | "Search engines"
   | "Appearance"
   | "Layout"
   | "Behavior"
@@ -30,6 +33,7 @@ export const PROP_GROUP_ORDER: PropGroup[] = [
   "Behavior",
   "Interaction",
   "Accessibility",
+  "Search engines",
   "Advanced",
   "Compatibility",
 ];
@@ -53,6 +57,11 @@ export type DocExample = {
   markup: string;
   /** Preview height hint (px) for tall content. */
   height?: number;
+  /**
+   * Show the example in a page of its own (its own scrolling and viewport):
+   * for what sticks, enters on scroll, or depends on the screen's width.
+   */
+  window?: PreviewWindow;
   /** Fixture expectation when the example deliberately shows DokuWiki-only content. */
   expect?: "supported" | "unsupported";
 };
@@ -66,10 +75,26 @@ export type ComponentDocDescriptor = {
   /** One sentence: what it is and when to use it. */
   summary: string;
   related: string[];
+  /**
+   * Page-wide by nature: the builder shows the preview at full width with
+   * the controls below it, instead of side by side.
+   */
+  wide?: boolean;
   /** Overrides of the inferred prop group, by camelCase prop name. */
   groups?: Record<string, PropGroup>;
   /** Overrides of the inferred control, by camelCase prop name. */
   controls?: Record<string, ControlSpec>;
+  /**
+   * Props that do nothing while something else is written - another
+   * attribute, or the text between the tags (`body`). The builder says so
+   * at the control.
+   */
+  replacedBy?: Record<string, string>;
+  /**
+   * Props that only show while a page scrolls -> the example (with a
+   * scrolling window) that shows them. The builder offers it at the control.
+   */
+  shownIn?: Record<string, string>;
   /**
    * Props deliberately without a builder control, with the reason. Every
    * contract prop must have a control or an entry here (coverage test).
@@ -117,15 +142,26 @@ const GROUP_RULES: [RegExp, PropGroup][] = [
   ],
 ];
 
+/** Props that are never displayed: they describe the page or project. */
+const ENTITY_METADATA = new Set<PropContractEntry>(
+  Object.values(entityMetadataProps),
+);
+const IMAGE_METADATA =
+  /^(schema|schemaId|structuredData|copyrightHolder|copyrightYear|acquireLicensePage|representative|dateCreated)$/;
+
 export function inferGroup(prop: string, entry: PropContractEntry): PropGroup {
   if (entry.deprecated) return "Compatibility";
+  if (ENTITY_METADATA.has(entry) || IMAGE_METADATA.test(prop))
+    return "Search engines";
   for (const [pattern, group] of GROUP_RULES) {
     if (pattern.test(prop)) return group;
   }
   return "Behavior";
 }
 
-export function inferControl(info: PropInfo): ControlSpec {
+export function inferControl(
+  info: Pick<PropInfo, "prop" | "entry">,
+): ControlSpec {
   const { entry, prop } = info;
   if (entry.kind === "string") {
     if (entry.security === "rich-text") return { type: "textarea", rows: 3 };

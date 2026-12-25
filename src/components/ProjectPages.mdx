@@ -1,0 +1,126 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Callout, Example, SpecTable } from "./docs/page/DocBlocks";
+
+<Meta
+  title="Guides/Writing a project page"
+  summary="How to write a project report page with <met project preset='report'>: the smallest page, references and citations, figures, what the preset adds, and how to override any part of it."
+/>
+
+# Writing a project page
+
+A project page is a title, a line saying who runs the project, and one tab
+per report. With `preset="report"` you write exactly that. The wiki adds
+the rest when it renders the page: justified text, the reference list's
+style, the tab look.
+
+## The smallest page
+
+<Example of="project/quick-start" />
+
+`preset="report"` is the card used on SPP 2115. For a page without a card,
+as on RealPEP, use `preset="report-plain"`; everything on this page works
+the same in both.
+
+## A complete report
+
+<Example of="project/report" />
+
+### Title and byline
+
+The first heading, or a `<met text as="h2">`, is the title. Everything
+after it in the header becomes the byline.
+
+### Tabs
+
+Give every tab a short `id`: it is the link to that report
+(`...#final-report`). The first tab opens by itself, so `active` is only
+needed to open a different one.
+
+### References
+
+Write each reference as a list item inside `<met bibliography>`, the way
+you would in a manuscript. Authors, year, title, journal and DOI are read
+from the text. Put the bibliography wherever it belongs in the tab: text
+after it continues normally, and a tab can hold several.
+
+Use `<met reference>` instead when an entry needs something a sentence
+cannot carry, such as a separate link to a PDF. Both kinds can be mixed.
+
+### Citations
+
+Cite by first author and year. No reference needs an id for this.
+
+<SpecTable
+  head={["Reference", "Write", "Shows"]}
+  rows={[
+    ["Kötsche, A., M. Maahn, …, 2026", '`<met cite ref="kotsche-2026">`', "(Kötsche et al., 2026)"],
+    ["Frech, M., and T. Seltmann, 2017", '`<met cite ref="frech-seltmann-2017">`', "(Frech and Seltmann, 2017)"],
+    ["Saadi, M., …, 2023b", '`<met cite ref="saadi-2023b">`', "(Saadi et al., 2023b)"],
+  ]}
+/>
+
+- Umlauts can be written either way: `kotsche-2026` and `koetsche-2026`
+  both find Kötsche.
+- The second author is only needed when two works share the first author
+  and year. If a key matches two works, the citation shows the key as
+  written, and an HTML comment in the page source says why.
+- The bibliography that follows in the same tab is searched first, then
+  the rest of the tab, then the whole page.
+- An `id` you give a `<met reference>` keeps working and always wins.
+
+[Cite](?path=/docs/components-scientific-cite--docs) covers narrative
+forms, page numbers and several references in one citation.
+
+### Figures
+
+Place a figure anywhere in the text. If all figures of the page share an
+attribute, set it once on the project:
+
+<Example of="project/figure-defaults" />
+
+## What the preset adds
+
+This is the complete report from above, written out by hand:
+
+<Example of="project/report-long-form" />
+
+<SpecTable
+  head={["You write", "The preset adds"]}
+  rows={[
+    ["`<met project>`", '`layout="box" width="wide" padding="md" border="none" background="surface"`; with `report-plain`, `layout="box" variant="plain"`'],
+    ["Header lines after the title", '`<met project-section label="Byline">` around them'],
+    ["Text in a tab", "`<met project-body justify>` around each run of it"],
+    ["`<met bibliography>` in a tab", '`<met project-references>` around it, and `label="References" variant="legacy" heading-level="4" density="comfortable"`'],
+    ["`<met tabs>`", '`variant="legacy"`'],
+  ]}
+/>
+
+## Changing one part
+
+Whatever you write yourself wins:
+
+- An attribute on the project, the tabs or a bibliography replaces the
+  preset's value for that attribute only.
+- A tab or header that directly contains a `project-section`,
+  `project-body` or `project-references` is left exactly as you wrote it.
+  The other tabs are still filled in.
+- `<met project preset="page">` gives the same look and adds no structure
+  at all.
+
+<Example of="project/report-own-section" />
+
+<Callout>
+  Existing pages do not change. A page only gets this behavior by using
+  <code>report</code> or <code>report-plain</code>.
+</Callout>
+
+## Moving an older page
+
+1. Replace the project's attributes with `preset="report"` or
+   `preset="report-plain"`, keeping any that differ from the table above.
+2. Remove the `project-body`, `project-references` and byline wrappers,
+   and the attributes the preset already sets.
+3. Turn each `<met reference>` that has only an `id` and `doi` into a list
+   item ending with the DOI.
+4. Cite by author and year, and drop `text` where the generated label is
+   the same.

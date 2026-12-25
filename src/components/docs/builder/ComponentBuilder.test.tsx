@@ -45,6 +45,30 @@ describe("ComponentBuilder", () => {
     expect(code("react")).toContain('title="Figure 9"');
   });
 
+  it("says when a prop has no effect because something else is used", () => {
+    render(<ComponentBuilder name="section" />);
+    expect(field("label").textContent).toMatch(/Has no effect here: heading/);
+    fireEvent.click(
+      within(field("heading")).getByRole("button", { name: /Reset heading/ }),
+    );
+    expect(field("label").textContent).not.toMatch(/Has no effect/);
+  });
+
+  it("an example with its own window keeps it while it is edited", () => {
+    render(<ComponentBuilder name="tabs" />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Sticky (long report)" }),
+    );
+    expect(document.querySelector("iframe")).not.toBeNull();
+    fireEvent.change(within(field("label")).getByRole("textbox"), {
+      target: { value: "Renamed" },
+    });
+    expect(document.querySelector("iframe")).not.toBeNull();
+    expect(screen.getByTestId("mcb-preview").childElementCount).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(document.querySelector("iframe")).toBeNull();
+  });
+
   it("booleans are tri-state: unset, on and an explicit off are distinct", () => {
     render(<ComponentBuilder name="figure" />);
     const group = within(field("zoomable"));

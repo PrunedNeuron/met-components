@@ -32,13 +32,31 @@ describe("contractToArgTypes", () => {
     expect(argTypes.label?.table.defaultValue).toBeUndefined();
   });
 
-  it("omits table.type for a json-kind prop, so Storybook falls back to react-docgen's own more precise inferred type instead of a blunt 'unknown'", () => {
-    const figureGrid = componentContracts.find((c) => c.name === "figure-grid");
-    if (!figureGrid)
-      throw new Error("figure-grid contract missing from registry");
-    const argTypes = contractToArgTypes(figureGrid);
-    expect(figureGrid.props.images?.kind).toBe("json");
-    expect(argTypes.images?.table.type).toBeUndefined();
+  it("names a type for every prop, structured ones included", () => {
+    for (const contract of componentContracts) {
+      for (const [name, argType] of Object.entries(
+        contractToArgTypes(contract),
+      )) {
+        const summary = argType.table.type.summary;
+        expect(summary, `${contract.name}.${name}`).not.toBe("");
+        expect(summary, `${contract.name}.${name}`).not.toBe("json");
+      }
+    }
+  });
+
+  it("offers a color picker only for a free-text color", () => {
+    // Storybook warns on every render when a picker is bound to an enum.
+    for (const contract of componentContracts) {
+      for (const [name, argType] of Object.entries(
+        contractToArgTypes(contract),
+      )) {
+        if (argType.control.type !== "color") continue;
+        const entry = Object.entries(contract.props).find(
+          ([prop]) => prop === name,
+        )?.[1];
+        expect(entry?.kind, `${contract.name}.${name}`).toBe("string");
+      }
+    }
   });
 
   it("flags a deprecated prop's category and appends its replacement to the description", () => {

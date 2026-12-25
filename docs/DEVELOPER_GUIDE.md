@@ -84,8 +84,8 @@ This verifies generated source files are up to date, Biome linting, the
 Vitest suite, both TypeScript configurations (`tsconfig.json` +
 `tsconfig.node.json`, `--noEmit`), the production Vite build, and
 bundle-size/code-splitting budgets. GitHub CI additionally runs coverage,
-Storybook, real Chromium Playwright tests, and the regression suite against two
-pinned real DokuWiki installations.
+Storybook, real Chromium Playwright tests, and the regression suite against a
+pinned real DokuWiki installation.
 
 ### Adding a new component
 
@@ -106,26 +106,20 @@ code tabs, editor types, coverage - is derived from the contract, and
 5. `pnpm run docs:fixtures:inputs`, then regenerate the PHP fixtures with
    a local DokuWiki checkout (see §4) - never by hand.
 
-Component implementation:
+Implementation, in `src/components/<name>/`:
 
-Adding `src/components/<name>/` needs: `<Name>.tsx` (the React component),
-`<Name>.element.ts` (registers it via `defineMetElement`), `<Name>.css`, one
-new one-line file in `src/entries/` (named after the custom-element tag,
-imported side-effect-only from `bootstrap.ts`'s auto-discovery glob), and a
-`.test.tsx`. Reuse `shared/frameProps.ts`'s `FrameProps`/`FRAME_PROP_SCHEMA`
-if the new component shares Figure/FigureGrid's styling surface — see
-`ARCHITECTURE.md` §3.
-
-The one exception: a child component whose entire point is content it
-doesn't own React-rendering — its own real, authored light-DOM children
-(`<met-tab>`, `<met-slide>`) — should NOT use `defineMetElement`,
-since its constructor unconditionally attaches a shadow root, and a shadow
-root with no `<slot>` stops those children from being part of the rendered
-tree at all the instant it upgrades. Use `custom-elements/defineMetLightElement.ts`
-instead (see `Tab.element.ts`) for typed attribute↔property sync with no
-`<met-slider>` goes one step further: a whole behavior on `defineMetLightElement`
-(`createBehavior`), with its markup and styles in the page, not in a shadow
-root - see `ARCHITECTURE.md` §16.
+- **Shadow DOM with React** (most components): `<Name>.tsx`, `<Name>.css` and
+  `<Name>.element.ts`, which calls `defineMetElement`. A component framed like
+  Figure spreads `FRAME_PROP_CONTRACT` (`src/contracts/propGroups.ts`) into its
+  contract.
+- **Content the author wrote stays in the page** (Tab, Slide, Project):
+  `defineMetLightElement` instead, with styles in
+  `dokuwiki-plugin/metcomponents/inc/`. A shadow root without a `<slot>` would
+  hide that content. A component with behavior passes it as the second argument
+  (see `Slider.element.ts`).
+- **One line in `src/entries/`**, in a file named after the tag.
+  `src/bootstrap.ts` finds it there.
+- **A `.test.tsx` or `.test.ts`.**
 
 ---
 
@@ -211,6 +205,9 @@ specifically of the thing that changed.
 **The component reference is generated from the contracts** - see
 `ARCHITECTURE.md` §7 for the pipeline. In practice:
 
+- **An example that needs scrolling or a narrow screen?** Give it a `window` in
+  its descriptor; it then renders in a page of its own size. If a prop shows
+  only while scrolling, name that example in `shownIn` so the builder offers it.
 - **Changed/added a prop?** Update its entry in the matching
   `src/contracts/*.contract.ts` file (description, default, enum values,
   security, ...). The builder's controls, the API tables, the API index,
@@ -241,7 +238,7 @@ specifically of the thing that changed.
   against real PHP.
 - **Adding a whole new documentation page?** Create
   `src/components/<Name>.mdx` with `<Meta title="...">`, then add it to
-  `.storybook/preview.tsx`'s `storySort.order` and the same order in
+  `storySorts` in `.storybook/main.ts` and the same order in
   `src/components/docs/page/navigation.ts` (a test keeps the two equal).
 - **Illustrative imagery?** Use the generated samples
   (`src/components/docs/sampleAssets.ts`, written to
@@ -409,7 +406,7 @@ pnpm dev                         # Vite dev server, http://localhost:5173
 pnpm build                       # tsc --noEmit (x2) + vite build -> dokuwiki-plugin/metcomponents/dist/
 pnpm test                        # vitest run
 pnpm test:watch                  # vitest, watch mode
-pnpm test:coverage               # vitest run --coverage — report only, no enforced threshold
+pnpm test:coverage               # vitest run --coverage, with the thresholds in vitest.config.ts
 pnpm test:browser                # real-browser suite (builds fresh, then @playwright/test)
 pnpm lint / lint:fix             # biome check . / biome check --write .
 pnpm run lint:md                 # rumdl (markdownlint rules) over every *.md file
@@ -417,7 +414,7 @@ pnpm format                      # biome format --write .
 pnpm run spellcheck              # typos over the whole repository
 pnpm run tokens:generate         # regenerate generated-tokens.css from build.config.yaml
 pnpm run check:plugin-info       # verify plugin.info.txt against package metadata
-pnpm run check:bundle-size       # bundle-size + math-engine-isolation budgets (after any build)
+pnpm run check:bundle-size       # bundle-size and lazy-loading budgets (after any build)
 pnpm site                        # build once and start both local wikis
 pnpm site:down                   # stop the current local-site container
 pnpm run check                   # main local quality gate

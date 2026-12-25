@@ -1,7 +1,7 @@
 # Compatibility matrix
 
 What this plugin actually depends on, on both sides (PHP/DokuWiki and the
-browser) — implementation.md Phase 15. Where a version number below is
+browser). Where a version number below is
 "tested against," that means CI or a manual verification session actually
 exercised it, not that it's the only version that happens to work; where
 it's "requires," that's a hard dependency on a specific API/feature. When
@@ -84,14 +84,9 @@ MathJax v4 has its own browser support statement — see `ARCHITECTURE.md`
 
 ## What "supported" means here
 
-This project has no LTS/support-window policy of its own — it tracks
-current DokuWiki and current evergreen browsers, the same posture
-`docs/ARCHITECTURE.md` §9's "Dependency policy" already states for its
-own JS dependencies ("verify a package's actual current-stable status
-via real lookup before bumping it"). If your DokuWiki install or browser
-support requirement is materially older than what's described above,
-the honest answer is "untested, verify yourself" rather than a
-version-number guess this file would only get stale.
+The plugin follows current DokuWiki and current evergreen browsers. Anything
+materially older than the versions above is untested: run `test-syntax.php`
+against your DokuWiki before deploying.
 
 ---
 

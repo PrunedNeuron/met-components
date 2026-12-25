@@ -50,6 +50,12 @@
   overflow: hidden;
 }
 
+/* Storybook's Source block has a Copy button of its own (and ignores
+   `copyable`); the panel's Copy is the one that names what it copies. */
+.mcb-codebox .docblock-source button {
+  display: none;
+}
+
 .mcb :focus-visible,
 .mcb-api :focus-visible {
   outline: 2px solid var(--mcb-accent);
@@ -187,6 +193,45 @@ fieldset.mcb-seg {
 
 .mcb-section > summary {
   list-style-position: outside;
+}
+
+/* Page-wide components: the preview at full width, the controls below it. */
+.mcb-body--stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mcb-body--stacked .mcb-preview-wrap {
+  order: -1;
+}
+
+.mcb-body--stacked .mcb-side {
+  border-top: 1px solid var(--mcb-border);
+  border-right: 0;
+  max-height: 460px;
+}
+
+@media (min-width: 900px) {
+  .mcb-body--stacked .mcb-side {
+    display: grid;
+    grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
+    align-content: start;
+  }
+
+  /* The structure and table editors in the first column, the selected
+   * component's properties beside them. */
+  .mcb-body--stacked .mcb-side > * {
+    grid-column: 1;
+  }
+
+  .mcb-body--stacked .mcb-side > [data-inspector] {
+    grid-area: 1 / 2 / span 3;
+    border-left: 1px solid var(--mcb-border);
+  }
+
+  .mcb-body--stacked .mcb-side > [data-inspector]:only-child {
+    grid-column: 1 / -1;
+    border-left: 0;
+  }
 }
 
 /* --- structure tree --- */
@@ -445,6 +490,37 @@ fieldset.mcb-seg {
 .mcb-preview-frame {
   margin: 0 auto;
   max-width: 100%;
+}
+
+/* The preview is the page: the page scrolls, and sticky parts stick to it. */
+.mcb-preview-stage--page {
+  overflow: visible;
+}
+
+/* A preview with a page of its own. */
+.mcb-window {
+  margin: 0 auto;
+  border: 1px solid var(--mcb-border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.mcb-window-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.65rem;
+  border-bottom: 1px solid var(--mcb-border);
+  background: var(--mcb-panel);
+  color: var(--mcb-muted);
+  font-size: 0.78rem;
+}
+
+.mcb-window iframe {
+  display: block;
+  width: 100%;
+  border: 0;
 }
 
 /* --- code panel --- */

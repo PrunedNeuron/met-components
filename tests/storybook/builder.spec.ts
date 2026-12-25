@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import {
   builder,
   codeOf,
   field,
   openDocs,
+  openStory,
   preview,
   trackErrors,
 } from "./helpers";
@@ -121,6 +122,50 @@ test("Tabs: rename and disable a tab, then switch by click and keyboard", async 
     .click();
   await field(b, "disabled").getByRole("button", { name: "On" }).click();
   await expect(tabs.getByRole("tab").nth(2)).toBeDisabled();
+});
+
+/** Scrolls the framed preview to its end and back a little: the reader is past the tab strip, still in the panels. */
+async function scrollFrame(tabs: Locator): Promise<void> {
+  await tabs.evaluate((host) => {
+    const strip = host.shadowRoot?.querySelector("[role=tablist]");
+    const bottom = strip?.getBoundingClientRect().bottom ?? 0;
+    window.scrollTo(0, window.scrollY + bottom + 40);
+  });
+}
+
+test("Tabs: the sticky stories have a page to scroll, and the bar docks", async ({
+  page,
+}) => {
+  const story = "components-layout-content-tabs";
+  await openStory(page, `${story}--sticky-navigation`);
+  const tabs = page.frameLocator(".mcb-window iframe").locator("met-tabs");
+  await expect(tabs.getByRole("tab").first()).toBeVisible();
+  await expect(tabs).not.toHaveAttribute("data-docked");
+  await scrollFrame(tabs);
+  await expect(tabs).toHaveAttribute("data-docked");
+
+  await openStory(page, `${story}--not-sticky`);
+  await expect(tabs.getByRole("tab").first()).toBeVisible();
+  await scrollFrame(tabs);
+  expect(await tabs.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect(tabs).not.toHaveAttribute("data-docked");
+});
+
+test("Tabs: the sticky control leads to an example that scrolls", async ({
+  page,
+}) => {
+  await openDocs(page, "components-layout-content-tabs--docs");
+  const b = builder(page, "Tabs");
+  await field(b, "sticky")
+    .getByRole("button", { name: "Open a scrolling example" })
+    .click();
+  const tabs = b.frameLocator(".mcb-window iframe").locator("met-tabs");
+  await expect(tabs.getByRole("tab").first()).toBeVisible();
+  await scrollFrame(tabs);
+  await expect(tabs).toHaveAttribute("data-docked");
+  await field(b, "sticky").getByRole("button", { name: "none" }).click();
+  await scrollFrame(tabs);
+  await expect(tabs).not.toHaveAttribute("data-docked");
 });
 
 test("CardGrid: add a card, add a section to it, edit a nested prop", async ({

@@ -77,7 +77,12 @@ const tableMarkup = (spec: TableSpec): string =>
 
 export const tableDocs: ComponentDocDescriptor = {
   name: "table",
+  shownIn: {
+    stickyHeader: "sticky",
+    stickyColumn: "sticky",
+  },
   title: "Table",
+  wide: true,
   category: "Layout & content",
   summary:
     "A responsive, styled scientific table - grouped headers, spans, per-cell alignment and colors, captions with LaTeX - written as composed parts or as ordinary DokuWiki table syntax.",
@@ -191,7 +196,8 @@ export const tableDocs: ComponentDocDescriptor = {
       id: "sticky",
       title: "Sticky header and first column",
       description:
-        "`sticky-column` keeps the row labels in view while a wide table scrolls sideways; `sticky-header` with `max-height` keeps the header in view while it scrolls down.",
+        '`sticky-column` keeps the row labels in view while a wide table scrolls sideways; `sticky-header` with `max-height` keeps the header in view while it scrolls down. Press "Play scroll" to watch both.',
+      window: { width: 480, height: 460, scroll: true },
       markup: tableMarkup({
         ...P4_TABLE,
         attrs: {
@@ -199,7 +205,7 @@ export const tableDocs: ComponentDocDescriptor = {
           responsive: "scroll",
           "sticky-column": "true",
           "sticky-header": "true",
-          "max-height": "260",
+          "max-height": "170",
         },
       }),
     },
