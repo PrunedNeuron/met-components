@@ -98,6 +98,9 @@ export type ReferenceAnalysis = {
 export type ResolvableRecord = Partial<Record<ResolvedField, string>> & {
   authorsIncomplete?: boolean;
   undated?: boolean;
+  /** What a citation calls an entry whose authors or year no rule reads. */
+  openingName?: string;
+  openingYear?: string;
   explicitRelated?: string;
   provenance?: ReferenceProvenance;
   issues?: ReferenceIssue[];
@@ -108,9 +111,9 @@ export type ResolvableRecord = Partial<Record<ResolvedField, string>> & {
 function issueField(code: string): ResolvedField | undefined {
   if (code.startsWith("ambiguous:"))
     return code.slice("ambiguous:".length) as ResolvedField;
-  if (code === "authors-ambiguous" || code === "authors-incomplete")
+  if (/^authors-(?:ambiguous|irregular|incomplete)$/u.test(code))
     return "authors";
-  if (code === "year-not-found") return "year";
+  if (code === "year-not-found" || code === "year-irregular") return "year";
   if (code === "title-ambiguous") return "title";
   if (code === "editors-ambiguous") return "editor";
   return undefined;
@@ -268,6 +271,9 @@ export function resolveFields<T extends ResolvableRecord>(
   );
   if (!explicit.year && !explicit.status && !explicit.date && fields.undated)
     merged.undated = true;
+  const { openingName, openingYear } = extraction.evidence;
+  if (openingName) merged.openingName = openingName;
+  if (openingYear) merged.openingYear = openingYear;
   for (const code of extraction.issues) {
     const field = issueField(code);
     // An `et al.` list is a fact about the text, not a problem - unless

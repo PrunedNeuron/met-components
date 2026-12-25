@@ -557,7 +557,7 @@ final class metcomponents_bibextract
      * referenceExtract.ts parseAuthorRun(): ['names' => [...], 'incomplete' => bool],
      * ['ambiguous' => true], or null.
      */
-    public static function parseAuthorRun(string $run): ?array
+    public static function parseAuthorRun(string $run, bool $tolerant = false): ?array
     {
         // "B. Poe, …, and Z. Zoe": names left out between named ones keep
         // their place (referenceExtract.ts AUTHOR_GAP).
@@ -565,8 +565,8 @@ final class metcomponents_bibextract
             $left = substr($run, 0, $gap[0][1]);
             $right = substr($run, $gap[0][1] + strlen($gap[0][0]));
             if (preg_match('/\p{L}/u', $left) === 1 && preg_match('/\p{L}{2}/u', $right) === 1) {
-                $before = self::parseAuthorRun($left);
-                $after = self::parseAuthorRun($right);
+                $before = self::parseAuthorRun($left, $tolerant);
+                $after = self::parseAuthorRun($right, $tolerant);
                 if ($before === null || $after === null) {
                     return null;
                 }
@@ -622,6 +622,11 @@ final class metcomponents_bibextract
                 if ($next !== null && self::inList('suffixes', $next) && !str_starts_with($name, '{')) {
                     $name .= ', ' . $next;
                     $used++;
+                    $next = $tokens[$i + $used] ?? null;
+                }
+                // "J. Bühl, J., and M. Radenz": initials written twice.
+                if ($tolerant && $rule === 'naturalInitials' && $next !== null && self::isInitials($next)) {
+                    $used++;
                 }
                 foreach ($parses[$i + $used] as $rest) {
                     $parse = array_merge([$name], $rest);
@@ -638,6 +643,13 @@ final class metcomponents_bibextract
                     break;
                 }
             }
+            // "Myagkov, P. Seifert, ...": the first author's initials are missing.
+            if ($tolerant && $i === 0 && $found === [] && self::isFamily($tokens[0]) && !self::isInitials($tokens[0])
+                && ($n > 1 || $incomplete || !str_contains($tokens[0], ' '))) {
+                foreach ($parses[1] as $rest) {
+                    $found[] = array_merge([$tokens[0]], $rest);
+                }
+            }
             $parses[$i] = $found;
         }
         if ($parses[0] === []) {
@@ -647,6 +659,51 @@ final class metcomponents_bibextract
             return ['ambiguous' => true];
         }
         return ['names' => $parses[0][0], 'incomplete' => $incomplete];
+    }
+
+    /**
+     * referenceExtract.ts tolerantAuthorRun(): an author list with a slip
+     * in it - missing or repeated initials, "and co-authors", a group's
+     * name after "et al.". Null when even that has no single reading.
+     *
+     * @return array{names: list<string>, incomplete: bool}|null
+     */
+    private static function tolerantAuthorRun(string $run): ?array
+    {
+        $text = self::clean($run);
+        // "S., ..., M. Frech" has lost its commas by now ("S....,").
+        $text = preg_replace('/\s*\.{3}(?!\.)\s*,?\s*/u', ", \u{2026}, ", $text) ?? $text;
+        $text = preg_replace('/\bet\s+al\.?,?\s+[\p{L}\d].*$/u', 'et al.', $text) ?? $text;
+        $text = preg_replace('/[,;]?\s*(?:and|&|und)\s+(?:co-?authors?|co-?workers|colleagues)\s*[,;.]?$/iu', ' et al.', $text) ?? $text;
+        // "J. -N. Wells", "A-C. Roux".
+        $text = preg_replace('/(?<!\p{L})(\p{Lu})\.?\s*-\s*(?=\p{Lu}\.)/u', '$1.-', $text) ?? $text;
+        $parsed = self::parseAuthorRun($text, true);
+        return isset($parsed['names']) ? $parsed : null;
+    }
+
+    /**
+     * referenceExtract.ts openingName(): what an entry whose authors cannot
+     * be read is cited by - the name it opens with ("Kuffour et al.",
+     * "Scattering database"). Never part of the entry itself.
+     */
+    private static function openingName(string $text, int $end): string
+    {
+        $text = preg_replace('/^(?:\[\d+\]|\d+[.)])\s*/u', '', substr($text, 0, $end)) ?? '';
+        if (preg_match('/^[^\p{L}\p{N}]*(\p{L}[^,;:.()\[\]@\/]*)(.*)$/su', $text, $m) !== 1 || str_starts_with($m[2], '@')) {
+            return '';
+        }
+        $name = trim($m[1]);
+        $others = false;
+        if (preg_match('/^(.+?)\s+et\s+al$/u', $name, $al) === 1) {
+            $name = $al[1];
+            $others = true;
+        } elseif (preg_match('/^[,.]\s*\p{Lu}{1,2}(?:[.\s,-]|$)(.*)$/su', $m[2], $rest) === 1) {
+            $others = preg_match('/\p{Lu}\p{Ll}|\b(?:and|und|et\s+al)\b|&/u', $rest[1]) === 1;
+        }
+        if (self::cpLength($name) > 60) {
+            $name = preg_replace('/\s+\S*$/u', '', mb_substr($name, 0, 60, 'UTF-8')) . "\u{2026}";
+        }
+        return $others ? $name . ' et al.' : $name;
     }
 
     // --------------------------------------------------------------- anchors
@@ -1873,9 +1930,41 @@ final class metcomponents_bibextract
                 }
             }
         }
+        // Slips no convention allows: read, but reported, so the entry
+        // keeps its own wording (referenceExtract.ts).
+        $irregular = false;
+        if (!isset($authors['names'])) {
+            foreach (self::findAnchors($text) as $candidate) {
+                $parsed = self::tolerantAuthorRun(substr($text, 0, $candidate['index']));
+                if ($parsed !== null) {
+                    $anchor = $candidate;
+                    $authors = $parsed;
+                    $irregular = true;
+                    break;
+                }
+            }
+        }
+        if ($anchor === null && self::test('anchorIrregular', $text, $m)) {
+            $run = self::parseAuthorRun(substr($text, 0, strpos($text, $m[0])));
+            if (isset($run['names'])) {
+                $anchor = ['index' => strpos($text, $m[0]), 'length' => strlen($m[0]), 'convention' => 'meteo', 'year' => $m[1]]
+                    + (($m[2] ?? '') !== '' ? ['suffix' => $m[2]] : []);
+                $authors = $run;
+                $issues[] = 'year-irregular';
+            }
+        }
         if ($anchor === null) {
             $issues[] = 'year-not-found';
             $residual[] = $text;
+            $end = strlen($text);
+            if (preg_match('/(?<![\d.\/\x{2010}-\x{2015}-])((?:1[5-9]|20)\d{2}[a-z]?)(?![\p{L}\d\/\x{2010}-\x{2015}-]|\.\d)/u', $text, $m, PREG_OFFSET_CAPTURE) === 1) {
+                $evidence['openingYear'] = $m[1][0];
+                $end = $m[1][1];
+            }
+            $name = self::openingName($text, $end);
+            if ($name !== '') {
+                $evidence['openingName'] = $name;
+            }
             return $done(null);
         }
         $evidence['convention'] = $anchor['convention'];
@@ -1889,8 +1978,15 @@ final class metcomponents_bibextract
         }
         if (isset($authors['names'])) {
             self::setAuthors($fields, $issues, $authors);
+            if ($irregular) {
+                $issues[] = 'authors-irregular';
+            }
         } else {
             $issues[] = 'authors-ambiguous';
+            $name = self::openingName($text, $anchor['index']);
+            if ($name !== '') {
+                $evidence['openingName'] = $name;
+            }
         }
         $rest = preg_replace('/\.$/u', '', substr($text, $anchor['index'] + $anchor['length'])) ?? '';
         $tail = self::parseTail($rest, $anchor['convention'], $anchor['year'] ?? null);

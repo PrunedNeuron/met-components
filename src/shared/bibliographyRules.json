@@ -147,6 +147,7 @@
     "pmid": "\\bPMID\\s*:?\\s*(\\d{1,9})\\b",
     "identifierLabel": "\\b(?:(?:DOI|URL|Available at|Retrieved from|Abgerufen von)\\s*:?|Online\\s*:)\\s*(?=[,.\\]]|$)",
     "anchorMeteo": "(?:,\\s*|\\s+)((?:1[5-9]|20)\\d{2})([a-z])?\\s*[:.]\\s+",
+    "anchorIrregular": "(?:,\\s*|\\s+)((?:1[5-9]|20)\\d{2})([a-z])?\\s*(?:[.:]\\s*[.:]|,)\\s+",
     "anchorApa": "\\s*\\(((?:1[5-9]|20)\\d{2})([a-z])?(?:,\\s*([^()]{3,24}))?\\)\\s*[.,:]?\\s+",
     "anchorStatus": "(?:,\\s*|\\s*\\()(in press|im Druck|forthcoming|accepted|submitted|in review|under review|in preparation|n\\.\\s?d\\.)\\)?\\s*[:.,]?\\s+",
     "vancouverTail": "^(.+?)\\.\\s+((?:1[5-9]|20)\\d{2})(?:\\s+[A-Za-z]{3}(?:\\s+\\d{1,2})?)?;\\s*(\\d+[A-Za-z]?)(?:\\s*\\(([^()]+)\\))?:\\s*([A-Za-z]{0,2}\\d+[A-Za-z]{0,2}(?:\\s*[-–]\\s*[A-Za-z]{0,2}\\d+[A-Za-z]{0,2})?)$",

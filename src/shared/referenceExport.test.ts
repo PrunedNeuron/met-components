@@ -42,7 +42,8 @@ describe("referenceToBibtex (validated by a real BibTeX parser)", () => {
       if (record.authors) {
         // An incomplete list ends in BibTeX's own "and others".
         expect(entry?.fields.author).toHaveLength(
-          record.authors.split(";").length + (record.authorsIncomplete ? 1 : 0),
+          record.authors.split(";").filter((name) => name.trim() !== "…")
+            .length + (record.authorsIncomplete ? 1 : 0),
         );
       }
     },

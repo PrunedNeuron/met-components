@@ -53,6 +53,30 @@ Closing <met cite ref="frech-2017"> and <met cite ref="frech-weber-2017" collaps
 export const FIXTURE_CASES: FixtureCase[] = [
   // --- project presets (inc/project.php) and citation keys (inc/citation.php) ---
   {
+    id: "project-report-repeated-ids",
+    markup: `<met tabs>
+<met tab id="new" label="2025">
+New <met cite ref="ori-2020"> and <met cite ref="maier-2016a">.
+
+<met bibliography>
+<met reference id="ori-2020">Ori, D., 2020: One title. J. Test, 1, 1-2.</met>
+  * Maier, P. Huber, and U. Wolf, 2016a: A title. //J. Test//, 1, 1-2.
+</met>
+</met>
+<met tab id="old" label="2021">
+Old <met cite ref="ori-2020"> <met cite ref="campaign-2023b">.
+
+<met figure src="a.png" caption="After <met cite ref='ori-2020'>.">
+
+<met bibliography>
+<met reference id="ori-2020">Ori, D., 2020: One title. J. Test, 1, 1-2.</met>
+<met reference id="ori-2020-2">Ori, D., 2020: Two title. J. Test, 2, 1-2.</met>
+  * Campaign Second Winter (15.11.2022 - 05.06.2023), 2023b, artwork.
+</met>
+</met>
+</met>`,
+  },
+  {
     id: "project-report",
     markup: `<met project preset="report">
 <met project-header>

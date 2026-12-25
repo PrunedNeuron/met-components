@@ -13,6 +13,8 @@ describe("extractReference (shared fixtures, mirrored by bibextract.php)", () =>
       expect(result.fields).toEqual(fixture.fields);
       expect(result.issues).toEqual(fixture.issues);
       expect(result.residual).toEqual(fixture.residual);
+      const { openingName: name, openingYear: year } = result.evidence;
+      expect({ name, year }).toEqual({ ...fixture.opening });
     });
   }
 });

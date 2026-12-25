@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "records": [
     {
       "id": "spp2115:excursions/dwd_soumi_dutta.txt#ref-shima-2009",
@@ -13,7 +13,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4a6684cf",
+      "fp": "958c8282",
       "fields": {
         "doi": "10.1002/qj.441",
         "year": "2009",
@@ -40,7 +40,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f6b506b3",
+      "fp": "39a33dfe",
       "fields": {
         "doi": "10.1002/2017MS001167",
         "year": "2018",
@@ -67,7 +67,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5cc73143",
+      "fp": "06c7cce2",
       "fields": {
         "doi": "10.5194/acp-22-11795-2022",
         "year": "2022",
@@ -94,7 +94,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f5552145",
+      "fp": "7bcca794",
       "fields": {
         "doi": "10.5194/amt-16-911-2023",
         "year": "2023",
@@ -121,7 +121,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d1a3385f",
+      "fp": "6035bd6c",
       "fields": {
         "doi": "10.5194/amtd-5-4827-2012",
         "year": "2012",
@@ -148,7 +148,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a0005817",
+      "fp": "33b37e8c",
       "fields": {
         "doi": "10.1002/qj.2968",
         "year": "2017",
@@ -175,7 +175,7 @@
         },
         { "text": "." }
       ],
-      "fp": "bc27bac8",
+      "fp": "370b2b5b",
       "fields": {
         "doi": "10.1175/BAMS-D-14-00199.1",
         "year": "2016",
@@ -202,7 +202,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a05f2e77",
+      "fp": "7a894206",
       "fields": {
         "doi": "10.5194/acp-22-11795-2022",
         "year": "2022",
@@ -229,7 +229,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b724859f",
+      "fp": "2129b134",
       "fields": {
         "doi": "10.1175/JTECH-D-11-00131.1",
         "year": "2012",
@@ -255,7 +255,7 @@
         },
         { "text": "." }
       ],
-      "fp": "11b05370",
+      "fp": "1f202f05",
       "fields": {
         "doi": "10.1175/JTECH-D-15-0045.1",
         "year": "2015",
@@ -281,7 +281,7 @@
         },
         { "text": "." }
       ],
-      "fp": "35e15fd2",
+      "fp": "bb13ee49",
       "fields": {
         "doi": "10.5194/amt-9-469-2016",
         "year": "2016",
@@ -308,7 +308,7 @@
         },
         { "text": "." }
       ],
-      "fp": "681701d9",
+      "fp": "187494a8",
       "fields": {
         "doi": "10.1175/1520-0426-19.3.296",
         "year": "2002",
@@ -334,7 +334,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1c3a8cde",
+      "fp": "d2300157",
       "fields": {
         "doi": "10.3390/rs13010008",
         "year": "2021",
@@ -355,12 +355,13 @@
           "text": "Teisseire, A., P. Seifert, A. Myagkov, J. Bühl, J., and M. Radenz, 2023: Determination of the vertical distribution of in-cloud particle shape using SLDR mode 35-GHz scanning cloud radar."
         }
       ],
-      "fp": "2a1f6d1d",
+      "fp": "41d02f6e",
       "fields": {
         "year": "2023",
+        "authors": "Teisseire, A.; Seifert, P.; Myagkov, A.; Bühl, J.; Radenz, M.",
         "title": "Determination of the vertical distribution of in-cloud particle shape using SLDR mode 35-GHz scanning cloud radar"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-irregular"],
       "residual": []
     },
     {
@@ -375,7 +376,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c54ca04f",
+      "fp": "6ba432aa",
       "fields": {
         "doi": "10.1175/JAS-D-20-0078.1",
         "year": "2020",
@@ -401,17 +402,18 @@
         },
         { "text": "." }
       ],
-      "fp": "6f8bfac7",
+      "fp": "8ae55aa4",
       "fields": {
         "doi": "10.1029/2021MS002887",
         "year": "2022",
+        "authors": "Ong, C. R.; Koike, M.; Hashino, T.; Miura, H.",
         "volume": "14",
         "pages": "1–22",
         "title": "Modeling Performance of SCALE‐AMPS: Simulations of Arctic Mixed‐Phase Clouds Observed During SHEBA",
         "containerTitle": "J. Adv. Model. Earth Syst.",
         "type": "article"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-irregular"],
       "residual": []
     },
     {
@@ -426,7 +428,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5fcff1f2",
+      "fp": "a115741b",
       "fields": {
         "doi": "10.5194/amt-19-2961-2026",
         "year": "2026",
@@ -454,7 +456,7 @@
         },
         { "text": "." }
       ],
-      "fp": "97521547",
+      "fp": "e628fafe",
       "fields": {
         "doi": "10.5194/amt-19-2125-2026",
         "year": "2026",
@@ -482,7 +484,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f6b506b3",
+      "fp": "39a33dfe",
       "fields": {
         "doi": "10.1002/2017MS001167",
         "year": "2018",
@@ -509,7 +511,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4a6684cf",
+      "fp": "958c8282",
       "fields": {
         "doi": "10.1002/qj.441",
         "year": "2009",
@@ -536,7 +538,7 @@
         },
         { "text": "." }
       ],
-      "fp": "cabe81ef",
+      "fp": "02a4359c",
       "fields": {
         "doi": "10.1146/annurev-matsci-070616-124135",
         "year": "2017",
@@ -562,7 +564,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f3dccf24",
+      "fp": "fd64da5f",
       "fields": {
         "doi": "10.1002/2014JD022072",
         "year": "2015",
@@ -589,7 +591,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a419948d",
+      "fp": "b021708c",
       "fields": {
         "doi": "10.1029/2022GL100247",
         "year": "2023",
@@ -616,7 +618,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c9040760",
+      "fp": "8410d555",
       "fields": {
         "doi": "10.5194/acp-22-11795-2022",
         "year": "2022",
@@ -643,7 +645,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e9e6e15f",
+      "fp": "8ef630ec",
       "fields": {
         "doi": "10.5194/acp-20-15079-2020",
         "year": "2020",
@@ -670,7 +672,7 @@
         },
         { "text": "." }
       ],
-      "fp": "71f757e1",
+      "fp": "b833963a",
       "fields": {
         "doi": "10.1016/j.atmosres.2007.07.006",
         "year": "2008",
@@ -702,7 +704,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c9fea8af",
+      "fp": "2678342e",
       "fields": {
         "doi": "10.1175/JAS-D-20-0007.1",
         "url": "https://journals.ametsoc.org/view/journals/atsc/77/10/jasD200007.xml",
@@ -735,7 +737,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b238f5f3",
+      "fp": "5123e820",
       "fields": {
         "doi": "10.1002/2016JD026272",
         "url": "https://agupubs.onlinelibrary.wiley.com/doi/abs/10.1002/2016JD026272",
@@ -763,7 +765,7 @@
         },
         { "text": "." }
       ],
-      "fp": "afe5a5a8",
+      "fp": "a4e2e65b",
       "fields": {
         "doi": "10.1029/2024JD042180",
         "year": "2025",
@@ -790,7 +792,7 @@
         },
         { "text": "." }
       ],
-      "fp": "50616dfe",
+      "fp": "a0d3de27",
       "fields": {
         "doi": "10.5194/amt-9-4825-2016",
         "year": "2016",
@@ -817,7 +819,7 @@
         },
         { "text": "." }
       ],
-      "fp": "04b6e824",
+      "fp": "15f37395",
       "fields": {
         "doi": "10.5194/gmd-14-1511-2021",
         "year": "2021",
@@ -843,7 +845,7 @@
         },
         { "text": "." }
       ],
-      "fp": "147de95e",
+      "fp": "6ba7ce07",
       "fields": {
         "doi": "10.16993/tellus.4127",
         "year": "2026",
@@ -864,7 +866,7 @@
           "text": "Seifert, A., F. Jakub, C. Siewert, M. Szakáll, L. von Terzi, and S. Kneifel: Lagrangian particle simulations of an idealized deep convective squall line: Aggregation, fragmentation, and their polarimetric signatures, submitted to Tellus."
         }
       ],
-      "fp": "f4f4baa7",
+      "fp": "6f5e4adc",
       "fields": {
         "authors": "Seifert, A.; Jakub, F.; Siewert, C.; Szakáll, M.; von Terzi, L.; Kneifel, S.",
         "title": "Lagrangian particle simulations of an idealized deep convective squall line: Aggregation, fragmentation, and their polarimetric signatures",
@@ -886,7 +888,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c9e864c2",
+      "fp": "460cc7df",
       "fields": {
         "doi": "10.5194/acp-22-11795-2022",
         "year": "2022",
@@ -912,7 +914,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d6956edb",
+      "fp": "a519f5c8",
       "fields": {
         "doi": "10.5194/gmd-19-887-2026",
         "year": "2026",
@@ -939,7 +941,7 @@
         },
         { "text": "." }
       ],
-      "fp": "02f592e0",
+      "fp": "e9f2e14f",
       "fields": {
         "doi": "10.5194/egusphere-2026-3865",
         "year": "2026",
@@ -972,7 +974,7 @@
         },
         { "text": "." }
       ],
-      "fp": "28625e31",
+      "fp": "b6536f04",
       "fields": { "doi": "10.57970/cgtek-fen77" },
       "issues": ["year-not-found"],
       "residual": [
@@ -993,7 +995,7 @@
         },
         { "text": "." }
       ],
-      "fp": "746a74d8",
+      "fp": "640609b5",
       "fields": {
         "doi": "10.5281/zenodo.17091066",
         "year": "2025",
@@ -1016,7 +1018,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "f2a6a6ba",
+      "fp": "d81ed811",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -1040,7 +1042,7 @@
         { "text": "Atmospheric Chemistry and Physics", "kinds": ["i"] },
         { "text": ", 26(4), 3277–3297." }
       ],
-      "fp": "86f8004b",
+      "fp": "628eb81c",
       "fields": {
         "year": "2026",
         "authors": "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
@@ -1061,7 +1063,7 @@
           "text": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide."
         }
       ],
-      "fp": "d9eb19ef",
+      "fp": "83b0a15a",
       "fields": {
         "year": "2020",
         "authors": "Blahak, U.; de Lozar, A.; Mendrok, J.",
@@ -1084,7 +1086,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4f15ccfb",
+      "fp": "d0d9b5d0",
       "fields": {
         "doi": "10.1175/JAMC-D-21-0038.1",
         "year": "2021",
@@ -1108,7 +1110,7 @@
         },
         { "text": "." }
       ],
-      "fp": "eee4ac8c",
+      "fp": "4c48aa45",
       "fields": {
         "doi": "10.1175/JAMC-D-13-0354.1",
         "year": "2014",
@@ -1134,7 +1136,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1696e8fc",
+      "fp": "32f9a685",
       "fields": {
         "doi": "10.5194/amt-19-211-2026",
         "year": "2026",
@@ -1160,7 +1162,7 @@
         },
         { "text": "." }
       ],
-      "fp": "34a9b41c",
+      "fp": "67a70417",
       "fields": {
         "doi": "10.1007/s00703-005-0112-4",
         "year": "2005",
@@ -1187,7 +1189,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a365c651",
+      "fp": "6bf53df6",
       "fields": {
         "doi": "10.1175/2008JAS2586.1",
         "year": "2008",
@@ -1213,7 +1215,7 @@
         },
         { "text": "." }
       ],
-      "fp": "3db10a7e",
+      "fp": "ee62b311",
       "fields": {
         "doi": "10.5194/gmd-15-291-2022",
         "year": "2022",
@@ -1240,7 +1242,7 @@
         },
         { "text": "." }
       ],
-      "fp": "00048ad2",
+      "fp": "c1f62f51",
       "fields": {
         "doi": "10.1175/WAF-D-15-0068.1",
         "year": "2015",
@@ -1266,7 +1268,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5ac93d73",
+      "fp": "f5500168",
       "fields": {
         "doi": "10.1049/SBRA557G_ch7",
         "year": "2023",
@@ -1281,7 +1283,7 @@
     {
       "id": "spp2115:hidden/projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2021-repository-1",
       "pieces": [{ "text": "[1] git@github.com:COSMO-ORG/cosmo.git" }],
-      "fp": "14978833",
+      "fp": "0aa673f0",
       "fields": {},
       "issues": ["year-not-found"],
       "residual": ["[1] git@github.com:COSMO-ORG/cosmo.git"]
@@ -1293,7 +1295,7 @@
           "text": "[2] git@gitlab.dkrz.de:icon/icon-nwp.git, branch icon-nwp/icon-nwp-dev"
         }
       ],
-      "fp": "4884c94b",
+      "fp": "d872ff80",
       "fields": {},
       "issues": ["year-not-found"],
       "residual": [
@@ -1307,7 +1309,7 @@
           "text": "[3] git@gitlab.dkrz.de:dace_projects/emvorado-offline.git, incl. dev-branches"
         }
       ],
-      "fp": "f99f337e",
+      "fp": "cea12937",
       "fields": {},
       "issues": ["year-not-found"],
       "residual": [
@@ -1331,7 +1333,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f93bc1d2",
+      "fp": "28d1c46f",
       "fields": {
         "url": "http://www.cosmo-model.org/content/model/documentation/techReports/docs/techReport28.pdf",
         "year": "2016",
@@ -1360,7 +1362,7 @@
         },
         { "text": "." }
       ],
-      "fp": "24de02f7",
+      "fp": "4950e620",
       "fields": {
         "doi": "10.5194/amt-11-4847-2018",
         "year": "2018",
@@ -1386,7 +1388,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e28544b1",
+      "fp": "3afaaf86",
       "fields": {
         "doi": "10.1175/2009JTECHA1208.1",
         "year": "2009",
@@ -1407,7 +1409,7 @@
           "text": "Evaristo, R., 2009: Microphysique et dynamique des systèmes précipitants en Afrique de l’Ouest. PhD Dissertation, University of Versailles."
         }
       ],
-      "fp": "07115c46",
+      "fp": "909db493",
       "fields": {
         "year": "2009",
         "authors": "Evaristo, R.",
@@ -1431,7 +1433,7 @@
         },
         { "text": "." }
       ],
-      "fp": "158f8702",
+      "fp": "54ef0159",
       "fields": {
         "doi": "10.1029/2018JD028317",
         "year": "2019",
@@ -1452,7 +1454,7 @@
           "text": "Mendrok, J., U. Blahak, J.C. Snyder, and J. Carlin, 2021: Implementation of radar polarimetry into the efficient modular volume scan radar forward operator EMVORADO, in preparation for Geoscientific Model Development."
         }
       ],
-      "fp": "bcd6330e",
+      "fp": "fa6bbf1b",
       "fields": {
         "year": "2021",
         "authors": "Mendrok, J.; Blahak, U.; Snyder, J. C.; Carlin, J.",
@@ -1475,7 +1477,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b0b15ef5",
+      "fp": "328e7d20",
       "fields": {
         "doi": "10.5194/gmd-13-1975-2020",
         "year": "2020",
@@ -1501,7 +1503,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a1c2877b",
+      "fp": "cd3324f2",
       "fields": {
         "doi": "10.23919/IRS51887.2021.9466201",
         "year": "2021",
@@ -1527,7 +1529,7 @@
         },
         { "text": "." }
       ],
-      "fp": "433182cc",
+      "fp": "acfe656b",
       "fields": {
         "doi": "10.1175/2010JAMC2363.1",
         "year": "2011",
@@ -1553,7 +1555,7 @@
         },
         { "text": "." }
       ],
-      "fp": "91caebda",
+      "fp": "77c47e3d",
       "fields": {
         "doi": "10.5194/amt-9-4425-2016",
         "year": "2016",
@@ -1579,7 +1581,7 @@
         },
         { "text": "." }
       ],
-      "fp": "0fa3946f",
+      "fp": "e1099af0",
       "fields": {
         "doi": "10.1175/2009JTECHA1208.1",
         "year": "2009",
@@ -1607,7 +1609,7 @@
         },
         { "text": "." }
       ],
-      "fp": "579f0587",
+      "fp": "4c4ccb84",
       "fields": {
         "url": "https://ams.confex.com/ams/36Radar/webprogram/Paper229078.html",
         "year": "2013",
@@ -1631,7 +1633,7 @@
         },
         { "text": "." }
       ],
-      "fp": "72f8639b",
+      "fp": "7fce59ac",
       "fields": {
         "doi": "10.5194/amt-8-149-2015",
         "year": "2015",
@@ -1657,7 +1659,7 @@
         },
         { "text": "." }
       ],
-      "fp": "cf693e79",
+      "fp": "ba56cc7c",
       "fields": {
         "doi": "10.1175/2008WAF2222205.1",
         "year": "2009",
@@ -1683,7 +1685,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1434b282",
+      "fp": "a611ff49",
       "fields": {
         "doi": "10.1175/JAMC-D-13-073.1",
         "year": "2013",
@@ -1709,7 +1711,7 @@
         },
         { "text": "." }
       ],
-      "fp": "328c1828",
+      "fp": "ca154be7",
       "fields": {
         "doi": "10.1007/978-3-030-05093-1",
         "year": "2019",
@@ -1729,7 +1731,7 @@
           "text": "Snyder, J. 2013: Observations and simulations of polarimetric weather radar signatures in supercells. PhD thesis. University of Oklahoma, 213 pp."
         }
       ],
-      "fp": "4c039bd8",
+      "fp": "a1ed68f5",
       "fields": {
         "year": "2013",
         "authors": "Snyder, J.",
@@ -1753,7 +1755,7 @@
         },
         { "text": "." }
       ],
-      "fp": "294f1fb5",
+      "fp": "36a9e330",
       "fields": {
         "doi": "10.1175/1520-0450(2000)039<1341:BHCAQU>2.0.CO;2",
         "year": "2000",
@@ -1779,7 +1781,7 @@
         },
         { "text": "." }
       ],
-      "fp": "6243daf7",
+      "fp": "36e3d0e8",
       "fields": {
         "doi": "10.1175/JTECH-D-13-00119.1",
         "year": "2014",
@@ -1804,7 +1806,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a0269d7a",
+      "fp": "2a97398d",
       "fields": {
         "doi": "10.1175/JTECH-D-11-00004.1",
         "year": "2011",
@@ -1830,7 +1832,7 @@
         },
         { "text": "." }
       ],
-      "fp": "3d18b9a8",
+      "fp": "cd97c2d3",
       "fields": {
         "doi": "10.1175/1520-0426(2001)018<0892:TAPFAC>2.0.CO;2",
         "year": "2001",
@@ -1856,7 +1858,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1c75ead0",
+      "fp": "46f1df49",
       "fields": {
         "doi": "10.17226/6021",
         "isbn": "0309064155",
@@ -1891,7 +1893,7 @@
         },
         { "text": "." }
       ],
-      "fp": "0cb5541a",
+      "fp": "63195bb9",
       "fields": {
         "doi": "10.1175/1520-0493(2003)131<2968:MDROOA>2.0.CO;2",
         "year": "2003",
@@ -1917,7 +1919,7 @@
         },
         { "text": "." }
       ],
-      "fp": "0094ffe0",
+      "fp": "7d7b61a1",
       "fields": {
         "doi": "10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2",
         "year": "1985",
@@ -1943,7 +1945,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4632012b",
+      "fp": "3e1a26dc",
       "fields": {
         "doi": "10.1175/WAF-D-16-0157.1",
         "year": "2017",
@@ -1968,7 +1970,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "f2a6a6ba",
+      "fp": "d81ed811",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -1992,7 +1994,7 @@
         { "text": "Atmospheric Chemistry and Physics", "kinds": ["i"] },
         { "text": ", 26(4), 3277–3297." }
       ],
-      "fp": "86f8004b",
+      "fp": "628eb81c",
       "fields": {
         "year": "2026",
         "authors": "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
@@ -2018,7 +2020,7 @@
         },
         { "text": "." }
       ],
-      "fp": "25b25a83",
+      "fp": "defcb2fc",
       "fields": {
         "doi": "10.1109/RADAR.2018.8378786",
         "year": "2018",
@@ -2042,7 +2044,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fa1dc36d",
+      "fp": "dc0a6aba",
       "fields": {
         "doi": "10.1109/RadarConf2043947.2020.9266385",
         "year": "2020",
@@ -2067,7 +2069,7 @@
         },
         { "text": "." }
       ],
-      "fp": "37096581",
+      "fp": "b33a5ca2",
       "fields": {
         "url": "https://www.nssl.noaa.gov/publications/par_reports/LMCO_Consult2.pdf",
         "year": "2011",
@@ -2089,7 +2091,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c87cd537",
+      "fp": "a065bffe",
       "fields": {
         "doi": "10.1175/2010JTECHA1470.1",
         "year": "2011",
@@ -2115,7 +2117,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c8ebf805",
+      "fp": "d6e671e8",
       "fields": {
         "doi": "10.23919/IRS.2019.8768175",
         "year": "2019",
@@ -2139,7 +2141,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "f2a6a6ba",
+      "fp": "d81ed811",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -2163,7 +2165,7 @@
         { "text": "Atmospheric Chemistry and Physics", "kinds": ["i"] },
         { "text": ", 26(4), 3277–3297." }
       ],
-      "fp": "86f8004b",
+      "fp": "628eb81c",
       "fields": {
         "year": "2026",
         "authors": "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
@@ -2189,7 +2191,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4bfbe83d",
+      "fp": "9a0459e0",
       "fields": {
         "doi": "10.5194/acp-25-4167-2025",
         "year": "2025",
@@ -2210,7 +2212,7 @@
           "text": "Frech, M., S. Kneifel, P. Ockenfuß, and M. Gergely, 2024: Exploring the untapped potential of operational weather radars for vertical profiling of precipitation and clouds, Bull. Amer. Meteor. Soc., accepted with minor revisions."
         }
       ],
-      "fp": "29e84fb1",
+      "fp": "4e756486",
       "fields": {
         "year": "2024",
         "authors": "Frech, M.; Kneifel, S.; Ockenfuß, P.; Gergely, M.",
@@ -2235,7 +2237,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b2f2b921",
+      "fp": "c44256da",
       "fields": {
         "doi": "10.5194/amt-15-7315-2022",
         "year": "2022",
@@ -2260,7 +2262,7 @@
         },
         { "text": "." }
       ],
-      "fp": "053f0509",
+      "fp": "b776cc30",
       "fields": {
         "doi": "10.5281/zenodo.14170845",
         "year": "2024",
@@ -2287,7 +2289,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5c2dfe64",
+      "fp": "9516cbcd",
       "fields": {
         "url": "https://github.com/birdbathDWD/PyBathSpectra",
         "year": "2024",
@@ -2304,7 +2306,7 @@
           "text": "Gergely, M., P. Ockenfuß, S. Kneifel, and M. Frech, 2025: Retrieval of the hail size distribution and vertical air motion from weather radar Doppler spectra, J. Atmos. Oceanic Technol., submitted."
         }
       ],
-      "fp": "b96ae52d",
+      "fp": "5d4ebbf8",
       "fields": {
         "year": "2025",
         "authors": "Gergely, M.; Ockenfuß, P.; Kneifel, S.; Frech, M.",
@@ -2327,7 +2329,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c7dc81dc",
+      "fp": "ca29b089",
       "fields": {
         "url": "https://github.com/birdbathDWD/PyBathHail",
         "year": "2025",
@@ -2349,7 +2351,7 @@
         },
         { "text": "." }
       ],
-      "fp": "86527637",
+      "fp": "6493518e",
       "fields": {
         "doi": "10.5194/egusphere-2025-691",
         "year": "2020",
@@ -2373,7 +2375,7 @@
         },
         { "text": "." }
       ],
-      "fp": "77667fd8",
+      "fp": "310b800d",
       "fields": {
         "doi": "10.1175/JAS-D-20-0007.1",
         "year": "2020",
@@ -2398,7 +2400,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e9ce7f77",
+      "fp": "3e624782",
       "fields": {
         "doi": "10.1029/2024JD042180",
         "year": "2025",
@@ -2424,7 +2426,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e8dc98e8",
+      "fp": "acdcbf25",
       "fields": {
         "url": "https://monsun.meteo.uni-leipzig.de/~drops/issw4/",
         "year": "2023",
@@ -2446,7 +2448,7 @@
           "text": "Ockenfuß, P., S. Kneifel, M. Gergely, M. Frech, 2024: Spatial and Temporal Scales of Riming Events Derived from Long-term Cloud Radar Observations in Germany, International Conference on Clouds and Precipitation, 14 – 19 July 2024, Jeju, South Korea."
         }
       ],
-      "fp": "cf7eb6f7",
+      "fp": "02d231e2",
       "fields": {
         "year": "2024",
         "authors": "Ockenfuß, P.; Kneifel, S.; Gergely, M.; Frech, M.",
@@ -2471,7 +2473,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fe58196b",
+      "fp": "6c3fef5c",
       "fields": {
         "doi": "10.5281/ZENODO.14099624",
         "year": "2024",
@@ -2495,7 +2497,7 @@
         },
         { "text": "." }
       ],
-      "fp": "8a6979cc",
+      "fp": "cb15578b",
       "fields": {
         "doi": "10.5281/ZENODO.15735778",
         "year": "2025",
@@ -2519,7 +2521,7 @@
           "text": "Ockenfuß, P., G. Köcher, and S. Kneifel, 2025: Visualizing the Spatial Structure of Strong Riming Events using Scanning Cloud Radars, EGU General Assembly 2025, 27 April - 2 May 2025, Vienna, Austria, oral presentation."
         }
       ],
-      "fp": "fc16f11e",
+      "fp": "a54766ab",
       "fields": {
         "year": "2025",
         "authors": "Ockenfuß, P.; Köcher, G.; Kneifel, S.",
@@ -2545,7 +2547,7 @@
         },
         { "text": "." }
       ],
-      "fp": "34ea7d57",
+      "fp": "d38211ea",
       "fields": {
         "url": "https://journals.ametsoc.org/view/journals/atot/34/3/jtech-d-16-0076.1.xml",
         "doi": "10.1175/JTECH-D-16-0076.1",
@@ -2571,7 +2573,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d2c007c3",
+      "fp": "4dd0749e",
       "fields": {
         "url": "https://amt.copernicus.org/articles/15/7315/2022/",
         "year": "2022",
@@ -2596,7 +2598,7 @@
         },
         { "text": "." }
       ],
-      "fp": "79353c4c",
+      "fp": "b2cf811d",
       "fields": {
         "url": "https://journals.ametsoc.org/view/journals/atsc/77/10/jasD200007.xml",
         "doi": "10.1175/JAS-D-20-0007.1",
@@ -2622,7 +2624,7 @@
         },
         { "text": "." }
       ],
-      "fp": "9c3d93c4",
+      "fp": "d3bd3c29",
       "fields": {
         "doi": "10.2172/1781024",
         "year": "2021",
@@ -2652,7 +2654,7 @@
         },
         { "text": "." }
       ],
-      "fp": "3746dd5c",
+      "fp": "760795b5",
       "fields": {
         "doi": "10.1175/1520-0426(1990)007<0197:FAMMAT>2.0.CO;2",
         "year": "1990",
@@ -2679,7 +2681,7 @@
         },
         { "text": "." }
       ],
-      "fp": "54d22fa6",
+      "fp": "fe018c7f",
       "fields": {
         "url": "https://www.physes.uni-leipzig.de/en/institut-fuer-meteorologie/forschung/arbeitsgruppe-maahn/forschung",
         "undated": true,
@@ -2701,7 +2703,7 @@
         },
         { "text": "." }
       ],
-      "fp": "15d14525",
+      "fp": "a9fb1a74",
       "fields": {
         "doi": "10.5194/amt-15-5381-2022",
         "year": "2022",
@@ -2727,7 +2729,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1eeefb98",
+      "fp": "e4fd246d",
       "fields": {
         "doi": "10.1175/BAMS-D-16-0047.1",
         "year": "2018",
@@ -2754,7 +2756,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4cff9dc0",
+      "fp": "761f2c85",
       "fields": {
         "doi": "10.5194/amt-12-4591-2019",
         "year": "2019",
@@ -2781,7 +2783,7 @@
         },
         { "text": "." }
       ],
-      "fp": "aac8935f",
+      "fp": "2adf1d1e",
       "fields": {
         "doi": "10.5194/acp-26-3277-2026",
         "year": "2026",
@@ -2808,7 +2810,7 @@
         },
         { "text": "." }
       ],
-      "fp": "21535830",
+      "fp": "4729e573",
       "fields": {
         "doi": "10.5194/acp-25-14045-2025",
         "year": "2025",
@@ -2835,7 +2837,7 @@
         },
         { "text": "." }
       ],
-      "fp": "9f549a03",
+      "fp": "47269b9c",
       "fields": {
         "doi": "10.1073/pnas.2021387118",
         "year": "2021",
@@ -2862,7 +2864,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2a477bc2",
+      "fp": "5ca4a03b",
       "fields": {
         "doi": "10.5194/gmd-13-4229-2020",
         "year": "2020",
@@ -2884,7 +2886,7 @@
           "text": "Schimmel, W., H. Kalesse, and P. Seifert, 2020: VOODOO — A deep learning approach for reVealing supercOOled liquiD beyOnd lidar attenuatiOn. AGU Fall Meeting Abstracts, 2020, A061-0010."
         }
       ],
-      "fp": "99d06be7",
+      "fp": "e1d4d9ca",
       "fields": {
         "year": "2020",
         "authors": "Schimmel, W.; Kalesse, H.; Seifert, P.",
@@ -2907,7 +2909,7 @@
         },
         { "text": "." }
       ],
-      "fp": "7d766a3b",
+      "fp": "894dfc46",
       "fields": {
         "doi": "10.5194/amt-17-6547-2024",
         "year": "2024",
@@ -2934,7 +2936,7 @@
         },
         { "text": "." }
       ],
-      "fp": "181b3ed6",
+      "fp": "bf49fc0f",
       "fields": { "doi": "10.5439/2229846" },
       "issues": ["year-not-found"],
       "residual": [
@@ -2948,7 +2950,7 @@
           "text": "Ettrichrätz, V., N. Maherndl, N. Pfeifer, A. Kötsche, H. Kalesse-Los, and M. Maahn, 2024: Ice particle characterization with the VISSS - a case study and statistical results from several field campaigns. AGU Fall Meeting Abstracts, 2024, A23N-5."
         }
       ],
-      "fp": "4cf6b321",
+      "fp": "8d3d5538",
       "fields": {
         "year": "2024",
         "authors": "Ettrichrätz, V.; Maherndl, N.; Pfeifer, N.; Kötsche, A.; Kalesse-Los, H.; Maahn, M.",
@@ -2972,7 +2974,7 @@
         },
         { "text": "." }
       ],
-      "fp": "ef10d02c",
+      "fp": "6c2d4b97",
       "fields": {
         "doi": "10.2172/2242406",
         "year": "2023",
@@ -2997,7 +2999,7 @@
         },
         { "text": "." }
       ],
-      "fp": "3aa05e61",
+      "fp": "7d4967ee",
       "fields": {
         "doi": "10.5439/2229846",
         "authors": "Kalesse-Los, H.; Maahn, M.; Kötsche, A.; Ettrichrätz, V.; Steinke, I.",
@@ -3020,7 +3022,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f8bd5f68",
+      "fp": "c7ec681b",
       "fields": {
         "url": "https://doi.org/10/g94nvk",
         "year": "2025",
@@ -3047,7 +3049,7 @@
         },
         { "text": "." }
       ],
-      "fp": "45bbe0f8",
+      "fp": "fbbe796d",
       "fields": {
         "doi": "10.5194/egusphere-2025-4517",
         "year": "2025",
@@ -3072,7 +3074,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b46506d8",
+      "fp": "c3b9d4ff",
       "fields": {
         "doi": "10.5194/egusphere-2025-734",
         "year": "2025",
@@ -3097,7 +3099,7 @@
         },
         { "text": "." }
       ],
-      "fp": "ea50bb8d",
+      "fp": "eb41dc8e",
       "fields": {
         "doi": "10.1175/JTECH-D-17-0019.1",
         "year": "2017",
@@ -3124,7 +3126,7 @@
         },
         { "text": "." }
       ],
-      "fp": "02d891c4",
+      "fp": "309b080f",
       "fields": {
         "doi": "10.5439/2278627",
         "year": "2024",
@@ -3147,7 +3149,7 @@
         },
         { "text": "." }
       ],
-      "fp": "159e78ce",
+      "fp": "78daf12b",
       "fields": {
         "doi": "10.5194/amt-17-899-2024",
         "year": "2024",
@@ -3180,7 +3182,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c3a7654b",
+      "fp": "10ce0230",
       "fields": {
         "doi": "10.5439/2278627",
         "url": "https://www.osti.gov/servlets/purl/2278627/",
@@ -3203,7 +3205,7 @@
         },
         { "text": "." }
       ],
-      "fp": "7f81db0c",
+      "fp": "51505969",
       "fields": {
         "doi": "10.1594/PANGAEA.981222",
         "year": "2025",
@@ -3227,7 +3229,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b90043e9",
+      "fp": "3d18a284",
       "fields": {
         "doi": "10.5194/amt-18-3287-2025",
         "year": "2025",
@@ -3254,7 +3256,7 @@
         },
         { "text": "." }
       ],
-      "fp": "998c4818",
+      "fp": "040b419d",
       "fields": {
         "doi": "10.5194/acp-26-3223-2026",
         "year": "2026",
@@ -3281,7 +3283,7 @@
         },
         { "text": "." }
       ],
-      "fp": "73fc0b67",
+      "fp": "69f6e6c6",
       "fields": {
         "doi": "10.5194/egusphere-2025-2482",
         "year": "2025",
@@ -3306,7 +3308,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1eeefb98",
+      "fp": "e4fd246d",
       "fields": {
         "doi": "10.1175/BAMS-D-16-0047.1",
         "year": "2018",
@@ -3333,7 +3335,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4e9cb6f0",
+      "fp": "d160e019",
       "fields": {
         "doi": "10.5439/2229846",
         "year": "2023",
@@ -3357,7 +3359,7 @@
         },
         { "text": "." }
       ],
-      "fp": "ea50bb8d",
+      "fp": "eb41dc8e",
       "fields": {
         "doi": "10.1175/JTECH-D-17-0019.1",
         "year": "2017",
@@ -3384,7 +3386,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5c8ba267",
+      "fp": "f5447332",
       "fields": {
         "doi": "10.5194/amt-17-899-2024",
         "year": "2024",
@@ -3412,7 +3414,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d4996b8d",
+      "fp": "0d81813a",
       "fields": {
         "doi": "10.5439/2278627",
         "year": "2024",
@@ -3437,7 +3439,7 @@
         },
         { "text": "." }
       ],
-      "fp": "cb4897cc",
+      "fp": "aaf9f77b",
       "fields": {
         "doi": "10.5194/amt-17-1475-2024",
         "year": "2024",
@@ -3464,7 +3466,7 @@
         },
         { "text": "." }
       ],
-      "fp": "87c1acc8",
+      "fp": "14dd5b51",
       "fields": {
         "doi": "10.5194/acp-21-5151-2021",
         "year": "2021",
@@ -3491,7 +3493,7 @@
         },
         { "text": "." }
       ],
-      "fp": "46a20002",
+      "fp": "7cdae1b5",
       "fields": {
         "doi": "10.1109/TGRS.2023.3320287",
         "year": "2023",
@@ -3517,7 +3519,7 @@
         },
         { "text": "." }
       ],
-      "fp": "37c3919d",
+      "fp": "16804142",
       "fields": {
         "doi": "10.5194/egusphere-2024-1917",
         "year": "2024",
@@ -3542,7 +3544,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2c921c60",
+      "fp": "e33f2995",
       "fields": {
         "doi": "10.5194/amt-15-365-2022",
         "year": "2022",
@@ -3569,7 +3571,7 @@
         },
         { "text": "." }
       ],
-      "fp": "745902ee",
+      "fp": "4c7f92f9",
       "fields": {
         "doi": "10.5194/gmd-14-1511-2021",
         "year": "2021",
@@ -3596,7 +3598,7 @@
         },
         { "text": "." }
       ],
-      "fp": "6de05c57",
+      "fp": "52130bf0",
       "fields": {
         "doi": "10.16993/tellus.4127",
         "year": "2026",
@@ -3623,7 +3625,7 @@
         },
         { "text": " [preprint]." }
       ],
-      "fp": "e74754bc",
+      "fp": "fcf90e71",
       "fields": {
         "arxiv": "2611.28805",
         "year": "2026",
@@ -3648,7 +3650,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5cc73143",
+      "fp": "06c7cce2",
       "fields": {
         "doi": "10.5194/acp-22-11795-2022",
         "year": "2022",
@@ -3675,7 +3677,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e6d45b42",
+      "fp": "da26c623",
       "fields": {
         "doi": "10.5194/gmd-19-887-2026",
         "year": "2026",
@@ -3703,7 +3705,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e4c5c176",
+      "fp": "1182c711",
       "fields": {
         "doi": "10.5194/egusphere-2026-3865",
         "year": "2026",
@@ -3728,7 +3730,7 @@
         },
         { "text": "." }
       ],
-      "fp": "042533c4",
+      "fp": "0aa82e55",
       "fields": {
         "doi": "10.57970/cgtek-fen77",
         "year": "2025",
@@ -3753,7 +3755,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2dbce317",
+      "fp": "9222eb26",
       "fields": {
         "doi": "10.5281/zenodo.16792943",
         "year": "2025",
@@ -3778,7 +3780,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b3b89228",
+      "fp": "234248fb",
       "fields": { "doi": "10.5281/zenodo.23240257", "type": "dataset" },
       "issues": ["year-not-found"],
       "residual": [
@@ -3802,7 +3804,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e3138c20",
+      "fp": "152a94a7",
       "fields": {
         "doi": "10.5281/zenodo.17091066",
         "year": "2025",
@@ -3826,7 +3828,7 @@
         },
         { "text": "." }
       ],
-      "fp": "9dc1776d",
+      "fp": "400881ea",
       "fields": {
         "doi": "10.1175/JTECH-D-16-0076.1",
         "year": "2017",
@@ -3851,7 +3853,7 @@
         },
         { "text": "." }
       ],
-      "fp": "ae87e856",
+      "fp": "757c598b",
       "fields": {
         "doi": "10.5194/amt-15-7315-2022",
         "year": "2022",
@@ -3876,7 +3878,7 @@
         },
         { "text": "." }
       ],
-      "fp": "8e0c8d07",
+      "fp": "755197dc",
       "fields": {
         "doi": "10.1175/JAS-D-20-0007.1",
         "year": "2020",
@@ -3901,7 +3903,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e6f53914",
+      "fp": "5f714d0f",
       "fields": {
         "doi": "10.1002/qj.2378",
         "year": "2015",
@@ -3934,7 +3936,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2d58a17d",
+      "fp": "35e6b868",
       "fields": {
         "doi": "10.1007/978-3-642-37456-2_14",
         "year": "2013",
@@ -3966,7 +3968,7 @@
         },
         { "text": "." }
       ],
-      "fp": "9dc1776d",
+      "fp": "400881ea",
       "fields": {
         "doi": "10.1175/JTECH-D-16-0076.1",
         "year": "2017",
@@ -3991,7 +3993,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2575b8ba",
+      "fp": "d128541d",
       "fields": {
         "doi": "10.5194/amt-13-1051-2020",
         "year": "2020",
@@ -4016,7 +4018,7 @@
         },
         { "text": "." }
       ],
-      "fp": "8e0c8d07",
+      "fp": "755197dc",
       "fields": {
         "doi": "10.1175/JAS-D-20-0007.1",
         "year": "2020",
@@ -4041,7 +4043,7 @@
         },
         { "text": "." }
       ],
-      "fp": "78f225b5",
+      "fp": "390c3832",
       "fields": {
         "doi": "10.1145/2939672.2939740",
         "year": "2016",
@@ -4067,16 +4069,18 @@
         },
         { "text": ", in review." }
       ],
-      "fp": "95bacca7",
+      "fp": "614798b0",
       "fields": {
         "doi": "10.5194/acp-2021-346",
         "year": "2021",
+        "authors": "Trömel, S.; …; Frech, M.; Gergely, M.",
+        "authorsIncomplete": true,
         "status": "in review",
         "title": "Overview: Fusion of Radar Polarimetry and Numerical Atmospheric Modelling Towards an Improved Understanding of Cloud and Precipitation Processes",
         "containerTitle": "Atmos. Chem. Phys. Discuss.",
         "type": "article"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-incomplete", "authors-irregular"],
       "residual": []
     },
     {
@@ -4091,7 +4095,7 @@
         },
         { "text": "." }
       ],
-      "fp": "0f13a3e7",
+      "fp": "6e9fe3e4",
       "fields": {
         "url": "https://meetingorganizer.copernicus.org/EGU21/session/40818",
         "year": "2021",
@@ -4116,7 +4120,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d65776b6",
+      "fp": "94cd3459",
       "fields": {
         "doi": "10.1029/2018jd029596",
         "year": "2019",
@@ -4142,7 +4146,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4f814d85",
+      "fp": "0c1ebe1e",
       "fields": {
         "url": "https://amt.copernicus.org/articles/18/5177/2025/",
         "doi": "10.5194/amt-18-5177-2025",
@@ -4170,7 +4174,7 @@
         },
         { "text": "." }
       ],
-      "fp": "654e0097",
+      "fp": "904ec352",
       "fields": {
         "doi": "10.1175/2007jas2143.1",
         "year": "2007",
@@ -4196,7 +4200,7 @@
         },
         { "text": "." }
       ],
-      "fp": "cd6a2571",
+      "fp": "2bff6d08",
       "fields": {
         "doi": "10.5194/egusphere-2025-2475",
         "year": "2025",
@@ -4220,7 +4224,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fa52648f",
+      "fp": "bbecc412",
       "fields": {
         "doi": "10.1175/2008mwr2556.1",
         "year": "2009",
@@ -4246,7 +4250,7 @@
         },
         { "text": "." }
       ],
-      "fp": "72d4761d",
+      "fp": "6ac760ec",
       "fields": {
         "doi": "10.1175/jas-d-14-0065.1",
         "year": "2015",
@@ -4272,7 +4276,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f00ef3e2",
+      "fp": "b9400baf",
       "fields": {
         "doi": "10.1002/2017jd027734",
         "year": "2018",
@@ -4298,7 +4302,7 @@
         },
         { "text": "." }
       ],
-      "fp": "93f7f065",
+      "fp": "053855f0",
       "fields": {
         "doi": "10.1175/mwr-d-14-00140.1",
         "year": "2015",
@@ -4324,7 +4328,7 @@
         },
         { "text": "." }
       ],
-      "fp": "638c4927",
+      "fp": "39871f34",
       "fields": {
         "doi": "10.1029/2019jd030576",
         "year": "2019",
@@ -4350,7 +4354,7 @@
         },
         { "text": "." }
       ],
-      "fp": "da6f2d83",
+      "fp": "83804dd8",
       "fields": {
         "doi": "10.5194/acp-22-7593-2022",
         "year": "2022",
@@ -4376,7 +4380,7 @@
         },
         { "text": "." }
       ],
-      "fp": "35c17f15",
+      "fp": "f1c5adc2",
       "fields": {
         "doi": "10.5194/gmd-17-5309-2024",
         "year": "2024",
@@ -4403,7 +4407,7 @@
         },
         { "text": "." }
       ],
-      "fp": "444689d3",
+      "fp": "de969a22",
       "fields": {
         "doi": "10.1175/2008mwr2387.1",
         "year": "2008",
@@ -4429,7 +4433,7 @@
         },
         { "text": "." }
       ],
-      "fp": "804f591d",
+      "fp": "a367d6c2",
       "fields": {
         "doi": "10.1175/jas-d-13-0305.1",
         "year": "2014",
@@ -4455,7 +4459,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1b3a754e",
+      "fp": "f3656bf9",
       "fields": {
         "doi": "10.1175/1520-0426(1995)012<0410:IMOTIW>2.0.CO;2",
         "year": "1995",
@@ -4481,7 +4485,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fa5a5158",
+      "fp": "e7f9455b",
       "fields": {
         "doi": "10.5194/amt-12-2979-2019",
         "year": "2019",
@@ -4507,7 +4511,7 @@
         },
         { "text": "." }
       ],
-      "fp": "92b2ce4f",
+      "fp": "b56a8e12",
       "fields": {
         "doi": "10.1175/JAMC-D-11-074.1",
         "year": "2021",
@@ -4534,7 +4538,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c7f2fc1c",
+      "fp": "970e211f",
       "fields": {
         "doi": "10.1364/OE.22.001655",
         "year": "2014",
@@ -4560,7 +4564,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1c1f4235",
+      "fp": "b429cd60",
       "fields": {
         "doi": "10.1175/JAS-D-14-0065.1",
         "year": "2021",
@@ -4587,7 +4591,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c019adae",
+      "fp": "858bd4e9",
       "fields": {
         "doi": "10.5194/gmd-13-1975-2020",
         "year": "2021",
@@ -4613,7 +4617,7 @@
         },
         { "text": "." }
       ],
-      "fp": "ec5a0284",
+      "fp": "57f9c7a5",
       "fields": {
         "doi": "10.1029/2019JD030576",
         "year": "2019",
@@ -4640,7 +4644,7 @@
         },
         { "text": "." }
       ],
-      "fp": "53cdd9ec",
+      "fp": "ffe05d5f",
       "fields": {
         "doi": "10.1175/2008MWR2387.1",
         "year": "2021",
@@ -4667,7 +4671,7 @@
         },
         { "text": "." }
       ],
-      "fp": "556108a2",
+      "fp": "8e6fd6f5",
       "fields": {
         "doi": "10.1029/1999JD900755",
         "year": "2000",
@@ -4693,7 +4697,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1b3a754e",
+      "fp": "f3656bf9",
       "fields": {
         "doi": "10.1175/1520-0426(1995)012<0410:IMOTIW>2.0.CO;2",
         "year": "1995",
@@ -4718,7 +4722,7 @@
           "href": "https://doi.org/10.5194/amt-12-2979-2019."
         }
       ],
-      "fp": "76b55d93",
+      "fp": "6ae45b06",
       "fields": {
         "doi": "10.5194/amt-12-2979-2019",
         "year": "2019",
@@ -4744,7 +4748,7 @@
         },
         { "text": "." }
       ],
-      "fp": "92b2ce4f",
+      "fp": "b56a8e12",
       "fields": {
         "doi": "10.1175/JAMC-D-11-074.1",
         "year": "2021",
@@ -4771,7 +4775,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c7f2fc1c",
+      "fp": "970e211f",
       "fields": {
         "doi": "10.1364/OE.22.001655",
         "year": "2014",
@@ -4796,7 +4800,7 @@
           "href": "https://doi.org/10.1175/JAS-D-14-0065.1."
         }
       ],
-      "fp": "50d3a94e",
+      "fp": "9453bfcd",
       "fields": {
         "doi": "10.1175/JAS-D-14-0065.1",
         "year": "2021",
@@ -4822,7 +4826,7 @@
           "href": "https://doi.org/10.5194/gmd-13-1975-2020."
         }
       ],
-      "fp": "33f8c70d",
+      "fp": "47d5fde0",
       "fields": {
         "doi": "10.5194/gmd-13-1975-2020",
         "year": "2021",
@@ -4847,7 +4851,7 @@
           "href": "https://doi.org/10.1029/2019JD030576."
         }
       ],
-      "fp": "27751771",
+      "fp": "9be01cd2",
       "fields": {
         "doi": "10.1029/2019JD030576",
         "year": "2019",
@@ -4874,7 +4878,7 @@
         },
         { "text": "." }
       ],
-      "fp": "53cdd9ec",
+      "fp": "ffe05d5f",
       "fields": {
         "doi": "10.1175/2008MWR2387.1",
         "year": "2021",
@@ -4900,7 +4904,7 @@
           "href": "https://doi.org/10.1029/1999JD900755."
         }
       ],
-      "fp": "67a17261",
+      "fp": "b8db1d5c",
       "fields": {
         "doi": "10.1029/1999JD900755",
         "year": "2000",
@@ -4926,17 +4930,19 @@
         },
         { "text": "." }
       ],
-      "fp": "91c47110",
+      "fp": "ad463445",
       "fields": {
         "doi": "10.1007/s10712-017-9428-0",
         "year": "2017",
+        "authors": "Bony, S.; Stevens, B.; Ament, F.",
+        "authorsIncomplete": true,
         "volume": "38",
         "pages": "1529–1568",
         "title": "A Field Campaign to Elucidate the Couplings Between Clouds, Convection and Circulation",
         "containerTitle": "Surv. Geophys.",
         "type": "article"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-incomplete", "authors-irregular"],
       "residual": []
     },
     {
@@ -4951,7 +4957,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5750f689",
+      "fp": "b7be8a9a",
       "fields": {
         "doi": "10.5194/amt-12-1815-2019",
         "year": "2019",
@@ -4977,7 +4983,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4d0c18b3",
+      "fp": "2b1949dc",
       "fields": {
         "doi": "10.1029/2011jd016537",
         "year": "2012",
@@ -5003,7 +5009,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a6521594",
+      "fp": "8672117d",
       "fields": {
         "doi": "10.5194/amt-12-2979-2019",
         "year": "2019",
@@ -5020,7 +5026,7 @@
           "text": "ITU, 2016: Recommendation ITU-R P.676-11: Attenuation by atmospheric gases, International Telecommunications Union."
         }
       ],
-      "fp": "be026c6a",
+      "fp": "6ad35337",
       "fields": { "year": "2016", "authors": "{ITU}" },
       "issues": ["ambiguous:title", "ambiguous:publisher"],
       "residual": [
@@ -5040,7 +5046,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fc7417b6",
+      "fp": "68330103",
       "fields": {
         "doi": "10.1029/2010JD015430",
         "year": "2011",
@@ -5067,7 +5073,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b644fc74",
+      "fp": "de102945",
       "fields": {
         "doi": "10.1175/2008MWR2556.1",
         "year": "2009",
@@ -5094,7 +5100,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f6230bbc",
+      "fp": "1504b691",
       "fields": {
         "doi": "10.1175/JAS-D-14-0065.1",
         "year": "2015",
@@ -5121,7 +5127,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f9f1205f",
+      "fp": "0fd469a2",
       "fields": {
         "doi": "10.5194/gmd-2019-207",
         "year": "2019",
@@ -5145,7 +5151,7 @@
         },
         { "text": "." }
       ],
-      "fp": "bdb0b8c5",
+      "fp": "5cfb28be",
       "fields": {
         "doi": "10.1175/2008MWR2387.1",
         "year": "2008",
@@ -5172,7 +5178,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c3c1cac9",
+      "fp": "f74a266a",
       "fields": {
         "doi": "10.1175/JAS-D-13-0305.1",
         "year": "2014",
@@ -5198,7 +5204,7 @@
           "href": "https://doi.org/10.5194/acp-22-14095-2022."
         }
       ],
-      "fp": "3f443c3a",
+      "fp": "fa0897d1",
       "fields": {
         "doi": "10.5194/acp-22-14095-2022",
         "year": "2022",
@@ -5225,7 +5231,7 @@
           "href": "https://doi.org/10.5194/acp-22-7593-2022."
         }
       ],
-      "fp": "b70f0381",
+      "fp": "e5b142fa",
       "fields": {
         "doi": "10.5194/acp-22-7593-2022",
         "year": "2022",
@@ -5251,7 +5257,7 @@
           "href": "https://doi.org/10.5194/gmd-15-291-2022."
         }
       ],
-      "fp": "76e2c3b0",
+      "fp": "383e743d",
       "fields": {
         "doi": "10.5194/gmd-15-291-2022",
         "year": "2022",
@@ -5278,7 +5284,7 @@
           "href": "https://doi.org/10.1175/JAS-D-15-0367.1"
         }
       ],
-      "fp": "134d11fc",
+      "fp": "a7712953",
       "fields": {
         "doi": "10.1175/JAS-D-15-0367.1",
         "year": "2016",
@@ -5304,7 +5310,7 @@
           "href": "https://doi.org/10.1175/JAS-D-14-0231.1"
         }
       ],
-      "fp": "2d57601a",
+      "fp": "b7c8ebbd",
       "fields": {
         "doi": "10.1175/JAS-D-14-0231.1",
         "year": "2014",
@@ -5329,7 +5335,7 @@
           "href": "https://doi.org/10.1175/JAS-D-14-0307.1"
         }
       ],
-      "fp": "2ad2c10a",
+      "fp": "fd3f0a43",
       "fields": {
         "doi": "10.1175/JAS-D-14-0307.1",
         "year": "2015",
@@ -5354,7 +5360,7 @@
           "href": "https://doi.org/10.1007/s00703-005-0112-4"
         }
       ],
-      "fp": "fe9eb846",
+      "fp": "f516bea5",
       "fields": {
         "doi": "10.1007/s00703-005-0112-4",
         "year": "2006",
@@ -5380,7 +5386,7 @@
           "href": "https://doi.org/10.1175/JAS-D-15-0367.1"
         }
       ],
-      "fp": "134d11fc",
+      "fp": "a7712953",
       "fields": {
         "doi": "10.1175/JAS-D-15-0367.1",
         "year": "2016",
@@ -5406,7 +5412,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "f2a6a6ba",
+      "fp": "d81ed811",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -5428,7 +5434,7 @@
           "text": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide."
         }
       ],
-      "fp": "d9eb19ef",
+      "fp": "83b0a15a",
       "fields": {
         "year": "2020",
         "authors": "Blahak, U.; de Lozar, A.; Mendrok, J.",
@@ -5451,7 +5457,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4f15ccfb",
+      "fp": "d0d9b5d0",
       "fields": {
         "doi": "10.1175/JAMC-D-21-0038.1",
         "year": "2021",
@@ -5475,7 +5481,7 @@
         },
         { "text": "." }
       ],
-      "fp": "eee4ac8c",
+      "fp": "4c48aa45",
       "fields": {
         "doi": "10.1175/JAMC-D-13-0354.1",
         "year": "2014",
@@ -5501,7 +5507,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1696e8fc",
+      "fp": "32f9a685",
       "fields": {
         "doi": "10.5194/amt-19-211-2026",
         "year": "2026",
@@ -5527,7 +5533,7 @@
         },
         { "text": "." }
       ],
-      "fp": "34a9b41c",
+      "fp": "67a70417",
       "fields": {
         "doi": "10.1007/s00703-005-0112-4",
         "year": "2005",
@@ -5554,7 +5560,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a365c651",
+      "fp": "6bf53df6",
       "fields": {
         "doi": "10.1175/2008JAS2586.1",
         "year": "2008",
@@ -5580,7 +5586,7 @@
         },
         { "text": "." }
       ],
-      "fp": "3db10a7e",
+      "fp": "ee62b311",
       "fields": {
         "doi": "10.5194/gmd-15-291-2022",
         "year": "2022",
@@ -5607,7 +5613,7 @@
         },
         { "text": "." }
       ],
-      "fp": "00048ad2",
+      "fp": "c1f62f51",
       "fields": {
         "doi": "10.1175/WAF-D-15-0068.1",
         "year": "2015",
@@ -5633,7 +5639,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5ac93d73",
+      "fp": "f5500168",
       "fields": {
         "doi": "10.1049/SBRA557G_ch7",
         "year": "2023",
@@ -5648,7 +5654,7 @@
     {
       "id": "spp2115:projects/operation_hydrometeors.txt#ref-operation-hydrometeors-2021-repository-1",
       "pieces": [{ "text": "[1] git@github.com:COSMO-ORG/cosmo.git" }],
-      "fp": "14978833",
+      "fp": "0aa673f0",
       "fields": {},
       "issues": ["year-not-found"],
       "residual": ["[1] git@github.com:COSMO-ORG/cosmo.git"]
@@ -5660,7 +5666,7 @@
           "text": "[2] git@gitlab.dkrz.de:icon/icon-nwp.git, branch icon-nwp/icon-nwp-dev"
         }
       ],
-      "fp": "4884c94b",
+      "fp": "d872ff80",
       "fields": {},
       "issues": ["year-not-found"],
       "residual": [
@@ -5674,7 +5680,7 @@
           "text": "[3] git@gitlab.dkrz.de:dace_projects/emvorado-offline.git, incl. dev-branches"
         }
       ],
-      "fp": "f99f337e",
+      "fp": "cea12937",
       "fields": {},
       "issues": ["year-not-found"],
       "residual": [
@@ -5698,7 +5704,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f93bc1d2",
+      "fp": "28d1c46f",
       "fields": {
         "url": "http://www.cosmo-model.org/content/model/documentation/techReports/docs/techReport28.pdf",
         "year": "2016",
@@ -5727,7 +5733,7 @@
         },
         { "text": "." }
       ],
-      "fp": "24de02f7",
+      "fp": "4950e620",
       "fields": {
         "doi": "10.5194/amt-11-4847-2018",
         "year": "2018",
@@ -5753,7 +5759,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e28544b1",
+      "fp": "3afaaf86",
       "fields": {
         "doi": "10.1175/2009JTECHA1208.1",
         "year": "2009",
@@ -5774,7 +5780,7 @@
           "text": "Evaristo, R., 2009: Microphysique et dynamique des systèmes précipitants en Afrique de l’Ouest. PhD Dissertation, University of Versailles."
         }
       ],
-      "fp": "07115c46",
+      "fp": "909db493",
       "fields": {
         "year": "2009",
         "authors": "Evaristo, R.",
@@ -5798,7 +5804,7 @@
         },
         { "text": "." }
       ],
-      "fp": "158f8702",
+      "fp": "54ef0159",
       "fields": {
         "doi": "10.1029/2018JD028317",
         "year": "2019",
@@ -5819,7 +5825,7 @@
           "text": "Mendrok, J., U. Blahak, J.C. Snyder, and J. Carlin, 2021: Implementation of radar polarimetry into the efficient modular volume scan radar forward operator EMVORADO, in preparation for Geoscientific Model Development."
         }
       ],
-      "fp": "bcd6330e",
+      "fp": "fa6bbf1b",
       "fields": {
         "year": "2021",
         "authors": "Mendrok, J.; Blahak, U.; Snyder, J. C.; Carlin, J.",
@@ -5842,7 +5848,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b0b15ef5",
+      "fp": "328e7d20",
       "fields": {
         "doi": "10.5194/gmd-13-1975-2020",
         "year": "2020",
@@ -5868,7 +5874,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a1c2877b",
+      "fp": "cd3324f2",
       "fields": {
         "doi": "10.23919/IRS51887.2021.9466201",
         "year": "2021",
@@ -5894,7 +5900,7 @@
         },
         { "text": "." }
       ],
-      "fp": "433182cc",
+      "fp": "acfe656b",
       "fields": {
         "doi": "10.1175/2010JAMC2363.1",
         "year": "2011",
@@ -5920,7 +5926,7 @@
         },
         { "text": "." }
       ],
-      "fp": "91caebda",
+      "fp": "77c47e3d",
       "fields": {
         "doi": "10.5194/amt-9-4425-2016",
         "year": "2016",
@@ -5946,7 +5952,7 @@
         },
         { "text": "." }
       ],
-      "fp": "0fa3946f",
+      "fp": "e1099af0",
       "fields": {
         "doi": "10.1175/2009JTECHA1208.1",
         "year": "2009",
@@ -5974,7 +5980,7 @@
         },
         { "text": "." }
       ],
-      "fp": "579f0587",
+      "fp": "4c4ccb84",
       "fields": {
         "url": "https://ams.confex.com/ams/36Radar/webprogram/Paper229078.html",
         "year": "2013",
@@ -5998,7 +6004,7 @@
         },
         { "text": "." }
       ],
-      "fp": "72f8639b",
+      "fp": "7fce59ac",
       "fields": {
         "doi": "10.5194/amt-8-149-2015",
         "year": "2015",
@@ -6024,7 +6030,7 @@
         },
         { "text": "." }
       ],
-      "fp": "cf693e79",
+      "fp": "ba56cc7c",
       "fields": {
         "doi": "10.1175/2008WAF2222205.1",
         "year": "2009",
@@ -6050,7 +6056,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1434b282",
+      "fp": "a611ff49",
       "fields": {
         "doi": "10.1175/JAMC-D-13-073.1",
         "year": "2013",
@@ -6076,7 +6082,7 @@
         },
         { "text": "." }
       ],
-      "fp": "328c1828",
+      "fp": "ca154be7",
       "fields": {
         "doi": "10.1007/978-3-030-05093-1",
         "year": "2019",
@@ -6096,7 +6102,7 @@
           "text": "Snyder, J. 2013: Observations and simulations of polarimetric weather radar signatures in supercells. PhD thesis. University of Oklahoma, 213 pp."
         }
       ],
-      "fp": "4c039bd8",
+      "fp": "a1ed68f5",
       "fields": {
         "year": "2013",
         "authors": "Snyder, J.",
@@ -6120,7 +6126,7 @@
         },
         { "text": "." }
       ],
-      "fp": "294f1fb5",
+      "fp": "36a9e330",
       "fields": {
         "doi": "10.1175/1520-0450(2000)039<1341:BHCAQU>2.0.CO;2",
         "year": "2000",
@@ -6146,7 +6152,7 @@
         },
         { "text": "." }
       ],
-      "fp": "6243daf7",
+      "fp": "36e3d0e8",
       "fields": {
         "doi": "10.1175/JTECH-D-13-00119.1",
         "year": "2014",
@@ -6171,7 +6177,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a0269d7a",
+      "fp": "2a97398d",
       "fields": {
         "doi": "10.1175/JTECH-D-11-00004.1",
         "year": "2011",
@@ -6197,7 +6203,7 @@
         },
         { "text": "." }
       ],
-      "fp": "3d18b9a8",
+      "fp": "cd97c2d3",
       "fields": {
         "doi": "10.1175/1520-0426(2001)018<0892:TAPFAC>2.0.CO;2",
         "year": "2001",
@@ -6223,7 +6229,7 @@
         },
         { "text": "." }
       ],
-      "fp": "abb4cbbf",
+      "fp": "5fe34fda",
       "fields": {
         "doi": "10.5194/amt-12-4591-2019",
         "year": "2019",
@@ -6249,7 +6255,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e6a04ae3",
+      "fp": "236fb2e2",
       "fields": {
         "doi": "10.1002/2015JD023156",
         "year": "2015",
@@ -6275,7 +6281,7 @@
         },
         { "text": "." }
       ],
-      "fp": "09fea484",
+      "fp": "c9f6e8c7",
       "fields": {
         "doi": "10.5194/amt-9-469-2016",
         "year": "2016",
@@ -6301,7 +6307,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c67ff924",
+      "fp": "bb4b09a7",
       "fields": {
         "doi": "10.5194/amt-12-4813-2019",
         "year": "2019",
@@ -6327,7 +6333,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c34e01a6",
+      "fp": "1172dca1",
       "fields": {
         "doi": "10.5194/acp-21-17969-2021",
         "year": "2021",
@@ -6353,7 +6359,7 @@
         },
         { "text": "." }
       ],
-      "fp": "60b84a78",
+      "fp": "77dfe835",
       "fields": {
         "doi": "10.5194/amt-15-5343-2022",
         "year": "2022",
@@ -6379,7 +6385,7 @@
         },
         { "text": "." }
       ],
-      "fp": "9e26bc81",
+      "fp": "f29fab60",
       "fields": {
         "doi": "10.5194/egusphere-2022-1431",
         "year": "2023",
@@ -6404,7 +6410,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a15d1bdd",
+      "fp": "901152dc",
       "fields": {
         "doi": "10.5194/amt-15-365-2022",
         "year": "2022",
@@ -6430,7 +6436,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e76b3468",
+      "fp": "ab2ca477",
       "fields": {
         "doi": "10.5194/gmd-13-4229-2020",
         "year": "2020",
@@ -6456,7 +6462,7 @@
         },
         { "text": "." }
       ],
-      "fp": "95f69d7a",
+      "fp": "5240ca55",
       "fields": {
         "doi": "10.5194/amt-9-469-2016",
         "year": "2016",
@@ -6482,7 +6488,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2ed31498",
+      "fp": "83bd09fd",
       "fields": {
         "doi": "10.5194/acp-21-17969-2021",
         "year": "2021",
@@ -6506,7 +6512,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c38fd931",
+      "fp": "788e60b2",
       "fields": {
         "doi": "10.1117/12.2030911",
         "year": "2013",
@@ -6531,7 +6537,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4381717f",
+      "fp": "ca47934c",
       "fields": {
         "doi": "10.1029/2011GL048532",
         "year": "2011",
@@ -6557,7 +6563,7 @@
         },
         { "text": "." }
       ],
-      "fp": "58f0c685",
+      "fp": "503ab590",
       "fields": {
         "doi": "10.5194/gmd-13-4229-2020",
         "year": "2020",
@@ -6584,7 +6590,7 @@
         },
         { "text": "." }
       ],
-      "fp": "95f69d7a",
+      "fp": "5240ca55",
       "fields": {
         "doi": "10.5194/amt-9-469-2016",
         "year": "2016",
@@ -6610,7 +6616,7 @@
         },
         { "text": "." }
       ],
-      "fp": "3c303c78",
+      "fp": "5af834ed",
       "fields": {
         "doi": "10.1029/2009JD013222",
         "year": "2010",
@@ -6636,7 +6642,7 @@
         },
         { "text": "." }
       ],
-      "fp": "cb5b9404",
+      "fp": "822d6043",
       "fields": {
         "doi": "10.1007/s00703-005-0112-4",
         "year": "2006",
@@ -6662,7 +6668,7 @@
         },
         { "text": "." }
       ],
-      "fp": "ae81dbaa",
+      "fp": "f58a0a7b",
       "fields": {
         "doi": "10.1175/BAMS-D-22-0178.1",
         "year": "2023",
@@ -6689,7 +6695,7 @@
         },
         { "text": "." }
       ],
-      "fp": "3d0ae26e",
+      "fp": "6ba63b2f",
       "fields": {
         "doi": "10.5194/acp-25-17363-2025",
         "year": "2025",
@@ -6716,7 +6722,7 @@
         },
         { "text": "." }
       ],
-      "fp": "998c4818",
+      "fp": "040b419d",
       "fields": {
         "doi": "10.5194/acp-26-3223-2026",
         "year": "2026",
@@ -6743,7 +6749,7 @@
         },
         { "text": "." }
       ],
-      "fp": "567fc23c",
+      "fp": "7a672741",
       "fields": {
         "doi": "10.5194/acp-24-6825-2024",
         "year": "2024",
@@ -6770,18 +6776,19 @@
         },
         { "text": "." }
       ],
-      "fp": "8259ad9e",
+      "fp": "783b5141",
       "fields": {
         "doi": "10.5194/acp-25-17363-2025",
         "year": "2025",
         "yearSuffix": "a",
+        "authors": "Ohneiser, K.; Seifert, P.; Schimmel, W.; Senf, F.; Gaudek, T.; Radenz, M.; Teisseire, A.; Ettrichrätz, V.; Vogl, T.; Maherndl, N.; Pfeifer, N.; Henneberger, J.; Miller, A. J.; Omanovic, N.; Fuchs, C.; Zhang, H.; Ramelli, F.; Spirig, R.; Kötsche, A.; Kalesse-Los, H.; Maahn, M.; Corden, H.; Berne, A.; Hajipour, M.; Griesche, H.; Hofer, J.; Engelmann, R.; Skupin, A.; Ansmann, A.; Baars, H.",
         "volume": "25",
         "pages": "17363–17386",
         "title": "Impact of seeder-feeder cloud interaction on precipitation formation: a case study based on extensive remote-sensing, in situ and model data",
         "containerTitle": "Atmos. Chem. Phys.",
         "type": "article"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-irregular"],
       "residual": []
     },
     {
@@ -6796,7 +6803,7 @@
         },
         { "text": "." }
       ],
-      "fp": "90ff803b",
+      "fp": "b8aaff12",
       "fields": {
         "doi": "10.5194/egusphere-2025-3675",
         "year": "2025",
@@ -6821,7 +6828,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c6bb70b8",
+      "fp": "0f054351",
       "fields": {
         "doi": "10.5194/acp-24-6825-2024",
         "year": "2024",
@@ -6847,7 +6854,7 @@
         },
         { "text": "." }
       ],
-      "fp": "27f9f06f",
+      "fp": "515ecc1c",
       "fields": {
         "doi": "10.5194/acp-16-8915-2016",
         "year": "2016",
@@ -6873,7 +6880,7 @@
         },
         { "text": "." }
       ],
-      "fp": "df51d868",
+      "fp": "9cc535d9",
       "fields": {
         "doi": "10.1016/0169-8095(94)00088-U",
         "year": "1995",
@@ -6899,7 +6906,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1c75ead0",
+      "fp": "46f1df49",
       "fields": {
         "doi": "10.17226/6021",
         "isbn": "0309064155",
@@ -6934,7 +6941,7 @@
         },
         { "text": "." }
       ],
-      "fp": "0cb5541a",
+      "fp": "63195bb9",
       "fields": {
         "doi": "10.1175/1520-0493(2003)131<2968:MDROOA>2.0.CO;2",
         "year": "2003",
@@ -6960,7 +6967,7 @@
         },
         { "text": "." }
       ],
-      "fp": "0094ffe0",
+      "fp": "7d7b61a1",
       "fields": {
         "doi": "10.1175/1520-0426(1985)002<0357:DRSLIC>2.0.CO;2",
         "year": "1985",
@@ -6986,7 +6993,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4632012b",
+      "fp": "3e1a26dc",
       "fields": {
         "doi": "10.1175/WAF-D-16-0157.1",
         "year": "2017",
@@ -7007,7 +7014,7 @@
           "text": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide."
         }
       ],
-      "fp": "d9eb19ef",
+      "fp": "83b0a15a",
       "fields": {
         "year": "2020",
         "authors": "Blahak, U.; de Lozar, A.; Mendrok, J.",
@@ -7030,7 +7037,7 @@
         },
         { "text": "." }
       ],
-      "fp": "25b25a83",
+      "fp": "defcb2fc",
       "fields": {
         "doi": "10.1109/RADAR.2018.8378786",
         "year": "2018",
@@ -7054,7 +7061,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fa1dc36d",
+      "fp": "dc0a6aba",
       "fields": {
         "doi": "10.1109/RadarConf2043947.2020.9266385",
         "year": "2020",
@@ -7079,7 +7086,7 @@
         },
         { "text": "." }
       ],
-      "fp": "37096581",
+      "fp": "b33a5ca2",
       "fields": {
         "url": "https://www.nssl.noaa.gov/publications/par_reports/LMCO_Consult2.pdf",
         "year": "2011",
@@ -7101,7 +7108,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c87cd537",
+      "fp": "a065bffe",
       "fields": {
         "doi": "10.1175/2010JTECHA1470.1",
         "year": "2011",
@@ -7127,7 +7134,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c8ebf805",
+      "fp": "d6e671e8",
       "fields": {
         "doi": "10.23919/IRS.2019.8768175",
         "year": "2019",
@@ -7151,7 +7158,7 @@
           "href": "https://doi.org/10.5194/amt-15-7315-2022."
         }
       ],
-      "fp": "1e108bc9",
+      "fp": "84f7d44a",
       "fields": {
         "doi": "10.5194/amt-15-7315-2022",
         "year": "2022",
@@ -7178,7 +7185,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d5fe26e3",
+      "fp": "71e536ba",
       "fields": {
         "doi": "10.1175/JAS-D-20-0007.1",
         "year": "2020",
@@ -7205,7 +7212,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fcfc913e",
+      "fp": "0c1257eb",
       "fields": {
         "url": "https://journals.ametsoc.org/view/journals/atot/21/4/1520-0426_2004_021_0574_deflha_2_0_co_2.xml",
         "year": "2004",
@@ -7232,7 +7239,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d3ae5c94",
+      "fp": "6468e403",
       "fields": {
         "doi": "10.1016/0005-2795(75)90109-9",
         "year": "1975",
@@ -7259,10 +7266,12 @@
         },
         { "text": "." }
       ],
-      "fp": "32ab87c4",
+      "fp": "449de891",
       "fields": {
         "doi": "10.1175/JAMC-D-16-0098.1",
         "year": "2017",
+        "authors": "Ryzhkov, A.; Matrosov, S. Y.; Melnikov, V.; Zrnic, D.; Zhang, P.; Cao, Q.; …; Troemel, S.",
+        "authorsIncomplete": true,
         "volume": "56",
         "issue": "7",
         "pages": "1797-1816",
@@ -7270,7 +7279,7 @@
         "containerTitle": "Journal of Applied Meteorology and Climatology",
         "type": "article"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-incomplete", "authors-irregular"],
       "residual": []
     },
     {
@@ -7285,7 +7294,7 @@
         },
         { "text": "." }
       ],
-      "fp": "13d06607",
+      "fp": "216e38ea",
       "fields": {
         "doi": "10.5194/acp-2022-848",
         "year": "2023",
@@ -7307,7 +7316,7 @@
         },
         { "text": "." }
       ],
-      "fp": "cd0da442",
+      "fp": "21b3c677",
       "fields": {
         "doi": "10.1038/s41597-022-01900-7",
         "year": "2022",
@@ -7332,7 +7341,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2a5a7339",
+      "fp": "b8e64256",
       "fields": {
         "doi": "10.1525/elementa.2021.00060",
         "year": "2022",
@@ -7356,7 +7365,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a68878c1",
+      "fp": "17c39744",
       "fields": {
         "doi": "10.1029/2017eo064803",
         "year": "2017",
@@ -7383,7 +7392,7 @@
         },
         { "text": "." }
       ],
-      "fp": "8bc64bc4",
+      "fp": "def3621b",
       "fields": {},
       "issues": ["too-long"],
       "residual": [
@@ -7402,7 +7411,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b5c72853",
+      "fp": "d1acff9e",
       "fields": {
         "doi": "10.3390/rs11232848",
         "year": "2019",
@@ -7429,7 +7438,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a1a09d53",
+      "fp": "a5fa4060",
       "fields": {
         "doi": "10.1175/JAMC-D-19-0140.1",
         "year": "2020",
@@ -7456,7 +7465,7 @@
         },
         { "text": "." }
       ],
-      "fp": "86cd6f60",
+      "fp": "637b5697",
       "fields": {
         "doi": "10.1175/JAMC-D-17-0090.1",
         "year": "2018",
@@ -7483,7 +7492,7 @@
         },
         { "text": "." }
       ],
-      "fp": "44514fd8",
+      "fp": "f6f2f02b",
       "fields": {
         "doi": "10.1175/JAMC-D-21-0038.1",
         "year": "2021",
@@ -7508,10 +7517,12 @@
         },
         { "text": "." }
       ],
-      "fp": "b1c63c27",
+      "fp": "e7de61b0",
       "fields": {
         "doi": "10.1175/BAMS-D-16-0182.1",
         "year": "2017",
+        "authors": "Houze Jr, R. A.; McMurdie, L. A.; Petersen, W. A.; Schwaller, M. R.; Baccus, W.; Lundquist, J. D.; …; Chandrasekar, V.",
+        "authorsIncomplete": true,
         "volume": "98",
         "issue": "10",
         "pages": "2167-2188",
@@ -7519,7 +7530,7 @@
         "containerTitle": "Bulletin of the American Meteorological Society",
         "type": "article"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-incomplete", "authors-irregular"],
       "residual": []
     },
     {
@@ -7534,7 +7545,7 @@
         },
         { "text": "." }
       ],
-      "fp": "eb1eb42c",
+      "fp": "da199b75",
       "fields": {
         "doi": "10.5067/GPMGV/OLYMPEX/DOW/DATA201",
         "year": "2018",
@@ -7562,7 +7573,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d4cb404a",
+      "fp": "cdb68659",
       "fields": {
         "doi": "10.1175/JTECH-D-20-0011.1",
         "year": "2020",
@@ -7589,7 +7600,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d8ca92aa",
+      "fp": "17d6754f",
       "fields": {
         "doi": "10.5067/GPMGV/OLYMPEX/MULTIPLE/DATA201",
         "year": "2017",
@@ -7617,7 +7628,7 @@
         },
         { "text": "." }
       ],
-      "fp": "6963c40e",
+      "fp": "dd00b967",
       "fields": {
         "doi": "10.1175/JTECH-D-15-0020.1",
         "year": "2016",
@@ -7644,7 +7655,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2c615949",
+      "fp": "212a4252",
       "fields": {
         "doi": "10.1007/978-3-030-05093-1",
         "year": "2019",
@@ -7668,7 +7679,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a31a5a5f",
+      "fp": "d099c8a0",
       "fields": {
         "doi": "10.5194/egusphere-egu21-13134",
         "year": "2021",
@@ -7691,7 +7702,7 @@
         },
         { "text": ". SPEC inc. [Online] ." }
       ],
-      "fp": "b8f43682",
+      "fp": "782070ef",
       "fields": {},
       "issues": ["year-not-found"],
       "residual": [
@@ -7706,7 +7717,7 @@
           "text": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide."
         }
       ],
-      "fp": "d9eb19ef",
+      "fp": "83b0a15a",
       "fields": {
         "year": "2020",
         "authors": "Blahak, U.; de Lozar, A.; Mendrok, J.",
@@ -7729,7 +7740,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4bfbe83d",
+      "fp": "9a0459e0",
       "fields": {
         "doi": "10.5194/acp-25-4167-2025",
         "year": "2025",
@@ -7750,7 +7761,7 @@
           "text": "Frech, M., S. Kneifel, P. Ockenfuß, and M. Gergely, 2024: Exploring the untapped potential of operational weather radars for vertical profiling of precipitation and clouds, Bull. Amer. Meteor. Soc., accepted with minor revisions."
         }
       ],
-      "fp": "29e84fb1",
+      "fp": "4e756486",
       "fields": {
         "year": "2024",
         "authors": "Frech, M.; Kneifel, S.; Ockenfuß, P.; Gergely, M.",
@@ -7775,7 +7786,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b2f2b921",
+      "fp": "c44256da",
       "fields": {
         "doi": "10.5194/amt-15-7315-2022",
         "year": "2022",
@@ -7800,7 +7811,7 @@
         },
         { "text": "." }
       ],
-      "fp": "053f0509",
+      "fp": "b776cc30",
       "fields": {
         "doi": "10.5281/zenodo.14170845",
         "year": "2024",
@@ -7827,7 +7838,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5c2dfe64",
+      "fp": "9516cbcd",
       "fields": {
         "url": "https://github.com/birdbathDWD/PyBathSpectra",
         "year": "2024",
@@ -7844,7 +7855,7 @@
           "text": "Gergely, M., P. Ockenfuß, S. Kneifel, and M. Frech, 2025: Retrieval of the hail size distribution and vertical air motion from weather radar Doppler spectra, J. Atmos. Oceanic Technol., submitted."
         }
       ],
-      "fp": "b96ae52d",
+      "fp": "5d4ebbf8",
       "fields": {
         "year": "2025",
         "authors": "Gergely, M.; Ockenfuß, P.; Kneifel, S.; Frech, M.",
@@ -7867,7 +7878,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c7dc81dc",
+      "fp": "ca29b089",
       "fields": {
         "url": "https://github.com/birdbathDWD/PyBathHail",
         "year": "2025",
@@ -7889,7 +7900,7 @@
         },
         { "text": "." }
       ],
-      "fp": "86527637",
+      "fp": "6493518e",
       "fields": {
         "doi": "10.5194/egusphere-2025-691",
         "year": "2020",
@@ -7913,7 +7924,7 @@
         },
         { "text": "." }
       ],
-      "fp": "77667fd8",
+      "fp": "310b800d",
       "fields": {
         "doi": "10.1175/JAS-D-20-0007.1",
         "year": "2020",
@@ -7938,7 +7949,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e9ce7f77",
+      "fp": "3e624782",
       "fields": {
         "doi": "10.1029/2024JD042180",
         "year": "2025",
@@ -7964,7 +7975,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e8dc98e8",
+      "fp": "acdcbf25",
       "fields": {
         "url": "https://monsun.meteo.uni-leipzig.de/~drops/issw4/",
         "year": "2023",
@@ -7986,7 +7997,7 @@
           "text": "Ockenfuß, P., S. Kneifel, M. Gergely, M. Frech, 2024: Spatial and Temporal Scales of Riming Events Derived from Long-term Cloud Radar Observations in Germany, International Conference on Clouds and Precipitation, 14 – 19 July 2024, Jeju, South Korea."
         }
       ],
-      "fp": "cf7eb6f7",
+      "fp": "02d231e2",
       "fields": {
         "year": "2024",
         "authors": "Ockenfuß, P.; Kneifel, S.; Gergely, M.; Frech, M.",
@@ -8011,7 +8022,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fe58196b",
+      "fp": "6c3fef5c",
       "fields": {
         "doi": "10.5281/ZENODO.14099624",
         "year": "2024",
@@ -8035,7 +8046,7 @@
         },
         { "text": "." }
       ],
-      "fp": "8a6979cc",
+      "fp": "cb15578b",
       "fields": {
         "doi": "10.5281/ZENODO.15735778",
         "year": "2025",
@@ -8059,7 +8070,7 @@
           "text": "Ockenfuß, P., G. Köcher, and S. Kneifel, 2025: Visualizing the Spatial Structure of Strong Riming Events using Scanning Cloud Radars, EGU General Assembly 2025, 27 April - 2 May 2025, Vienna, Austria, oral presentation."
         }
       ],
-      "fp": "fc16f11e",
+      "fp": "a54766ab",
       "fields": {
         "year": "2025",
         "authors": "Ockenfuß, P.; Köcher, G.; Kneifel, S.",
@@ -8085,7 +8096,7 @@
         },
         { "text": "." }
       ],
-      "fp": "34ea7d57",
+      "fp": "d38211ea",
       "fields": {
         "url": "https://journals.ametsoc.org/view/journals/atot/34/3/jtech-d-16-0076.1.xml",
         "doi": "10.1175/JTECH-D-16-0076.1",
@@ -8111,7 +8122,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d2c007c3",
+      "fp": "4dd0749e",
       "fields": {
         "url": "https://amt.copernicus.org/articles/15/7315/2022/",
         "year": "2022",
@@ -8136,7 +8147,7 @@
         },
         { "text": "." }
       ],
-      "fp": "79353c4c",
+      "fp": "b2cf811d",
       "fields": {
         "url": "https://journals.ametsoc.org/view/journals/atsc/77/10/jasD200007.xml",
         "doi": "10.1175/JAS-D-20-0007.1",
@@ -8163,7 +8174,7 @@
           "href": "https://doi.org/10.1002/2017MS001167."
         }
       ],
-      "fp": "a32af0f6",
+      "fp": "e4c46d47",
       "fields": {
         "doi": "10.1002/2017MS001167",
         "year": "2018",
@@ -8189,7 +8200,7 @@
           "href": "https://doi.org/10.1016/j.chaos.2004.06.071."
         }
       ],
-      "fp": "940c6eec",
+      "fp": "9ee3c3bf",
       "fields": {
         "doi": "10.1016/j.chaos.2004.06.071",
         "year": "2005",
@@ -8217,7 +8228,7 @@
           "href": "https://doi.org/10.1175/JAMC-D-17-0114.1."
         }
       ],
-      "fp": "5034ce73",
+      "fp": "19860600",
       "fields": {
         "doi": "10.1175/JAMC-D-17-0114.1",
         "year": "2018",
@@ -8243,7 +8254,7 @@
           "href": "https://doi.org/10.1007/s00703-005-0112-4."
         }
       ],
-      "fp": "89f3df4a",
+      "fp": "e951f925",
       "fields": {
         "doi": "10.1007/s00703-005-0112-4",
         "year": "2006",
@@ -8273,7 +8284,7 @@
           "href": "https://doi.org/10.1049/SBRA557G_ch7."
         }
       ],
-      "fp": "27d7f2d1",
+      "fp": "5db1f1ae",
       "fields": {
         "doi": "10.1049/SBRA557G_ch7",
         "year": "2023",
@@ -8303,7 +8314,7 @@
           "href": "https://doi.org/10.1016/j.jqsrt.2007.01.034."
         }
       ],
-      "fp": "2a35ef3c",
+      "fp": "d924b5a7",
       "fields": {
         "doi": "10.1016/j.jqsrt.2007.01.034",
         "year": "2007",
@@ -8330,7 +8341,7 @@
           "href": "https://doi.org/10.1002/2017MS001167."
         }
       ],
-      "fp": "a32af0f6",
+      "fp": "e4c46d47",
       "fields": {
         "doi": "10.1002/2017MS001167",
         "year": "2018",
@@ -8356,7 +8367,7 @@
           "href": "https://doi.org/10.1016/j.chaos.2004.06.071."
         }
       ],
-      "fp": "940c6eec",
+      "fp": "9ee3c3bf",
       "fields": {
         "doi": "10.1016/j.chaos.2004.06.071",
         "year": "2005",
@@ -8384,7 +8395,7 @@
           "href": "https://doi.org/10.1175/JAMC-D-17-0114.1."
         }
       ],
-      "fp": "5034ce73",
+      "fp": "19860600",
       "fields": {
         "doi": "10.1175/JAMC-D-17-0114.1",
         "year": "2018",
@@ -8410,7 +8421,7 @@
           "href": "https://doi.org/10.1007/s00703-005-0112-4."
         }
       ],
-      "fp": "89f3df4a",
+      "fp": "e951f925",
       "fields": {
         "doi": "10.1007/s00703-005-0112-4",
         "year": "2006",
@@ -8440,7 +8451,7 @@
           "href": "https://doi.org/10.1049/SBRA557G_ch7."
         }
       ],
-      "fp": "27d7f2d1",
+      "fp": "5db1f1ae",
       "fields": {
         "doi": "10.1049/SBRA557G_ch7",
         "year": "2023",
@@ -8470,7 +8481,7 @@
           "href": "https://doi.org/10.1016/j.jqsrt.2007.01.034."
         }
       ],
-      "fp": "2a35ef3c",
+      "fp": "d924b5a7",
       "fields": {
         "doi": "10.1016/j.jqsrt.2007.01.034",
         "year": "2007",
@@ -8491,7 +8502,7 @@
           "text": "Battaglia, A., P. Martire, E. Caubet, L. Phalippou, F. Stesina, P. Kollias, and A. Illingworth, 2022: End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar, Atmospheric Measurement Techniques, 2021, 1–31."
         }
       ],
-      "fp": "ffec179d",
+      "fp": "0625237c",
       "fields": {
         "year": "2022",
         "authors": "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
@@ -8511,7 +8522,7 @@
           "text": "Illingworth, A. J., A. Battaglia, J. Bradford, M. Forsythe, P. Joe, P. Kollias, K. Lean, M. Lori, J.-F. Mahfouf, and S. Melo, 2018: WIVERN: A new satellite concept to provide global in-cloud winds, precipitation, and cloud properties, Bulletin of the American Meteorological Society, 99(8), 1669–1687."
         }
       ],
-      "fp": "d720824a",
+      "fp": "25610733",
       "fields": {
         "year": "2018",
         "authors": "Illingworth, A. J.; Battaglia, A.; Bradford, J.; Forsythe, M.; Joe, P.; Kollias, P.; Lean, K.; Lori, M.; Mahfouf, J.-F.; Melo, S.",
@@ -8532,7 +8543,7 @@
           "text": "Kalesse, H., T. Vogl, C. Paduraru, and E. Luke, 2019: Development and validation of a supervised machine learning radar Doppler spectra peak-finding algorithm, Atmospheric Measurement Techniques, 12(8), 4591–4617."
         }
       ],
-      "fp": "a658c9d6",
+      "fp": "3f07e557",
       "fields": {
         "year": "2019",
         "authors": "Kalesse, H.; Vogl, T.; Paduraru, C.; Luke, E.",
@@ -8558,7 +8569,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f1595e85",
+      "fp": "eef51134",
       "fields": {
         "doi": "10.5194/acp-26-3277-2026",
         "year": "2026",
@@ -8585,7 +8596,7 @@
         },
         { "text": "." }
       ],
-      "fp": "667f64fb",
+      "fp": "036e9d56",
       "fields": {
         "doi": "10.5194/acp-25-14045-2025",
         "year": "2025",
@@ -8612,7 +8623,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d6781d19",
+      "fp": "c35bd94e",
       "fields": {
         "doi": "10.1073/pnas.2021387118",
         "year": "2021",
@@ -8634,7 +8645,7 @@
           "text": "Mech, M., M. Maahn, S. Kneifel, D. Ori, E. Orlandi, P. Kollias, V. Schemann, and S. Crewell, 2020: PAMTRA 1.0: The Passive and Active Microwave radiative TRAnsfer tool for simulating radiometer and radar measurements of the cloudy atmosphere, Geoscientific Model Development, 13(9), 4229–4251."
         }
       ],
-      "fp": "763245e9",
+      "fp": "c1e4d48c",
       "fields": {
         "year": "2020",
         "authors": "Mech, M.; Maahn, M.; Kneifel, S.; Ori, D.; Orlandi, E.; Kollias, P.; Schemann, V.; Crewell, S.",
@@ -8655,7 +8666,7 @@
           "text": "Schimmel, W., H. Kalesse, and P. Seifert, 2020: VOODOO—A deep learning approach for reVealing supercOOled liquiD beyOnd lidar attenuatiOn, AGU Fall Meeting Abstracts, 2020, A061-0010."
         }
       ],
-      "fp": "8981c925",
+      "fp": "f384ddcc",
       "fields": {
         "year": "2020",
         "authors": "Schimmel, W.; Kalesse, H.; Seifert, P.",
@@ -8678,7 +8689,7 @@
         },
         { "text": "." }
       ],
-      "fp": "942ad565",
+      "fp": "c3fd9e60",
       "fields": {
         "doi": "10.5194/amt-17-6547-2024",
         "year": "2024",
@@ -8703,7 +8714,7 @@
         },
         { "text": ", artwork." }
       ],
-      "fp": "a862adb0",
+      "fp": "eb9efb89",
       "fields": { "doi": "10.5439/2229846" },
       "issues": ["year-not-found"],
       "residual": [
@@ -8717,7 +8728,7 @@
           "text": "Ettrichrätz, V., N. Maherndl, N. Pfeifer, A. Kötsche, H. Kalesse-Los, and M. Maahn, 2024: Ice particle characterization with the VISSS - a case study and statistical results from several field campaigns, AGU Fall Meet. Abstr., 2024, A23N-5."
         }
       ],
-      "fp": "e5762388",
+      "fp": "b46e54bb",
       "fields": {
         "year": "2024",
         "authors": "Ettrichrätz, V.; Maherndl, N.; Pfeifer, N.; Kötsche, A.; Kalesse-Los, H.; Maahn, M.",
@@ -8739,7 +8750,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5af24183",
+      "fp": "8ee99074",
       "fields": {
         "url": "https://www.osti.gov/biblio/2242406",
         "year": "2023",
@@ -8761,7 +8772,7 @@
           "text": "Kalesse-Los, H., M. Maahn, A. Kötsche, V. Ettrichrätz, and I. Steinke: Leipzig University W-Band Cloud Radar, Gothic (Colorado), SAIL."
         }
       ],
-      "fp": "031a4e8b",
+      "fp": "f034bc1c",
       "fields": {
         "authors": "Kalesse-Los, H.; Maahn, M.; Kötsche, A.; Ettrichrätz, V.; Steinke, I.",
         "title": "Leipzig University W-Band Cloud Radar, Gothic (Colorado)",
@@ -8779,7 +8790,7 @@
         { "text": "doi:10/g94nvk", "href": "https://doi.org/10/g94nvk" },
         { "text": "." }
       ],
-      "fp": "81e93e73",
+      "fp": "1bdfda14",
       "fields": {
         "url": "https://doi.org/10/g94nvk",
         "year": "2025",
@@ -8801,7 +8812,7 @@
           "text": "Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2025b: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, EGUsphere (submitted to ACP)."
         }
       ],
-      "fp": "00e5859c",
+      "fp": "ad865459",
       "fields": {
         "year": "2025",
         "yearSuffix": "b",
@@ -8826,7 +8837,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fe35084e",
+      "fp": "43516393",
       "fields": {
         "doi": "10.5194/egusphere-2025-734",
         "year": "2025",
@@ -8851,7 +8862,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e05de9f7",
+      "fp": "2bea66c0",
       "fields": {
         "doi": "10.1175/JTECH-D-17-0019.1",
         "year": "2017",
@@ -8875,7 +8886,7 @@
         },
         { "text": "." }
       ],
-      "fp": "02d891c4",
+      "fp": "309b080f",
       "fields": {
         "doi": "10.5439/2278627",
         "year": "2024",
@@ -8898,7 +8909,7 @@
         },
         { "text": "." }
       ],
-      "fp": "39d4969a",
+      "fp": "42c02171",
       "fields": {
         "doi": "10.5194/amt-17-899-2024",
         "year": "2024",
@@ -8930,7 +8941,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e5ce4c77",
+      "fp": "43d49698",
       "fields": {
         "doi": "10.5439/2278627",
         "url": "https://www.osti.gov/servlets/purl/2278627/",
@@ -8958,7 +8969,7 @@
         },
         { "text": "." }
       ],
-      "fp": "38b7c745",
+      "fp": "1fc7b8de",
       "fields": {
         "doi": "10.1594/PANGAEA.981222",
         "url": "https://doi.pangaea.de/10.1594/PANGAEA.981222",
@@ -8978,7 +8989,7 @@
         { "text": "doi:10/g9vgvc", "href": "https://doi.org/10/g9vgvc" },
         { "text": "." }
       ],
-      "fp": "52ff1e8d",
+      "fp": "0901b81c",
       "fields": {
         "url": "https://doi.org/10/g9vgvc",
         "year": "2025",
@@ -9009,7 +9020,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f08d8717",
+      "fp": "3a22076c",
       "fields": {
         "doi": "10.5194/egusphere-2025-3675",
         "url": "https://egusphere.copernicus.org/preprints/2025/egusphere-2025-3675/",
@@ -9032,7 +9043,7 @@
         { "text": "doi:10/g9qnrf", "href": "https://doi.org/10/g9qnrf" },
         { "text": "." }
       ],
-      "fp": "8d6bb54a",
+      "fp": "ca3e62b5",
       "fields": {
         "url": "https://doi.org/10/g9qnrf",
         "year": "2025",
@@ -9056,7 +9067,7 @@
           "href": "https://doi.org/10.1175/BAMS-D-16-0047.1."
         }
       ],
-      "fp": "94a3a48f",
+      "fp": "4082e324",
       "fields": {
         "doi": "10.1175/BAMS-D-16-0047.1",
         "year": "2018",
@@ -9081,7 +9092,7 @@
           "href": "https://doi.org/10.5439/2229846."
         }
       ],
-      "fp": "d631523b",
+      "fp": "455e6cf4",
       "fields": {
         "doi": "10.5439/2229846",
         "year": "2023",
@@ -9105,7 +9116,7 @@
           "href": "https://doi.org/10.1175/JTECH-D-17-0019.1."
         }
       ],
-      "fp": "64aff474",
+      "fp": "55dcfdaf",
       "fields": {
         "doi": "10.1175/JTECH-D-17-0019.1",
         "year": "2017",
@@ -9130,7 +9141,7 @@
           "href": "https://doi.org/10.5194/amt-17-899-2024."
         }
       ],
-      "fp": "3e9b20f8",
+      "fp": "333df71d",
       "fields": {
         "doi": "10.5194/amt-17-899-2024",
         "year": "2024",
@@ -9156,7 +9167,7 @@
           "href": "https://doi.org/10.5439/2278627."
         }
       ],
-      "fp": "1a38227a",
+      "fp": "cdf08f2b",
       "fields": {
         "doi": "10.5439/2278627",
         "year": "2024",
@@ -9178,7 +9189,7 @@
           "href": "https://doi.org/10.5194/amt-17-1475-2024."
         }
       ],
-      "fp": "fcc1db98",
+      "fp": "f9c2629b",
       "fields": {
         "doi": "10.5194/amt-17-1475-2024",
         "year": "2024",
@@ -9203,7 +9214,7 @@
           "href": "https://doi.org/10.5194/acp-21-5151-2021."
         }
       ],
-      "fp": "92c4ba3e",
+      "fp": "503f5485",
       "fields": {
         "doi": "10.5194/acp-21-5151-2021",
         "year": "2021",
@@ -9228,7 +9239,7 @@
           "href": "https://doi.org/10.1109/TGRS.2023.3320287."
         }
       ],
-      "fp": "77694097",
+      "fp": "770e174c",
       "fields": {
         "doi": "10.1109/TGRS.2023.3320287",
         "year": "2023",
@@ -9253,7 +9264,7 @@
           "href": "https://doi.org/10.5194/egusphere-2024-1917."
         }
       ],
-      "fp": "881351d9",
+      "fp": "8d183622",
       "fields": {
         "doi": "10.5194/egusphere-2024-1917",
         "year": "2024",
@@ -9277,7 +9288,7 @@
           "href": "https://doi.org/10.5194/amt-15-365-2022."
         }
       ],
-      "fp": "226de52b",
+      "fp": "46dfb63e",
       "fields": {
         "doi": "10.5194/amt-15-365-2022",
         "year": "2011",
@@ -9303,7 +9314,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b724859f",
+      "fp": "2129b134",
       "fields": {
         "doi": "10.1175/JTECH-D-11-00131.1",
         "year": "2012",
@@ -9329,7 +9340,7 @@
         },
         { "text": "." }
       ],
-      "fp": "11b05370",
+      "fp": "1f202f05",
       "fields": {
         "doi": "10.1175/JTECH-D-15-0045.1",
         "year": "2015",
@@ -9355,7 +9366,7 @@
         },
         { "text": "." }
       ],
-      "fp": "35e15fd2",
+      "fp": "bb13ee49",
       "fields": {
         "doi": "10.5194/amt-9-469-2016",
         "year": "2016",
@@ -9382,7 +9393,7 @@
         },
         { "text": "." }
       ],
-      "fp": "681701d9",
+      "fp": "187494a8",
       "fields": {
         "doi": "10.1175/1520-0426-19.3.296",
         "year": "2002",
@@ -9408,7 +9419,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1c3a8cde",
+      "fp": "d2300157",
       "fields": {
         "doi": "10.3390/rs13010008",
         "year": "2021",
@@ -9429,12 +9440,13 @@
           "text": "Teisseire, A., P. Seifert, A. Myagkov, J. Bühl, J., and M. Radenz, 2023: Determination of the vertical distribution of in-cloud particle shape using SLDR mode 35-GHz scanning cloud radar."
         }
       ],
-      "fp": "2a1f6d1d",
+      "fp": "41d02f6e",
       "fields": {
         "year": "2023",
+        "authors": "Teisseire, A.; Seifert, P.; Myagkov, A.; Bühl, J.; Radenz, M.",
         "title": "Determination of the vertical distribution of in-cloud particle shape using SLDR mode 35-GHz scanning cloud radar"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-irregular"],
       "residual": []
     },
     {
@@ -9449,7 +9461,7 @@
         },
         { "text": "." }
       ],
-      "fp": "15d14525",
+      "fp": "a9fb1a74",
       "fields": {
         "doi": "10.5194/amt-15-5381-2022",
         "year": "2022",
@@ -9475,7 +9487,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1eeefb98",
+      "fp": "e4fd246d",
       "fields": {
         "doi": "10.1175/BAMS-D-16-0047.1",
         "year": "2018",
@@ -9502,7 +9514,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4cff9dc0",
+      "fp": "761f2c85",
       "fields": {
         "doi": "10.5194/amt-12-4591-2019",
         "year": "2019",
@@ -9529,7 +9541,7 @@
         },
         { "text": "." }
       ],
-      "fp": "aac8935f",
+      "fp": "2adf1d1e",
       "fields": {
         "doi": "10.5194/acp-26-3277-2026",
         "year": "2026",
@@ -9556,7 +9568,7 @@
         },
         { "text": "." }
       ],
-      "fp": "21535830",
+      "fp": "4729e573",
       "fields": {
         "doi": "10.5194/acp-25-14045-2025",
         "year": "2025",
@@ -9583,7 +9595,7 @@
         },
         { "text": "." }
       ],
-      "fp": "9f549a03",
+      "fp": "47269b9c",
       "fields": {
         "doi": "10.1073/pnas.2021387118",
         "year": "2021",
@@ -9610,7 +9622,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2a477bc2",
+      "fp": "5ca4a03b",
       "fields": {
         "doi": "10.5194/gmd-13-4229-2020",
         "year": "2020",
@@ -9637,7 +9649,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f41ee2fc",
+      "fp": "941ebd67",
       "fields": {
         "year": "2020",
         "authors": "Schimmel, W.; Kalesse, H.; Seifert, P.",
@@ -9664,7 +9676,7 @@
         },
         { "text": "." }
       ],
-      "fp": "7d766a3b",
+      "fp": "894dfc46",
       "fields": {
         "doi": "10.5194/amt-17-6547-2024",
         "year": "2024",
@@ -9691,7 +9703,7 @@
         },
         { "text": "." }
       ],
-      "fp": "181b3ed6",
+      "fp": "bf49fc0f",
       "fields": { "doi": "10.5439/2229846" },
       "issues": ["year-not-found"],
       "residual": [
@@ -9705,7 +9717,7 @@
           "text": "Ettrichrätz, V., N. Maherndl, N. Pfeifer, A. Kötsche, H. Kalesse-Los, and M. Maahn, 2024: Ice particle characterization with the VISSS - a case study and statistical results from several field campaigns. AGU Fall Meeting Abstracts, 2024, A23N-5."
         }
       ],
-      "fp": "4cf6b321",
+      "fp": "8d3d5538",
       "fields": {
         "year": "2024",
         "authors": "Ettrichrätz, V.; Maherndl, N.; Pfeifer, N.; Kötsche, A.; Kalesse-Los, H.; Maahn, M.",
@@ -9729,7 +9741,7 @@
         },
         { "text": "." }
       ],
-      "fp": "ef10d02c",
+      "fp": "6c2d4b97",
       "fields": {
         "doi": "10.2172/2242406",
         "year": "2023",
@@ -9754,7 +9766,7 @@
         },
         { "text": "." }
       ],
-      "fp": "3aa05e61",
+      "fp": "7d4967ee",
       "fields": {
         "doi": "10.5439/2229846",
         "authors": "Kalesse-Los, H.; Maahn, M.; Kötsche, A.; Ettrichrätz, V.; Steinke, I.",
@@ -9777,7 +9789,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f8bd5f68",
+      "fp": "c7ec681b",
       "fields": {
         "url": "https://doi.org/10/g94nvk",
         "year": "2025",
@@ -9804,7 +9816,7 @@
         },
         { "text": "." }
       ],
-      "fp": "45bbe0f8",
+      "fp": "fbbe796d",
       "fields": {
         "doi": "10.5194/egusphere-2025-4517",
         "year": "2025",
@@ -9829,7 +9841,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b46506d8",
+      "fp": "c3b9d4ff",
       "fields": {
         "doi": "10.5194/egusphere-2025-734",
         "year": "2025",
@@ -9854,7 +9866,7 @@
         },
         { "text": "." }
       ],
-      "fp": "ea50bb8d",
+      "fp": "eb41dc8e",
       "fields": {
         "doi": "10.1175/JTECH-D-17-0019.1",
         "year": "2017",
@@ -9881,7 +9893,7 @@
         },
         { "text": "." }
       ],
-      "fp": "02d891c4",
+      "fp": "309b080f",
       "fields": {
         "doi": "10.5439/2278627",
         "year": "2024",
@@ -9904,7 +9916,7 @@
         },
         { "text": "." }
       ],
-      "fp": "159e78ce",
+      "fp": "78daf12b",
       "fields": {
         "doi": "10.5194/amt-17-899-2024",
         "year": "2024",
@@ -9937,7 +9949,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c3a7654b",
+      "fp": "10ce0230",
       "fields": {
         "doi": "10.5439/2278627",
         "url": "https://www.osti.gov/servlets/purl/2278627/",
@@ -9960,7 +9972,7 @@
         },
         { "text": "." }
       ],
-      "fp": "7f81db0c",
+      "fp": "51505969",
       "fields": {
         "doi": "10.1594/PANGAEA.981222",
         "year": "2025",
@@ -9984,7 +9996,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b90043e9",
+      "fp": "3d18a284",
       "fields": {
         "doi": "10.5194/amt-18-3287-2025",
         "year": "2025",
@@ -10011,7 +10023,7 @@
         },
         { "text": "." }
       ],
-      "fp": "998c4818",
+      "fp": "040b419d",
       "fields": {
         "doi": "10.5194/acp-26-3223-2026",
         "year": "2026",
@@ -10038,7 +10050,7 @@
         },
         { "text": "." }
       ],
-      "fp": "73fc0b67",
+      "fp": "69f6e6c6",
       "fields": {
         "doi": "10.5194/egusphere-2025-2482",
         "year": "2025",
@@ -10063,7 +10075,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1eeefb98",
+      "fp": "e4fd246d",
       "fields": {
         "doi": "10.1175/BAMS-D-16-0047.1",
         "year": "2018",
@@ -10090,7 +10102,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4e9cb6f0",
+      "fp": "d160e019",
       "fields": {
         "doi": "10.5439/2229846",
         "year": "2023",
@@ -10114,7 +10126,7 @@
         },
         { "text": "." }
       ],
-      "fp": "ea50bb8d",
+      "fp": "eb41dc8e",
       "fields": {
         "doi": "10.1175/JTECH-D-17-0019.1",
         "year": "2017",
@@ -10141,7 +10153,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5c8ba267",
+      "fp": "f5447332",
       "fields": {
         "doi": "10.5194/amt-17-899-2024",
         "year": "2024",
@@ -10169,7 +10181,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d4996b8d",
+      "fp": "0d81813a",
       "fields": {
         "doi": "10.5439/2278627",
         "year": "2024",
@@ -10194,7 +10206,7 @@
         },
         { "text": "." }
       ],
-      "fp": "cb4897cc",
+      "fp": "aaf9f77b",
       "fields": {
         "doi": "10.5194/amt-17-1475-2024",
         "year": "2024",
@@ -10221,7 +10233,7 @@
         },
         { "text": "." }
       ],
-      "fp": "87c1acc8",
+      "fp": "14dd5b51",
       "fields": {
         "doi": "10.5194/acp-21-5151-2021",
         "year": "2021",
@@ -10248,7 +10260,7 @@
         },
         { "text": "." }
       ],
-      "fp": "46a20002",
+      "fp": "7cdae1b5",
       "fields": {
         "doi": "10.1109/TGRS.2023.3320287",
         "year": "2023",
@@ -10274,7 +10286,7 @@
         },
         { "text": "." }
       ],
-      "fp": "37c3919d",
+      "fp": "16804142",
       "fields": {
         "doi": "10.5194/egusphere-2024-1917",
         "year": "2024",
@@ -10299,7 +10311,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2c921c60",
+      "fp": "e33f2995",
       "fields": {
         "doi": "10.5194/amt-15-365-2022",
         "year": "2022",
@@ -10326,7 +10338,7 @@
         },
         { "text": "." }
       ],
-      "fp": "745902ee",
+      "fp": "4c7f92f9",
       "fields": {
         "doi": "10.5194/gmd-14-1511-2021",
         "year": "2021",
@@ -10353,7 +10365,7 @@
         },
         { "text": "." }
       ],
-      "fp": "6de05c57",
+      "fp": "52130bf0",
       "fields": {
         "doi": "10.16993/tellus.4127",
         "year": "2026",
@@ -10380,7 +10392,7 @@
         },
         { "text": " [preprint]." }
       ],
-      "fp": "e74754bc",
+      "fp": "fcf90e71",
       "fields": {
         "arxiv": "2611.28805",
         "year": "2026",
@@ -10405,7 +10417,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5cc73143",
+      "fp": "06c7cce2",
       "fields": {
         "doi": "10.5194/acp-22-11795-2022",
         "year": "2022",
@@ -10432,7 +10444,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e6d45b42",
+      "fp": "da26c623",
       "fields": {
         "doi": "10.5194/gmd-19-887-2026",
         "year": "2026",
@@ -10460,7 +10472,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e4c5c176",
+      "fp": "1182c711",
       "fields": {
         "doi": "10.5194/egusphere-2026-3865",
         "year": "2026",
@@ -10485,7 +10497,7 @@
         },
         { "text": "." }
       ],
-      "fp": "042533c4",
+      "fp": "0aa82e55",
       "fields": {
         "doi": "10.57970/cgtek-fen77",
         "year": "2025",
@@ -10510,7 +10522,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2dbce317",
+      "fp": "9222eb26",
       "fields": {
         "doi": "10.5281/zenodo.16792943",
         "year": "2025",
@@ -10535,7 +10547,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b3b89228",
+      "fp": "234248fb",
       "fields": { "doi": "10.5281/zenodo.23240257", "type": "dataset" },
       "issues": ["year-not-found"],
       "residual": [
@@ -10559,7 +10571,7 @@
         },
         { "text": "." }
       ],
-      "fp": "e3138c20",
+      "fp": "152a94a7",
       "fields": {
         "doi": "10.5281/zenodo.17091066",
         "year": "2025",
@@ -10583,7 +10595,7 @@
         },
         { "text": "." }
       ],
-      "fp": "d65776b6",
+      "fp": "94cd3459",
       "fields": {
         "doi": "10.1029/2018jd029596",
         "year": "2019",
@@ -10609,7 +10621,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4f814d85",
+      "fp": "0c1ebe1e",
       "fields": {
         "url": "https://amt.copernicus.org/articles/18/5177/2025/",
         "doi": "10.5194/amt-18-5177-2025",
@@ -10637,7 +10649,7 @@
         },
         { "text": "." }
       ],
-      "fp": "654e0097",
+      "fp": "904ec352",
       "fields": {
         "doi": "10.1175/2007jas2143.1",
         "year": "2007",
@@ -10663,7 +10675,7 @@
         },
         { "text": "." }
       ],
-      "fp": "cd6a2571",
+      "fp": "2bff6d08",
       "fields": {
         "doi": "10.5194/egusphere-2025-2475",
         "year": "2025",
@@ -10687,7 +10699,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fa52648f",
+      "fp": "bbecc412",
       "fields": {
         "doi": "10.1175/2008mwr2556.1",
         "year": "2009",
@@ -10713,7 +10725,7 @@
         },
         { "text": "." }
       ],
-      "fp": "72d4761d",
+      "fp": "6ac760ec",
       "fields": {
         "doi": "10.1175/jas-d-14-0065.1",
         "year": "2015",
@@ -10739,7 +10751,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f00ef3e2",
+      "fp": "b9400baf",
       "fields": {
         "doi": "10.1002/2017jd027734",
         "year": "2018",
@@ -10765,7 +10777,7 @@
         },
         { "text": "." }
       ],
-      "fp": "93f7f065",
+      "fp": "053855f0",
       "fields": {
         "doi": "10.1175/mwr-d-14-00140.1",
         "year": "2015",
@@ -10791,7 +10803,7 @@
         },
         { "text": "." }
       ],
-      "fp": "638c4927",
+      "fp": "39871f34",
       "fields": {
         "doi": "10.1029/2019jd030576",
         "year": "2019",
@@ -10817,7 +10829,7 @@
         },
         { "text": "." }
       ],
-      "fp": "da6f2d83",
+      "fp": "83804dd8",
       "fields": {
         "doi": "10.5194/acp-22-7593-2022",
         "year": "2022",
@@ -10843,7 +10855,7 @@
         },
         { "text": "." }
       ],
-      "fp": "35c17f15",
+      "fp": "f1c5adc2",
       "fields": {
         "doi": "10.5194/gmd-17-5309-2024",
         "year": "2024",
@@ -10870,7 +10882,7 @@
         },
         { "text": "." }
       ],
-      "fp": "444689d3",
+      "fp": "de969a22",
       "fields": {
         "doi": "10.1175/2008mwr2387.1",
         "year": "2008",
@@ -10896,7 +10908,7 @@
         },
         { "text": "." }
       ],
-      "fp": "804f591d",
+      "fp": "a367d6c2",
       "fields": {
         "doi": "10.1175/jas-d-13-0305.1",
         "year": "2014",
@@ -10922,7 +10934,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1b3a754e",
+      "fp": "f3656bf9",
       "fields": {
         "doi": "10.1175/1520-0426(1995)012<0410:IMOTIW>2.0.CO;2",
         "year": "1995",
@@ -10948,7 +10960,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fa5a5158",
+      "fp": "e7f9455b",
       "fields": {
         "doi": "10.5194/amt-12-2979-2019",
         "year": "2019",
@@ -10974,7 +10986,7 @@
         },
         { "text": "." }
       ],
-      "fp": "92b2ce4f",
+      "fp": "b56a8e12",
       "fields": {
         "doi": "10.1175/JAMC-D-11-074.1",
         "year": "2021",
@@ -11001,7 +11013,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c7f2fc1c",
+      "fp": "970e211f",
       "fields": {
         "doi": "10.1364/OE.22.001655",
         "year": "2014",
@@ -11027,7 +11039,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1c1f4235",
+      "fp": "b429cd60",
       "fields": {
         "doi": "10.1175/JAS-D-14-0065.1",
         "year": "2021",
@@ -11054,7 +11066,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c019adae",
+      "fp": "858bd4e9",
       "fields": {
         "doi": "10.5194/gmd-13-1975-2020",
         "year": "2021",
@@ -11080,7 +11092,7 @@
         },
         { "text": "." }
       ],
-      "fp": "ec5a0284",
+      "fp": "57f9c7a5",
       "fields": {
         "doi": "10.1029/2019JD030576",
         "year": "2019",
@@ -11107,7 +11119,7 @@
         },
         { "text": "." }
       ],
-      "fp": "53cdd9ec",
+      "fp": "ffe05d5f",
       "fields": {
         "doi": "10.1175/2008MWR2387.1",
         "year": "2021",
@@ -11134,7 +11146,7 @@
         },
         { "text": "." }
       ],
-      "fp": "556108a2",
+      "fp": "8e6fd6f5",
       "fields": {
         "doi": "10.1029/1999JD900755",
         "year": "2000",
@@ -11160,7 +11172,7 @@
         },
         { "text": "." }
       ],
-      "fp": "1b3a754e",
+      "fp": "f3656bf9",
       "fields": {
         "doi": "10.1175/1520-0426(1995)012<0410:IMOTIW>2.0.CO;2",
         "year": "1995",
@@ -11185,7 +11197,7 @@
           "href": "https://doi.org/10.5194/amt-12-2979-2019."
         }
       ],
-      "fp": "76b55d93",
+      "fp": "6ae45b06",
       "fields": {
         "doi": "10.5194/amt-12-2979-2019",
         "year": "2019",
@@ -11211,7 +11223,7 @@
         },
         { "text": "." }
       ],
-      "fp": "92b2ce4f",
+      "fp": "b56a8e12",
       "fields": {
         "doi": "10.1175/JAMC-D-11-074.1",
         "year": "2021",
@@ -11238,7 +11250,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c7f2fc1c",
+      "fp": "970e211f",
       "fields": {
         "doi": "10.1364/OE.22.001655",
         "year": "2014",
@@ -11263,7 +11275,7 @@
           "href": "https://doi.org/10.1175/JAS-D-14-0065.1."
         }
       ],
-      "fp": "50d3a94e",
+      "fp": "9453bfcd",
       "fields": {
         "doi": "10.1175/JAS-D-14-0065.1",
         "year": "2021",
@@ -11289,7 +11301,7 @@
           "href": "https://doi.org/10.5194/gmd-13-1975-2020."
         }
       ],
-      "fp": "33f8c70d",
+      "fp": "47d5fde0",
       "fields": {
         "doi": "10.5194/gmd-13-1975-2020",
         "year": "2021",
@@ -11314,7 +11326,7 @@
           "href": "https://doi.org/10.1029/2019JD030576."
         }
       ],
-      "fp": "27751771",
+      "fp": "9be01cd2",
       "fields": {
         "doi": "10.1029/2019JD030576",
         "year": "2019",
@@ -11341,7 +11353,7 @@
         },
         { "text": "." }
       ],
-      "fp": "53cdd9ec",
+      "fp": "ffe05d5f",
       "fields": {
         "doi": "10.1175/2008MWR2387.1",
         "year": "2021",
@@ -11367,7 +11379,7 @@
           "href": "https://doi.org/10.1029/1999JD900755."
         }
       ],
-      "fp": "67a17261",
+      "fp": "b8db1d5c",
       "fields": {
         "doi": "10.1029/1999JD900755",
         "year": "2000",
@@ -11393,17 +11405,19 @@
         },
         { "text": "." }
       ],
-      "fp": "91c47110",
+      "fp": "ad463445",
       "fields": {
         "doi": "10.1007/s10712-017-9428-0",
         "year": "2017",
+        "authors": "Bony, S.; Stevens, B.; Ament, F.",
+        "authorsIncomplete": true,
         "volume": "38",
         "pages": "1529–1568",
         "title": "A Field Campaign to Elucidate the Couplings Between Clouds, Convection and Circulation",
         "containerTitle": "Surv. Geophys.",
         "type": "article"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-incomplete", "authors-irregular"],
       "residual": []
     },
     {
@@ -11418,7 +11432,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5750f689",
+      "fp": "b7be8a9a",
       "fields": {
         "doi": "10.5194/amt-12-1815-2019",
         "year": "2019",
@@ -11444,7 +11458,7 @@
         },
         { "text": "." }
       ],
-      "fp": "4d0c18b3",
+      "fp": "2b1949dc",
       "fields": {
         "doi": "10.1029/2011jd016537",
         "year": "2012",
@@ -11470,7 +11484,7 @@
         },
         { "text": "." }
       ],
-      "fp": "aead4b87",
+      "fp": "075c488c",
       "fields": {
         "doi": "10.5194/amt-12-2979-2019",
         "year": "2019",
@@ -11487,7 +11501,7 @@
           "text": "ITU, 2016: Recommendation ITU-R P.676-11: Attenuation by atmospheric gases, International Telecommunication Union."
         }
       ],
-      "fp": "1b6a7125",
+      "fp": "af39b952",
       "fields": { "year": "2016", "authors": "{ITU}" },
       "issues": ["ambiguous:title", "ambiguous:publisher"],
       "residual": [
@@ -11507,7 +11521,7 @@
         },
         { "text": "." }
       ],
-      "fp": "fc7417b6",
+      "fp": "68330103",
       "fields": {
         "doi": "10.1029/2010JD015430",
         "year": "2011",
@@ -11534,7 +11548,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b644fc74",
+      "fp": "de102945",
       "fields": {
         "doi": "10.1175/2008MWR2556.1",
         "year": "2009",
@@ -11561,7 +11575,7 @@
         },
         { "text": "." }
       ],
-      "fp": "de107898",
+      "fp": "605472fd",
       "fields": {
         "doi": "10.1175/JAS-D-14-0065.1",
         "year": "2015",
@@ -11588,7 +11602,7 @@
         },
         { "text": "." }
       ],
-      "fp": "f9f1205f",
+      "fp": "0fd469a2",
       "fields": {
         "doi": "10.5194/gmd-2019-207",
         "year": "2019",
@@ -11612,7 +11626,7 @@
         },
         { "text": "." }
       ],
-      "fp": "bdb0b8c5",
+      "fp": "5cfb28be",
       "fields": {
         "doi": "10.1175/2008MWR2387.1",
         "year": "2008",
@@ -11639,7 +11653,7 @@
         },
         { "text": "." }
       ],
-      "fp": "c3c1cac9",
+      "fp": "f74a266a",
       "fields": {
         "doi": "10.1175/JAS-D-13-0305.1",
         "year": "2014",
@@ -11665,7 +11679,7 @@
           "href": "https://doi.org/10.1175/JAS-D-15-0367.1"
         }
       ],
-      "fp": "134d11fc",
+      "fp": "a7712953",
       "fields": {
         "doi": "10.1175/JAS-D-15-0367.1",
         "year": "2016",
@@ -11691,7 +11705,7 @@
           "href": "https://doi.org/10.1175/JAS-D-14-0231.1"
         }
       ],
-      "fp": "2d57601a",
+      "fp": "b7c8ebbd",
       "fields": {
         "doi": "10.1175/JAS-D-14-0231.1",
         "year": "2014",
@@ -11716,7 +11730,7 @@
           "href": "https://doi.org/10.1175/JAS-D-14-0307.1"
         }
       ],
-      "fp": "2ad2c10a",
+      "fp": "fd3f0a43",
       "fields": {
         "doi": "10.1175/JAS-D-14-0307.1",
         "year": "2015",
@@ -11741,7 +11755,7 @@
           "href": "https://doi.org/10.1007/s00703-005-0112-4"
         }
       ],
-      "fp": "fe9eb846",
+      "fp": "f516bea5",
       "fields": {
         "doi": "10.1007/s00703-005-0112-4",
         "year": "2006",
@@ -11767,7 +11781,7 @@
           "href": "https://doi.org/10.1175/JAS-D-15-0367.1"
         }
       ],
-      "fp": "134d11fc",
+      "fp": "a7712953",
       "fields": {
         "doi": "10.1175/JAS-D-15-0367.1",
         "year": "2016",
@@ -11795,7 +11809,7 @@
           "href": "https://doi.org/10.3389/frwa.2023.1183642"
         }
       ],
-      "fp": "4129d582",
+      "fp": "d4b60f25",
       "fields": {
         "doi": "10.3389/frwa.2023.1183642",
         "year": "2023",
@@ -11821,7 +11835,7 @@
           "href": "https://doi.org/10.1256/qj.04.100"
         }
       ],
-      "fp": "fea3f007",
+      "fp": "f40066fe",
       "fields": {
         "doi": "10.1256/qj.04.100",
         "year": "2006",
@@ -11848,7 +11862,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
         }
       ],
-      "fp": "fbeeaf88",
+      "fp": "bae656d9",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -11875,7 +11889,7 @@
           "href": "https://doi.org/10.1175/JHM-D-22-0111.1"
         }
       ],
-      "fp": "9a545d85",
+      "fp": "71320180",
       "fields": {
         "doi": "10.1175/JHM-D-22-0111.1",
         "year": "2023",
@@ -11900,7 +11914,7 @@
           "href": "https://doi.org/10.1007/s10236-003-0036-9"
         }
       ],
-      "fp": "445dd816",
+      "fp": "f7f74b15",
       "fields": {
         "doi": "10.1007/s10236-003-0036-9",
         "year": "2003",
@@ -11925,7 +11939,7 @@
           "href": "https://doi.org/10.1016/j.jhydrol.2019.05.084"
         }
       ],
-      "fp": "f976cf89",
+      "fp": "4a72b138",
       "fields": {
         "doi": "10.1016/j.jhydrol.2019.05.084",
         "year": "2019",
@@ -11950,7 +11964,7 @@
           "href": "https://doi.org/10.1016/j.advwatres.2005.08.006"
         }
       ],
-      "fp": "ee3a7d17",
+      "fp": "d38974ee",
       "fields": {
         "doi": "10.1016/j.advwatres.2005.08.006",
         "year": "2006",
@@ -11975,7 +11989,7 @@
           "href": "https://doi.org/10.5194/gmd-13-1373-2020"
         }
       ],
-      "fp": "9763bdd2",
+      "fp": "2590e751",
       "fields": {
         "doi": "10.5194/gmd-13-1373-2020",
         "year": "2020",
@@ -12000,7 +12014,7 @@
           "href": "https://doi.org/10.1016/j.advwatres.2012.10.001"
         }
       ],
-      "fp": "68a9ba10",
+      "fp": "0a0c0983",
       "fields": {
         "doi": "10.1016/j.advwatres.2012.10.001",
         "year": "2013",
@@ -12027,7 +12041,7 @@
           "href": "https://doi.org/10.5194/nhess-23-159-2023."
         }
       ],
-      "fp": "baf1957c",
+      "fp": "c6940995",
       "fields": {
         "doi": "10.5194/nhess-23-159-2023",
         "year": "2023",
@@ -12054,7 +12068,7 @@
           "href": "https://doi.org/10.1175/JHM-D-22-0121.1."
         }
       ],
-      "fp": "25b4f265",
+      "fp": "343c3ee4",
       "fields": {
         "doi": "10.1175/JHM-D-22-0121.1",
         "year": "2023",
@@ -12081,7 +12095,7 @@
           "href": "https://doi.org/10.1175/1520-0450%282003%29042%3C0381%3AADASSA%3E2.0.CO%3B2"
         }
       ],
-      "fp": "2790ca21",
+      "fp": "f4c80988",
       "fields": {
         "doi": "10.1175/1520-0450(2003)042<0381:ADASSA>2.0.CO;2",
         "year": "2003",
@@ -12108,7 +12122,7 @@
           "href": "https://doi.org/10.1007/s41748-025-00923-5."
         }
       ],
-      "fp": "960a6218",
+      "fp": "120aa173",
       "fields": {
         "doi": "10.1007/s41748-025-00923-5",
         "year": "2026",
@@ -12135,7 +12149,7 @@
         },
         { "text": "." }
       ],
-      "fp": "8d011615",
+      "fp": "3017ec3a",
       "fields": {
         "doi": "10.1256/qj.04.100",
         "year": "2006",
@@ -12161,7 +12175,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2092a60b",
+      "fp": "25a94440",
       "fields": {
         "doi": "10.1175/JHM-D-22-0111.1",
         "year": "2023",
@@ -12187,7 +12201,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b8b38e16",
+      "fp": "d641bf31",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -12213,7 +12227,7 @@
         },
         { "text": "." }
       ],
-      "fp": "61addb93",
+      "fp": "3076b31a",
       "fields": {
         "doi": "10.1016/j.jhydrol.2019.05.084",
         "year": "2019",
@@ -12239,7 +12253,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5867a69f",
+      "fp": "ad53acf0",
       "fields": {
         "doi": "10.1016/j.advwatres.2005.08.006",
         "year": "2006",
@@ -12265,7 +12279,7 @@
         },
         { "text": "." }
       ],
-      "fp": "31b97646",
+      "fp": "2f3a0337",
       "fields": {
         "doi": "10.5194/gmd-13-1373-2020",
         "year": "2020",
@@ -12290,7 +12304,7 @@
         },
         { "text": "." }
       ],
-      "fp": "00efe116",
+      "fp": "d1335f89",
       "fields": {
         "doi": "10.1016/j.advwatres.2012.10.001",
         "year": "2013",
@@ -12316,7 +12330,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a285d576",
+      "fp": "9bef9567",
       "fields": {
         "doi": "10.1016/0022-1694(70)90255-6",
         "year": "1970",
@@ -12342,18 +12356,19 @@
         },
         { "text": "." }
       ],
-      "fp": "14fde18a",
+      "fp": "0505e4b1",
       "fields": {
         "doi": "10.5194/nhess-23-159-2023",
         "year": "2023",
         "yearSuffix": "a",
+        "authors": "Saadi, M.; Furusho-Percot, C.; Belleflamme, A.; Chen, J.-Y.; Trömel, S.; Kollet, S.",
         "volume": "23",
         "pages": "159–177",
         "title": "How uncertain are precipitation and peak flow estimates for the July 2021 flooding event? Nat",
         "containerTitle": "Hazards Earth Syst. Sci.",
         "type": "article"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-irregular"],
       "residual": []
     },
     {
@@ -12368,7 +12383,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a06932ad",
+      "fp": "65bcd766",
       "fields": {
         "doi": "10.1175/JHM-D-22-0121.1",
         "year": "2023",
@@ -12393,7 +12408,7 @@
         },
         { "text": "." }
       ],
-      "fp": "afbbde8f",
+      "fp": "2edf81fa",
       "fields": {
         "doi": "10.1175/1520-0450(2003)042<0381:ADASSA>2.0.CO;2",
         "year": "2003",
@@ -12418,7 +12433,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "f2a6a6ba",
+      "fp": "d81ed811",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -12442,7 +12457,7 @@
         { "text": "Atmospheric Chemistry and Physics", "kinds": ["i"] },
         { "text": ", 26(4), 3277–3297." }
       ],
-      "fp": "86f8004b",
+      "fp": "628eb81c",
       "fields": {
         "year": "2026",
         "authors": "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
@@ -12467,7 +12482,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "08fadeab",
+      "fp": "0c0740b0",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -12493,7 +12508,7 @@
           "href": "https://doi.org/10.1175/JHM-D-22-0111.1."
         }
       ],
-      "fp": "28b930f7",
+      "fp": "38603b66",
       "fields": {
         "doi": "10.1175/JHM-D-22-0111.1",
         "year": "2023",
@@ -12512,7 +12527,7 @@
           "text": "Ryzhkov, A., and D. Zrnic, 2019: Polarimetric microphysical retrievals. In Radar polarimetry for weather observations, pp. 435-464."
         }
       ],
-      "fp": "388fab56",
+      "fp": "bb8a4d43",
       "fields": {
         "year": "2019",
         "authors": "Ryzhkov, A.; Zrnic, D.",
@@ -12535,7 +12550,7 @@
           "href": "https://doi.org/10.1127/metz/2021/1072."
         }
       ],
-      "fp": "a001ff85",
+      "fp": "995668da",
       "fields": {
         "doi": "10.1127/metz/2021/1072",
         "year": "2021",
@@ -12560,7 +12575,7 @@
           "href": "https://journals.ametsoc.org/view/journals/apme/59/5/jamc-d-19-0140.1.xml."
         }
       ],
-      "fp": "289ff569",
+      "fp": "6af43c70",
       "fields": {
         "url": "https://journals.ametsoc.org/view/journals/apme/59/5/jamc-d-19-0140.1.xml",
         "year": "2020",
@@ -12586,7 +12601,7 @@
           "href": "https://arxiv.org/abs/2103.09504."
         }
       ],
-      "fp": "0356480f",
+      "fp": "d5098548",
       "fields": {
         "arxiv": "2103.09504",
         "year": "2022",
@@ -12609,7 +12624,7 @@
           "href": "https://ieeexplore.ieee.org/document/9689956."
         }
       ],
-      "fp": "92bc7f51",
+      "fp": "721d6e64",
       "fields": {
         "url": "https://ieeexplore.ieee.org/document/9689956",
         "doi": "10.1109/JSTARS.2022.3144342",
@@ -12635,7 +12650,7 @@
           "href": "https://doi.org/10.1038/s41586-021-03854-z."
         }
       ],
-      "fp": "2d6c43c6",
+      "fp": "2e8088cf",
       "fields": {
         "doi": "10.1038/s41586-021-03854-z",
         "year": "2021",
@@ -12660,7 +12675,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "14529426",
+      "fp": "a4a44c05",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -12686,7 +12701,7 @@
           "href": "https://doi.org/10.1175/2010JAMC2258.1."
         }
       ],
-      "fp": "1af4ac1a",
+      "fp": "0fac3f07",
       "fields": {
         "doi": "10.1175/2010JAMC2258.1",
         "year": "2011",
@@ -12711,7 +12726,7 @@
           "href": "https://ieeexplore.ieee.org/document/9689956."
         }
       ],
-      "fp": "e0637942",
+      "fp": "155fa313",
       "fields": {
         "url": "https://ieeexplore.ieee.org/document/9689956",
         "doi": "10.1109/JSTARS.2022.3144342",
@@ -12737,7 +12752,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "f2a6a6ba",
+      "fp": "d81ed811",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -12761,7 +12776,7 @@
         { "text": "Atmospheric Chemistry and Physics", "kinds": ["i"] },
         { "text": ", 26(4), 3277–3297." }
       ],
-      "fp": "86f8004b",
+      "fp": "628eb81c",
       "fields": {
         "year": "2026",
         "authors": "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
@@ -12782,7 +12797,7 @@
           "text": "Blanke A., A. J. Heymsfield, M. Moser, S. Trömel, 2023: Evaluation of polarimetric ice microphysical retrievals with OLYMPEX campaign data. Submitted to Atmospheric Measurement Techniques. DOI: 10.5194/egusphere-2022-1488."
         }
       ],
-      "fp": "e045b864",
+      "fp": "ca007af9",
       "fields": {
         "doi": "10.5194/egusphere-2022-1488",
         "year": "2023",
@@ -12802,7 +12817,7 @@
           "text": "Carlin J. T., H. D. Reeves, A. Ryzhkov, 2021: Polarimetric Observations and Simulations of Sublimating Snow: Implications for Nowcasting. In Journal of Applied Meteorology and Climatology 60 (8), pp. 1035–1054. DOI: 10.1175/JAMC-D-21-0038.1."
         }
       ],
-      "fp": "cb6c4095",
+      "fp": "5de8da38",
       "fields": {
         "doi": "10.1175/JAMC-D-21-0038.1",
         "year": "2021",
@@ -12824,7 +12839,7 @@
           "text": "Reimann L., C. Simmer, S. Trömel, 2021: Dual-polarimetric radar estimators of liquid water content over Germany. In Meteorologische Zeitschrift 30 (3), pp. 237–249. DOI: 10.1127/metz/2021/1072."
         }
       ],
-      "fp": "63724c2c",
+      "fp": "30c4032f",
       "fields": {
         "doi": "10.1127/metz/2021/1072",
         "year": "2021",
@@ -12846,7 +12861,7 @@
           "text": "Roberts N. M., H. W. Lean, 2008: Scale-Selective Verification of Rainfall Accumulations from High-Resolution Forecasts of Convective Events. In Monthly Weather Review 136 (1), pp. 78–97. DOI: 10.1175/2007MWR2123.1."
         }
       ],
-      "fp": "b4c84ada",
+      "fp": "0be7cba5",
       "fields": {
         "doi": "10.1175/2007MWR2123.1",
         "year": "2008",
@@ -12868,7 +12883,7 @@
           "text": "Vobig, K., et al., 2021: Targeted covariance inflation for 3D-volume radar reflectivity assimilation with the LETKF. RMetS, 147(740), 3789–3805."
         }
       ],
-      "fp": "91ca9024",
+      "fp": "b5e8aa17",
       "fields": {
         "year": "2021",
         "authors": "Vobig, K.",
@@ -12890,7 +12905,7 @@
           "text": "Potthast, R., et al., 2022: Data Assimilation of Nowcasted Observations. Monthly Weather Review, 150, 969–980."
         }
       ],
-      "fp": "4b70dd53",
+      "fp": "bb7825d0",
       "fields": {
         "year": "2022",
         "authors": "Potthast, R.",
@@ -12915,7 +12930,7 @@
           "href": "https://doi.org/10.1175/MWR-D-15-0423.1."
         }
       ],
-      "fp": "3bec3df7",
+      "fp": "5651d758",
       "fields": {
         "doi": "10.1175/MWR-D-15-0423.1",
         "year": "2016",
@@ -12941,7 +12956,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "f2a6a6ba",
+      "fp": "d81ed811",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -12965,7 +12980,7 @@
         { "text": "Atmospheric Chemistry and Physics", "kinds": ["i"] },
         { "text": ", 26(4), 3277–3297." }
       ],
-      "fp": "86f8004b",
+      "fp": "628eb81c",
       "fields": {
         "year": "2026",
         "authors": "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
@@ -12990,7 +13005,7 @@
           "href": "https://doi.org/10.3390/rs13050932."
         }
       ],
-      "fp": "ab50c4f2",
+      "fp": "b49c5c61",
       "fields": {
         "doi": "10.3390/rs13050932",
         "year": "2021",
@@ -13016,7 +13031,7 @@
           "href": "https://doi.org/10.3390/atmos12101256."
         }
       ],
-      "fp": "955490af",
+      "fp": "5bae2702",
       "fields": {
         "doi": "10.3390/atmos12101256",
         "year": "2021",
@@ -13042,7 +13057,7 @@
           "href": "https://doi.org/10.5194/egusphere-2024-3605."
         }
       ],
-      "fp": "49b3cc22",
+      "fp": "655dbdf9",
       "fields": {
         "doi": "10.5194/egusphere-2024-3605",
         "year": "2024",
@@ -13061,7 +13076,7 @@
           "text": "Carbajal Henken, C., J. El Kassar, R. Preusker, 2025: CAPE sharpening: an enhanced view on pre-convective environments in Germany using OLCI TCWV retrievals, submitted."
         }
       ],
-      "fp": "0b925c7c",
+      "fp": "48030def",
       "fields": {
         "year": "2025",
         "authors": "Carbajal Henken, C.; El Kassar, J.; Preusker, R.",
@@ -13082,7 +13097,7 @@
           "href": "https://doi.org/10.23919/IRS51887.2021.9466173."
         }
       ],
-      "fp": "fe5141c4",
+      "fp": "8b494fed",
       "fields": {
         "doi": "10.23919/IRS51887.2021.9466173",
         "year": "2021",
@@ -13106,7 +13121,7 @@
           "href": "https://doi.org/10.1109/JSTARS.2022.3144342."
         }
       ],
-      "fp": "a7462af8",
+      "fp": "45e79279",
       "fields": {
         "doi": "10.1109/JSTARS.2022.3144342",
         "year": "2022",
@@ -13130,7 +13145,7 @@
           "href": "https://doi.org/10.23919/IRS51887.2021.9466168."
         }
       ],
-      "fp": "68df7699",
+      "fp": "7ade6554",
       "fields": {
         "doi": "10.23919/IRS51887.2021.9466168",
         "year": "2021",
@@ -13154,7 +13169,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "a7b827f8",
+      "fp": "c82855bf",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -13178,7 +13193,7 @@
           "href": "https://doi.org/10.3390/rs13050932."
         }
       ],
-      "fp": "309c8d6a",
+      "fp": "546cef83",
       "fields": {
         "doi": "10.3390/rs13050932",
         "year": "2021",
@@ -13204,7 +13219,7 @@
           "href": "https://doi.org/10.3390/atmos12101256."
         }
       ],
-      "fp": "955490af",
+      "fp": "5bae2702",
       "fields": {
         "doi": "10.3390/atmos12101256",
         "year": "2021",
@@ -13226,7 +13241,7 @@
           "text": "Bowler, N., C. E. Pierce, and A. W. Seed, 2006: STEPS: A probabilistic rainfall forecasting scheme which merges an extrapolation nowcast with downscales NWP, Q. J. R. Meteorol. Soc., 132, 2127–2155."
         }
       ],
-      "fp": "3588f168",
+      "fp": "0f981cd7",
       "fields": {
         "year": "2006",
         "authors": "Bowler, N.; Pierce, C. E.; Seed, A. W.",
@@ -13252,7 +13267,7 @@
           "href": "https://doi.org/10.3389/frwa.2023.1183642"
         }
       ],
-      "fp": "4129d582",
+      "fp": "d4b60f25",
       "fields": {
         "doi": "10.3389/frwa.2023.1183642",
         "year": "2023",
@@ -13278,7 +13293,7 @@
           "href": "https://doi.org/10.1256/qj.04.100"
         }
       ],
-      "fp": "fea3f007",
+      "fp": "f40066fe",
       "fields": {
         "doi": "10.1256/qj.04.100",
         "year": "2006",
@@ -13305,7 +13320,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1"
         }
       ],
-      "fp": "fbeeaf88",
+      "fp": "bae656d9",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -13332,7 +13347,7 @@
           "href": "https://doi.org/10.1175/JHM-D-22-0111.1"
         }
       ],
-      "fp": "9a545d85",
+      "fp": "71320180",
       "fields": {
         "doi": "10.1175/JHM-D-22-0111.1",
         "year": "2023",
@@ -13357,7 +13372,7 @@
           "href": "https://doi.org/10.1007/s10236-003-0036-9"
         }
       ],
-      "fp": "445dd816",
+      "fp": "f7f74b15",
       "fields": {
         "doi": "10.1007/s10236-003-0036-9",
         "year": "2003",
@@ -13382,7 +13397,7 @@
           "href": "https://doi.org/10.1016/j.jhydrol.2019.05.084"
         }
       ],
-      "fp": "f976cf89",
+      "fp": "4a72b138",
       "fields": {
         "doi": "10.1016/j.jhydrol.2019.05.084",
         "year": "2019",
@@ -13407,7 +13422,7 @@
           "href": "https://doi.org/10.1016/j.advwatres.2005.08.006"
         }
       ],
-      "fp": "ee3a7d17",
+      "fp": "d38974ee",
       "fields": {
         "doi": "10.1016/j.advwatres.2005.08.006",
         "year": "2006",
@@ -13432,7 +13447,7 @@
           "href": "https://doi.org/10.5194/gmd-13-1373-2020"
         }
       ],
-      "fp": "9763bdd2",
+      "fp": "2590e751",
       "fields": {
         "doi": "10.5194/gmd-13-1373-2020",
         "year": "2020",
@@ -13457,7 +13472,7 @@
           "href": "https://doi.org/10.1016/j.advwatres.2012.10.001"
         }
       ],
-      "fp": "68a9ba10",
+      "fp": "0a0c0983",
       "fields": {
         "doi": "10.1016/j.advwatres.2012.10.001",
         "year": "2013",
@@ -13484,7 +13499,7 @@
           "href": "https://doi.org/10.5194/nhess-23-159-2023."
         }
       ],
-      "fp": "baf1957c",
+      "fp": "c6940995",
       "fields": {
         "doi": "10.5194/nhess-23-159-2023",
         "year": "2023",
@@ -13511,7 +13526,7 @@
           "href": "https://doi.org/10.1175/JHM-D-22-0121.1."
         }
       ],
-      "fp": "25b4f265",
+      "fp": "343c3ee4",
       "fields": {
         "doi": "10.1175/JHM-D-22-0121.1",
         "year": "2023",
@@ -13538,7 +13553,7 @@
           "href": "https://doi.org/10.1175/1520-0450%282003%29042%3C0381%3AADASSA%3E2.0.CO%3B2"
         }
       ],
-      "fp": "2790ca21",
+      "fp": "f4c80988",
       "fields": {
         "doi": "10.1175/1520-0450(2003)042<0381:ADASSA>2.0.CO;2",
         "year": "2003",
@@ -13565,7 +13580,7 @@
           "href": "https://doi.org/10.1007/s41748-025-00923-5."
         }
       ],
-      "fp": "960a6218",
+      "fp": "120aa173",
       "fields": {
         "doi": "10.1007/s41748-025-00923-5",
         "year": "2026",
@@ -13592,7 +13607,7 @@
         },
         { "text": "." }
       ],
-      "fp": "8d011615",
+      "fp": "3017ec3a",
       "fields": {
         "doi": "10.1256/qj.04.100",
         "year": "2006",
@@ -13618,7 +13633,7 @@
         },
         { "text": "." }
       ],
-      "fp": "2092a60b",
+      "fp": "25a94440",
       "fields": {
         "doi": "10.1175/JHM-D-22-0111.1",
         "year": "2023",
@@ -13644,7 +13659,7 @@
         },
         { "text": "." }
       ],
-      "fp": "b8b38e16",
+      "fp": "d641bf31",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -13670,7 +13685,7 @@
         },
         { "text": "." }
       ],
-      "fp": "61addb93",
+      "fp": "3076b31a",
       "fields": {
         "doi": "10.1016/j.jhydrol.2019.05.084",
         "year": "2019",
@@ -13696,7 +13711,7 @@
         },
         { "text": "." }
       ],
-      "fp": "5867a69f",
+      "fp": "ad53acf0",
       "fields": {
         "doi": "10.1016/j.advwatres.2005.08.006",
         "year": "2006",
@@ -13722,7 +13737,7 @@
         },
         { "text": "." }
       ],
-      "fp": "31b97646",
+      "fp": "2f3a0337",
       "fields": {
         "doi": "10.5194/gmd-13-1373-2020",
         "year": "2020",
@@ -13747,7 +13762,7 @@
         },
         { "text": "." }
       ],
-      "fp": "00efe116",
+      "fp": "d1335f89",
       "fields": {
         "doi": "10.1016/j.advwatres.2012.10.001",
         "year": "2013",
@@ -13773,7 +13788,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a285d576",
+      "fp": "9bef9567",
       "fields": {
         "doi": "10.1016/0022-1694(70)90255-6",
         "year": "1970",
@@ -13799,18 +13814,19 @@
         },
         { "text": "." }
       ],
-      "fp": "14fde18a",
+      "fp": "0505e4b1",
       "fields": {
         "doi": "10.5194/nhess-23-159-2023",
         "year": "2023",
         "yearSuffix": "a",
+        "authors": "Saadi, M.; Furusho-Percot, C.; Belleflamme, A.; Chen, J.-Y.; Trömel, S.; Kollet, S.",
         "volume": "23",
         "pages": "159–177",
         "title": "How uncertain are precipitation and peak flow estimates for the July 2021 flooding event? Nat",
         "containerTitle": "Hazards Earth Syst. Sci.",
         "type": "article"
       },
-      "issues": ["authors-ambiguous"],
+      "issues": ["authors-irregular"],
       "residual": []
     },
     {
@@ -13825,7 +13841,7 @@
         },
         { "text": "." }
       ],
-      "fp": "a06932ad",
+      "fp": "65bcd766",
       "fields": {
         "doi": "10.1175/JHM-D-22-0121.1",
         "year": "2023",
@@ -13850,7 +13866,7 @@
         },
         { "text": "." }
       ],
-      "fp": "afbbde8f",
+      "fp": "2edf81fa",
       "fields": {
         "doi": "10.1175/1520-0450(2003)042<0381:ADASSA>2.0.CO;2",
         "year": "2003",
@@ -13871,7 +13887,7 @@
           "text": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide."
         }
       ],
-      "fp": "d9eb19ef",
+      "fp": "83b0a15a",
       "fields": {
         "year": "2020",
         "authors": "Blahak, U.; de Lozar, A.; Mendrok, J.",
@@ -13893,7 +13909,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "08fadeab",
+      "fp": "0c0740b0",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -13919,7 +13935,7 @@
           "href": "https://doi.org/10.1175/JHM-D-22-0111.1."
         }
       ],
-      "fp": "28b930f7",
+      "fp": "38603b66",
       "fields": {
         "doi": "10.1175/JHM-D-22-0111.1",
         "year": "2023",
@@ -13938,7 +13954,7 @@
           "text": "Ryzhkov, A., and D. Zrnic, 2019: Polarimetric microphysical retrievals. In Radar polarimetry for weather observations, pp. 435-464."
         }
       ],
-      "fp": "388fab56",
+      "fp": "bb8a4d43",
       "fields": {
         "year": "2019",
         "authors": "Ryzhkov, A.; Zrnic, D.",
@@ -13961,7 +13977,7 @@
           "href": "https://doi.org/10.1127/metz/2021/1072."
         }
       ],
-      "fp": "a001ff85",
+      "fp": "995668da",
       "fields": {
         "doi": "10.1127/metz/2021/1072",
         "year": "2021",
@@ -13986,7 +14002,7 @@
           "href": "https://journals.ametsoc.org/view/journals/apme/59/5/jamc-d-19-0140.1.xml."
         }
       ],
-      "fp": "289ff569",
+      "fp": "6af43c70",
       "fields": {
         "url": "https://journals.ametsoc.org/view/journals/apme/59/5/jamc-d-19-0140.1.xml",
         "year": "2020",
@@ -14012,7 +14028,7 @@
           "href": "https://arxiv.org/abs/2103.09504."
         }
       ],
-      "fp": "0356480f",
+      "fp": "d5098548",
       "fields": {
         "arxiv": "2103.09504",
         "year": "2022",
@@ -14035,7 +14051,7 @@
           "href": "https://ieeexplore.ieee.org/document/9689956."
         }
       ],
-      "fp": "92bc7f51",
+      "fp": "721d6e64",
       "fields": {
         "url": "https://ieeexplore.ieee.org/document/9689956",
         "doi": "10.1109/JSTARS.2022.3144342",
@@ -14061,7 +14077,7 @@
           "href": "https://doi.org/10.1038/s41586-021-03854-z."
         }
       ],
-      "fp": "2d6c43c6",
+      "fp": "2e8088cf",
       "fields": {
         "doi": "10.1038/s41586-021-03854-z",
         "year": "2021",
@@ -14086,7 +14102,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "14529426",
+      "fp": "a4a44c05",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -14112,7 +14128,7 @@
           "href": "https://doi.org/10.1175/2010JAMC2258.1."
         }
       ],
-      "fp": "1af4ac1a",
+      "fp": "0fac3f07",
       "fields": {
         "doi": "10.1175/2010JAMC2258.1",
         "year": "2011",
@@ -14137,7 +14153,7 @@
           "href": "https://ieeexplore.ieee.org/document/9689956."
         }
       ],
-      "fp": "e0637942",
+      "fp": "155fa313",
       "fields": {
         "url": "https://ieeexplore.ieee.org/document/9689956",
         "doi": "10.1109/JSTARS.2022.3144342",
@@ -14159,7 +14175,7 @@
           "text": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide."
         }
       ],
-      "fp": "d9eb19ef",
+      "fp": "83b0a15a",
       "fields": {
         "year": "2020",
         "authors": "Blahak, U.; de Lozar, A.; Mendrok, J.",
@@ -14177,7 +14193,7 @@
           "text": "Blanke A., A. J. Heymsfield, M. Moser, S. Trömel, 2023: Evaluation of polarimetric ice microphysical retrievals with OLYMPEX campaign data. Submitted to Atmospheric Measurement Techniques. DOI: 10.5194/egusphere-2022-1488."
         }
       ],
-      "fp": "e045b864",
+      "fp": "ca007af9",
       "fields": {
         "doi": "10.5194/egusphere-2022-1488",
         "year": "2023",
@@ -14197,7 +14213,7 @@
           "text": "Carlin J. T., H. D. Reeves, A. Ryzhkov, 2021: Polarimetric Observations and Simulations of Sublimating Snow: Implications for Nowcasting. In Journal of Applied Meteorology and Climatology 60 (8), pp. 1035–1054. DOI: 10.1175/JAMC-D-21-0038.1."
         }
       ],
-      "fp": "cb6c4095",
+      "fp": "5de8da38",
       "fields": {
         "doi": "10.1175/JAMC-D-21-0038.1",
         "year": "2021",
@@ -14219,7 +14235,7 @@
           "text": "Reimann L., C. Simmer, S. Trömel, 2021: Dual-polarimetric radar estimators of liquid water content over Germany. In Meteorologische Zeitschrift 30 (3), pp. 237–249. DOI: 10.1127/metz/2021/1072."
         }
       ],
-      "fp": "63724c2c",
+      "fp": "30c4032f",
       "fields": {
         "doi": "10.1127/metz/2021/1072",
         "year": "2021",
@@ -14241,7 +14257,7 @@
           "text": "Roberts N. M., H. W. Lean, 2008: Scale-Selective Verification of Rainfall Accumulations from High-Resolution Forecasts of Convective Events. In Monthly Weather Review 136 (1), pp. 78–97. DOI: 10.1175/2007MWR2123.1."
         }
       ],
-      "fp": "b4c84ada",
+      "fp": "0be7cba5",
       "fields": {
         "doi": "10.1175/2007MWR2123.1",
         "year": "2008",
@@ -14263,7 +14279,7 @@
           "text": "Vobig, K., et al., 2021: Targeted covariance inflation for 3D-volume radar reflectivity assimilation with the LETKF. RMetS, 147(740), 3789–3805."
         }
       ],
-      "fp": "91ca9024",
+      "fp": "b5e8aa17",
       "fields": {
         "year": "2021",
         "authors": "Vobig, K.",
@@ -14285,7 +14301,7 @@
           "text": "Potthast, R., et al., 2022: Data Assimilation of Nowcasted Observations. Monthly Weather Review, 150, 969–980."
         }
       ],
-      "fp": "4b70dd53",
+      "fp": "bb7825d0",
       "fields": {
         "year": "2022",
         "authors": "Potthast, R.",
@@ -14310,7 +14326,7 @@
           "href": "https://doi.org/10.1175/MWR-D-15-0423.1."
         }
       ],
-      "fp": "3bec3df7",
+      "fp": "5651d758",
       "fields": {
         "doi": "10.1175/MWR-D-15-0423.1",
         "year": "2016",
@@ -14332,7 +14348,7 @@
           "text": "Blahak, U., A. de Lozar, and J. Mendrok, 2020: EMVORADO — Efficient Modular VOlume scan RADar Operator, In: A User's Guide."
         }
       ],
-      "fp": "d9eb19ef",
+      "fp": "83b0a15a",
       "fields": {
         "year": "2020",
         "authors": "Blahak, U.; de Lozar, A.; Mendrok, J.",
@@ -14354,7 +14370,7 @@
           "href": "https://doi.org/10.3390/rs13050932."
         }
       ],
-      "fp": "ab50c4f2",
+      "fp": "b49c5c61",
       "fields": {
         "doi": "10.3390/rs13050932",
         "year": "2021",
@@ -14380,7 +14396,7 @@
           "href": "https://doi.org/10.3390/atmos12101256."
         }
       ],
-      "fp": "955490af",
+      "fp": "5bae2702",
       "fields": {
         "doi": "10.3390/atmos12101256",
         "year": "2021",
@@ -14406,7 +14422,7 @@
           "href": "https://doi.org/10.5194/egusphere-2024-3605."
         }
       ],
-      "fp": "49b3cc22",
+      "fp": "655dbdf9",
       "fields": {
         "doi": "10.5194/egusphere-2024-3605",
         "year": "2024",
@@ -14425,7 +14441,7 @@
           "text": "Carbajal Henken, C., J. El Kassar, R. Preusker, 2025: CAPE sharpening: an enhanced view on pre-convective environments in Germany using OLCI TCWV retrievals, submitted."
         }
       ],
-      "fp": "0b925c7c",
+      "fp": "48030def",
       "fields": {
         "year": "2025",
         "authors": "Carbajal Henken, C.; El Kassar, J.; Preusker, R.",
@@ -14446,7 +14462,7 @@
           "href": "https://doi.org/10.23919/IRS51887.2021.9466173."
         }
       ],
-      "fp": "fe5141c4",
+      "fp": "8b494fed",
       "fields": {
         "doi": "10.23919/IRS51887.2021.9466173",
         "year": "2021",
@@ -14470,7 +14486,7 @@
           "href": "https://doi.org/10.1109/JSTARS.2022.3144342."
         }
       ],
-      "fp": "a7462af8",
+      "fp": "45e79279",
       "fields": {
         "doi": "10.1109/JSTARS.2022.3144342",
         "year": "2022",
@@ -14494,7 +14510,7 @@
           "href": "https://doi.org/10.23919/IRS51887.2021.9466168."
         }
       ],
-      "fp": "68df7699",
+      "fp": "7ade6554",
       "fields": {
         "doi": "10.23919/IRS51887.2021.9466168",
         "year": "2021",
@@ -14518,7 +14534,7 @@
           "href": "https://doi.org/10.1175/JHM-D-20-0299.1."
         }
       ],
-      "fp": "a7b827f8",
+      "fp": "c82855bf",
       "fields": {
         "doi": "10.1175/JHM-D-20-0299.1",
         "year": "2021",
@@ -14542,7 +14558,7 @@
           "href": "https://doi.org/10.3390/rs13050932."
         }
       ],
-      "fp": "309c8d6a",
+      "fp": "546cef83",
       "fields": {
         "doi": "10.3390/rs13050932",
         "year": "2021",
@@ -14568,7 +14584,7 @@
           "href": "https://doi.org/10.3390/atmos12101256."
         }
       ],
-      "fp": "955490af",
+      "fp": "5bae2702",
       "fields": {
         "doi": "10.3390/atmos12101256",
         "year": "2021",
@@ -14590,7 +14606,7 @@
           "text": "Bowler, N., C. E. Pierce, and A. W. Seed, 2006: STEPS: A probabilistic rainfall forecasting scheme which merges an extrapolation nowcast with downscales NWP, Q. J. R. Meteorol. Soc., 132, 2127–2155."
         }
       ],
-      "fp": "3588f168",
+      "fp": "0f981cd7",
       "fields": {
         "year": "2006",
         "authors": "Bowler, N.; Pierce, C. E.; Seed, A. W.",

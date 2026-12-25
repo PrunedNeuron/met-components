@@ -6,6 +6,10 @@
  * - `<met cite ref="kotsche-2025">` finds its entry by first author and year,
  *   so a plain bibliography list needs no ids. The key is replaced by the
  *   entry's real id before the page is cached: the browser never sees one.
+ * - Tabs may repeat a paper under one id (`<met reference id="ori-2020">`):
+ *   later ones get `-2`, `-3`, and a citation goes to the one in its tab.
+ * - A citation that names nothing, or more than one work, tells its author so
+ *   in the edit preview (problemHtml()).
  * - A citation without its own `text` gets its readable label ("Kötsche et
  *   al., 2025") before any script runs, instead of the id.
  *
@@ -22,7 +26,7 @@ final class metcomponents_citation
     private const PLAIN = ['ä' => 'a', 'ö' => 'o', 'ü' => 'u', 'å' => 'a', 'ø' => 'o', 'æ' => 'ae', 'œ' => 'oe', 'ß' => 'ss'];
     private const EXPANDED = ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'å' => 'aa', 'ø' => 'oe'] + self::PLAIN;
 
-    /** @var list<array{id: string, attrs: array, parent: array, body: ?array, list: int, at: int, tab: int, listId: string}> */
+    /** @var list<array{id: string, attrs: array, parent: array, body: ?array, list: int, at: int, tab: int, listId: string, name: string, ingested: bool}> */
     private array $references = [];
     /** @var array<int, array> resolved records, by index in $references */
     private array $records = [];
@@ -30,6 +34,10 @@ final class metcomponents_citation
     private array $keys = [];
     /** @var array<string, int> the reference each id names */
     private array $byId = [];
+    /** @var array<string, list<int>> the references authored with each id */
+    private array $byName = [];
+    /** @var list<array{target: string, ambiguous: bool, names: list<string>}> citations in captions that need their author */
+    private array $captionProblems = [];
 
     /** @param array<string, true> $ids every id the page uses */
     private function __construct(private readonly array $ids)
@@ -44,6 +52,7 @@ final class metcomponents_citation
      */
     public static function resolve(array &$calls): void
     {
+        self::uniqueIds($calls);
         if (!self::cites($calls)) {
             return;
         }
@@ -51,6 +60,45 @@ final class metcomponents_citation
         $tabs = $page->index($calls);
         foreach ($calls as $i => &$call) {
             $page->resolveCall($call, $i, $tabs[$i]);
+        }
+        unset($call);
+        if ($page->captionProblems !== []) {
+            array_unshift($calls, ['plugin', ['metcomponents_inline', ['name' => 'cite-notes', 'attrs' => '', 'problems' => $page->captionProblems], DOKU_LEXER_SPECIAL, ''], 0]);
+        }
+    }
+
+    /**
+     * Gives every reference its own HTML id: an id used again (the same
+     * paper in another tab) becomes `id-2`, `id-3`. The authored id stays
+     * with the instruction, so citations can still name it.
+     */
+    private static function uniqueIds(array &$calls): void
+    {
+        $seen = [];
+        $taken = null;
+        foreach ($calls as $i => $call) {
+            $data = $call[1][1] ?? null;
+            if (($call[0] ?? null) !== 'plugin' || !is_array($data) || ($data['name'] ?? '') !== 'reference'
+                || ($data['state'] ?? null) !== DOKU_LEXER_ENTER || !($data['valid'] ?? true) || !empty($data['ignored'])) {
+                continue;
+            }
+            $id = trim(metcomponents_component_manifest::parseAttrs((string) ($data['attrs'] ?? ''))['id'] ?? '');
+            if ($id === '' || !isset($seen[$id])) {
+                $seen[$id] = 2;
+                continue;
+            }
+            $taken ??= metcomponents_component_manifest::usedIds($calls);
+            while (isset($taken[$id . '-' . $seen[$id]])) {
+                $seen[$id]++;
+            }
+            $unique = $id . '-' . $seen[$id]++;
+            $taken[$unique] = true;
+            $calls[$i][1][1]['authoredId'] = $id;
+            $calls[$i][1][1]['attrs'] = preg_replace_callback(
+                '/((?:^|\s)id\s*=\s*)(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]+)/i',
+                static fn(array $m): string => $m[1] . '"' . $unique . '"',
+                (string) $data['attrs'],
+            ) ?? $data['attrs'];
         }
     }
 
@@ -107,11 +155,14 @@ final class metcomponents_citation
                 $attrs = metcomponents_component_manifest::parseAttrs((string) ($data['attrs'] ?? ''));
                 $id = trim($attrs['id'] ?? '');
                 if ($id !== '') {
+                    $authored = (string) ($data['authoredId'] ?? $id);
                     $this->byId[$id] ??= count($this->references);
+                    $this->byName[$authored][] = count($this->references);
                     $this->references[] = [
                         'id' => $id, 'attrs' => $attrs, 'parent' => $top['attrs'],
                         'body' => is_array($data['referenceBody'] ?? null) ? $data['referenceBody'] : null,
                         'list' => $top['list'], 'at' => $i, 'tab' => $top['tab'], 'listId' => trim($top['attrs']['id'] ?? ''),
+                        'name' => $authored, 'ingested' => !empty($data['ingested']),
                     ];
                 }
             }
@@ -133,10 +184,10 @@ final class metcomponents_citation
         }
         $data = &$call[1][1];
         if (($data['name'] ?? '') === 'cite' && is_string($data['attrs'] ?? null)) {
-            $ambiguous = false;
-            $data['attrs'] = $this->withIds($data['attrs'], $at, $tab, $ambiguous);
-            if ($ambiguous) {
-                $data['ambiguous'] = true;
+            $problems = [];
+            $data['attrs'] = $this->withIds($data['attrs'], $at, $tab, $problems);
+            if ($problems !== []) {
+                $data['problems'] = $problems;
             }
             $attrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
             if (trim($attrs['text'] ?? '') === '') {
@@ -153,7 +204,7 @@ final class metcomponents_citation
             if (is_string($data[$key] ?? null) && preg_match(self::TAG, $data[$key]) === 1) {
                 $data[$key] = preg_replace_callback(
                     self::TAG,
-                    fn(array $m): string => $this->withIds($m[0], $at, $tab),
+                    fn(array $m): string => $this->withIds($m[0], $at, $tab, $this->captionProblems),
                     $data[$key],
                 ) ?? $data[$key];
             }
@@ -166,15 +217,27 @@ final class metcomponents_citation
         return preg_split('/[\t\n\f\r ,]+/', $ref, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 
-    /** A citation's tag or attribute text with each author-year key replaced by its reference's id. */
-    private function withIds(string $source, int $at, int $tab, bool &$ambiguous = false): string
+    /**
+     * A citation's tag or attribute text with each author-year key, and each
+     * id several tabs use, replaced by its reference's id.
+     *
+     * @param list<array{target: string, ambiguous: bool, names: list<string>}> $problems
+     */
+    private function withIds(string $source, int $at, int $tab, array &$problems): string
     {
         $scope = trim(metcomponents_component_manifest::parseAttrs($source)['scope'] ?? '');
-        return preg_replace_callback(self::REF, function (array $m) use ($at, $tab, $scope, &$ambiguous): string {
+        return preg_replace_callback(self::REF, function (array $m) use ($at, $tab, $scope, &$problems): string {
             $value = ($m[2] ?? '') !== '' ? $m[2] : ($m[3] ?? '');
             $changed = false;
             foreach (self::targets($value) as $target) {
-                $found = isset($this->ids[$target]) ? null : $this->find($target, $at, $tab, $scope, $ambiguous);
+                $named = $this->byName[$target] ?? [];
+                $found = null;
+                if (count($named) > 1 || ($named === [] && !isset($this->ids[$target]))) {
+                    $found = $this->find($named !== [] ? $named : $this->withKey($target), $at, $tab, $scope, $rivals);
+                    if ($found === null) {
+                        $problems[] = ['target' => $target, 'ambiguous' => $rivals !== [], 'names' => $this->names($rivals, $tab)];
+                    }
+                }
                 $out[] = $found ?? $target;
                 $changed = $changed || $found !== null;
             }
@@ -182,24 +245,79 @@ final class metcomponents_citation
         }, $source) ?? $source;
     }
 
-    /**
-     * The id of the reference an author-year key names: in the bibliography
-     * `scope` names, else the next one in the same tab, any in that tab,
-     * then any on the page. The first of these with a match decides; two
-     * different works there leave the key unresolved.
-     */
-    private function find(string $key, int $at, int $tab, string $scope, bool &$ambiguous): ?string
+    /** @return list<int> the references an author-year key could name */
+    private function withKey(string $key): array
     {
         $wanted = array_unique([self::slug($key, self::PLAIN), self::slug($key, self::EXPANDED)]);
-        $matches = [];
-        $next = null;
-        foreach ($this->references as $n => $reference) {
-            $this->keys[$n] ??= self::keys($this->record($n));
-            if (array_intersect($wanted, $this->keys[$n]) !== []) {
-                $matches[] = $n;
+        return array_values(array_filter(
+            array_keys($this->references),
+            fn(int $n): bool => array_intersect($wanted, $this->keysOf($n)) !== [],
+        ));
+    }
+
+    /** @return list<string> */
+    private function keysOf(int $n): array
+    {
+        return $this->keys[$n] ??= self::keys($this->record($n));
+    }
+
+    /**
+     * What a citation can name instead: the rivals of an ambiguous one, else
+     * the references of its tab (or, in a tab without any, of the page).
+     *
+     * @param list<int> $rivals
+     * @return list<string>
+     */
+    private function names(array $rivals, int $tab): array
+    {
+        $all = array_keys($this->references);
+        $here = $rivals !== [] ? $rivals : array_filter($all, fn(int $n): bool => $this->references[$n]['tab'] === $tab);
+        $here = $here !== [] ? $here : $all;
+        // A list item's own id is generated: it is cited by its first key
+        // that names no other work here.
+        $claims = [];
+        foreach ($here as $n) {
+            foreach ($this->keysOf($n) as $key) {
+                $claims[$key][] = $n;
             }
-            if ($next === null && $reference['at'] > $at && $reference['tab'] === $tab) {
+        }
+        $names = [];
+        foreach ($here as $n) {
+            $name = $this->references[$n]['name'];
+            if ($this->references[$n]['ingested']) {
+                $name = '';
+                foreach ($this->keysOf($n) as $key) {
+                    if (array_filter($claims[$key], fn(int $other): bool => !self::sameWork($this->record($n), $this->record($other))) === []) {
+                        $name = $key;
+                        break;
+                    }
+                }
+            }
+            if ($name !== '') {
+                $names[$name] = true;
+            }
+        }
+        return array_map('strval', array_slice(array_keys($names), 0, 60));
+    }
+
+    /**
+     * The id of the one work among the references a citation could mean:
+     * those in the bibliography `scope` names, else in the next one in the
+     * same tab, any in that tab, then any on the page. The first of these
+     * with a match decides; two different works there leave the citation
+     * unresolved, and are its $rivals.
+     *
+     * @param list<int> $matches
+     * @param list<int>|null $rivals
+     */
+    private function find(array $matches, int $at, int $tab, string $scope, ?array &$rivals): ?string
+    {
+        $rivals = [];
+        $next = null;
+        foreach ($this->references as $reference) {
+            if ($reference['at'] > $at && $reference['tab'] === $tab) {
                 $next = $reference['list'];
+                break;
             }
         }
         $levels = [
@@ -215,7 +333,7 @@ final class metcomponents_citation
             }
             foreach ($here as $n) {
                 if (!self::sameWork($this->record($here[0]), $this->record($n))) {
-                    $ambiguous = true;
+                    $rivals = $here;
                     return null;
                 }
             }
@@ -266,22 +384,31 @@ final class metcomponents_citation
      */
     private static function keys(array $record): array
     {
-        $names = array_slice(self::families((string) ($record['authors'] ?? '')), 0, 3);
-        if ($names === [] && ($record['authorShort'] ?? '') !== '') {
-            $names = [['', (string) $record['authorShort']]];
+        $lists = [array_slice(self::families((string) ($record['authors'] ?? '')), 0, 3)];
+        if ($lists === [[]]) {
+            // The name the entry opens with, in full or its first word:
+            // "campaign-second-winter-2023b", "campaign-2023b".
+            $opening = preg_replace('/ et al\.$/u', '', (string) ($record['openingName'] ?? '')) ?? '';
+            $lists = match (true) {
+                ($record['authorShort'] ?? '') !== '' => [[['', (string) $record['authorShort']]]],
+                $opening !== '' => [[['', $opening]], [['', explode(' ', $opening)[0]]]],
+                default => [],
+            };
         }
-        $year = (string) ($record['year'] ?? '');
+        $year = (string) ($record['year'] ?? $record['openingYear'] ?? '');
         $years = $year !== ''
             ? array_unique([$year . ($record['yearSuffix'] ?? ''), $year])
             : [($record['status'] ?? '') !== '' ? (string) $record['status'] : 'nd'];
         $keys = [];
         foreach ([self::PLAIN, self::EXPANDED] as $spelling) {
             foreach ([true, false] as $particle) {
-                $author = '';
-                foreach ($names as [$lead, $family]) {
-                    $author .= self::slug(($particle ? $lead . ' ' : '') . $family, $spelling) . '-';
-                    foreach ($years as $label) {
-                        $keys[$author . self::slug($label, $spelling)] = true;
+                foreach ($lists as $names) {
+                    $author = '';
+                    foreach ($names as [$lead, $family]) {
+                        $author .= self::slug(($particle ? $lead . ' ' : '') . $family, $spelling) . '-';
+                        foreach ($years as $label) {
+                            $keys[$author . self::slug($label, $spelling)] = true;
+                        }
                     }
                 }
             }
@@ -337,6 +464,9 @@ final class metcomponents_citation
                 default => $names[0],
             };
         }
+        if ($author === '') {
+            $author = (string) ($record['openingName'] ?? '');
+        }
         $year = (string) ($record['year'] ?? '');
         $who = array_values(array_filter(array_map('trim', explode(';', (string) ($record['authors'] ?? ''))), 'strlen'));
         return [
@@ -345,8 +475,47 @@ final class metcomponents_citation
             'who' => md5($who === [] ? $author : mb_strtolower(preg_replace('/\s+/u', ' ', implode(';', $who)) ?? '', 'UTF-8')),
             'year' => $year !== ''
                 ? $year . ($record['yearSuffix'] ?? '')
-                : (($record['status'] ?? '') !== '' ? (string) $record['status'] : (!empty($record['undated']) ? 'n.d.' : '')),
+                : (($record['status'] ?? '') !== '' ? (string) $record['status'] : (!empty($record['undated']) ? 'n.d.' : (string) ($record['openingYear'] ?? ''))),
         ];
+    }
+
+    /**
+     * What the page says after citations that name no reference, or several:
+     * in the edit preview, a note with the names to use instead; on the saved
+     * page, an HTML comment. A preview of one section says nothing about a
+     * missing reference, which may stand in another.
+     *
+     * @param list<array{target: string, ambiguous: bool, names: list<string>}> $problems
+     */
+    public static function problemHtml(array $problems, bool $inCaptions = false): string
+    {
+        global $ACT, $PRE, $SUF;
+        $preview = ($ACT ?? '') === 'preview';
+        $section = trim((string) ($PRE ?? '')) !== '' || trim((string) ($SUF ?? '')) !== '';
+        $out = '';
+        foreach ($problems as ['target' => $target, 'ambiguous' => $ambiguous, 'names' => $names]) {
+            if (!$preview) {
+                $out .= $inCaptions || (!$ambiguous && $names === []) ? '' : metcomponents_component_manifest::diagnostic(
+                    $ambiguous
+                        ? '"met cite": the author and year match more than one reference here. Add the second author'
+                            . ' ("frech-seltmann-2017") or cite the reference\'s own id.'
+                        : '"met cite": no reference here is called "' . $target . '".',
+                );
+                continue;
+            }
+            if ($section && !$ambiguous) {
+                continue;
+            }
+            $names = implode(', ', $names);
+            $text = 'Citation "' . $target . '"' . ($inCaptions ? ' in a caption' : '') . ($ambiguous
+                ? ' matches more than one reference' . ($names !== '' ? ' (' . $names . ')' : '') . '. Give each its own id: <met reference id="...">.'
+                : ' matches no reference.' . ($names !== '' ? ' You can cite: ' . $names . '.' : ''));
+            $tag = $inCaptions ? 'div' : 'span';
+            $out .= '<' . $tag . ' class="met-preview-note" role="note" style="margin:0 .25em;padding:.1em .4em;border:1px solid #b45309;'
+                . 'border-radius:.25em;background:#fffbeb;color:#7c2d12;font-size:.875em">'
+                . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</' . $tag . '>';
+        }
+        return $out;
     }
 
     /**

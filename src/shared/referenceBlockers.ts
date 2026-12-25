@@ -72,6 +72,18 @@ export const BLOCKER_DOCS: Readonly<Record<string, BlockerDoc>> = {
     trigger: "The author list can be split into names in more than one way.",
     fix: "Set `authors` (`Surname, Initials; Surname, Initials`).",
   },
+  "authors-irregular": {
+    label: "authors-irregular",
+    trigger:
+      'The author list has a slip that was read around: missing or repeated initials ("Myagkov, P. Seifert, ..."), "and co-authors", or a group\'s name after "et al.". The names are used for citations and exports; the entry stays as written.',
+    fix: "Correct the list, or set `authors`.",
+  },
+  "year-irregular": {
+    label: "year-irregular",
+    trigger:
+      'The year is followed by unusual punctuation ("1992b.:", "2020, Title"). It is used for citations and exports; the entry stays as written.',
+    fix: "Write `2020: Title`, or set `year`.",
+  },
   "title-ambiguous": {
     label: "title-ambiguous",
     trigger: "The title cannot be told apart from what follows it.",

@@ -2958,7 +2958,8 @@ if ($extractPath === null) {
             $actual = $result['fields'];
             ksort($expected);
             ksort($actual);
-            if ($expected !== $actual || $result['issues'] !== $case['issues'] || $result['residual'] !== $case['residual']) {
+            $opening = array_filter(['name' => $result['evidence']['openingName'] ?? null, 'year' => $result['evidence']['openingYear'] ?? null]);
+            if ($expected !== $actual || $result['issues'] !== $case['issues'] || $result['residual'] !== $case['residual'] || $opening !== ($case['opening'] ?? [])) {
                 $extractFailures++;
                 echo '  FAIL  extraction: ' . $case['name'] . "\n        got: " . json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
             }
@@ -3390,6 +3391,33 @@ assertRenders(
     '(Kötsche, 2025)',
     ['ref="Kötsche', 'ref="koetsche', 'ref="kotsche'],
 );
+
+$slip = "<met bibliography>\n  * Maier, P. Huber, and U. Wolf, 2016a: A title. //J. Test//, 1, 1-2.\n  * Maier, B. N., N. B., Huber, C. Lang, 2020: Another. //J. Test//, 2, 1-2.\n  * Campaign Second Winter (15.11.2022 - 05.06.2023), 2023b, artwork.\n</met>";
+assertHtml('an entry with a slip in its authors or year is cited by the name it opens with, and stays as written', renderWiki(
+    "<met cite ref=\"maier-2016a\"> <met cite ref=\"maier-2020\"> <met cite ref=\"campaign-2023b\"> <met cite ref=\"campaign-second-winter-2023b\" mode=\"narrative\">\n\n$slip",
+), ['>(Maier et al., 2016a)</a>', '>(Maier et al., 2020)</a>', '>(Campaign Second Winter, 2023b)</a>', '>Campaign Second Winter (2023b)</a>', 'Maier, P. Huber, and U. Wolf, 2016a: A title.'], ['met-components:', 'data-met-reference-display="generated"']);
+
+$repeated = "<met tabs>\n<met tab id=\"new\" label=\"2025\">\nNew <met cite ref=\"ori-2020\">.\n\n<met bibliography>\n<met reference id=\"ori-2020\">Ori, D., 2020: One title. J. Test, 1, 1-2.</met>\n</met>\n</met>\n"
+    . "<met tab id=\"old\" label=\"2021\">\nOld <met cite ref=\"ori-2020\"> <met cite ref=\"ori-2020-2\">.\n\n<met figure src=\"a.png\" caption=\"After <met cite ref='ori-2020'>.\">\n\n<met bibliography>\n<met reference id='ori-2020'>Ori, D., 2020: One title. J. Test, 1, 1-2.</met>\n<met reference id=\"ori-2020-2\">Ori, D., 2020: Two title. J. Test, 2, 1-2.</met>\n</met>\n</met>\n</met>";
+$html = renderWiki($repeated);
+assertHtml('an id used in two tabs is unique on the page, and a citation goes to its own tab', $html, [
+    'New<met-cite ref="ori-2020">', 'Old<met-cite ref="ori-2020-3">', '<met-cite ref="ori-2020-2">', '<met-reference id="ori-2020"', '<met-reference id="ori-2020-3"', '<met-reference id="ori-2020-2"',
+], ['met-components:']);
+assertHtml('... in a caption as well', $html, ['ref=&quot;ori-2020-3&quot;']);
+
+$missing = "Text <met cite ref=\"weber-1999\"> and <met cite ref=\"frech-2017\">.\n\n<met figure src=\"a.png\" caption=\"After <met cite ref='gone-2001'>.\">\n\n$twoFrech";
+assertHtml('a citation of no reference leaves a comment on the saved page, and no visible note', renderWiki($missing), [
+    '<!-- met-components: "met cite": no reference here is called "weber-1999". -->',
+], ['met-preview-note']);
+$GLOBALS['ACT'] = 'preview';
+assertHtml('the edit preview tells the author what to cite instead', renderWiki($missing), [
+    'Citation &quot;weber-1999&quot; matches no reference. You can cite: frech-seltmann-2017.',
+    'Citation &quot;frech-2017&quot; matches more than one reference (frech-seltmann-2017). Give each its own id: &lt;met reference id=&quot;...&quot;&gt;.',
+    'Citation &quot;gone-2001&quot; in a caption matches no reference.',
+], ['<!-- met-components: "met cite"']);
+$GLOBALS['PRE'] = 'The page above the edited section.';
+assertHtml('a section preview does not call references of other sections missing', renderWiki($missing), [], ['weber-1999&quot; matches no', 'gone-2001&quot; in a caption']);
+unset($GLOBALS['ACT'], $GLOBALS['PRE']);
 
 // Golden file: the exact P4 markup the browser tests load, kept in sync
 // with the plugin by this very comparison (set MET_UPDATE_GOLDEN=1 to

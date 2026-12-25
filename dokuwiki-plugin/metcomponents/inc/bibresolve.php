@@ -33,7 +33,7 @@ final class metcomponents_bibresolve
             return substr($code, strlen('ambiguous:'));
         }
         return [
-            'authors-ambiguous' => 'authors', 'authors-incomplete' => 'authors', 'year-not-found' => 'year',
+            'authors-ambiguous' => 'authors', 'authors-irregular' => 'authors', 'authors-incomplete' => 'authors', 'year-not-found' => 'year', 'year-irregular' => 'year',
             'title-ambiguous' => 'title', 'editors-ambiguous' => 'editor',
         ][$code] ?? null;
     }
@@ -244,6 +244,12 @@ final class metcomponents_bibresolve
         self::resolveDependentDates($merged, $explicit, is_string($fields['year'] ?? null) ? $fields['year'] : null, $provenance, $issues);
         if (($explicit['year'] ?? '') === '' && ($explicit['status'] ?? '') === '' && ($explicit['date'] ?? '') === '' && !empty($fields['undated'])) {
             $merged['undated'] = true;
+        }
+        // What a citation calls an entry whose authors or year no rule reads.
+        foreach (['openingName', 'openingYear'] as $key) {
+            if (($extraction['evidence'][$key] ?? '') !== '') {
+                $merged[$key] = $extraction['evidence'][$key];
+            }
         }
         foreach ($extraction['issues'] as $code) {
             $field = self::issueField($code);
