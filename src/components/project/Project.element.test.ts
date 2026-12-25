@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
+import {
+  PROJECT_PRESETS,
+  projectContract,
+} from "../../contracts/project.contract";
 import "./Project.element";
 
 describe("<met-project> custom element (real attribute path)", () => {
@@ -92,6 +96,20 @@ describe("<met-project> custom element (real attribute path)", () => {
 
     el.variant = "plain";
     expect(el.getAttribute("variant")).toBe("plain");
+  });
+
+  it("offers every defined preset, and expands only the project's own attributes", () => {
+    expect(projectContract.props.preset.values).toEqual(
+      Object.keys(PROJECT_PRESETS),
+    );
+    const el = document.createElement("met-project");
+    el.setAttribute("preset", "report");
+    el.setAttribute("width", "full");
+    el.innerHTML = "<met-tabs></met-tabs>";
+    document.body.appendChild(el);
+    expect(el.getAttribute("layout")).toBe("box");
+    expect(el.getAttribute("width")).toBe("full");
+    expect(el.querySelector("met-tabs")?.hasAttribute("variant")).toBe(false);
   });
 
   describe("maxWidth -> --met-project-max-width-attr inline style", () => {

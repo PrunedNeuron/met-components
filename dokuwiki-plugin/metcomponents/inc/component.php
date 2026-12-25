@@ -58,6 +58,8 @@ require_once __DIR__ . '/image/dimensions.php';
 require_once __DIR__ . '/image/load.php';
 require_once __DIR__ . '/bibextract.php';
 require_once __DIR__ . '/bibresolve.php';
+require_once __DIR__ . '/citation.php';
+require_once __DIR__ . '/project.php';
 
 final class metcomponents_component_manifest
 {
@@ -96,7 +98,15 @@ final class metcomponents_component_manifest
     public static function referencePresentation(Doku_Renderer $renderer, array $attrs): array
     {
         $stack = self::$bibliographyPresentation[spl_object_id($renderer)] ?? [];
-        $parent = $stack === [] ? [] : $stack[count($stack) - 1];
+        return self::presentationOf($attrs, $stack === [] ? [] : $stack[count($stack) - 1]);
+    }
+
+    /**
+     * How a reference is read and shown: its own attributes, then its
+     * bibliography's ($parent), then the site's and the built-in defaults.
+     */
+    public static function presentationOf(array $attrs, array $parent): array
+    {
         // Precedence for every setting: the reference, its bibliography,
         // the site's runtime config (conf/metcomponents.json), the built-in
         // default (bibrules.json presentationDefaults, shared with the
@@ -713,7 +723,7 @@ final class metcomponents_component_manifest
     }
 
     /** The syntax classes whose scopes can open a render buffer. */
-    private const SCOPE_PLUGINS = ['metcomponents_flow', 'metcomponents_container', 'metcomponents_cell'];
+    public const SCOPE_PLUGINS = ['metcomponents_flow', 'metcomponents_container', 'metcomponents_cell'];
 
     /**
      * Closes, at the end of the document, every scope whose renderer opened a
@@ -818,19 +828,8 @@ final class metcomponents_component_manifest
         // Every id the page already uses: any component's (a reference, a
         // figure, a table, a tab...) and a heading's, so a generated anchor
         // never takes one.
-        $taken = [];
-        $headings = [];
+        $taken = self::usedIds($calls);
         self::$nextSuffix = [];
-        foreach ($calls as $call) {
-            if (($call[0] ?? null) === 'plugin' && is_array($call[1][1] ?? null) && ($call[1][1]['state'] ?? DOKU_LEXER_ENTER) === DOKU_LEXER_ENTER) {
-                $id = trim(self::parseAttrs((string) ($call[1][1]['attrs'] ?? ''))['id'] ?? '');
-                if ($id !== '') {
-                    $taken[$id] = true;
-                }
-            } elseif (($call[0] ?? null) === 'header' && is_string($call[1][0] ?? null)) {
-                $taken[sectionID($call[1][0], $headings)] = true;
-            }
-        }
         $out = [];
         $open = [];
         $count = count($calls);
@@ -881,6 +880,24 @@ final class metcomponents_component_manifest
             array_push($out, ...self::ingestList($list, $kind, $taken));
         }
         $calls = $out;
+    }
+
+    /** @return array<string, true> every id a page's components and headings use */
+    public static function usedIds(array $calls): array
+    {
+        $ids = [];
+        $headings = [];
+        foreach ($calls as $call) {
+            if (($call[0] ?? null) === 'plugin' && is_array($call[1][1] ?? null) && ($call[1][1]['state'] ?? DOKU_LEXER_ENTER) === DOKU_LEXER_ENTER) {
+                $id = trim(self::parseAttrs((string) ($call[1][1]['attrs'] ?? ''))['id'] ?? '');
+                if ($id !== '') {
+                    $ids[$id] = true;
+                }
+            } elseif (($call[0] ?? null) === 'header' && is_string($call[1][0] ?? null)) {
+                $ids[sectionID($call[1][0], $headings)] = true;
+            }
+        }
+        return $ids;
     }
 
     /**
@@ -1876,8 +1893,10 @@ final class metcomponents_component_manifest
      * The docs compiler (compile.ts leafFallback()) emits the same markup.
      *
      * @param array<string, string> $attrs
+     * @param array<string, array{author: string, who: string, year: string}> $cited a
+     *   citation's references, by id - metcomponents_citation::resolve()
      */
-    public static function inlineFallback(string $name, array $attrs): string
+    public static function inlineFallback(string $name, array $attrs, array $cited = []): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         if ($name === 'cite' || $name === 'xref') {
@@ -1892,9 +1911,15 @@ final class metcomponents_component_manifest
             // JavaScript. The separators are plain text, shown only before
             // the element upgrades (the upgraded component has no default
             // slot, so it never renders them).
-            $targets = $name === 'cite'
-                ? (preg_split('/[\t\n\f\r ,]+/', $target, -1, PREG_SPLIT_NO_EMPTY) ?: [$target])
-                : [$target];
+            $targets = $name === 'cite' ? (metcomponents_citation::targets($target) ?: [$target]) : [$target];
+            if ($label === '' && $cited !== []) {
+                return implode('', array_map(
+                    static fn(array $part): string => $part[0] === 'link'
+                        ? '<a slot="met-fallback" href="#' . $escape($part[2]) . '">' . $escape($part[1]) . '</a>'
+                        : $escape($part[1]),
+                    metcomponents_citation::label($targets, $cited, $attrs),
+                ));
+            }
             if ($label !== '' || count($targets) === 1) {
                 return '<a slot="met-fallback" href="#' . $escape($targets[0]) . '">'
                     . $escape($label !== '' ? $label : $targets[0]) . '</a>';
@@ -3337,17 +3362,6 @@ final class metcomponents_component_manifest
     /** Upper bound on recorded figures/references per page (structured data). */
     private const STRUCTURED_DATA_LIMIT = 60;
 
-    /** What each `<met project preset>` value stands for - see expandPreset(). */
-    public const PROJECT_PRESETS = [
-        // The production project page: a wide, padded box on the subtle
-        // surface, no border.
-        'page' => ['layout' => 'box', 'width' => 'wide', 'padding' => 'md', 'border' => 'none', 'background' => 'surface'],
-        // A self-contained summary card.
-        'card' => ['layout' => 'stack', 'variant' => 'card', 'padding' => 'md'],
-        // The default scholarly article composition (no extra attributes).
-        'article' => [],
-    ];
-
     /**
      * A component's attributes with its `preset` expanded: every attribute
      * the preset stands for that the author did not set explicitly is
@@ -3360,11 +3374,7 @@ final class metcomponents_component_manifest
         if ($name !== 'project') {
             return $attrs;
         }
-        $preset = self::PROJECT_PRESETS[$attrs['preset'] ?? ''] ?? null;
-        if ($preset === null) {
-            return $attrs;
-        }
-        foreach ($preset as $key => $value) {
+        foreach (metcomponents_project::preset($attrs['preset'] ?? '')['attributes'] ?? [] as $key => $value) {
             if (!array_key_exists($key, $attrs)) {
                 $attrs[$key] = $value;
             }

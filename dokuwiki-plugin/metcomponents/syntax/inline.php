@@ -119,8 +119,14 @@ class syntax_plugin_metcomponents_inline extends SyntaxPlugin
         // Readable fallback text inside the element (a citation's link, a
         // formula's TeX) - see component.php inlineFallback().
         $renderer->doc .= '<' . $tag . $safeAttrs . '>'
-            . metcomponents_component_manifest::inlineFallback($data['name'], $attrs)
+            . metcomponents_component_manifest::inlineFallback($data['name'], $attrs, $data['cited'] ?? [])
             . '</' . $tag . '>';
+        if (!empty($data['ambiguous'])) {
+            $renderer->doc .= metcomponents_component_manifest::diagnostic(
+                '"met cite": the author and year match more than one reference here. Add the second author'
+                    . ' ("frech-seltmann-2017") or cite the reference\'s own id.',
+            );
+        }
         return true;
     }
 }

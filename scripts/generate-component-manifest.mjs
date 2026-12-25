@@ -67,10 +67,10 @@ export const KNOWN_COERCION_KINDS = new Set([
 /**
  * The parts of a component contract (src/contracts/componentContract.ts)
  * this script reads, and the manifest shapes it writes.
- * @typedef {{ attribute: string | false, kind: string, security: string, values?: readonly string[], default?: unknown }} ContractProp
+ * @typedef {{ attribute: string | false, kind: string, security: string, inheritable?: boolean, values?: readonly string[], default?: unknown }} ContractProp
  * @typedef {{ content: string, paragraph: string, legacyLeafDiscriminators?: string[], allowedChildren?: string[], element?: string, metadata?: boolean, partOf?: string, allowedParents?: string[], onInvalid?: string, composedWhenFirstChild?: string[], requiredChildren?: string[] }} ContractDokuwiki
  * @typedef {{ name: string, tag: string, aliases?: string[], props: Record<string, ContractProp>, dokuwiki?: ContractDokuwiki }} Contract
- * @typedef {{ attribute: string, kind: string, security: string, values?: readonly string[], default?: string }} ManifestAttribute
+ * @typedef {{ attribute: string, kind: string, security: string, inheritable?: true, values?: readonly string[], default?: string }} ManifestAttribute
  * @typedef {{ content: string, paragraph: string, legacyLeafWhenAttributes?: string[], allowedChildren?: string[], element?: string, metadata?: boolean, partOf?: string, allowedParents?: string[], onInvalid?: string, composedWhenFirstChild?: string[], requiredChildren?: string[] }} ManifestAuthoring
  * @typedef {{ tag: string, aliases: string[], authoring: ManifestAuthoring, attributes: Record<string, ManifestAttribute> }} ManifestEntry
  */
@@ -120,6 +120,7 @@ export function contractToManifestEntry(contract) {
     ) {
       attribute.default = entry.default;
     }
+    if (entry.inheritable) attribute.inheritable = true;
     attributes[propName] = attribute;
   }
 
@@ -171,19 +172,23 @@ async function main() {
   // let a past version of this file and
   // generate-editor-metadata.mjs's own loader drift independently (see
   // registry.ts's own header comment).
-  const components = await withSsrModules(
-    ["/src/contracts/registry.ts"],
-    ({ componentContracts }) => {
+  const { components, projectPresets } = await withSsrModules(
+    ["/src/contracts/registry.ts", "/src/contracts/project.contract.ts"],
+    ({ componentContracts }, { PROJECT_PRESETS }) => {
       /** @type {Record<string, ManifestEntry>} */
       const entries = {};
       for (const contract of componentContracts) {
         entries[contract.name] = contractToManifestEntry(contract);
       }
-      return entries;
+      return { components: entries, projectPresets: PROJECT_PRESETS };
     },
   );
 
-  const manifest = { schemaVersion: SCHEMA_VERSION, components };
+  const manifest = {
+    schemaVersion: SCHEMA_VERSION,
+    components,
+    projectPresets,
+  };
 
   // Fixed property-assignment order (not directory-listing order) keeps
   // the output byte-for-byte deterministic across machines/runs - this

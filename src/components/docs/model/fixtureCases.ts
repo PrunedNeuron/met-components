@@ -16,7 +16,82 @@ export type FixtureCase = {
   expect?: "supported" | "unsupported" | "parse-error";
 };
 
+/** Two reports: prose and references, alternating in the second tab. */
+const REPORT_TABS = `<met tabs>
+<met tab id="r26" label="Final report 2026">
+Snow riming <met cite ref="koetsche-2025"> and <met cite ref="kotsche-2025" mode="narrative">.
+
+=== Methods ===
+Drops <met cite ref="von-terzi-2022 frech-seltmann-2017" prenote="see" postnote="p. 3">.
+
+<met figure src="a.png" caption="After <met cite ref='frech-2017'>.">
+
+<met bibliography>
+  * Kötsche, A., and M. Maahn, 2025: Snow microphysics, Atmos. Chem. Phys., 25, 1-20
+  * Frech, M., and J. Seltmann, 2017: Radar calibration, Atmos. Meas. Tech., 10, 583-599
+  * von Terzi, L., J. Dias Neto, and D. Ori, 2022: Ice growth, Atmos. Chem. Phys., 22, 11795-11821
+</met>
+</met>
+<met tab id="r23" label="Status 2023">
+First part <met cite ref="frech-2017">.
+
+<met bibliography>
+  * Frech, M., 2017: Another study, Meteorol. Z., 26, 1-9
+</met>
+
+== Second part ==
+More, still <met cite ref="unknown-1999">.
+
+<met bibliography label="More references">
+  * Frech, M., 2017: A third study, Meteorol. Z., 26, 10-19
+  * Frech, M., and A. Weber, 2017: A fourth study, Meteorol. Z., 26, 20-29
+</met>
+Closing <met cite ref="frech-2017"> and <met cite ref="frech-weber-2017" collapse="none">.
+</met>
+</met>`;
+
 export const FIXTURE_CASES: FixtureCase[] = [
+  // --- project presets (inc/project.php) and citation keys (inc/citation.php) ---
+  {
+    id: "project-report",
+    markup: `<met project preset="report">
+<met project-header>
+<met text as="h2">Title</met>
+Project based at \\\\ **DWD** \\\\ Jane Doe (PI)
+</met>
+${REPORT_TABS}
+</met>`,
+  },
+  {
+    id: "project-report-plain-wiki-heading",
+    markup: `<met project preset="report-plain" border="strong">
+<met project-header>
+===== Title =====
+Project based at DWD
+</met>
+${REPORT_TABS}
+</met>`,
+  },
+  {
+    id: "project-report-no-tabs",
+    markup:
+      '<met project preset="report" justify="false">\n<met project-header>\n<met text as="h1">Title</met>\n</met>\n\nText <met cite ref="ipcc-2021">.\n\n<met bibliography variant="plain">\n<met reference id="ar6" authors="{IPCC}" year="2021" publication-title="AR6">\n</met>\n</met>\n</met>',
+  },
+  {
+    id: "project-report-own-sections",
+    markup:
+      '<met project preset="report">\n<met project-header>\n<met text as="h2">Title</met>\n<met project-section label="People">\nJane Doe\n</met>\n</met>\n<met tabs variant="soft">\n<met tab id="a" label="A">\nBefore.\n\n<met project-section kind="summary">\nKey findings.\n</met>\n</met>\n<met tab id="b" label="B">\nWrapped.\n</met>\n</met>\n</met>',
+  },
+  {
+    id: "project-figure-defaults",
+    markup:
+      '<met project figure-defaults=\'{"captionAlign":"justify","background":"white","src":"x.png"}\'>\n<met figure src="a.png" caption="A">\n\n<met figure src="b.png" caption="B" background="none">\n\n<met figure-grid columns="2" figure-defaults=\'{"background":"none"}\' caption="Grid">\n<met figure src="c.png" caption="C">\n<met figure src="d.png" caption="D">\n</met>\n</met>',
+  },
+  {
+    id: "cite-key-scope-and-id",
+    markup:
+      '<met cite ref="frech-2017" scope="two">, <met cite ref="frech-2017">, <met cite ref="own-id">, <met cite ref="frech-2017" text="label">\n\n<met bibliography id="one">\n<met reference id="own-id" authors="Frech, M." year="2017" publication-title="One">\n</met>\n</met>\n\n<met bibliography id="two" citation-style="numeric">\n<met reference id="x2" authors="Frech, M." year="2017" publication-title="Two">\n</met>\n</met>',
+  },
   // --- attributes & escaping ---
   { id: "attr-basic", markup: '<met figure src="a.png" caption="x">' },
   { id: "attr-wc-prefix", markup: "<wc figure src='a.png' caption='x'>" },
