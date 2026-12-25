@@ -40,12 +40,7 @@ import { useTabsUrlSync } from "./useTabsUrlSync";
 const INITIAL_PANEL_ATTR = "data-met-initial";
 
 type TabsStickyVariant =
-  | "frosted"
-  | "solid"
-  | "minimal"
-  | "floating"
-  | "compact"
-  | "inherit";
+  "frosted" | "solid" | "minimal" | "floating" | "compact" | "inherit";
 
 /** Strip variants whose docked bar, under `sticky-variant="inherit"`, uses
  * a sliding pill rather than an underline. */

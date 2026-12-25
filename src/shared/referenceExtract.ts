@@ -387,9 +387,7 @@ const NAME_RULES: NameRule[] = [
 ];
 
 type AuthorParse =
-  | { names: string[]; incomplete: boolean }
-  | { ambiguous: true }
-  | undefined;
+  { names: string[]; incomplete: boolean } | { ambiguous: true } | undefined;
 
 /**
  * `Family, Given; ...` records for an author run. Every complete parse is

@@ -6,12 +6,7 @@ export type OptionalPackage = {
   load: () => Promise<unknown>;
 };
 export type OptionalPackageName =
-  | "mhchem"
-  | "physics"
-  | "cancel"
-  | "color"
-  | "gensymb"
-  | "boldsymbol";
+  "mhchem" | "physics" | "cancel" | "color" | "gensymb" | "boldsymbol";
 export const OPTIONAL_PACKAGES: Readonly<
   Record<OptionalPackageName, OptionalPackage>
 >;

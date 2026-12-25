@@ -5,11 +5,7 @@ import { observeOnce } from "./intersectionObserverPool";
 import { prefersReducedMotion } from "./prefersReducedMotion";
 
 export type AnimationStyle =
-  | "none"
-  | "fade"
-  | "fade-up"
-  | "fade-scale"
-  | "zoom-in";
+  "none" | "fade" | "fade-up" | "fade-scale" | "zoom-in";
 
 const PRESETS: Record<
   Exclude<AnimationStyle, "none">,

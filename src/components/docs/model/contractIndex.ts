@@ -157,12 +157,7 @@ export function canonicalValue(
  * `dokuwiki-plugin/metcomponents/inc/component.php`.
  */
 export type SyntaxMode =
-  | "leaf"
-  | "inline"
-  | "container"
-  | "rich"
-  | "flow"
-  | "cell";
+  "leaf" | "inline" | "container" | "rich" | "flow" | "cell";
 
 export function syntaxModeOf(info: ComponentInfo): SyntaxMode | null {
   const { content, paragraph } = info;

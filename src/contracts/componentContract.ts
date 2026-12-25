@@ -26,12 +26,7 @@ import * as v from "valibot";
  * same as plain `"number"`.
  */
 export type PropCoercion =
-  | "string"
-  | "number"
-  | "boolean"
-  | "json"
-  | "enum"
-  | "numberOrAuto";
+  "string" | "number" | "boolean" | "json" | "enum" | "numberOrAuto";
 
 /**
  * How sensitive/untrusted external input in this prop is handled.
@@ -176,11 +171,7 @@ type ComponentCssPropertyContract = {
 };
 
 export type DokuWikiContentModel =
-  | "leaf"
-  | "components"
-  | "rich"
-  | "flow"
-  | "phrasing";
+  "leaf" | "components" | "rich" | "flow" | "phrasing";
 export type DokuWikiParagraphType = "normal" | "block" | "stack";
 
 export type ComponentDokuWikiContract = {

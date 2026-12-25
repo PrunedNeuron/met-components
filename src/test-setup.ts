@@ -58,15 +58,10 @@ if (typeof globalThis.IntersectionObserver === "undefined") {
   globalThis.IntersectionObserver = MockIntersectionObserver;
 }
 
-// PointerEvent + Element.setPointerCapture/releasePointerCapture -
-// jsdom implements neither at all (confirmed: no global PointerEvent
-// constructor, and calling setPointerCapture throws "is not a function").
-// Needed by shared/useLightboxZoom.ts's native pointer-event wiring
-// (drag-to-pan, click/tap-to-zoom, two-finger pinch-to-zoom). This
-// stand-in only reproduces what that code actually reads
-// (pointerId/pointerType/clientX/clientY) and calls (capture/release as
-// harmless no-ops - there's no real pointer routing to preserve in a
-// synthetic test DOM to begin with).
+// PointerEvent, for jsdom versions without it. Needed by
+// shared/useLightboxZoom.ts's native pointer-event wiring (drag-to-pan,
+// click/tap-to-zoom, two-finger pinch-to-zoom); it reproduces only what that
+// code reads (pointerId/pointerType/clientX/clientY).
 if (typeof globalThis.PointerEvent === "undefined") {
   class MockPointerEvent extends MouseEvent {
     readonly pointerId: number;
@@ -80,11 +75,12 @@ if (typeof globalThis.PointerEvent === "undefined") {
   // @ts-expect-error - a minimal stand-in, not a spec-complete polyfill.
   globalThis.PointerEvent = MockPointerEvent;
 }
-if (!Element.prototype.setPointerCapture) {
-  Element.prototype.setPointerCapture = () => {};
-  Element.prototype.releasePointerCapture = () => {};
-  Element.prototype.hasPointerCapture = () => false;
-}
+
+// Always replaced: jsdom's own pointer capture (31.3+) rejects, as browsers
+// do, a pointer that is not really down, and a test's synthetic one never is.
+Element.prototype.setPointerCapture = () => {};
+Element.prototype.releasePointerCapture = () => {};
+Element.prototype.hasPointerCapture = () => false;
 
 // Element.scrollIntoView - jsdom implements no real layout/scrolling, so
 // this is entirely absent (confirmed: calling it throws "is not a

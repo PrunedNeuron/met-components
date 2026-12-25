@@ -1,9 +1,5 @@
 export type TabsActivationSource =
-  | "pointer"
-  | "keyboard"
-  | "url"
-  | "api"
-  | "reveal";
+  "pointer" | "keyboard" | "url" | "api" | "reveal";
 
 type TabCandidate = {
   id: string;
