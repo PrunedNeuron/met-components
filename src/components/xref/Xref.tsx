@@ -58,11 +58,39 @@ function shortenLabel(label: string): string {
   return label;
 }
 
-/** A heading target is labelled with its own text (DokuWiki gives every
- * section heading an id, so `<met xref target="results">` just works). */
-function headingText(target: Element | null): string | undefined {
-  if (!target || !/^h[1-6]$/.test(target.localName)) return undefined;
-  return target.textContent?.replace(/\s+/g, " ").trim() || undefined;
+/** The attribute that names a component a cross-reference can point at. */
+const NAME_ATTRIBUTES: Record<string, string> = {
+  "met-table": "title",
+  "met-figure-grid": "title",
+  "met-tab": "label",
+  "met-bibliography": "label",
+  "met-project-section": "heading",
+  "met-project-body": "heading",
+  "met-project-references": "heading",
+};
+
+/**
+ * The name a non-figure target gives itself: a heading's own text (DokuWiki
+ * gives every section heading an id, so `<met xref target="results">` just
+ * works), or a component's title. A title's closing punctuation
+ * (`title="Table 1."`) belongs to its caption, not to a sentence.
+ */
+function targetName(target: Element | null): string | undefined {
+  if (!target) return undefined;
+  if (/^h[1-6]$/.test(target.localName)) {
+    const text = target.cloneNode(true) as Element;
+    for (const link of text.querySelectorAll("[data-met-section-anchor]"))
+      link.remove();
+    return text.textContent?.replace(/\s+/g, " ").trim() || undefined;
+  }
+  const attribute = NAME_ATTRIBUTES[target.localName];
+  const name = attribute && target.getAttribute(attribute);
+  if (!name) return undefined;
+  return (
+    toPlainText(name)
+      .trim()
+      .replace(/\s*[.:]$/, "") || undefined
+  );
 }
 
 export function Xref({
@@ -123,7 +151,7 @@ export function Xref({
   const derivedLabel =
     title ||
     (equationNumber ? `Equation (${equationNumber})` : undefined) ||
-    headingText(target) ||
+    targetName(target) ||
     targetId;
   const label =
     text ||

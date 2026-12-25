@@ -168,6 +168,20 @@ test("Tabs: the sticky control leads to an example that scrolls", async ({
   await expect(tabs).not.toHaveAttribute("data-docked");
 });
 
+test("Tabs: Play scroll moves the framed page, then hands the button back", async ({
+  page,
+}) => {
+  await openStory(page, "components-layout-content-tabs--sticky-navigation");
+  const play = page.getByRole("button", { name: "Play scroll" });
+  const tabs = page.frameLocator(".mcb-window iframe").locator("met-tabs");
+  await play.click();
+  await expect(page.getByRole("button", { name: "Playing…" })).toBeDisabled();
+  await expect(tabs).toHaveAttribute("data-docked");
+  // The reader taking over ends the playback.
+  await tabs.evaluate(() => window.dispatchEvent(new WheelEvent("wheel")));
+  await expect(play).toBeEnabled();
+});
+
 test("CardGrid: add a card, add a section to it, edit a nested prop", async ({
   page,
 }) => {

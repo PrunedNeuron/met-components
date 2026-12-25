@@ -654,7 +654,7 @@ export const xrefDocs: ComponentDocDescriptor = {
   title: "Xref",
   category: "Scientific",
   summary:
-    "An inline cross-reference to a figure on the same page, labelled from the figure's title (Figure 2 / Fig. 2) with a preview of the target.",
+    "An inline cross-reference to a figure, table, section or heading on the same page, labelled from the target's own title (Figure 2 / Fig. 2), with a preview for figures.",
   related: ["figure", "cite"],
   presets: [
     {

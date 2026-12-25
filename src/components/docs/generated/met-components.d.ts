@@ -1718,7 +1718,7 @@ export interface MetXrefAttributes {
    */
   "text"?: string;
   /**
-   * The derived label's length - the full title, or the short form journals use in running text: "Figure 2" -> "Fig. 2", "Figures" -> "Figs.", "Equation" -> "Eq.", "Section" -> "Sect." ("Table" is not abbreviated). Labels are derived from a figure's title or, for a heading target, the heading's own text.
+   * The derived label's length - the full title, or the short form journals use in running text: "Figure 2" -> "Fig. 2", "Figures" -> "Figs.", "Equation" -> "Eq.", "Section" -> "Sect." ("Table" is not abbreviated). Labels are derived from the target: a heading's own text, or the title, label or heading of a figure, figure grid, table, tab, bibliography or project section.
    */
   "format"?: "full" | "short";
   /**

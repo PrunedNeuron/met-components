@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { HNode } from "../model/hast";
 import {
+  FRAME_READY_EVENT,
   FRAME_URL,
-  type FrameCommand,
-  type FrameEvent,
-  frameMessage,
   type PreviewTheme,
 } from "./frameProtocol";
 
@@ -31,32 +29,27 @@ export function FramedPreview({
   title: string;
 }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
-  const [ready, setReady] = useState(false);
+  // Counts the frame's loads, so a reloaded frame gets its content again.
+  const [loads, setLoads] = useState(0);
   const [playing, setPlaying] = useState(false);
 
-  const send = (command: FrameCommand) =>
-    frameRef.current?.contentWindow?.postMessage(
-      command,
-      window.location.origin,
-    );
-
   useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      const message = frameMessage<FrameEvent>(
-        event,
-        frameRef.current?.contentWindow,
-      );
-      if (message?.type === "met-preview:ready") setReady(true);
-      else if (message?.type === "met-preview:played") setPlaying(false);
+    const frame = frameRef.current;
+    if (!frame) return;
+    const onReady = () => {
+      setPlaying(false);
+      setLoads((n) => n + 1);
     };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    if (frame.contentWindow?.metPreviewFrame) onReady();
+    frame.addEventListener(FRAME_READY_EVENT, onReady);
+    return () => frame.removeEventListener(FRAME_READY_EVENT, onReady);
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `send` only reads a ref.
+  const ready = loads > 0;
   useEffect(() => {
-    if (ready) send({ type: "met-preview:render", nodes, theme });
-  }, [ready, nodes, theme]);
+    if (loads > 0)
+      frameRef.current?.contentWindow?.metPreviewFrame?.render(nodes, theme);
+  }, [loads, nodes, theme]);
 
   return (
     <div className="mcb-window" style={width ? { width } : undefined}>
@@ -69,7 +62,9 @@ export function FramedPreview({
             disabled={!ready || playing}
             onClick={() => {
               setPlaying(true);
-              send({ type: "met-preview:play" });
+              frameRef.current?.contentWindow?.metPreviewFrame?.play(() =>
+                setPlaying(false),
+              );
             }}
           >
             {playing ? "Playing…" : "Play scroll"}

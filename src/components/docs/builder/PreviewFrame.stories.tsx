@@ -2,19 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import "./builder.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { HNode } from "../model/hast";
-import {
-  type FrameCommand,
-  type FrameEvent,
-  frameMessage,
-  type PreviewTheme,
-} from "./frameProtocol";
+import { FRAME_READY_EVENT, type PreviewTheme } from "./frameProtocol";
 import { playScroll } from "./playScroll";
 import { useMountedNodes } from "./useMountedNodes";
 
 /**
  * The document inside every framed preview (see FramedPreview.tsx) - not a
  * page for readers, so it is kept out of the sidebar and the docs manifest.
- * It mounts whatever its parent page sends, as that page itself would.
+ * It mounts whatever its parent page hands it, as that page itself would.
  */
 const meta: Meta = {
   title: "Tools/Preview frame",
@@ -32,31 +27,22 @@ function FrameDocument() {
   const { error, remount } = useMountedNodes(hostRef, state.nodes);
 
   useEffect(() => {
-    const parent = window.parent;
-    if (parent === window) return;
-    const send = (event: FrameEvent) =>
-      parent.postMessage(event, window.location.origin);
     let stop: (() => void) | null = null;
-    const onMessage = (event: MessageEvent) => {
-      const message = frameMessage<FrameCommand>(event, parent);
-      if (message?.type === "met-preview:render") {
-        setState({ nodes: message.nodes, theme: message.theme });
-      } else if (message?.type === "met-preview:play") {
+    window.metPreviewFrame = {
+      render: (nodes, theme) => setState({ nodes, theme }),
+      play: (onDone) => {
         stop?.();
         // From the top with fresh elements: an entrance on scroll plays
         // once per element.
         window.scrollTo({ top: 0, behavior: "instant" });
         remount();
-        stop = playScroll(hostRef.current, () =>
-          send({ type: "met-preview:played" }),
-        );
-      }
+        stop = playScroll(hostRef.current, onDone);
+      },
     };
-    window.addEventListener("message", onMessage);
-    send({ type: "met-preview:ready" });
+    window.frameElement?.dispatchEvent(new Event(FRAME_READY_EVENT));
     return () => {
       stop?.();
-      window.removeEventListener("message", onMessage);
+      delete window.metPreviewFrame;
     };
   }, [remount]);
 

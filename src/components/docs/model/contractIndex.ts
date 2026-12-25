@@ -136,6 +136,22 @@ export function securityOf(
 }
 
 /**
+ * An accepted alternative spelling of an enum value as its canonical value
+ * (component.php canonicalValue()); anything else unchanged.
+ */
+export function canonicalValue(
+  name: string,
+  attribute: string,
+  value: string,
+): string {
+  const aliases = INFOS.get(name)?.byAttribute.get(attribute)?.entry.aliases;
+  const key = value.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, "");
+  // Spellings of a boolean stay with the component (see the manifest).
+  if (!aliases || ["", "true", "false"].includes(key)) return value;
+  return Object.hasOwn(aliases, key) ? String(aliases[key]) : value;
+}
+
+/**
  * The DokuWiki syntax mode a component's authoring shape compiles
  * through - mirrors `modeNameForAuthoring()` in
  * `dokuwiki-plugin/metcomponents/inc/component.php`.

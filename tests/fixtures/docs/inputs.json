@@ -72,6 +72,10 @@
     "markup": "<met figure SRC=\"a.png\" Caption=\"x\">"
   },
   {
+    "id": "attr-value-alias",
+    "markup": "<met figure src=\"a.png\" shadow=\"subtle\">\n\n<met section shadow=\" Soft \"><met project-body shadow=\"soft\">\nText.\n</met></met>\n\n<met tabs density=\"normal\" sticky=\"true\"><met tab id=\"a\" label=\"A\">\nText.\n</met></met>"
+  },
+  {
     "id": "attr-wc-prefix",
     "markup": "<wc figure src='a.png' caption='x'>"
   },

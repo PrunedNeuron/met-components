@@ -51,6 +51,33 @@ describe("<met-project-section> and its presets", () => {
     expect(el.getAttribute("aria-labelledby")).toBe("refs");
   });
 
+  it("follows later changes to heading, heading-level and kind", async () => {
+    // As the server writes it: heading, role and name already in place.
+    document.body.innerHTML = `<met-project-section heading="Findings" heading-level="3" anchor collapsible role="region" aria-labelledby="f"><h3 data-met-section-heading id="f">Findings</h3><p>x</p></met-project-section>`;
+    await flush();
+    const el = document.querySelector("met-project-section") as HTMLElement;
+    el.setAttribute("heading", "Results");
+    el.setAttribute("heading-level", "2");
+    el.setAttribute("kind", "references");
+    await flush();
+    const heading = el.firstElementChild as HTMLElement;
+    expect(heading.localName).toBe("h2");
+    expect(heading.id).toBe("f");
+    expect(heading.querySelector("button")?.textContent).toBe("Results");
+    expect(heading.querySelectorAll("a")).toHaveLength(1);
+    expect(el.getAttribute("role")).toBe("doc-bibliography");
+    heading.querySelector("button")?.click();
+    expect(el.hasAttribute("data-collapsed")).toBe(true);
+
+    el.removeAttribute("heading");
+    el.setAttribute("kind", "prose");
+    await flush();
+    expect(el.querySelector("[data-met-section-heading]")).toBeNull();
+    expect(el.hasAttribute("role")).toBe(false);
+    expect(el.hasAttribute("aria-labelledby")).toBe(false);
+    expect(el.querySelector("p")?.hidden).toBe(false);
+  });
+
   it("keeps an authored role and accessible name", async () => {
     document.body.innerHTML = `<met-project-body role="region" aria-label="Overview"><p>x</p></met-project-body><met-project-section heading="Findings" aria-label="Main findings"><p>y</p></met-project-section>`;
     await flush();

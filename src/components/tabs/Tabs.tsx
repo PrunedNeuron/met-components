@@ -572,7 +572,8 @@ export function Tabs({
   useSlidingIndicator(
     tablistEl,
     '.met-tabs__tab[aria-selected="true"]',
-    state.activeId,
+    // `align` moves the tabs without resizing the list or any tab.
+    `${state.activeId}|${align}`,
   );
   useHoverHighlight(tablistEl, variant === "ghost");
 

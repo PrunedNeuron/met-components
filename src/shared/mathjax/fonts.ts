@@ -40,11 +40,11 @@ export interface LoadedMathFont {
 }
 
 /**
- * MathJax's `asyncLoad` for the font's dynamic glyph files (`°`, `©`,
- * Cyrillic, script letters, ...): each is an ES module whose default export
- * takes the parts of MathJax's combined-bundle namespace the file reads
- * (see `dynamicFontModule` in vite.config.ts) and registers its glyphs on
- * the font class.
+ * MathJax's `asyncLoad` for the font's dynamic glyph files (Cyrillic, Greek
+ * and script letters outside the base set, ...): each is an ES module whose
+ * default export takes the parts of MathJax's combined-bundle namespace the
+ * file reads (see `dynamicFontModule` in vite.config.ts) and registers its
+ * glyphs on the font class.
  */
 export function dynamicFontLoader(
   font: MathFont,

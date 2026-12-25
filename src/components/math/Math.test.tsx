@@ -44,6 +44,24 @@ describe("Math", () => {
     });
   });
 
+  it("keeps the current rendering until the next one is ready", async () => {
+    const result = (html: string) => ({ html, css: null, mathml: null });
+    mockRenderMathToHtml.mockResolvedValueOnce(result("first"));
+    const { container, rerender } = render(<Math tex="a" />);
+    await waitFor(() => expect(container).toHaveTextContent("first"));
+
+    let finish = (_: ReturnType<typeof result>) => {};
+    mockRenderMathToHtml.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    rerender(<Math tex="b" />);
+    expect(container).toHaveTextContent("first");
+    finish(result("second"));
+    await waitFor(() => expect(container).toHaveTextContent("second"));
+  });
+
   it("renders inline by default and switches to block display mode via the display prop", async () => {
     mockRenderMathToHtml.mockResolvedValue({
       html: "x",

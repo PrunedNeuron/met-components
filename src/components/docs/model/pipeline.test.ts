@@ -67,12 +67,18 @@ describe("React output", () => {
     expect(react).toContain('className="rightalign"');
   });
 
-  it("reports a legacy enum value the types reject, without rewriting it", () => {
+  it("writes an accepted alias as the current value", () => {
     const out = outputs('<met figure src="a.png" fit="natural">');
-    expect(out.react).toContain('fit="natural"');
+    expect(out.react).toContain('fit="responsive"');
+    expect(out.diagnostics).toEqual([]);
+  });
+
+  it("reports an enum value the types reject, without rewriting it", () => {
+    const out = outputs('<met figure src="a.png" fit="stretch-it">');
+    expect(out.react).toContain('fit="stretch-it"');
     expect(
       out.diagnostics.some((d) =>
-        /fit="natural" is not one of the current values.*generated React types reject it/.test(
+        /fit="stretch-it" is not one of the current values.*generated React types reject it/.test(
           d.message,
         ),
       ),

@@ -1162,14 +1162,18 @@ class TableBehavior implements LightElementBehavior {
 
   /**
    * A scrolling region (sideways, or down inside `max-height`) must be
-   * keyboard-reachable and named, and the wrapper shows a fade only on the side that has more to reveal.
+   * keyboard-reachable and named, and the wrapper shows a fade only on the
+   * side that has more to reveal.
    */
   #syncScrollable(): void {
     const scroller = this.#scroller;
     if (!scroller) return;
     const max = scroller.scrollWidth - scroller.clientWidth;
     const overflow = max > 1;
-    if (overflow || scroller.scrollHeight - scroller.clientHeight > 1) {
+    const scrollsDown =
+      Boolean(this.#host.maxHeight?.trim()) &&
+      scroller.scrollHeight - scroller.clientHeight > 1;
+    if (overflow || scrollsDown) {
       setAttr(scroller, "tabindex", "0");
       setAttr(scroller, "role", "region");
       if (this.#caption) {

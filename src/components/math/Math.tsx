@@ -148,8 +148,10 @@ export function Math({
   useEffect(() => {
     if (!numberingReady) return;
     let cancelled = false;
+    // The current rendering stays until its replacement is ready: blanking
+    // it would collapse the line whenever the page renumbers its equations.
     setState((previous) =>
-      previous.status === "pending" ? previous : { status: "pending" },
+      previous.status === "error" ? { status: "pending" } : previous,
     );
     renderMathToHtml(
       source,

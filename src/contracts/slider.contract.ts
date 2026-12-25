@@ -231,6 +231,7 @@ export const sliderContract = defineComponentContract<SliderProps>()({
       attribute: "shadow",
       kind: "enum",
       values: ["none", "soft", "medium", "strong"],
+      aliases: { subtle: "soft" },
       configurableDefault: false,
       inheritable: false,
       security: "none",

@@ -233,6 +233,11 @@ ${REPORT_TABS}
     markup: '<met figure src="a.png" data-note="kept" mystery="1">',
   },
   {
+    id: "attr-value-alias",
+    markup:
+      '<met figure src="a.png" shadow="subtle">\n\n<met section shadow=" Soft "><met project-body shadow="soft">\nText.\n</met></met>\n\n<met tabs density="normal" sticky="true"><met tab id="a" label="A">\nText.\n</met></met>',
+  },
+  {
     id: "attr-gt-in-value",
     markup: '<met figure src="a.png" caption="a > b">',
   },

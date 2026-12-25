@@ -74,6 +74,8 @@ final class metcomponents_component_manifest
     private static array $byAuthoring = [];
     /** securityCategoriesByAttribute() results, keyed by component name. */
     private static array $securityByComponent = [];
+    /** canonicalValue()'s tables: component => attribute => alias => value. */
+    private static array $aliasesByComponent = [];
     /** compileInlineCaptionBody()'s shorthand pattern ('' when there are no inline components). */
     private static ?string $captionShorthandPattern = null;
     /** Per-renderer bibliography defaults while its direct references render. */
@@ -3787,6 +3789,7 @@ final class metcomponents_component_manifest
                 continue;
             }
             $value = $value === null ? null : strtolower(self::trimHtmlSpace($value));
+            $value = $value === null ? null : self::canonicalValue($name, $attribute, $value);
             $values = is_array($meta['values'] ?? null) ? $meta['values'] : [];
             foreach ($values as $allowed) {
                 if (is_string($allowed) && strtolower($allowed) === $value) {
@@ -5065,6 +5068,7 @@ final class metcomponents_component_manifest
             if (str_starts_with($name, 'on')) {
                 continue;
             }
+            $value = self::canonicalValue($componentName, $name, $value);
             $security = $securityByAttr[$name] ?? 'none';
             if ($security === 'image-url' && !self::isSafeUrl($value, true)) {
                 continue;
@@ -5179,6 +5183,27 @@ final class metcomponents_component_manifest
         // matching this file's own Unicode-fidelity care elsewhere).
         $reencoded = json_encode($decoded, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         return $reencoded === false ? $json : $reencoded;
+    }
+
+    /**
+     * An accepted alternative spelling of an enum value (contract `aliases`,
+     * e.g. `shadow="soft"` for `subtle`) as its canonical value; anything
+     * else unchanged. Mirrored by the docs compiler (contractIndex.ts
+     * canonicalValue()).
+     */
+    private static function canonicalValue(string $componentName, string $attribute, string $value): string
+    {
+        if (!isset(self::$aliasesByComponent[$componentName])) {
+            $byAttr = [];
+            foreach (self::entry($componentName)['attributes'] ?? [] as $meta) {
+                if (is_array($meta['aliases'] ?? null)) {
+                    $byAttr[$meta['attribute']] = $meta['aliases'];
+                }
+            }
+            self::$aliasesByComponent[$componentName] = $byAttr;
+        }
+        $canonical = self::$aliasesByComponent[$componentName][$attribute][self::trimHtmlSpace($value)] ?? null;
+        return is_string($canonical) ? $canonical : $value;
     }
 
     /** Real HTML attribute name (kebab-case, e.g. "full-src") -> security

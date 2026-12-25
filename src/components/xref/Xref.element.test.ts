@@ -122,6 +122,27 @@ describe("<met-xref>", () => {
     });
   });
 
+  it("labels tables, tabs and project sections with their own names", async () => {
+    const targets = document.createElement("div");
+    targets.innerHTML = `
+      <met-table id="t1" title="Table 1."></met-table>
+      <met-tab id="t2" label="Results"></met-tab>
+      <met-project-body id="t3" heading="Data &amp; methods"></met-project-body>
+      <met-table id="t4"></met-table>`;
+    await act(async () => document.body.append(targets));
+    for (const [id, label] of [
+      ["t1", "Table 1"],
+      ["t2", "Results"],
+      ["t3", "Data & methods"],
+      ["t4", "t4"],
+    ] as const) {
+      const element = await act(async () => xref(id));
+      await waitFor(() =>
+        expect(element.shadowRoot?.querySelector("a")).toHaveTextContent(label),
+      );
+    }
+  });
+
   it("converts a rich-text figure title to plain text for the derived label and preview", async () => {
     const figure = document.createElement("met-figure");
     await act(async () => {

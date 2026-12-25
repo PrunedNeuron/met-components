@@ -69,6 +69,7 @@ import { boolAttr, hsc, parseAttrs } from "./attrs";
 import { type CompiledReference, resolveCitations } from "./citations";
 import {
   type ComponentInfo,
+  canonicalValue,
   componentInfo,
   INLINE_COMPONENT_NAMES,
   isStrictContainer,
@@ -160,7 +161,7 @@ function safeAttrs(
   for (const [name, rawValue] of Object.entries(attrs)) {
     if (name.startsWith("on")) continue;
     const security = securityOf(component, name);
-    let value = rawValue;
+    let value = canonicalValue(component, name, rawValue);
     if (security === "image-url" && !isSafeUrl(value, true)) continue;
     if (security === "navigation-url" && !isSafeUrl(value, false)) continue;
     if (security === "srcset" && !isSafeSrcset(value)) continue;
@@ -2622,7 +2623,9 @@ function enumValue(
   const prop = nativeInfo(name).byAttribute.get(attribute);
   if (!prop) return null;
   const wanted =
-    value === undefined ? null : trimHtmlSpace(value).toLowerCase();
+    value === undefined
+      ? null
+      : canonicalValue(name, attribute, trimHtmlSpace(value).toLowerCase());
   const values = (prop.entry.values ?? []) as readonly string[];
   const match = values.find((v) => v.toLowerCase() === wanted);
   if (match !== undefined) return match;

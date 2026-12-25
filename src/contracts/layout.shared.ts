@@ -101,11 +101,14 @@ export const sectionFrameProps = (options: {
             options.variantDefault,
             "Container appearance, with the same names and looks as `<met project>`: `plain` (default - flows in the page with no frame), `card` (an elevated surface with a quiet border, rounded corners and a subtle shadow - one raised block, such as an overview box), `outlined` (a stronger border, no shadow), `elevated` (no border, a medium shadow) or `tinted` (a soft accent-tinted surface). Every framed variant gets the `md` inner padding unless `padding` says otherwise.",
           ),
-    shadow: optionalEnumProp(
-      "shadow",
-      CONTAINER_SHADOWS,
-      "Overrides the variant's elevation - the `<met project>` scale (`subtle` = the card default).",
-    ),
+    shadow: {
+      ...optionalEnumProp(
+        "shadow",
+        CONTAINER_SHADOWS,
+        "Overrides the variant's elevation - the `<met project>` scale (`subtle` = the card default).",
+      ),
+      aliases: { soft: "subtle" },
+    },
     padding: optionalEnumProp(
       "padding",
       CONTAINER_PADDINGS,

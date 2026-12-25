@@ -67,10 +67,10 @@ export const KNOWN_COERCION_KINDS = new Set([
 /**
  * The parts of a component contract (src/contracts/componentContract.ts)
  * this script reads, and the manifest shapes it writes.
- * @typedef {{ attribute: string | false, kind: string, security: string, inheritable?: boolean, values?: readonly string[], default?: unknown }} ContractProp
+ * @typedef {{ attribute: string | false, kind: string, security: string, inheritable?: boolean, values?: readonly string[], default?: unknown, aliases?: Readonly<Record<string, unknown>> }} ContractProp
  * @typedef {{ content: string, paragraph: string, legacyLeafDiscriminators?: string[], allowedChildren?: string[], element?: string, metadata?: boolean, partOf?: string, allowedParents?: string[], onInvalid?: string, composedWhenFirstChild?: string[], requiredChildren?: string[] }} ContractDokuwiki
  * @typedef {{ name: string, tag: string, aliases?: string[], props: Record<string, ContractProp>, dokuwiki?: ContractDokuwiki }} Contract
- * @typedef {{ attribute: string, kind: string, security: string, inheritable?: true, values?: readonly string[], default?: string }} ManifestAttribute
+ * @typedef {{ attribute: string, kind: string, security: string, inheritable?: true, values?: readonly string[], default?: string, aliases?: Record<string, unknown> }} ManifestAttribute
  * @typedef {{ content: string, paragraph: string, legacyLeafWhenAttributes?: string[], allowedChildren?: string[], element?: string, metadata?: boolean, partOf?: string, allowedParents?: string[], onInvalid?: string, composedWhenFirstChild?: string[], requiredChildren?: string[] }} ManifestAuthoring
  * @typedef {{ tag: string, aliases: string[], authoring: ManifestAuthoring, attributes: Record<string, ManifestAttribute> }} ManifestEntry
  */
@@ -112,6 +112,13 @@ export function contractToManifestEntry(contract) {
     if (entry.kind === "enum" && entry.values?.length) {
       attribute.values = entry.values;
     }
+    // Value aliases (`shadow="soft"` for `subtle`), resolved on the server
+    // too, so the stylesheets only ever match canonical values. Spellings
+    // of a boolean (`sticky="true"`) stay with the component.
+    const aliases = Object.entries(entry.aliases ?? {}).filter(
+      ([alias]) => !["", "true", "false"].includes(alias),
+    );
+    if (aliases.length > 0) attribute.aliases = Object.fromEntries(aliases);
     // Native-element components (no custom element to fall back on) read
     // their defaults here - component.php nativeElementAttrs().
     if (
