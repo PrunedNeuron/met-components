@@ -147,7 +147,9 @@ class action_plugin_metcomponents extends ActionPlugin
         }
         require_once __DIR__ . '/inc/component.php';
         metcomponents_component_manifest::repairUnclosedScopes($handler->calls);
+        metcomponents_project::apply($handler->calls);
         metcomponents_component_manifest::ingestBibliographyLists($handler->calls);
+        metcomponents_citation::resolve($handler->calls);
         metcomponents_component_manifest::annotateTabsPreviews($handler->calls);
     }
 

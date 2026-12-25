@@ -2,6 +2,8 @@ import type {
   ComponentContract,
   PropContractEntry,
 } from "../../contracts/componentContract";
+import { inferControl } from "./descriptors/types";
+import { typeLabel } from "./typeLabel";
 
 /**
  * Minimal shape of a Storybook `ArgTypes` entry this file actually
@@ -17,18 +19,22 @@ export type GeneratedArgType = {
     | { type: "number"; min?: number; max?: number }
     | { type: "select"; labels?: Record<string, string> }
     | { type: "text" }
+    | { type: "color" }
     | { type: "object" };
   options?: readonly unknown[];
   table: {
     category: string;
-    // Omitted (not just an empty string) for `kind: "json"` - see
-    // typeSummary's own comment on why.
-    type?: { summary: string };
+    type: { summary: string };
     defaultValue?: { summary: string };
   };
 };
 
-function controlFor(entry: PropContractEntry): GeneratedArgType["control"] {
+function controlFor(
+  prop: string,
+  entry: PropContractEntry,
+): GeneratedArgType["control"] {
+  // The same rule the builder uses, so both offer a picker for the same props.
+  if (inferControl({ prop, entry }).type === "color") return { type: "color" };
   switch (entry.kind) {
     case "boolean":
       return { type: "boolean" };
@@ -49,49 +55,10 @@ function controlFor(entry: PropContractEntry): GeneratedArgType["control"] {
 }
 
 /**
- * `undefined` for `kind: "json"` specifically (every other kind always
- * returns a real summary) - a contract entry's `kind` only ever coarsens
- * a structured prop's real shape to the generic bucket "json" (see
- * `PropCoercion`'s own comment); it was never meant to be a precise type,
- * unlike `react-docgen-typescript`'s own inference, which DOES know a
- * prop's exact TypeScript type (e.g. FigureGrid's `images: FigureSpec[]`).
- * Returning `undefined` here (rather than the coarser `"unknown"` this
- * used to return) lets `contractToArgTypes`'s caller omit `table.type`
- * entirely for that prop, so Storybook's Controls panel keeps showing
- * docgen's own more precise inferred type instead of this override
- * silently hiding it.
- */
-function typeSummary(entry: PropContractEntry): string | undefined {
-  switch (entry.kind) {
-    case "enum":
-      return (
-        (entry.values ?? []).map((v) => JSON.stringify(v)).join(" | ") ||
-        "string"
-      );
-    case "numberOrAuto":
-      return 'number | "auto"';
-    case "json":
-      return undefined;
-    default:
-      return entry.kind;
-  }
-}
-
-/**
  * Derives Storybook `ArgTypes` metadata (descriptions, control widgets,
  * enum options, min/max bounds, formatted default/type summaries) from a
- * `ComponentContract` - the generated equivalent of the reference tables
- * `scripts/generate-editor-metadata.mjs` already derives for CEM/VS Code
- * tooling, applied to Storybook's own Controls panel instead. Every
- * component's `*.stories.tsx` `meta.argTypes` spreads this rather than
- * hand-maintaining a second copy of each prop's description/type/default -
- * exactly the layer design.md's "TypeScript props + ComponentContract ->
- * generated Controls/ArgTypes/API reference -> human-written
- * examples/recipes" maintenance flow calls for.
- *
- * Everything comes from the ONE canonical contract (control widget
- * choice, enum `options`, numeric bounds, `description`/`defaultValue`) -
- * Storybook's docgen is off, so nothing is inferred from TSDoc. Props marked `attribute: false` (browser-property-only, no
+ * `ComponentContract`, so no story keeps a second copy of them.
+ * Storybook's docgen is off: nothing is inferred from TSDoc. Props marked `attribute: false` (browser-property-only, no
  * HTML attribute) still get a full entry here - they're real public
  * JS-settable props, just not reflected to an attribute; that distinction
  * only matters to the DokuWiki/custom-element layer, not to Storybook.
@@ -107,18 +74,17 @@ export function contractToArgTypes<Props extends object>(
       : entry.configurableDefault
         ? "Configurable"
         : "Props";
-    const typeSum = typeSummary(entry);
     argTypes[propName] = {
       description: entry.deprecated
         ? `${entry.description} Deprecated — use \`${entry.deprecated}\` instead.`
         : entry.description,
-      control: controlFor(entry),
+      control: controlFor(propName, entry),
       ...(entry.kind === "enum" && entry.values
         ? { options: entry.values }
         : {}),
       table: {
         category,
-        ...(typeSum !== undefined ? { type: { summary: typeSum } } : {}),
+        type: { summary: typeLabel(contract.name, propName, entry) },
         ...(entry.default !== undefined
           ? { defaultValue: { summary: JSON.stringify(entry.default) } }
           : {}),

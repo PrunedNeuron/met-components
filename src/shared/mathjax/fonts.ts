@@ -1,3 +1,5 @@
+import * as DynamicFonts from "@mathjax/src/mjs/output/chtml/DynamicFonts.js";
+import * as Direction from "@mathjax/src/mjs/output/common/Direction.js";
 import type { MathFont } from "../mathConfig";
 
 /**
@@ -36,6 +38,43 @@ export interface LoadedMathFont {
   fontURL: string;
   dynamicPrefix: string;
 }
+
+/**
+ * MathJax's `asyncLoad` for the font's dynamic glyph files (Cyrillic, Greek
+ * and script letters outside the base set, ...): each is an ES module whose
+ * default export takes the parts of MathJax's combined-bundle namespace the
+ * file reads (see `dynamicFontModule` in vite.config.ts) and registers its
+ * glyphs on the font class.
+ */
+export function dynamicFontLoader(
+  font: MathFont,
+  FontClass: LoadedMathFont["FontClass"],
+): (url: string) => Promise<void> {
+  const MathJax = {
+    _: {
+      output: {
+        chtml: { DynamicFonts },
+        common: { Direction },
+        fonts: {
+          [font]: { chtml_ts: { [FONT_CLASS_NAMES[font]]: FontClass } },
+        },
+      },
+    },
+  };
+  return async (url) => {
+    const module = (await import(/* @vite-ignore */ url)) as {
+      default: (namespace: typeof MathJax) => void;
+    };
+    module.default(MathJax);
+  };
+}
+
+/** The names the dynamic files look the font class up by. */
+const FONT_CLASS_NAMES: Record<MathFont, string> = {
+  "mathjax-newcm": "MathJaxNewcmFont",
+  "mathjax-stix2": "MathJaxStix2Font",
+  "mathjax-fira": "MathJaxFiraFont",
+};
 
 /**
  * One dynamic import() branch per font, each its own lazily-loaded chunk -

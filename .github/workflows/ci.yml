@@ -128,7 +128,7 @@ jobs:
 
       - name: Markdown and spelling
         if: needs.plan.outputs.run_lint == 'true'
-        run: pnpm run lint:md && pnpm run spellcheck
+        run: pnpm run lint:md && pnpm run check:docs-paths && pnpm run spellcheck
 
       - name: Documentation examples
         if: needs.plan.outputs.run_lint == 'true'

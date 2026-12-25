@@ -563,7 +563,7 @@ describe("Figure", () => {
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: /^View larger image/ }));
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
@@ -581,8 +581,19 @@ describe("Figure", () => {
 
   it("renders the lightbox trigger as a real <button>, not a div with an imitation role - natively focusable and keyboard-operable without any hand-rolled key handling", () => {
     render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
-    const trigger = screen.getByRole("button", { name: "View larger image" });
+    const trigger = screen.getByRole("button", { name: /^View larger image/ });
     expect(trigger.tagName).toBe("BUTTON");
+  });
+
+  it("names the lightbox trigger after the image, whose alt text the button's label replaces", () => {
+    const { rerender } = render(<Figure src="img.png" alt="Radar mosaic" />);
+    expect(
+      screen.getByRole("button", { name: "View larger image: Radar mosaic" }),
+    ).toBeInTheDocument();
+    rerender(<Figure src="img.png" decorative />);
+    expect(
+      screen.getByRole("button", { name: "View larger image" }),
+    ).toBeInTheDocument();
   });
 
   it("renders the media as a plain, non-interactive div when there's no click action - a button would wrongly imply an action that isn't there", () => {
@@ -601,7 +612,7 @@ describe("Figure", () => {
     render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
     expect(document.body.style.position).toBe("");
 
-    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: /^View larger image/ }));
 
     expect(document.body.style.position).toBe("fixed");
 
@@ -627,7 +638,7 @@ describe("Figure", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: /^View larger image/ }));
 
     const richCaptionHost = () =>
       document.querySelector(".met-figure__lightbox-caption");
@@ -679,7 +690,7 @@ describe("Figure", () => {
 
     render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: /^View larger image/ }));
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
@@ -688,7 +699,7 @@ describe("Figure", () => {
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: /^View larger image/ }));
 
     // The lightbox is a native <dialog> now (Phase 7 - see
     // shared/Lightbox.tsx) - there's no separate backdrop element to
@@ -954,7 +965,7 @@ describe("Figure", () => {
     );
     expect(screen.getByRole("img")).toHaveAttribute("src", "thumb.jpg");
 
-    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: /^View larger image/ }));
 
     const lightboxImg = document.querySelector(".met-figure__lightbox-img");
     expect(lightboxImg).toHaveAttribute("src", "full-res.jpg");
@@ -988,7 +999,7 @@ describe("Figure", () => {
       );
 
       fireEvent.click(
-        screen.getByRole("button", { name: "View larger image" }),
+        screen.getByRole("button", { name: /^View larger image/ }),
       );
 
       fireEvent.click(screen.getByRole("button", { name: "Download image" }));
@@ -1009,7 +1020,7 @@ describe("Figure", () => {
   it("falls back to src in the lightbox when fullSrc isn't given", () => {
     render(<Figure src="only.jpg" caption="x" clickAction="lightbox" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: /^View larger image/ }));
 
     const lightboxImg = document.querySelector(".met-figure__lightbox-img");
     expect(lightboxImg).toHaveAttribute("src", "only.jpg");
@@ -1022,7 +1033,7 @@ describe("Figure", () => {
       );
 
       fireEvent.click(
-        screen.getByRole("button", { name: "View larger image" }),
+        screen.getByRole("button", { name: /^View larger image/ }),
       );
     }
     const lightboxCaptionSelector = ".met-figure__lightbox-caption";
@@ -1078,7 +1089,7 @@ describe("Figure", () => {
     // itself start zoomed, regardless of the zoomable/zoomPan value.
     render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: /^View larger image/ }));
 
     const viewport = document.querySelector(".met-lightbox-viewport");
     expect(viewport).toBeInTheDocument();
@@ -1097,7 +1108,7 @@ describe("Figure", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: /^View larger image/ }));
 
     expect(document.querySelector(".met-lightbox-viewport")).not.toHaveClass(
       "met-lightbox-viewport--zoomed",
@@ -1109,7 +1120,7 @@ describe("Figure", () => {
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: /^View larger image/ }));
 
     expect(document.querySelector(".met-lightbox-viewport")).not.toHaveClass(
       "met-lightbox-viewport--zoomed",
@@ -1308,7 +1319,7 @@ describe("Figure", () => {
       host.addEventListener("met-figure-open", handler);
 
       const openButton = shadow.querySelector(
-        'button[aria-label="View larger image"]',
+        'button[aria-label^="View larger image"]',
       ) as HTMLElement;
 
       fireEvent.click(openButton);
@@ -1331,7 +1342,7 @@ describe("Figure", () => {
 
       fireEvent.click(
         shadow.querySelector(
-          'button[aria-label="View larger image"]',
+          'button[aria-label^="View larger image"]',
         ) as HTMLElement,
       );
 
@@ -1356,7 +1367,7 @@ describe("Figure", () => {
       render(<Figure src="img.png" caption="x" lightbox />);
       expect(() => {
         fireEvent.click(
-          screen.getByRole("button", { name: "View larger image" }),
+          screen.getByRole("button", { name: /^View larger image/ }),
         );
       }).not.toThrow();
     });
@@ -1390,7 +1401,7 @@ describe("Figure", () => {
 
       fireEvent.click(
         shadow.querySelector(
-          'button[aria-label="View larger image"]',
+          'button[aria-label^="View larger image"]',
         ) as HTMLElement,
       );
 
@@ -1412,7 +1423,7 @@ describe("Figure", () => {
 
       fireEvent.click(
         shadow.querySelector(
-          'button[aria-label="View larger image"]',
+          'button[aria-label^="View larger image"]',
         ) as HTMLElement,
       );
 
@@ -1523,7 +1534,7 @@ describe("Figure", () => {
       }).not.toThrow();
       expect(() => {
         fireEvent.click(
-          screen.getByRole("button", { name: "View larger image" }),
+          screen.getByRole("button", { name: /^View larger image/ }),
         );
       }).not.toThrow();
     });
@@ -1856,7 +1867,7 @@ describe("Figure", () => {
       render(<Figure src="img.png" caption="x" />);
 
       fireEvent.click(
-        screen.getByRole("button", { name: "View larger image" }),
+        screen.getByRole("button", { name: /^View larger image/ }),
       );
 
       expect(
@@ -1875,7 +1886,7 @@ describe("Figure", () => {
         "DIV",
       );
       expect(
-        screen.queryByRole("button", { name: "View larger image" }),
+        screen.queryByRole("button", { name: /^View larger image/ }),
       ).not.toBeInTheDocument();
     });
 
@@ -1921,7 +1932,7 @@ describe("Figure", () => {
       );
 
       fireEvent.click(
-        screen.getByRole("button", { name: "View larger image" }),
+        screen.getByRole("button", { name: /^View larger image/ }),
       );
 
       expect(

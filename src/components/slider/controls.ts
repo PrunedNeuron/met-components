@@ -1,4 +1,5 @@
 import { createIcon } from "../../shared/icons/svg";
+import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
 import type { SliderConfig } from "./config";
 
 /** The slider's glyphs, from the shared icon registry. */
@@ -252,7 +253,12 @@ export class Controls {
     let delta = 0;
     if (rect.left < box.left + pad) delta = rect.left - box.left - pad;
     else if (rect.right > box.right - pad) delta = rect.right - box.right + pad;
-    if (delta) strip.scrollBy({ left: delta, behavior: "smooth" });
+    if (delta) {
+      strip.scrollBy({
+        left: delta,
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    }
   }
 
   #setDisabled(button: HTMLButtonElement | null, disabled: boolean): void {

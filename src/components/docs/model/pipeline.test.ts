@@ -36,6 +36,15 @@ describe("React output", () => {
     );
   });
 
+  it("writes style as an object on custom elements too", () => {
+    const { react } = outputs(
+      '<met slider radius="4" label="S">\n<met slide src="a.png" alt="a"></met>\n</met>',
+    );
+    expect(react).toMatch(
+      /style=\{\{ "--met-slider-radius-attr": "4px" \} as React\.CSSProperties\}/,
+    );
+  });
+
   it("writes <met-cite>'s ref attribute as Ref (React reserves ref)", () => {
     const { react } = outputs('See <met cite ref="smith2020">.');
     expect(react).toContain('Ref="smith2020"');
@@ -58,12 +67,18 @@ describe("React output", () => {
     expect(react).toContain('className="rightalign"');
   });
 
-  it("reports a legacy enum value the types reject, without rewriting it", () => {
+  it("writes an accepted alias as the current value", () => {
     const out = outputs('<met figure src="a.png" fit="natural">');
-    expect(out.react).toContain('fit="natural"');
+    expect(out.react).toContain('fit="responsive"');
+    expect(out.diagnostics).toEqual([]);
+  });
+
+  it("reports an enum value the types reject, without rewriting it", () => {
+    const out = outputs('<met figure src="a.png" fit="stretch-it">');
+    expect(out.react).toContain('fit="stretch-it"');
     expect(
       out.diagnostics.some((d) =>
-        /fit="natural" is not one of the current values.*generated React types reject it/.test(
+        /fit="stretch-it" is not one of the current values.*generated React types reject it/.test(
           d.message,
         ),
       ),

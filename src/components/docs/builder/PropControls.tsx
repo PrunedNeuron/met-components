@@ -1,12 +1,19 @@
 import { memo, useId, useMemo, useState } from "react";
 import type { PropContractEntry } from "../../../contracts/componentContract";
-import { type ResolvedProp, resolvedProps } from "../descriptors";
+import { descriptor, type ResolvedProp, resolvedProps } from "../descriptors";
 import { PROP_GROUP_ORDER, type PropGroup } from "../descriptors/types";
+import { InlineCode } from "../InlineCode";
 import { boolAttr } from "../model/attrs";
 import { componentInfo } from "../model/contractIndex";
 import { describeDefault, validateAttr } from "../model/validate";
 
 type OnChange = (attribute: string, value: string | undefined) => void;
+
+const CLOSED_GROUPS = new Set<PropGroup>([
+  "Search engines",
+  "Advanced",
+  "Compatibility",
+]);
 
 /**
  * The generated controls for one node: every contract prop with an
@@ -19,10 +26,16 @@ type OnChange = (attribute: string, value: string | undefined) => void;
 export function PropControls({
   name,
   attrs,
+  hasBody = false,
+  onShow,
   onChange,
 }: {
   name: string;
   attrs: Record<string, string>;
+  /** The component has text between its tags. */
+  hasBody?: boolean;
+  /** Opens an example that shows a prop; omitted when one is open. */
+  onShow?: (exampleId: string) => void;
   onChange: OnChange;
 }) {
   const groups = useMemo(() => {
@@ -35,6 +48,13 @@ export function PropControls({
     return groups;
   }, [name]);
   const info = componentInfo(name);
+  const { replacedBy = {}, shownIn = {} } = descriptor(name);
+  /** What makes this prop do nothing at the moment, if anything. */
+  const replacement = (prop: string) => {
+    const by = replacedBy[prop];
+    if (by === "body") return hasBody ? "the text between the tags" : undefined;
+    return by && attrs[by] ? by : undefined;
+  };
   const unknown = Object.keys(attrs).filter((a) => !info?.byAttribute.has(a));
 
   return (
@@ -43,7 +63,7 @@ export function PropControls({
         <details
           key={group}
           className="mcb-group"
-          open={group !== "Compatibility" && group !== "Advanced"}
+          open={!CLOSED_GROUPS.has(group) || groups.size === 1}
         >
           <summary className="mcb-section-title">
             {group}
@@ -61,6 +81,9 @@ export function PropControls({
               key={p.attribute}
               prop={p}
               value={attrs[p.attribute]}
+              replacement={replacement(p.prop)}
+              shownIn={shownIn[p.prop]}
+              onShow={onShow}
               onChange={onChange}
             />
           ))}
@@ -104,10 +127,16 @@ function countSet(
 const PropField = memo(function PropField({
   prop,
   value,
+  replacement,
+  shownIn,
+  onShow,
   onChange,
 }: {
   prop: ResolvedProp;
   value: string | undefined;
+  replacement: string | undefined;
+  shownIn: string | undefined;
+  onShow?: (exampleId: string) => void;
   onChange: OnChange;
 }) {
   const id = useId();
@@ -159,8 +188,26 @@ const PropField = memo(function PropField({
           invalid={issue?.severity === "error"}
         />
       )}
+      {replacement && (
+        <p className="mcb-msg mcb-msg--info">
+          Has no effect here: {replacement} is used instead.
+        </p>
+      )}
+      {shownIn && onShow && (
+        <p className="mcb-msg mcb-msg--info">
+          Shows only while the page scrolls.{" "}
+          <button
+            type="button"
+            className="mcb-button mcb-button--quiet"
+            onClick={() => onShow(shownIn)}
+          >
+            Open a scrolling example
+          </button>
+        </p>
+      )}
       <p className="mcb-desc">
-        {entry.description} <em>Default: {describeDefault(entry)}.</em>
+        <InlineCode text={entry.description} />{" "}
+        <em>Default: {describeDefault(entry)}.</em>
       </p>
       {issue && (
         <p className={`mcb-msg mcb-msg--${issue.severity}`}>{issue.message}</p>

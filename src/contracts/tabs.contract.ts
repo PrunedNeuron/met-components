@@ -141,6 +141,7 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       attribute: "density",
       kind: "enum",
       values: ["auto", "compact", "comfortable"],
+      aliases: { normal: "auto" },
       default: "auto",
       configurableDefault: true,
       inheritable: false,

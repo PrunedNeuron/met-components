@@ -42,6 +42,7 @@ const config: StorybookConfig = {
         [
           "Introduction",
           "Getting started",
+          "Writing a project page",
           "Cards and math: what changed",
           "Foundations",
           "Recipes",

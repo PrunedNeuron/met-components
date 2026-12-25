@@ -88,8 +88,8 @@ export function parseContractAttribute(
   const value = parseAttributeValue(entry.kind, raw);
   if (entry.kind !== "enum" || typeof value !== "string") return value;
   const trimmed = value.trim();
-  const aliased = entry.aliases?.[trimmed];
-  if (aliased !== undefined) return aliased;
+  if (entry.aliases && Object.hasOwn(entry.aliases, trimmed))
+    return entry.aliases[trimmed];
   if (
     entry.values &&
     trimmed !== "" &&

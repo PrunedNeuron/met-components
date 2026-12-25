@@ -517,3 +517,34 @@ test("inline expressions keep sentence periods on their line", async ({
     ).toBe(true);
   }
 });
+
+test("a glyph outside the font's base set is fetched and typeset", async ({
+  page,
+}) => {
+  const urls = recordRequests(page);
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "warning") warnings.push(message.text());
+  });
+  await page.goto("/math.html");
+  await page.evaluate(() => {
+    const math = document.createElement("met-math");
+    math.id = "cyrillic";
+    math.setAttribute("tex", "\\text{Ж}");
+    document.querySelector("main, body")?.append(math);
+  });
+  await expect
+    .poll(() =>
+      page
+        .locator("met-math#cyrillic")
+        .evaluate((el) =>
+          Array.from(
+            el.shadowRoot?.querySelectorAll("mjx-c") ?? [],
+            (c) => c.className,
+          ).join(" "),
+        ),
+    )
+    .toMatch(/mjx-c416/);
+  expect(urls.some((url) => url.endsWith("/dynamic/cyrillic.js"))).toBe(true);
+  expect(warnings.filter((text) => text.includes("Can't load"))).toEqual([]);
+});

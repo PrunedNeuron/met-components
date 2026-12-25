@@ -37,6 +37,8 @@ AFAIR = "AFAIR"
 # RIS export field (thesis) and ordinal suffix ("2nd").
 THES = "THES"
 nd = "nd"
+# German transliteration of "ü" (Müller, Mueller).
+ue = "ue"
 # "mis-split" prefix.
 mis = "mis"
 # Accepted English variant.

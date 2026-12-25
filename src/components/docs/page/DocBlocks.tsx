@@ -1,11 +1,6 @@
 import "../builder/builder.css";
 import { type ReactNode, useMemo, useRef, useState } from "react";
-import type { PropContractEntry } from "../../../contracts/componentContract";
-import {
-  ComponentBuilder,
-  Example,
-  InlineCode,
-} from "../builder/ComponentBuilder";
+import { ComponentBuilder, Example } from "../builder/ComponentBuilder";
 import { Preview } from "../builder/Preview";
 import { parseOrThrow } from "../builder/useBuilderState";
 import { useKeyboardScrollable } from "../builder/useKeyboardScrollable";
@@ -17,6 +12,7 @@ import {
   resolvedProps,
 } from "../descriptors";
 import { PROP_GROUP_ORDER, type PropGroup } from "../descriptors/types";
+import { InlineCode } from "../InlineCode";
 import { kebabToCamel } from "../model/attrs";
 import { compile } from "../model/compile";
 import {
@@ -27,6 +23,7 @@ import {
 import { firstPathOf, setAttr } from "../model/edit";
 import { jsxAttributeName, jsxAttributeType } from "../model/reactBinding";
 import { describeDefault } from "../model/validate";
+import { typeLabel } from "../typeLabel";
 
 /**
  * The standard component-page building blocks. Everything factual is
@@ -262,22 +259,7 @@ export function Composition({ name }: { name: string }) {
   );
 }
 
-function typeOf(entry: PropContractEntry): string {
-  switch (entry.kind) {
-    case "enum":
-      return (entry.values ?? [])
-        .map((v) => JSON.stringify(String(v)))
-        .join(" | ");
-    case "numberOrAuto":
-      return 'number | "auto"';
-    case "json":
-      return "JSON";
-    default:
-      return entry.kind;
-  }
-}
-
-function PropRow({ p }: { p: ResolvedProp }) {
+function PropRow({ name, p }: { name: string; p: ResolvedProp }) {
   const e = p.entry;
   return (
     <tr data-prop-row={p.attribute}>
@@ -292,7 +274,7 @@ function PropRow({ p }: { p: ResolvedProp }) {
         )}
       </td>
       <td>
-        <Code>{typeOf(e)}</Code>
+        <Code>{typeLabel(name, p.prop, e)}</Code>
         {(e.min !== undefined || e.max !== undefined) && (
           <div className="mcb-desc">
             {[
@@ -306,7 +288,7 @@ function PropRow({ p }: { p: ResolvedProp }) {
       </td>
       <td>{describeDefault(e)}</td>
       <td>
-        {e.description}
+        <InlineCode text={e.description} />
         <div className="mcb-desc">
           React: <Code>{jsxAttributeName(p.attribute)}</Code> (
           {jsxAttributeType(e)}) · JS property <Code>{p.prop}</Code>
@@ -362,7 +344,7 @@ export function ApiReference({
                     <td colSpan={4}>{g}</td>
                   </tr>,
                   ...(groups.get(g) ?? []).map((p) => (
-                    <PropRow key={p.attribute} p={p} />
+                    <PropRow key={p.attribute} name={name} p={p} />
                   )),
                 ])}
               </tbody>

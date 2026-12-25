@@ -103,6 +103,12 @@ export function TabsMoreMenu({
   }, []);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    // A menu is one Tab stop: close it (which hands focus back to the More
+    // button) and let the browser move on from there.
+    if (event.key === "Tab") {
+      menuRef.current?.hidePopover?.();
+      return;
+    }
     const items = Array.from(
       event.currentTarget.querySelectorAll<HTMLButtonElement>(
         "button:not(:disabled)",

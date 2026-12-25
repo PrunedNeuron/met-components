@@ -139,6 +139,8 @@ class CardGridBehavior implements LightElementBehavior {
   // Sorting/authored-order bookkeeping.
   #originalIndex = new WeakMap<HTMLElement, number>();
   #nextOriginalIndex = 0;
+  /** Whether the current DOM order is a sort's, not the authored one. */
+  #sorted = false;
 
   // cardDefaults ownership bookkeeping - mirrors useFigureChildren.ts's
   // own `injectedByElement` pattern exactly (see that file's comment):
@@ -362,7 +364,8 @@ class CardGridBehavior implements LightElementBehavior {
     const cards = this.#directCards();
     const sort = (this.#props.sort as string | undefined) ?? "none";
     const sortBy = this.#props.sortBy as string | undefined;
-    if (sort === "none" || !sortBy) {
+    const sorting = sort !== "none" && !!sortBy;
+    if (!sorting && !this.#sorted) {
       // While unsorted, the CURRENT light-DOM order IS "authored order"
       // by definition - re-deriving the whole ledger from it on every
       // sync (not just assigning brand-new cards the next free index)
@@ -375,8 +378,9 @@ class CardGridBehavior implements LightElementBehavior {
       });
       this.#nextOriginalIndex = cards.length;
     } else {
-      // An active sort has already physically scrambled DOM order away
-      // from "authored" - only a genuinely NEW card (never seen before)
+      // An active sort (or one just switched off, which the restore below
+      // undoes) has physically scrambled DOM order away from "authored" -
+      // only a genuinely NEW card (never seen before)
       // gets a fresh index here, appended logically last; every
       // previously-known card's own authored-order position is left
       // untouched so switching back to sort="none" later still restores
@@ -394,6 +398,7 @@ class CardGridBehavior implements LightElementBehavior {
     // aggregate and the new order.
     this.#updateAggregate();
     this.#applySortOrRestore(cards);
+    this.#sorted = sorting;
     // After any reorder: the editorial span follows the first card.
     this.#updateSpans();
   }

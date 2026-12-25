@@ -248,8 +248,7 @@ const OPAQUE_SPANS: { open: RegExp; close: string; reason: string }[] = [
 const PLACEHOLDER_BASE = 0xe000;
 
 type InlineParse =
-  | { ok: true; inlines: Inline[] }
-  | { ok: false; reason: string };
+  { ok: true; inlines: Inline[] } | { ok: false; reason: string };
 
 /**
  * Parses a run of inline source (text with `+i` placeholders standing

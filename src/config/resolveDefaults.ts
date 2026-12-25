@@ -132,11 +132,7 @@ export function resolveComponentDefaults<
 
 /** Where a resolved prop value ultimately came from - design.md §20's `ResolvedValue<T>` provenance states, in increasing precedence order: a code-owned built-in, a `config.yaml` runtime override, a FigureGrid `figureDefaults` value inherited by a child Figure, an explicit value passed to/parsed for this exact component instance, or a deprecated-prop fallback (e.g. `clickAction` standing in only when `lightbox` itself is absent - see DEPRECATIONS.md). */
 type ResolvedValueSource =
-  | "builtin"
-  | "runtime"
-  | "parent"
-  | "explicit"
-  | "legacy";
+  "builtin" | "runtime" | "parent" | "explicit" | "legacy";
 
 export type ResolvedValue<T> = {
   value: T;

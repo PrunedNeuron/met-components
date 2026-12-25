@@ -10,6 +10,8 @@ const FIGURE_HOVER_TOKENS = ["zoom", "lift", "glow", "brighten", "desaturate"];
 
 export const figureDocs: ComponentDocDescriptor = {
   name: "figure",
+  shownIn: { loadAnimation: "load-animation" },
+  replacedBy: { caption: "body" },
   title: "Figure",
   category: "Media",
   summary:
@@ -89,6 +91,24 @@ export const figureDocs: ComponentDocDescriptor = {
   },
   examples: [
     {
+      id: "load-animation",
+      title: "Entrance on scroll",
+      description:
+        '`load-animation` plays once, when the figure first scrolls into view - `fade-up` unless you choose another. Press "Play scroll" to watch two of them. Readers who prefer reduced motion simply see the figure.',
+      window: { height: 380, scroll: true },
+      markup: `The cloud radar and the in-situ camera were installed in the valley, a few hundred meters below the ridge.
+
+Both instruments ran continuously from November to April. Only events with at least one hour of snowfall were kept for the statistics.
+
+Scroll on to the first figure.
+
+Each event was classified by its synoptic situation, using the 00 UTC surface analysis.
+
+<met figure src="${SYNOPTIC}" alt="Surface analysis chart" title="Figure 1" caption="00 UTC surface analysis." width="520" load-animation="fade-up">
+
+<met figure src="${RADAR(1)}" alt="Radar reflectivity" title="Figure 2" caption="Reflectivity during the same event." width="520" load-animation="zoom-in">`,
+    },
+    {
       id: "body-caption",
       title: "Caption written as body content",
       description:
@@ -140,6 +160,7 @@ The sounding shows a well-mixed boundary layer capped by an inversion near 850 h
 export const figureGridDocs: ComponentDocDescriptor = {
   name: "figure-grid",
   title: "Figure grid",
+  wide: true,
   category: "Media",
   summary:
     "A responsive gallery of figures - side-by-side panels, model or ensemble comparisons - with one shared caption and a gallery lightbox.",
@@ -263,7 +284,8 @@ export const figureGridDocs: ComponentDocDescriptor = {
       id: "phone-gallery",
       title: "On a phone: a swipeable gallery",
       description:
-        'Below `scroll-below` (30rem, the grid\'s own width) a grid becomes a snap-scrolling gallery of large panels with a pager, instead of shrinking or stacking them (`responsive="scroll"`, the default; `responsive="stack"` stacks).',
+        'Below `scroll-below` (30rem, the grid\'s own width) a grid becomes a snap-scrolling gallery of large panels with a pager, instead of shrinking or stacking them (`responsive="scroll"`, the default; `responsive="stack"` stacks). This window is as wide as a phone.',
+      window: { width: 360, height: 420, scroll: true },
       markup: `<met figure-grid columns="3" title="Figure 5" caption="Radar reflectivity at three times.">
   <met figure src="${RADAR(1)}" alt="Radar 10:00" title="(a)" caption="10:00 UTC">
   <met figure src="${RADAR(2)}" alt="Radar 10:15" title="(b)" caption="10:15 UTC">
@@ -292,6 +314,7 @@ export const figureGridDocs: ComponentDocDescriptor = {
 export const sliderDocs: ComponentDocDescriptor = {
   name: "slider",
   title: "Slider",
+  wide: true,
   category: "Media",
   summary:
     "A native, dependency-free slideshow: server-rendered slides, native touch scrolling, six variants (classic, hero, gallery, cards, thumbs, editorial), keyboard and autoplay navigation.",
@@ -407,6 +430,7 @@ export const sliderDocs: ComponentDocDescriptor = {
 export const slideDocs: ComponentDocDescriptor = {
   name: "slide",
   title: "Slide",
+  wide: true,
   category: "Media",
   contextOf: "slider",
   summary:
@@ -415,6 +439,7 @@ export const slideDocs: ComponentDocDescriptor = {
   controls: {
     caption: { type: "textarea", rows: 2 },
   },
+  replacedBy: { caption: "body" },
   presets: [
     {
       id: "in-slider",
@@ -432,5 +457,16 @@ export const slideDocs: ComponentDocDescriptor = {
   <met slide src="${SATELLITE}" alt="Satellite image" title="Infrared composite">Cloud bands wrapping into the centre.</met>
 </met>`,
   },
-  examples: [],
+  examples: [
+    {
+      id: "caption-attribute",
+      title: "A short caption as an attribute",
+      description:
+        "`caption` is the short form of a caption written between the tags; when a slide has both, the text between the tags is used.",
+      markup: `<met slider label="Attribute captions">
+  <met slide src="${SATELLITE}" alt="Satellite image" title="Infrared composite" caption="Cloud bands wrapping into the centre."></met>
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" title="00 UTC surface analysis" caption="A deepening low."></met>
+</met>`,
+    },
+  ],
 };

@@ -2,6 +2,7 @@ import "./builder.css";
 import { useCallback, useMemo, useState } from "react";
 import { DESCRIPTORS, descriptor, exampleById } from "../descriptors";
 import type { DocExample } from "../descriptors/types";
+import { InlineCode } from "../InlineCode";
 import { componentInfo } from "../model/contractIndex";
 import type { DocNode } from "../model/docNode";
 import { listNodes, type NodePath, pathKey } from "../model/edit";
@@ -44,6 +45,8 @@ export function ComponentBuilder({
   const focus = d.contextOf && !d.presets.length ? d.contextOf : name;
   const presets = presetsProp ?? d.presets;
   const start = initial ?? presets[0] ?? d.quickStart;
+  // The example being edited: its window stays while its markup changes.
+  const [loaded, setLoaded] = useState(start);
   const { state, outputs, selectedNode, actions, ops } = useBuilderState(
     start.markup,
     start.id,
@@ -57,6 +60,16 @@ export function ComponentBuilder({
     [state.doc],
   );
   const tablePath = tablePathFor(state.doc, selected);
+  const { load } = actions;
+  const show = useCallback(
+    (id: string) => {
+      const example = [...d.presets, ...d.examples].find((e) => e.id === id);
+      if (!example) return;
+      setLoaded(example);
+      load(example.markup, example.id);
+    },
+    [d, load],
+  );
 
   const unsupported = outputs.compiled.unsupported.length > 0;
 
@@ -76,7 +89,10 @@ export function ComponentBuilder({
                 type="button"
                 className="mcb-chip"
                 aria-pressed={state.presetId === p.id}
-                onClick={() => actions.load(p.markup, p.id)}
+                onClick={() => {
+                  setLoaded(p);
+                  actions.load(p.markup, p.id);
+                }}
               >
                 {p.title}
               </button>
@@ -84,11 +100,18 @@ export function ComponentBuilder({
           </fieldset>
         )}
         <span className="mcb-spacer" />
-        <button type="button" className="mcb-button" onClick={actions.reset}>
+        <button
+          type="button"
+          className="mcb-button"
+          onClick={() => {
+            setLoaded(start);
+            actions.reset();
+          }}
+        >
           Reset
         </button>
       </div>
-      <div className="mcb-body">
+      <div className={`mcb-body${d.wide ? " mcb-body--stacked" : ""}`}>
         <div className="mcb-side">
           {hasStructure && (
             <div className="mcb-section">
@@ -114,7 +137,16 @@ export function ComponentBuilder({
             </div>
           )}
           {selected && selectedNode ? (
-            <NodeInspector node={selectedNode} path={selected} ops={ops} />
+            <NodeInspector
+              node={selectedNode}
+              path={selected}
+              ops={ops}
+              onShow={
+                selectedNode.name === d.name && !loaded.window?.scroll
+                  ? show
+                  : undefined
+              }
+            />
           ) : (
             <div className="mcb-section">
               <p className="mcb-desc">
@@ -127,6 +159,7 @@ export function ComponentBuilder({
           nodes={outputs.compiled.nodes}
           unsupported={unsupported ? UNSUPPORTED_NOTE : null}
           minHeight={260}
+          window={loaded.window}
         />
       </div>
       <CodePanel
@@ -147,9 +180,11 @@ function NodeInspector({
   node,
   path,
   ops,
+  onShow,
 }: {
   node: DocNode;
   path: NodePath;
+  onShow?: (exampleId: string) => void;
   ops: ReturnType<typeof useBuilderState>["ops"];
 }) {
   const title = DESCRIPTORS[node.name]?.title ?? node.name;
@@ -175,6 +210,11 @@ function NodeInspector({
       <PropControls
         name={node.name}
         attrs={node.attrs}
+        hasBody={
+          (node.body?.type === "rich" || node.body?.type === "caption") &&
+          node.body.text.trim() !== ""
+        }
+        onShow={onShow}
         onChange={setAttribute}
       />
     </div>
@@ -284,6 +324,7 @@ function StaticExample({
         unsupported={unsupported ? UNSUPPORTED_NOTE : null}
         controls={false}
         minHeight={example.height ?? 80}
+        window={example.window}
       />
       <CodePanel
         dokuwiki={out.dokuwiki}
@@ -301,19 +342,4 @@ function StaticExample({
 function firstComponentOf(markup: string): string | undefined {
   const parsed = parseDokuWiki(markup);
   return parsed.ok ? listNodes(parsed.doc)[0]?.node.name : undefined;
-}
-
-/** Text with `backtick` spans shown as code, as authored. */
-export function InlineCode({ text }: { text: string }) {
-  const parts = text.split("`");
-  // An unbalanced backtick is shown as written.
-  if (parts.length % 2 === 0) return <>{text}</>;
-  return (
-    <>
-      {parts.map((part, i) =>
-        // biome-ignore lint/suspicious/noArrayIndexKey: static text segments.
-        i % 2 === 1 ? <code key={i}>{part}</code> : <span key={i}>{part}</span>,
-      )}
-    </>
-  );
 }

@@ -28,6 +28,11 @@ layouts cover common page shapes - `centered`, `hero` and `split` keep the
 article composition, `stack` is a box with consistent spacing - and seven
 `variant`s set the card's surface.
 
+Most pages need none of these choices: `preset="report"` is a complete
+report page around plain text. The guide
+[Writing a project page](?path=/docs/guides-writing-a-project-page--docs)
+walks through it.
+
 ## Playground
 
 <Playground name="project" />
@@ -38,12 +43,42 @@ article composition, `stack` is a box with consistent spacing - and seven
 
 ## Examples
 
-### Production project page
+### Report page
 
-The recommended form for SPP 2115 project pages is `preset="page"` - it
-expands to exactly the attributes every production page sets
-(`layout="box" width="wide" padding="md" border="none"
-background="surface"`); any attribute you also write wins.
+<Example of="project/report" />
+
+<Example of="project/report-plain" />
+
+### Parts of a project
+
+A project is the parent of up to four kinds of part. With a report preset
+they are added around your text; written yourself, they take their own
+attributes.
+
+- [Project header](?path=/docs/components-layout-content-project-header--docs):
+  the title, the byline and the people. Once per project, first.
+- [Project section](?path=/docs/components-layout-content-project-section--docs):
+  any part after it, with a `kind` (`prose`, `references`, `summary`,
+  `notes`, `aside`, `appendix`), an optional heading, surface and
+  collapsing.
+- [Project body](?path=/docs/components-layout-content-project-body--docs):
+  short for a section with `kind="prose"`.
+- [Project references](?path=/docs/components-layout-content-project-references--docs):
+  short for a section with `kind="references"`.
+
+Each brings its own responsive rules: the body is justified on wide
+screens and ragged on phones, lists and captions are never justified, and
+long DOIs wrap.
+
+<Example of="project/report-own-section" />
+
+<Example of="project/sections" />
+
+### Metadata for search engines
+
+`preset="page"` is the same card as `report` without any structure added:
+it expands to `layout="box" width="wide" padding="md" border="none"
+background="surface"`, and any attribute you also write wins.
 
 The project's metadata props are never displayed. They describe the
 project to search engines in the page's JSON-LD, built on the server, so
@@ -121,29 +156,12 @@ expression. The card never grows wider than its container either way.
 
 <VariantGallery name="project" prop="width" of="box" values={["reading", "default", "wide"]} minWidth={320} />
 
-### Page sections, on every screen size
-
-A project page reads best when its parts are marked as what they are:
-[Project header](?path=/docs/components-layout-content-project-header--docs)
-for the title and people,
-and [Project section](?path=/docs/components-layout-content-project-section--docs)
-for everything after it - `kind="prose"` for the report prose,
-`kind="references"` for the reference list, and `summary`, `notes`,
-`aside` and `appendix` sections (`<met project-body>` and
-`<met project-references>` remain as presets of the same element). Each part brings its own responsive rules - the
-body is justified on wide screens and ragged on phones, lists and figure
-captions are never justified, and long DOIs wrap - so no `<met text>`
-wrappers are needed. Setting `justify` on the project itself applies the
-same smart justification to all of its prose at once.
-
-<Example of="project/sections" />
-
 ## Composition
 
 <Composition name="project" />
 
-The recommended page: a level-1 heading, a metadata line, then a
-`<met tabs>` whose panels hold the report content.
+The recommended page: a `<met project-header>`, then a `<met tabs>` whose
+panels hold the report content.
 
 ## API
 

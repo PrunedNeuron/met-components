@@ -394,6 +394,7 @@ ${KOTSCHE.replace('id="kotsche-2026"', 'id="kotsche-2026-caption"')}
 export const bibliographyDocs: ComponentDocDescriptor = {
   name: "bibliography",
   title: "Bibliography",
+  wide: true,
   category: "Scientific",
   summary:
     "The reference list of a page: numbered, styled entries with DOI and BibTeX actions, backlinks to their citations, and citation previews.",
@@ -653,7 +654,7 @@ export const xrefDocs: ComponentDocDescriptor = {
   title: "Xref",
   category: "Scientific",
   summary:
-    "An inline cross-reference to a figure on the same page, labelled from the figure's title (Figure 2 / Fig. 2) with a preview of the target.",
+    "An inline cross-reference to a figure, table, section or heading on the same page, labelled from the target's own title (Figure 2 / Fig. 2), with a preview for figures.",
   related: ["figure", "cite"],
   presets: [
     {

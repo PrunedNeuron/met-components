@@ -1493,7 +1493,7 @@
     animation: met-tabs-dock-fade linear both;
     animation-timeline: scroll(self inline);
   }
-  .met-tabs__dock-list:dir(rtl) {
+  .met-tabs__wrapper[data-rtl] .met-tabs__dock-list {
     mask-image: linear-gradient(
       to left,
       transparent,
@@ -1632,7 +1632,7 @@
     animation-range: contain 0% contain 100%;
     pointer-events: none;
   }
-  .met-tabs__dock-progress:dir(rtl) {
+  .met-tabs__wrapper[data-rtl] .met-tabs__dock-progress {
     transform-origin: right;
   }
 }

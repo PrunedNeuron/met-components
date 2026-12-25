@@ -123,7 +123,7 @@ test("Copy puts exactly the active tab's code on the clipboard, for all three ta
     ["React", "react"],
   ] as const) {
     await b.getByRole("tab", { name: tab, exact: true }).click();
-    // The panel's own Copy (Storybook's Source block has another).
+    // The panel's own Copy (Storybook's own is hidden).
     await b
       .locator(".mcb-tabs")
       .getByRole("button", { name: "Copy", exact: true })

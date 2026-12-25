@@ -51,9 +51,6 @@ if (typeof document !== "undefined") {
 const preview: Preview = {
   parameters: {
     controls: {
-      matchers: {
-        color: /(background|Color)$/,
-      },
       sort: "requiredFirst",
     },
     // Accessibility violations are failures, not "todo": every story and
@@ -67,7 +64,9 @@ const preview: Preview = {
       codePanel: true,
       toc: {
         headingSelector: "h2, h3",
-        ignoreSelector: ".mcb h3, .mcb h4, .mcb-api h4, .mcb-gallery h3",
+        // Headings inside previews belong to the examples.
+        ignoreSelector:
+          ".mcb :is(h2, h3), .mcb-api :is(h2, h3), .mcb-gallery :is(h2, h3)",
       },
     },
     backgrounds: {

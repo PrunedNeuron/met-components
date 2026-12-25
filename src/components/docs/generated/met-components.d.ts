@@ -755,9 +755,13 @@ export interface MetTextAttributes {
  */
 export interface MetProjectAttributes {
   /**
-   * A named combination of layout props, so a page doesn't repeat five attributes. `"page"` - the production project page: `layout="box" width="wide" padding="md" border="none" background="surface"`; `"card"` - a self-contained summary card: `layout="stack" variant="card" padding="md"`; `"article"` - the default scholarly article composition. Any prop set explicitly still wins. Expanded on the server into ordinary attributes, so every stylesheet sees exactly what an explicit page would.
+   * A named starting point; any prop set explicitly still wins. `"report"` - a project report page that needs no further structure: the wide, padded box of `"page"`, and on the server the prose of each tab becomes a justified `<met project-body>`, each bibliography a `<met project-references>`, and the header lines after the title its byline, with `variant="legacy"` tabs and a "References" list. A tab or header in which you write a project section yourself is left exactly as written. `"report-plain"` - the same without the card surface (`layout="box" variant="plain"`). `"page"` - `layout="box" width="wide" padding="md" border="none" background="surface"` and nothing else; `"card"` - a self-contained summary card: `layout="stack" variant="card" padding="md"`; `"article"` - the default scholarly article composition.
    */
-  "preset"?: "page" | "card" | "article";
+  "preset"?: "report" | "report-plain" | "page" | "card" | "article";
+  /**
+   * Defaults for every `<met figure>` in the project, as JSON - the same object `<met figure-grid figure-defaults>` takes: `{"captionAlign":"justify","background":"white"}`. A figure's own prop wins, then its grid's `figure-defaults`, then this. A grid's shared caption takes the `caption...` values too. Applied by the DokuWiki plugin; in raw HTML or React, set the props on the figures or grid.
+   */
+  "figure-defaults"?: string;
   /**
    * `"article"` (default) is the polished scholarly-project composition matching the supplied prototype: a project-scoped hero gutter around a project's own non-tabs content, a direct `<met-tabs>` child integrated edge-to-edge and bounded above/below by exactly one divider line each, its panels getting prototype-equivalent pane padding, and their own content centered to a 930px reading column - all driven by this component's own available width via a container query, not the viewport. `"box"` preserves the plain generic-card behavior (no structural gutters/tabs integration at all) for a project that's literally meant to be a box around arbitrary content. Three more article-style layouts keep the full tabs integration: `"centered"` centers the hero (title and metadata) with balanced line breaks - for overview or landing pages; `"hero"` sets the hero on a flat, softly accent-tinted band, with the tab strip and panels on the plain card surface below it; `"split"` moves a leading heading into a sticky title column beside the content once the project is roughly 44rem wide or more (stacking normally below that). `"stack"` is a box-style layout that spaces its children with one consistent vertical gap (`--met-project-stack-gap`) - for summary cards and simple pages. Independent of `variant` - any variant may use any layout.
    */
@@ -1299,7 +1303,7 @@ export interface MetProjectReferencesAttributes {
  */
 export interface MetCiteAttributes {
   /**
-   * Id of the target `<met reference>` - or several, separated by spaces or commas (`ref="grabowski-2014 grabowski-2015 grabowski-morrison-2016"`), which renders one citation with every item linked to its own entry: (Grabowski, 2014, 2015; Grabowski and Morrison, 2016).
+   * Id of the target `<met reference>` - or several, separated by spaces or commas (`ref="grabowski-2014 grabowski-2015 grabowski-morrison-2016"`), which renders one citation with every item linked to its own entry: (Grabowski, 2014, 2015; Grabowski and Morrison, 2016). On a DokuWiki page a reference needs no id: `ref="grabowski-2014"` finds the entry by its first author's surname and year (`koetsche-2025` or `kotsche-2025` for Kötsche; `saadi-2023b` for a lettered year), first in the bibliography that follows in the same tab, then on the page. If two works match, add the second author: `grabowski-morrison-2016`.
    * Written `Ref` in JSX: React reserves `ref` for itself; HTML attribute names are case-insensitive, so this sets `ref`.
    */
   "Ref"?: string;
@@ -1714,7 +1718,7 @@ export interface MetXrefAttributes {
    */
   "text"?: string;
   /**
-   * The derived label's length - the full title, or the short form journals use in running text: "Figure 2" -> "Fig. 2", "Figures" -> "Figs.", "Equation" -> "Eq.", "Section" -> "Sect." ("Table" is not abbreviated). Labels are derived from a figure's title or, for a heading target, the heading's own text.
+   * The derived label's length - the full title, or the short form journals use in running text: "Figure 2" -> "Fig. 2", "Figures" -> "Figs.", "Equation" -> "Eq.", "Section" -> "Sect." ("Table" is not abbreviated). Labels are derived from the target: a heading's own text, or the title, label or heading of a figure, figure grid, table, tab, bibliography or project section.
    */
   "format"?: "full" | "short";
   /**

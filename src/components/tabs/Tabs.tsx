@@ -40,12 +40,7 @@ import { useTabsUrlSync } from "./useTabsUrlSync";
 const INITIAL_PANEL_ATTR = "data-met-initial";
 
 type TabsStickyVariant =
-  | "frosted"
-  | "solid"
-  | "minimal"
-  | "floating"
-  | "compact"
-  | "inherit";
+  "frosted" | "solid" | "minimal" | "floating" | "compact" | "inherit";
 
 /** Strip variants whose docked bar, under `sticky-variant="inherit"`, uses
  * a sliding pill rather than an underline. */
@@ -572,7 +567,8 @@ export function Tabs({
   useSlidingIndicator(
     tablistEl,
     '.met-tabs__tab[aria-selected="true"]',
-    state.activeId,
+    // `align` moves the tabs without resizing the list or any tab.
+    `${state.activeId}|${align}`,
   );
   useHoverHighlight(tablistEl, variant === "ghost");
 
@@ -1390,13 +1386,18 @@ export function Tabs({
         } as React.CSSProperties)
       : undefined;
 
-  // The tab strip: edge scroll controls around the scrollable tablist.
+  // The tab strip: edge scroll controls around the scrollable tablist. The
+  // controls are for the pointer: out of the Tab order, because the arrow
+  // keys already reach every tab (and scroll it into view), and because a
+  // control unmounts at the end of the strip, which would drop the
+  // keyboard focus resting on it.
   const strip = (
     <>
       {showStartControl && (
         <button
           type="button"
           part="scroll-start"
+          tabIndex={-1}
           className="met-tabs__edge met-tabs__edge--start"
           aria-label={
             orientation === "vertical"
@@ -1543,6 +1544,7 @@ export function Tabs({
         <button
           type="button"
           part="scroll-end"
+          tabIndex={-1}
           className="met-tabs__edge met-tabs__edge--end"
           aria-label={
             orientation === "vertical"

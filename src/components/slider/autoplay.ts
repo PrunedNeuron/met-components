@@ -79,6 +79,10 @@ export class AutoplayGovernor {
     host.removeEventListener("focusin", this.#onFocusIn);
     this.#clear();
     this.#running = false;
+    // No leave/end event follows once the element is gone: a slider moved
+    // while the pointer was over it would stay paused for good.
+    this.#hover = false;
+    this.#touch = false;
   }
 
   get running(): boolean {

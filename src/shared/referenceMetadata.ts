@@ -839,11 +839,7 @@ function citationAuthor(metadata: ReferenceMetadata): string | undefined {
  *                     already names the author
  */
 export type CitationMode =
-  | "parenthetical"
-  | "narrative"
-  | "bare"
-  | "author"
-  | "year";
+  "parenthetical" | "narrative" | "bare" | "author" | "year";
 
 /** The document-level citation style a bibliography chooses (as in CSL). */
 type CitationStyle = "author-year" | "numeric" | "superscript";

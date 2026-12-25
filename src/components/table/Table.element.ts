@@ -1124,7 +1124,6 @@ class TableBehavior implements LightElementBehavior {
     button.textContent = all
       ? "Show fewer columns"
       : `Show all columns (${n} more)`;
-    setAttr(button, "aria-pressed", String(all));
     if (this.#table?.id) setAttr(button, "aria-controls", this.#table.id);
     if (button.parentElement !== wrap) wrap.append(button);
   }
@@ -1162,15 +1161,19 @@ class TableBehavior implements LightElementBehavior {
   }
 
   /**
-   * A horizontally scrolling region must be keyboard-reachable and named,
-   * and the wrapper shows a fade only on the side that has more to reveal.
+   * A scrolling region (sideways, or down inside `max-height`) must be
+   * keyboard-reachable and named, and the wrapper shows a fade only on the
+   * side that has more to reveal.
    */
   #syncScrollable(): void {
     const scroller = this.#scroller;
     if (!scroller) return;
     const max = scroller.scrollWidth - scroller.clientWidth;
     const overflow = max > 1;
-    if (overflow) {
+    const scrollsDown =
+      Boolean(this.#host.maxHeight?.trim()) &&
+      scroller.scrollHeight - scroller.clientHeight > 1;
+    if (overflow || scrollsDown) {
       setAttr(scroller, "tabindex", "0");
       setAttr(scroller, "role", "region");
       if (this.#caption) {

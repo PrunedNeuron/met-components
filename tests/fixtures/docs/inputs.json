@@ -72,6 +72,10 @@
     "markup": "<met figure SRC=\"a.png\" Caption=\"x\">"
   },
   {
+    "id": "attr-value-alias",
+    "markup": "<met figure src=\"a.png\" shadow=\"subtle\">\n\n<met section shadow=\" Soft \"><met project-body shadow=\"soft\">\nText.\n</met></met>\n\n<met tabs density=\"normal\" sticky=\"true\"><met tab id=\"a\" label=\"A\">\nText.\n</met></met>"
+  },
+  {
     "id": "attr-wc-prefix",
     "markup": "<wc figure src='a.png' caption='x'>"
   },
@@ -122,6 +126,10 @@
   {
     "id": "card-section-figure-last",
     "markup": "<met card-grid>\n<met card title=\"C\">\n<met card-section>\nText $a^2$\n<met figure src=\"a.png\">\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "cite-key-scope-and-id",
+    "markup": "<met cite ref=\"frech-2017\" scope=\"two\">, <met cite ref=\"frech-2017\">, <met cite ref=\"own-id\">, <met cite ref=\"frech-2017\" text=\"label\">\n\n<met bibliography id=\"one\">\n<met reference id=\"own-id\" authors=\"Frech, M.\" year=\"2017\" publication-title=\"One\">\n</met>\n</met>\n\n<met bibliography id=\"two\" citation-style=\"numeric\">\n<met reference id=\"x2\" authors=\"Frech, M.\" year=\"2017\" publication-title=\"Two\">\n</met>\n</met>"
   },
   {
     "id": "container-stray-text",
@@ -509,6 +517,10 @@
     "markup": "<met figure\n    src=\"samples/synoptic-chart.svg\"\n    alt=\"Surface analysis chart\"\n    title=\"Figure 3\"\n    caption=\"Click to open the lightbox, then scroll to zoom or drag to pan.\"\n    width=\"480\"\n    variant=\"modern\"\n    lightbox\n    zoomable\n    max-zoom=\"6\">"
   },
   {
+    "id": "example:figure:load-animation",
+    "markup": "The cloud radar and the in-situ camera were installed in the valley, a few hundred meters below the ridge.\n\nBoth instruments ran continuously from November to April. Only events with at least one hour of snowfall were kept for the statistics.\n\nScroll on to the first figure.\n\nEach event was classified by its synoptic situation, using the 00 UTC surface analysis.\n\n<met figure src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis chart\" title=\"Figure 1\" caption=\"00 UTC surface analysis.\" width=\"520\" load-animation=\"fade-up\">\n\n<met figure src=\"samples/radar-1.svg\" alt=\"Radar reflectivity\" title=\"Figure 2\" caption=\"Reflectivity during the same event.\" width=\"520\" load-animation=\"zoom-in\">"
+  },
+  {
     "id": "example:figure:math-caption",
     "markup": "<met figure\n    src=\"samples/radar-3.svg\"\n    alt=\"Specific differential phase field\"\n    title=\"Figure 4\"\n    caption=\"$K_{DP} \\gt 2 ^\\circ \\mathrm{km}^{-1}$ can result from a broad range of particle number concentrations.\"\n    width=\"420\"\n    variant=\"outline\"\n    caption-align=\"left\">"
   },
@@ -757,6 +769,10 @@
     "markup": "<met project max-width=\"720\" background=\"accent-soft\" radius=\"md\">\nA shell capped at 720 px on an accent-tinted background.\n</met>"
   },
   {
+    "id": "example:project:figure-defaults",
+    "markup": "<met project preset=\"report\" figure-defaults='{\"captionAlign\":\"justify\",\"captionTextWrap\":\"pretty\",\"lightbox\":true}'>\nThe two panels share one caption style.\n\n<met figure src=\"samples/radar-1.svg\" alt=\"Radar reflectivity\" title=\"Figure 1\" width=\"420\" caption=\"Reflectivity during the passage of a cold front, with the melting layer visible as a band of enhanced values near 1.8 km height.\">\n\n<met figure src=\"samples/radar-3.svg\" alt=\"Specific differential phase\" title=\"Figure 2\" width=\"420\" caption-align=\"center\" caption=\"This caption is centered.\">\n</met>"
+  },
+  {
     "id": "example:project:glass",
     "markup": "<met project variant=\"glass\" layout=\"box\" padding=\"lg\" width=\"reading\">\n===== Field site =====\nThe frosted card lets a page background show through while keeping text legible.\n</met>"
   },
@@ -774,11 +790,27 @@
   },
   {
     "id": "example:project:production-page",
-    "markup": "<met project preset=\"page\" program=\"SPP 2115 PROM\" funder=\"Deutsche Forschungsgemeinschaft (DFG)\" start-date=\"2019\" keywords=\"polarimetric radar, precipitation, hydrometeors\">\n<met project-header>\n===== A seamless column of precipitation processes (HydroColumn) =====\nProject by \\\\\n**Deutscher Wetterdienst (DWD), Phase 2**\n\nDWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n\n<met tabs>\n<met tab id=\"abstract\" label=\"Abstract\" icon=\"document\">\nPrecipitation processes in a seamless column, from the cloud to the ground, observed with polarimetric radar and in-situ instruments.\n</met>\n<met tab id=\"2023\" label=\"2023\" icon=\"calendar\">\nIn 2023 the retrieval was extended to the full radar network.\n</met>\n<met tab id=\"2022\" label=\"2022\" icon=\"calendar\">\nThe first year of the second phase.\n</met>\n</met>\n</met>"
+    "markup": "<met project preset=\"report\" program=\"SPP 2115 PROM\" funder=\"Deutsche Forschungsgemeinschaft (DFG)\" start-date=\"2019\" keywords=\"polarimetric radar, precipitation, hydrometeors\">\n<met project-header>\n===== A seamless column of precipitation processes (HydroColumn) =====\nProject by \\\\\n**Deutscher Wetterdienst (DWD), Phase 2**\n\nDWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n\n<met tabs>\n<met tab id=\"abstract\" label=\"Abstract\" icon=\"document\">\nPrecipitation processes in a seamless column, from the cloud to the ground, observed with polarimetric radar and in-situ instruments.\n</met>\n<met tab id=\"2023\" label=\"2023\" icon=\"calendar\">\nIn 2023 the retrieval was extended to the full radar network.\n</met>\n<met tab id=\"2022\" label=\"2022\" icon=\"calendar\">\nThe first year of the second phase.\n</met>\n</met>\n</met>"
   },
   {
     "id": "example:project:quick-start",
-    "markup": "<met project width=\"reading\">\n===== Project title =====\nIntro paragraph for the project.\n</met>"
+    "markup": "<met project preset=\"report\">\n<met project-header>\n===== Project title =====\nProject based at **University of Leipzig**\n</met>\n<met tabs>\n<met tab id=\"abstract\" label=\"Abstract\">\nWhat the project is about.\n</met>\n<met tab id=\"report\" label=\"Report 2026\">\nWhat was found.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:project:report",
+    "markup": "<met project preset=\"report\">\n\n<met project-header>\n<met text as=\"h2\">Orography-influenced riming and secondary ice production (CORSIPP)</met>\nProject based at \\\\\n**University of Leipzig, Phase 2**\n\nUniversity of Leipzig: Anton Kötsche (PhD Student), Heike Kalesse-Los (PI) and Maximilian Maahn (PI)\n</met>\n\n<met tabs>\n<met tab id=\"final-report\" label=\"Final report\">\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions <met cite ref=\"kotsche-2026\">. CORSIPP aims to answer the following questions:\n  * Which processes influence snowfall formation and snowfall rates in complex terrain?\n  * Which microphysical processes dominate precipitation formation?\n\n=== Observations ===\nEvery particle was imaged by a video in situ snowfall sensor <met cite ref=\"maahn-2024\" prenote=\"VISSS,\">.\n\n<met figure src=\"samples/satellite-view.svg\" alt=\"Experiment site\" title=\"Figure 1\" caption=\"The main experiment site in the Rocky Mountains.\" width=\"640\">\n\n<met bibliography>\n  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].\n  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].\n</met>\n</met>\n<met tab id=\"report-2023\" label=\"2023\">\nIn the first project year, in-situ measurements were performed at the primary field site.\n</met>\n</met>\n\n</met>"
+  },
+  {
+    "id": "example:project:report-long-form",
+    "markup": "<met project preset=\"page\">\n\n<met project-header>\n<met text as=\"h2\">Orography-influenced riming and secondary ice production (CORSIPP)</met>\n<met project-section label=\"Byline\">\nProject based at \\\\\n**University of Leipzig, Phase 2**\n\nUniversity of Leipzig: Anton Kötsche (PhD Student), Heike Kalesse-Los (PI) and Maximilian Maahn (PI)\n</met>\n</met>\n\n<met tabs active=\"long-final-report\" variant=\"legacy\">\n<met tab id=\"long-final-report\" label=\"Final report\">\n<met project-body justify>\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions <met cite ref=\"long-kotsche-2026\" text=\"(Kötsche et al., 2026)\">. CORSIPP aims to answer the following questions:\n  * Which processes influence snowfall formation and snowfall rates in complex terrain?\n  * Which microphysical processes dominate precipitation formation?\n\n=== Observations ===\nEvery particle was imaged by a video in situ snowfall sensor <met cite ref=\"long-maahn-2024\" prenote=\"VISSS,\">.\n\n<met figure src=\"samples/satellite-view.svg\" alt=\"Experiment site\" title=\"Figure 1\" caption=\"The main experiment site in the Rocky Mountains.\" width=\"640\">\n</met>\n<met project-references>\n<met bibliography label=\"References\" variant=\"legacy\" heading-level=\"4\" density=\"comfortable\">\n<met reference id=\"long-kotsche-2026\" doi=\"10.5194/acp-26-3277-2026\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297.\n</met>\n<met reference id=\"long-maahn-2024\" doi=\"10.5194/amt-17-899-2024\">\nMaahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919.\n</met>\n</met>\n</met>\n</met>\n<met tab id=\"long-report-2023\" label=\"2023\">\n<met project-body justify>\nIn the first project year, in-situ measurements were performed at the primary field site.\n</met>\n</met>\n</met>\n\n</met>"
+  },
+  {
+    "id": "example:project:report-own-section",
+    "markup": "<met project preset=\"report\">\n<met tabs>\n<met tab id=\"own-report\" label=\"Report\">\nThis tab is plain text, so it is wrapped for you.\n</met>\n<met tab id=\"own-findings\" label=\"Key findings\">\n<met project-section kind=\"summary\" heading=\"Key findings\" surface=\"card\">\n  * Riming efficiency correlates strongly with sub-cloud relative humidity.\n  * Aggregate density estimates improved by 30%.\n</met>\n<met project-body>\nThis body is not justified.\n</met>\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:project:report-plain",
+    "markup": "<met project preset=\"report-plain\">\n<met project-header>\n===== Quantitative precipitation estimation (QPE) =====\nLead: **University of Bonn**\n</met>\n<met tabs>\n<met tab id=\"plain-overview\" label=\"Overview\">\nPhysics-based precipitation estimation using polarimetric radars and commercial microwave links.\n</met>\n<met tab id=\"plain-results\" label=\"Results\">\nAttenuation correction improved the estimates in heavy rain.\n</met>\n</met>\n</met>"
   },
   {
     "id": "example:project:sections",
@@ -1045,6 +1077,10 @@
     "markup": "<met seo name=\"Research programme name\" logo=\"programme-logo.png\" image=\"field-campaign.jpg\" social-image=\"social-card.jpg\" social-image-alt=\"Radar observatory above a snow-covered field site\" same-as=\"https://example.org/programme\">"
   },
   {
+    "id": "example:slide:caption-attribute",
+    "markup": "<met slider label=\"Attribute captions\">\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite image\" title=\"Infrared composite\" caption=\"Cloud bands wrapping into the centre.\"></met>\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"00 UTC surface analysis\" caption=\"A deepening low.\"></met>\n</met>"
+  },
+  {
     "id": "example:slide:in-slider",
     "markup": "<met slider label=\"Slide demo\">\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"00Z surface analysis\" href=\"https://example.org/case-study\" action-label=\"Open the case study\">A deepening low with a <strong>tightening</strong> pressure gradient.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite\" title=\"Second slide\">Context slide.</met>\n</met>"
   },
@@ -1170,7 +1206,7 @@
   },
   {
     "id": "example:table:sticky",
-    "markup": "<met table\n    title=\"Table 1.\"\n    caption=\"Peak discharge $Q_\\mathrm{peak}$ and its relative error for the six evaluated events (a)–(f).<br>Relative error is $|Q_\\mathrm{sim}-Q_\\mathrm{obs}|/Q_\\mathrm{obs}\\times 100$, where the observed peak comes from the gauge record.<br>DA: data assimilation; OL: open loop.\"\n    column-align=\"left right right right right right right right right right right right right\"\n    responsive=\"scroll\"\n    sticky-column\n    sticky-header\n    max-height=\"260\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\" rowspan=\"2\">Scenario</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"6\">$Q_{\\mathrm{peak}}\\;(\\mathrm{m}^{3}\\,\\mathrm{s}^{-1})$</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"6\">Relative error (%)</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"col\">(a)</met>\n      <met table-cell header scope=\"col\">(b)</met>\n      <met table-cell header scope=\"col\">(c)</met>\n      <met table-cell header scope=\"col\">(d)</met>\n      <met table-cell header scope=\"col\">(e)</met>\n      <met table-cell header scope=\"col\">(f)</met>\n      <met table-cell header scope=\"col\">(a)</met>\n      <met table-cell header scope=\"col\">(b)</met>\n      <met table-cell header scope=\"col\">(c)</met>\n      <met table-cell header scope=\"col\">(d)</met>\n      <met table-cell header scope=\"col\">(e)</met>\n      <met table-cell header scope=\"col\">(f)</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell header scope=\"row\">Sentinel-1 DA</met>\n      <met table-cell>969</met>\n      <met table-cell>122</met>\n      <met table-cell>425</met>\n      <met table-cell>125</met>\n      <met table-cell>420</met>\n      <met table-cell>300</met>\n      <met table-cell>3.1</met>\n      <met table-cell>39</met>\n      <met table-cell>29</met>\n      <met table-cell>8.3</met>\n      <met table-cell>30</met>\n      <met table-cell>43</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">ESA CCI DA</met>\n      <met table-cell>1015</met>\n      <met table-cell>142</met>\n      <met table-cell>460</met>\n      <met table-cell>130</met>\n      <met table-cell>450</met>\n      <met table-cell>320</met>\n      <met table-cell>1.5</met>\n      <met table-cell>29</met>\n      <met table-cell>23</met>\n      <met table-cell>4.1</met>\n      <met table-cell>25</met>\n      <met table-cell>39</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">ParFlow/CLM-OL</met>\n      <met table-cell>949</met>\n      <met table-cell>77</met>\n      <met table-cell>392</met>\n      <met table-cell>76</met>\n      <met table-cell>380</met>\n      <met table-cell>225</met>\n      <met table-cell>5.1</met>\n      <met table-cell>61</met>\n      <met table-cell>34</met>\n      <met table-cell>36</met>\n      <met table-cell>36</met>\n      <met table-cell>51</met>\n    </met>\n  </met>\n</met>"
+    "markup": "<met table\n    title=\"Table 1.\"\n    caption=\"Peak discharge $Q_\\mathrm{peak}$ and its relative error for the six evaluated events (a)–(f).<br>Relative error is $|Q_\\mathrm{sim}-Q_\\mathrm{obs}|/Q_\\mathrm{obs}\\times 100$, where the observed peak comes from the gauge record.<br>DA: data assimilation; OL: open loop.\"\n    column-align=\"left right right right right right right right right right right right right\"\n    responsive=\"scroll\"\n    sticky-column\n    sticky-header\n    max-height=\"170\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\" rowspan=\"2\">Scenario</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"6\">$Q_{\\mathrm{peak}}\\;(\\mathrm{m}^{3}\\,\\mathrm{s}^{-1})$</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"6\">Relative error (%)</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"col\">(a)</met>\n      <met table-cell header scope=\"col\">(b)</met>\n      <met table-cell header scope=\"col\">(c)</met>\n      <met table-cell header scope=\"col\">(d)</met>\n      <met table-cell header scope=\"col\">(e)</met>\n      <met table-cell header scope=\"col\">(f)</met>\n      <met table-cell header scope=\"col\">(a)</met>\n      <met table-cell header scope=\"col\">(b)</met>\n      <met table-cell header scope=\"col\">(c)</met>\n      <met table-cell header scope=\"col\">(d)</met>\n      <met table-cell header scope=\"col\">(e)</met>\n      <met table-cell header scope=\"col\">(f)</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell header scope=\"row\">Sentinel-1 DA</met>\n      <met table-cell>969</met>\n      <met table-cell>122</met>\n      <met table-cell>425</met>\n      <met table-cell>125</met>\n      <met table-cell>420</met>\n      <met table-cell>300</met>\n      <met table-cell>3.1</met>\n      <met table-cell>39</met>\n      <met table-cell>29</met>\n      <met table-cell>8.3</met>\n      <met table-cell>30</met>\n      <met table-cell>43</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">ESA CCI DA</met>\n      <met table-cell>1015</met>\n      <met table-cell>142</met>\n      <met table-cell>460</met>\n      <met table-cell>130</met>\n      <met table-cell>450</met>\n      <met table-cell>320</met>\n      <met table-cell>1.5</met>\n      <met table-cell>29</met>\n      <met table-cell>23</met>\n      <met table-cell>4.1</met>\n      <met table-cell>25</met>\n      <met table-cell>39</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">ParFlow/CLM-OL</met>\n      <met table-cell>949</met>\n      <met table-cell>77</met>\n      <met table-cell>392</met>\n      <met table-cell>76</met>\n      <met table-cell>380</met>\n      <met table-cell>225</met>\n      <met table-cell>5.1</met>\n      <met table-cell>61</met>\n      <met table-cell>34</met>\n      <met table-cell>36</met>\n      <met table-cell>36</met>\n      <met table-cell>51</met>\n    </met>\n  </met>\n</met>"
   },
   {
     "id": "example:table:styled-cells",
@@ -1225,6 +1261,10 @@
     "markup": "<met tabs label=\"Project sections\" variant=\"segmented\">\n<met tab id=\"ic-abstract\" label=\"Abstract\" icon=\"document\">\nWhat the project is about.\n</met>\n<met tab id=\"ic-results\" label=\"Results\" icon=\"chart\">\nKey results.\n</met>\n<met tab id=\"ic-data\" label=\"Data\" icon=\"data\">\nPublished datasets.\n</met>\n<met tab id=\"ic-team\" label=\"Team\" icon=\"people\">\nWho works on it.\n</met>\n</met>"
   },
   {
+    "id": "example:tabs:long-report",
+    "markup": "<met tabs label=\"Final report\">\n<met tab id=\"stk-report\" label=\"Report\">\n==== 1. Introduction ====\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. The processes that turn cloud droplets into falling snow remain poorly constrained by observations.\n\n==== 2. Methods ====\nPolarimetric radar variables like the specific differential phase reveal fingerprints of dendritic growth. A video in situ snowfall sensor next to the radar images every particle that reaches the ground.\n\n==== 3. Results ====\nRiming rates differ systematically between synoptic regimes and are linked to orographic lifting. Splinters produced by fragmentation were found most often between −15 °C and −20 °C.\n\nThe strongest signals followed the passage of cold fronts, when turbulence near the ridge kept supercooled droplets aloft for longer.\n\n==== 4. Conclusions ====\nCombining in-situ imaging with radar retrievals closes the observational gap in complex terrain, and gives the retrieval a measured particle shape instead of an assumed one.\n</met>\n<met tab id=\"stk-data\" label=\"Data\">\nAll profiles are published with quality flags for each of the two winter seasons.\n</met>\n<met tab id=\"stk-appendix\" label=\"Appendix\">\nInstrument calibration details.\n</met>\n</met>"
+  },
+  {
     "id": "example:tabs:overflow-menu",
     "markup": "<met tabs label=\"Campaign years\" overflow=\"menu\">\n<met tab id=\"om-2019\" label=\"Campaign 2019\">\nFirst deployment.\n</met>\n<met tab id=\"om-2020\" label=\"Campaign 2020\">\nInstrument upgrade.\n</met>\n<met tab id=\"om-2021\" label=\"Campaign 2021\">\nSecond winter season.\n</met>\n<met tab id=\"om-2022\" label=\"Campaign 2022\">\nJoint campaign.\n</met>\n<met tab id=\"om-2023\" label=\"Campaign 2023\">\nSynthesis.\n</met>\n<met tab id=\"om-2024\" label=\"Campaign 2024\">\nFinal analyses.\n</met>\n</met>"
   },
@@ -1249,16 +1289,16 @@
     "markup": "<met tabs label=\"Data products\" variant=\"segmented\" align=\"center\">\n<met tab id=\"seg-level1\" label=\"Level 1\">\nCalibrated radar moments at native resolution.\n</met>\n<met tab id=\"seg-level2\" label=\"Level 2\">\nHydrometeor classification and riming fraction.\n</met>\n<met tab id=\"seg-level3\" label=\"Level 3\">\nGridded, quality-controlled seasonal composites.\n</met>\n</met>"
   },
   {
+    "id": "example:tabs:short-label",
+    "markup": "<met tabs label=\"Subprojects\">\n<met tab id=\"sl-qpe\" label=\"P1: Precipitation estimation\" short-label=\"P1\">\nQuantitative precipitation estimation with polarimetric radars.\n</met>\n<met tab id=\"sl-qpn\" label=\"P2: Nowcasting\" short-label=\"P2\">\nObject-based nowcasting.\n</met>\n<met tab id=\"sl-qpf\" label=\"P3: Forecasting\" short-label=\"P3\">\nAssimilation of polarimetric information.\n</met>\n<met tab id=\"sl-ffp\" label=\"P4: Flash floods\" short-label=\"P4\">\nHydrological modelling.\n</met>\n</met>"
+  },
+  {
     "id": "example:tabs:solid-accent",
     "markup": "<met tabs label=\"Campaign sites\" variant=\"solid\" accent=\"#0f766e\">\n<met tab id=\"sol-alps\" label=\"Alps\">\nSchneefernerhaus, 2650 m above sea level.\n</met>\n<met tab id=\"sol-rockies\" label=\"Rocky Mountains\">\nGothic, Colorado, in the East River watershed.\n</met>\n<met tab id=\"sol-arctic\" label=\"Arctic\">\nNy-Ålesund, Svalbard.\n</met>\n</met>"
   },
   {
-    "id": "example:tabs:sticky",
-    "markup": "<met tabs label=\"Final report\">\n<met tab id=\"stk-report\" label=\"Report\">\n==== 1. Introduction ====\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions.\n\n==== 2. Methods ====\nPolarimetric radar variables like the specific differential phase reveal fingerprints of dendritic growth.\n\n==== 3. Results ====\nRiming rates differ systematically between synoptic regimes and are linked to orographic lifting.\n\n==== 4. Conclusions ====\nCombining in-situ imaging with radar retrievals closes the observational gap in complex terrain.\n</met>\n<met tab id=\"stk-appendix\" label=\"Appendix\">\nInstrument calibration details.\n</met>\n</met>"
-  },
-  {
     "id": "example:tabs:sticky-none",
-    "markup": "<met tabs label=\"Short notes\" sticky=\"none\" variant=\"underline\">\n<met tab id=\"sn-a\" label=\"Summary\">\nA short panel that never needs the strip pinned.\n</met>\n<met tab id=\"sn-b\" label=\"Data\">\nAnother short panel.\n</met>\n</met>"
+    "markup": "<met tabs sticky=\"none\" label=\"Final report\">\n<met tab id=\"nst-report\" label=\"Report\">\n==== 1. Introduction ====\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. The processes that turn cloud droplets into falling snow remain poorly constrained by observations.\n\n==== 2. Methods ====\nPolarimetric radar variables like the specific differential phase reveal fingerprints of dendritic growth. A video in situ snowfall sensor next to the radar images every particle that reaches the ground.\n\n==== 3. Results ====\nRiming rates differ systematically between synoptic regimes and are linked to orographic lifting. Splinters produced by fragmentation were found most often between −15 °C and −20 °C.\n\nThe strongest signals followed the passage of cold fronts, when turbulence near the ridge kept supercooled droplets aloft for longer.\n\n==== 4. Conclusions ====\nCombining in-situ imaging with radar retrievals closes the observational gap in complex terrain, and gives the retrieval a measured particle shape instead of an assumed one.\n</met>\n<met tab id=\"nst-data\" label=\"Data\">\nAll profiles are published with quality flags for each of the two winter seasons.\n</met>\n<met tab id=\"nst-appendix\" label=\"Appendix\">\nInstrument calibration details.\n</met>\n</met>"
   },
   {
     "id": "example:tabs:transition-blur",
@@ -1483,8 +1523,28 @@
     "expect": "unsupported"
   },
   {
+    "id": "project-figure-defaults",
+    "markup": "<met project figure-defaults='{\"captionAlign\":\"justify\",\"background\":\"white\",\"src\":\"x.png\"}'>\n<met figure src=\"a.png\" caption=\"A\">\n\n<met figure src=\"b.png\" caption=\"B\" background=\"none\">\n\n<met figure-grid columns=\"2\" figure-defaults='{\"background\":\"none\"}' caption=\"Grid\">\n<met figure src=\"c.png\" caption=\"C\">\n<met figure src=\"d.png\" caption=\"D\">\n</met>\n</met>"
+  },
+  {
     "id": "project-flow",
     "markup": "<met project layout=\"article\" width=\"reading\">\n===== Overview =====\nIntro paragraph.\n\n==== Details ====\nMore.\n</met>"
+  },
+  {
+    "id": "project-report",
+    "markup": "<met project preset=\"report\">\n<met project-header>\n<met text as=\"h2\">Title</met>\nProject based at \\\\ **DWD** \\\\ Jane Doe (PI)\n</met>\n<met tabs>\n<met tab id=\"r26\" label=\"Final report 2026\">\nSnow riming <met cite ref=\"koetsche-2025\"> and <met cite ref=\"kotsche-2025\" mode=\"narrative\">.\n\n=== Methods ===\nDrops <met cite ref=\"von-terzi-2022 frech-seltmann-2017\" prenote=\"see\" postnote=\"p. 3\">.\n\n<met figure src=\"a.png\" caption=\"After <met cite ref='frech-2017'>.\">\n\n<met bibliography>\n  * Kötsche, A., and M. Maahn, 2025: Snow microphysics, Atmos. Chem. Phys., 25, 1-20\n  * Frech, M., and J. Seltmann, 2017: Radar calibration, Atmos. Meas. Tech., 10, 583-599\n  * von Terzi, L., J. Dias Neto, and D. Ori, 2022: Ice growth, Atmos. Chem. Phys., 22, 11795-11821\n</met>\n</met>\n<met tab id=\"r23\" label=\"Status 2023\">\nFirst part <met cite ref=\"frech-2017\">.\n\n<met bibliography>\n  * Frech, M., 2017: Another study, Meteorol. Z., 26, 1-9\n</met>\n\n== Second part ==\nMore, still <met cite ref=\"unknown-1999\">.\n\n<met bibliography label=\"More references\">\n  * Frech, M., 2017: A third study, Meteorol. Z., 26, 10-19\n  * Frech, M., and A. Weber, 2017: A fourth study, Meteorol. Z., 26, 20-29\n</met>\nClosing <met cite ref=\"frech-2017\"> and <met cite ref=\"frech-weber-2017\" collapse=\"none\">.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "project-report-no-tabs",
+    "markup": "<met project preset=\"report\" justify=\"false\">\n<met project-header>\n<met text as=\"h1\">Title</met>\n</met>\n\nText <met cite ref=\"ipcc-2021\">.\n\n<met bibliography variant=\"plain\">\n<met reference id=\"ar6\" authors=\"{IPCC}\" year=\"2021\" publication-title=\"AR6\">\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "project-report-own-sections",
+    "markup": "<met project preset=\"report\">\n<met project-header>\n<met text as=\"h2\">Title</met>\n<met project-section label=\"People\">\nJane Doe\n</met>\n</met>\n<met tabs variant=\"soft\">\n<met tab id=\"a\" label=\"A\">\nBefore.\n\n<met project-section kind=\"summary\">\nKey findings.\n</met>\n</met>\n<met tab id=\"b\" label=\"B\">\nWrapped.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "project-report-plain-wiki-heading",
+    "markup": "<met project preset=\"report-plain\" border=\"strong\">\n<met project-header>\n===== Title =====\nProject based at DWD\n</met>\n<met tabs>\n<met tab id=\"r26\" label=\"Final report 2026\">\nSnow riming <met cite ref=\"koetsche-2025\"> and <met cite ref=\"kotsche-2025\" mode=\"narrative\">.\n\n=== Methods ===\nDrops <met cite ref=\"von-terzi-2022 frech-seltmann-2017\" prenote=\"see\" postnote=\"p. 3\">.\n\n<met figure src=\"a.png\" caption=\"After <met cite ref='frech-2017'>.\">\n\n<met bibliography>\n  * Kötsche, A., and M. Maahn, 2025: Snow microphysics, Atmos. Chem. Phys., 25, 1-20\n  * Frech, M., and J. Seltmann, 2017: Radar calibration, Atmos. Meas. Tech., 10, 583-599\n  * von Terzi, L., J. Dias Neto, and D. Ori, 2022: Ice growth, Atmos. Chem. Phys., 22, 11795-11821\n</met>\n</met>\n<met tab id=\"r23\" label=\"Status 2023\">\nFirst part <met cite ref=\"frech-2017\">.\n\n<met bibliography>\n  * Frech, M., 2017: Another study, Meteorol. Z., 26, 1-9\n</met>\n\n== Second part ==\nMore, still <met cite ref=\"unknown-1999\">.\n\n<met bibliography label=\"More references\">\n  * Frech, M., 2017: A third study, Meteorol. Z., 26, 10-19\n  * Frech, M., and A. Weber, 2017: A fourth study, Meteorol. Z., 26, 20-29\n</met>\nClosing <met cite ref=\"frech-2017\"> and <met cite ref=\"frech-weber-2017\" collapse=\"none\">.\n</met>\n</met>\n</met>"
   },
   {
     "id": "smiley",

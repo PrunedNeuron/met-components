@@ -3281,6 +3281,116 @@ assertRenders(
     ['stray'],
 );
 
+echo "\n<met project preset=\"report\"> writes the structure authors used to write by hand (inc/project.php)\n";
+
+/** Rendered HTML with each tag's attributes in one order. */
+function sortedHtml(string $wikitext): string
+{
+    return normHtml(preg_replace_callback('/<([a-z][a-z0-9-]*)((?:\s+[a-z][a-z0-9-]*(?:="[^"]*")?)+)>/', static function (array $m): string {
+        preg_match_all('/[a-z][a-z0-9-]*(?:="[^"]*")?/', $m[2], $attrs);
+        sort($attrs[0]);
+        return '<' . $m[1] . ' ' . implode(' ', $attrs[0]) . '>';
+    }, renderWiki($wikitext)));
+}
+
+function assertSameRendering(string $label, string $short, string $long): void
+{
+    global $failures;
+    $a = sortedHtml($short);
+    $b = sortedHtml($long);
+    if ($a === $b) {
+        echo "  PASS  $label\n";
+        return;
+    }
+    $failures++;
+    $at = strspn($a ^ $b, "\0");
+    echo "  FAIL  $label\n        short: ..." . substr($a, max(0, $at - 80), 240) . "\n        long:  ..." . substr($b, max(0, $at - 80), 240) . "\n";
+}
+
+$reportList = "  * Doe, J., and A. Roe, 2020: A title. //J. Test//, 1, 1-2.\n";
+$reportBody = "Intro.\n\n=== Methods ===\nText.\n\n  * one\n  * two\n\n";
+$reportPage = static fn(string $attrs, string $header, string $tabs): string =>
+    "<met project $attrs>\n<met project-header>\n$header</met>\n$tabs</met>";
+$byHandList = '<met project-references><met bibliography label="References" variant="legacy" heading-level="4" density="comfortable">' . "\n$reportList</met>\n</met>\n";
+$byHandAttrs = 'preset="report" layout="box" width="wide" padding="md" border="none" background="surface"';
+assertSameRendering(
+    'a report page renders exactly as the same page with every section and attribute written out',
+    $reportPage(
+        'preset="report"',
+        "<met text as=\"h2\">Title</met>\nBased at \\\\ **DWD**\n",
+        "<met tabs>\n<met tab id=\"a\" label=\"A\">\n$reportBody<met bibliography>\n$reportList</met>\n== After ==\nMore.\n<met bibliography>\n$reportList</met>\n</met>\n<met tab id=\"b\" label=\"B\">\nOnly prose.\n</met>\n</met>\n",
+    ),
+    $reportPage(
+        $byHandAttrs,
+        "<met text as=\"h2\">Title</met>\n<met project-section label=\"Byline\">\nBased at \\\\ **DWD**\n</met>\n",
+        "<met tabs variant=\"legacy\">\n<met tab id=\"a\" label=\"A\">\n<met project-body justify>\n$reportBody</met>\n$byHandList<met project-body justify>\n== After ==\nMore.\n</met>\n$byHandList</met>\n<met tab id=\"b\" label=\"B\">\n<met project-body justify>\nOnly prose.\n</met>\n</met>\n</met>\n",
+    ),
+);
+assertSameRendering(
+    'what the author writes wins: own attributes, and a tab or header with a section of its own',
+    $reportPage(
+        'preset="report" width="full"',
+        "<met text as=\"h2\">Title</met>\n<met project-section label=\"People\">\nDoe\n</met>\n",
+        "<met tabs variant=\"soft\">\n<met tab id=\"a\" label=\"A\">\nBare.\n<met project-section kind=\"summary\">\nFindings.\n</met>\n</met>\n</met>\n",
+    ),
+    $reportPage(
+        'preset="report" width="full" layout="box" padding="md" border="none" background="surface"',
+        "<met text as=\"h2\">Title</met>\n<met project-section label=\"People\">\nDoe\n</met>\n",
+        "<met tabs variant=\"soft\">\n<met tab id=\"a\" label=\"A\">\nBare.\n<met project-section kind=\"summary\">\nFindings.\n</met>\n</met>\n</met>\n",
+    ),
+);
+assertRenders(
+    'preset="page" still adds no sections',
+    "<met project preset=\"page\">\n<met tabs>\n<met tab id=\"a\" label=\"A\">\nText.\n<met bibliography>\n$reportList</met>\n</met>\n</met>\n</met>",
+    '<met-bibliography>',
+    ['met-project-body', 'met-project-references', 'variant="legacy"'],
+);
+assertRenders(
+    'an unclosed report tab still renders its text',
+    "Before.\n\n<met project preset=\"report\">\n<met tabs>\n<met tab id=\"a\" label=\"A\">\nUnclosed text.",
+    'Unclosed text.',
+    [],
+);
+assertRenders(
+    'a report without tabs is one body, tables and all',
+    "<met project preset=\"report\">\nText.\n\n| cell | cell |\n\nMore.\n</met>",
+    '<met-project-body justify="true">',
+    ['</met-project-body><met-project-body'],
+);
+
+echo "\nCitations by author and year (inc/citation.php)\n";
+$twoFrech = "<met bibliography>\n  * Frech, M., 2017: One title. //J. Test//, 1, 1-2.\n  * Frech, M., and T. Seltmann, 2017: Two title. //J. Test//, 2, 3-4.\n</met>";
+assertRenders(
+    'two different works for one key: the key stays, with a comment naming the remedy',
+    "<met cite ref=\"frech-2017\">.\n\n$twoFrech",
+    '<met-cite ref="frech-2017"><a slot="met-fallback" href="#frech-2017">frech-2017</a></met-cite><!-- met-components: "met cite": the author and year match more than one reference',
+    [],
+);
+assertRenders(
+    'the second author settles it',
+    "<met cite ref=\"frech-seltmann-2017\">.\n\n$twoFrech",
+    '>(Frech and Seltmann, 2017)</a></met-cite>',
+    ['met-components:'],
+);
+assertRenders(
+    'a key is found from inside a footnote',
+    "Text((<met cite ref=\"frech-seltmann-2017\">)).\n\n$twoFrech",
+    '(Frech and Seltmann, 2017)',
+    ['ref="frech-seltmann-2017"'],
+);
+assertRenders(
+    'an authored label keeps its words and still reaches the entry',
+    "<met cite ref=\"frech-seltmann-2017\" text=\"their study\">.\n\n$twoFrech",
+    '>their study</a></met-cite>',
+    ['#frech-seltmann-2017'],
+);
+assertRenders(
+    'an umlaut or either transliteration names the same author',
+    "<met cite ref=\"Kötsche-2025\"> <met cite ref=\"koetsche-2025\"> <met cite ref=\"kotsche-2025\">\n\n<met bibliography>\n  * Kötsche, A., 2025: A title. //J. Test//, 1, 1-2.\n</met>",
+    '(Kötsche, 2025)',
+    ['ref="Kötsche', 'ref="koetsche', 'ref="kotsche'],
+);
+
 // Golden file: the exact P4 markup the browser tests load, kept in sync
 // with the plugin by this very comparison (set MET_UPDATE_GOLDEN=1 to
 // rewrite it after an intentional change).

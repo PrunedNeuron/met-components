@@ -1,6 +1,6 @@
 import {
-  PROJECT_PRESETS,
   projectContract,
+  projectPreset,
 } from "../../contracts/project.contract";
 import { defineMetLightElement } from "../../custom-elements/defineMetLightElement";
 import { toMaxWidth } from "../../shared/cssLength";
@@ -34,15 +34,13 @@ function parseMaxWidth(raw: string | null): number | string | undefined {
 /**
  * Expands `preset` into its attributes for raw-HTML authoring (DokuWiki
  * pages arrive already expanded by the server) - only attributes the
- * author didn't set, so an explicit prop always wins.
+ * author didn't set, so an explicit prop always wins. The sections and
+ * child defaults of the `report` presets are the server's alone.
  */
 function expandPreset(host: HTMLElement): void {
-  const preset =
-    PROJECT_PRESETS[
-      host.getAttribute("preset") as keyof typeof PROJECT_PRESETS
-    ];
+  const preset = projectPreset(host.getAttribute("preset"));
   if (!preset) return;
-  for (const [name, value] of Object.entries(preset)) {
+  for (const [name, value] of Object.entries(preset.attributes)) {
     if (!host.hasAttribute(name)) host.setAttribute(name, value);
   }
 }

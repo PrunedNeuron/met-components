@@ -1,4 +1,4 @@
-import { PROJECT_PRESETS } from "../../../contracts/project.contract";
+import { projectPreset } from "../../../contracts/project.contract";
 import { tabsContract } from "../../../contracts/tabs.contract";
 import {
   type ProfiledSetting,
@@ -22,6 +22,7 @@ import {
 } from "../../../shared/referenceEnhance";
 import {
   type LinkTarget,
+  type ReferenceMetadata,
   type ReferenceSegment,
   resolveAuthorConjunction,
   resolveAuthorStyle,
@@ -65,8 +66,10 @@ import { findDelimitedMath } from "../../../shared/mathDelimiters.mjs";
 import { isSafeSrcset, isSafeUrl } from "../../../shared/urlSafety";
 import { compareSortKeys, extractSortKey } from "../../card-grid/sortCards";
 import { boolAttr, hsc, parseAttrs } from "./attrs";
+import { type CompiledReference, resolveCitations } from "./citations";
 import {
   type ComponentInfo,
+  canonicalValue,
   componentInfo,
   INLINE_COMPONENT_NAMES,
   isStrictContainer,
@@ -87,6 +90,7 @@ import rules from "./dokuwikiTextRules.json";
 import { el, type HElement, type HNode, txt } from "./hast";
 import { type Diagnostic, parseDokuWiki } from "./parse";
 import { printDokuWiki } from "./printDokuWiki";
+import { applyProjectPresets } from "./projectStructure";
 
 export type CompileResult = {
   nodes: HNode[];
@@ -157,7 +161,7 @@ function safeAttrs(
   for (const [name, rawValue] of Object.entries(attrs)) {
     if (name.startsWith("on")) continue;
     const security = securityOf(component, name);
-    let value = rawValue;
+    let value = canonicalValue(component, name, rawValue);
     if (security === "image-url" && !isSafeUrl(value, true)) continue;
     if (security === "navigation-url" && !isSafeUrl(value, false)) continue;
     if (security === "srcset" && !isSafeSrcset(value)) continue;
@@ -1241,17 +1245,21 @@ class Compiler {
       const content = element
         ? semanticText(element, inner, n.attrs, (text) => this.sectionId(text))
         : (reference?.content ?? inner);
-      return [
-        el(
-          tag,
-          [
-            ...safeAttrs(n.name, expandPreset(n.name, n.attrs)),
-            ...(reference?.attrs ?? []),
-            ...(section?.attrs ?? []),
-          ],
-          [...children, ...content, ...(reference?.generated ?? [])],
-        ),
-      ];
+      const compiled = el(
+        tag,
+        [
+          ...safeAttrs(n.name, expandPreset(n.name, n.attrs)),
+          ...(reference?.attrs ?? []),
+          ...(section?.attrs ?? []),
+        ],
+        [...children, ...content, ...(reference?.generated ?? [])],
+      );
+      if (reference)
+        this.references.set(compiled, {
+          id: (n.attrs.id ?? "").trim(),
+          metadata: reference.metadata,
+        });
+      return [compiled];
     }
     if (mode === "cell" && body?.type === "phrasing") {
       const startedHere = this.pushScope(n.name, "phrasing", valid);
@@ -1280,6 +1288,8 @@ class Compiler {
     return [];
   }
 
+  /** Every compiled reference's resolved record, for the citations of it. */
+  references = new Map<HElement, CompiledReference>();
   /** Reference anchors already used on the page (component.php ingestBibliographyLists() $taken). */
   takenReferenceIds = new Set<string>();
   /** The next anchor suffix to try per base (component.php $nextSuffix). */
@@ -1602,6 +1612,7 @@ function referenceContent(
   attrs: [string, string][];
   generated: HNode[];
   content: readonly HNode[];
+  metadata: ReferenceMetadata;
 } {
   const result = referencePipeline(
     attrs,
@@ -1629,7 +1640,7 @@ function referenceContent(
           presentation.linkTarget,
         )
       : inner;
-  return { attrs: out, generated, content };
+  return { attrs: out, generated, content, metadata: result.record };
 }
 
 /** component.php enhanceReferenceHtml(), over compiled nodes. */
@@ -2555,12 +2566,18 @@ function authoredReferenceIds(doc: DocDocument | DocNode): string[] {
   return ids;
 }
 
-export function compile(doc: DocDocument | DocNode): CompileResult {
+export function compile(source: DocDocument | DocNode): CompileResult {
+  const doc = applyProjectPresets(source);
   const compiler = new Compiler();
   for (const id of authoredReferenceIds(doc))
     compiler.takenReferenceIds.add(id);
   const nodes =
     "blocks" in doc ? compiler.blocks(doc.blocks) : compiler.node(doc);
+  resolveCitations(nodes, compiler.takenReferenceIds, compiler.references, () =>
+    diagnosticComment(
+      '"met cite": the author and year match more than one reference here. Add the second author ("frech-seltmann-2017") or cite the reference\'s own id.',
+    ),
+  );
   presortCardGrids(nodes);
   finishSliders(nodes);
   prioritizeFirstImage(nodes);
@@ -2606,7 +2623,9 @@ function enumValue(
   const prop = nativeInfo(name).byAttribute.get(attribute);
   if (!prop) return null;
   const wanted =
-    value === undefined ? null : trimHtmlSpace(value).toLowerCase();
+    value === undefined
+      ? null
+      : canonicalValue(name, attribute, trimHtmlSpace(value).toLowerCase());
   const values = (prop.entry.values ?? []) as readonly string[];
   const match = values.find((v) => v.toLowerCase() === wanted);
   if (match !== undefined) return match;
@@ -2859,13 +2878,11 @@ function expandPreset(
   name: string,
   attrs: Record<string, string>,
 ): Record<string, string> {
-  if (name !== "project") return attrs;
-  const preset =
-    PROJECT_PRESETS[attrs.preset as keyof typeof PROJECT_PRESETS] ?? null;
+  const preset = name === "project" ? projectPreset(attrs.preset) : undefined;
   if (!preset) return attrs;
   // Authored attributes first, then the preset's missing ones - PHP order.
   const expanded = { ...attrs };
-  for (const [key, value] of Object.entries(preset)) {
+  for (const [key, value] of Object.entries(preset.attributes)) {
     if (!(key in expanded)) expanded[key] = value;
   }
   return expanded;

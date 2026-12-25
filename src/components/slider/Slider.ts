@@ -10,11 +10,7 @@ export const SLIDER_VARIANTS = [
 export type SliderVariant = (typeof SLIDER_VARIANTS)[number];
 
 export type SliderPagination =
-  | "dots"
-  | "progress"
-  | "counter"
-  | "thumbs"
-  | "none";
+  "dots" | "progress" | "counter" | "thumbs" | "none";
 
 export type SliderProps = SchemaIdProps & {
   /** Stable identifier (the gallery's fragment link and JSON-LD node). */

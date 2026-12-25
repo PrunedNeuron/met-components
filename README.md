@@ -1,51 +1,50 @@
 # met-components
 
-A React + TypeScript component library, compiled to native Custom
-Elements, deployed as a static bundle into a DokuWiki plugin folder.
+Figures, sliders, tables, math, citations and project pages for DokuWiki,
+written in TypeScript, shipped as native custom elements in one DokuWiki
+plugin.
 
 This is a standalone repository: the repository root is the package root. SPP2115 and RealPEP are independent consumers of the complete DokuWiki plugin, not dependencies of this library. pnpm is the only supported package manager; `pnpm-lock.yaml` is authoritative. Run package commands from this root.
 
 ## Component reference
 
-**The component API reference (props, attributes, behavior) is auto-generated, not a hand-maintained markdown file.** [Storybook](https://storybook.js.org) reads the prop types and TSDoc comments directly from the TypeScript source (via `react-docgen-typescript`) and renders a live, interactive reference with real controls — it can't silently drift out of sync with the code the way a hand-written reference could.
+**[met-components.pages.dev](https://met-components.pages.dev/)** has every component with live examples, an editor and its props. To write a project page, start with its "Writing a project page" guide.
+
+The reference is generated from the component contracts (`src/contracts/*.contract.ts`), so change a prop's description there. Examples live in `src/components/docs/descriptors/`. See [Updating documentation](docs/DEVELOPER_GUIDE.md#4-updating-documentation).
 
 ```bash
 pnpm run storybook         # http://localhost:6006 — live, interactive reference
 pnpm run storybook:build   # static build -> storybook-static/
 ```
 
-To change what shows up there, edit the TSDoc comment (`/** ... */`) above the relevant prop in `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`/`shared/frameProps.ts`, or add a new example to that component's `*.stories.tsx` file. The Storybook "Introduction" page also carries the conceptual reference material that doesn't belong in a prop table (rich captions, the math engine config, responsive design, design tokens, `::part()`).
-
-The hosted reference lives at [met-components.pages.dev](https://met-components.pages.dev/) (Cloudflare Pages, rebuilt automatically on every branch push). CI builds the same Storybook for its browser tests.
+The site is rebuilt on every branch push (Cloudflare Pages). CI builds the same Storybook for its browser tests.
 
 ## Project documentation
 
-Everything else lives in [`docs/`](docs/) — start with whichever matches what you need:
-
-- **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** — start here if you (or a fresh LLM session) are picking this project up with no other context. What this project is, how it's built, and why it works the way it does — project description, architecture, technology choices, and the settled decisions behind past design calls. Read this for the "why."
-- **[`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md)** — the "how": every command for setup, the everyday dev loop, testing (unit/browser/PHP), updating documentation, design tokens, and the everyday release path.
-- **[`docs/RELEASING.md`](docs/RELEASING.md)** — the canonical, full release/versioning procedure: `main`/`next`, Changesets, SemVer, CI, tags, rollback, and the one-time bootstrap. Read this before changing production state.
-- **[`docs/DEPRECATIONS.md`](docs/DEPRECATIONS.md)** — props scheduled for eventual removal, and why.
-- **[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md)** — which DokuWiki/PHP versions and browser features this plugin actually depends on.
-- **[`docs/IMAGE_OPTIMIZATION.md`](docs/IMAGE_OPTIMIZATION.md)** — the DokuWiki plugin's automatic AVIF/WebP responsive images: markup, candidate and encoding policy, cache lifecycle, security, production requirements, settings and measured savings.
+| File | Read it for |
+| --- | --- |
+| [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | What this project is, how it is built and why. Start here. |
+| [`DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md) | Setup, development, tests, documentation, commands. |
+| [`RELEASING.md`](docs/RELEASING.md) | The full release procedure. Read it before changing production state. |
+| [`DEPRECATIONS.md`](docs/DEPRECATIONS.md) | Old prop names that will be removed one day. |
+| [`COMPATIBILITY.md`](docs/COMPATIBILITY.md) | DokuWiki, PHP and browser requirements. |
+| [`IMAGE_OPTIMIZATION.md`](docs/IMAGE_OPTIMIZATION.md) | Automatic AVIF/WebP images: policy, cache, security, settings. |
 
 Keep these current as work lands: `ARCHITECTURE.md` when an architectural
 decision changes, `DEVELOPER_GUIDE.md` when a command or workflow changes,
 `DEPRECATIONS.md` when a prop is renamed with a compatibility shim.
 Routine feature work doesn't need any of them updated.
 
-Quick orientation for anyone opening this repo cold:
+Where things are:
 
-- `src/components/*/*.tsx` — the actual React components
-- `src/components/*/*.element.ts` — registers each component as a custom
-  element (under both its canonical `met-*` tag and a legacy `wiki-*`
-  alias - see docs/ARCHITECTURE.md §8); adding a new component means adding
-  one of these, nothing else
-- `src/register.ts` — auto-discovers every `*.element.ts` file; you should
-  never need to edit this file
-- `dokuwiki-plugin/metcomponents/` — the entire deployable plugin;
+- `src/contracts/` - what each component is: tag, props, defaults, authoring
+- `src/components/` - the components and their documentation pages
+- `src/entries/` - one file per custom element, loaded when a page uses it
+- `dokuwiki-plugin/metcomponents/` - the entire deployable plugin;
   `pnpm run build` writes directly into `dokuwiki-plugin/metcomponents/dist/`
-- `docker/` — a disposable local DokuWiki for full-site testing
+- `docker/` - a local DokuWiki for testing with whole sites
+
+[Adding a new component](docs/DEVELOPER_GUIDE.md#adding-a-new-component) lists every step.
 
 ## Release model
 

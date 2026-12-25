@@ -33,26 +33,80 @@ import { CONTAINER_PADDINGS, CONTAINER_SHADOWS } from "./layout.shared";
  * `<met-project-header>` is an explicitly separate, not-yet-built
  * component.
  */
+/** Attributes a preset adds where the author set none (kebab-case names). */
+type PresetAttributes = Readonly<Record<string, string>>;
+
+/** A section the server writes around content the author left bare. */
+type PresetSection = Readonly<{ name: string; attributes: PresetAttributes }>;
+
+export type ProjectPreset = Readonly<{
+  /** The project's own attributes. */
+  attributes: PresetAttributes;
+  /** Sections added automatically - see `REPORT_STRUCTURE`. */
+  sections?: Readonly<Record<"body" | "references" | "byline", PresetSection>>;
+  /** Attributes for components anywhere inside the project, by name. */
+  defaults?: Readonly<Record<string, PresetAttributes>>;
+}>;
+
 /**
- * What each `preset` value stands for: the attributes it adds when the
- * author did not set them. Expanded on the server (component.php
- * expandPreset() - keep the two in sync), by the docs compiler and by the
- * element itself for raw-HTML authoring, so the page always carries
- * ordinary attributes every stylesheet already understands.
+ * What the `report` presets add on the server, so a report page holds only
+ * its text: in each tab (or in the project itself when it has no tabs) the
+ * prose becomes a `project-body` and a bibliography a `project-references`,
+ * and the header's lines after the title become its byline.
  */
-export const PROJECT_PRESETS: Readonly<
-  Record<"page" | "card" | "article", Readonly<Record<string, string>>>
-> = {
-  page: {
-    layout: "box",
-    width: "wide",
-    padding: "md",
-    border: "none",
-    background: "surface",
+const REPORT_STRUCTURE = {
+  sections: {
+    body: { name: "project-body", attributes: { justify: "true" } },
+    references: { name: "project-references", attributes: {} },
+    byline: { name: "project-section", attributes: { label: "Byline" } },
   },
-  card: { layout: "stack", variant: "card", padding: "md" },
-  article: {},
-};
+  defaults: {
+    tabs: { variant: "legacy" },
+    bibliography: {
+      label: "References",
+      variant: "legacy",
+      "heading-level": "4",
+      density: "comfortable",
+    },
+  },
+} as const satisfies Omit<ProjectPreset, "attributes">;
+
+const PAGE_ATTRIBUTES = {
+  layout: "box",
+  width: "wide",
+  padding: "md",
+  border: "none",
+  background: "surface",
+} as const;
+
+/**
+ * What each `preset` value stands for - the one definition. The manifest
+ * generator copies it for the server (inc/project.php), and the docs
+ * compiler and the element itself (raw-HTML authoring) read it here. Every
+ * value ends up as an ordinary attribute or component in the page, which
+ * stylesheets and scripts already understand.
+ */
+export const PROJECT_PRESETS = {
+  report: { attributes: PAGE_ATTRIBUTES, ...REPORT_STRUCTURE },
+  "report-plain": {
+    attributes: { layout: "box", variant: "plain" },
+    ...REPORT_STRUCTURE,
+  },
+  page: { attributes: PAGE_ATTRIBUTES },
+  card: { attributes: { layout: "stack", variant: "card", padding: "md" } },
+  article: { attributes: {} },
+} as const satisfies Readonly<Record<string, ProjectPreset>>;
+
+export type ProjectPresetName = keyof typeof PROJECT_PRESETS;
+
+/** The preset an attribute names, or undefined for an unknown one. */
+export function projectPreset(
+  name: string | null | undefined,
+): ProjectPreset | undefined {
+  return name && Object.hasOwn(PROJECT_PRESETS, name)
+    ? PROJECT_PRESETS[name as ProjectPresetName]
+    : undefined;
+}
 
 export const projectContract = defineComponentContract<ProjectProps>()({
   name: "project",
@@ -65,12 +119,21 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     preset: {
       attribute: "preset",
       kind: "enum",
-      values: ["page", "card", "article"],
+      values: ["report", "report-plain", "page", "card", "article"],
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        'A named combination of layout props, so a page doesn\'t repeat five attributes. `"page"` - the production project page: `layout="box" width="wide" padding="md" border="none" background="surface"`; `"card"` - a self-contained summary card: `layout="stack" variant="card" padding="md"`; `"article"` - the default scholarly article composition. Any prop set explicitly still wins. Expanded on the server into ordinary attributes, so every stylesheet sees exactly what an explicit page would.',
+        'A named starting point; any prop set explicitly still wins. `"report"` - a project report page that needs no further structure: the wide, padded box of `"page"`, and on the server the prose of each tab becomes a justified `<met project-body>`, each bibliography a `<met project-references>`, and the header lines after the title its byline, with `variant="legacy"` tabs and a "References" list. A tab or header in which you write a project section yourself is left exactly as written. `"report-plain"` - the same without the card surface (`layout="box" variant="plain"`). `"page"` - `layout="box" width="wide" padding="md" border="none" background="surface"` and nothing else; `"card"` - a self-contained summary card: `layout="stack" variant="card" padding="md"`; `"article"` - the default scholarly article composition.',
+    },
+    figureDefaults: {
+      attribute: "figure-defaults",
+      kind: "json",
+      configurableDefault: false,
+      inheritable: false,
+      security: "structured",
+      description:
+        'Defaults for every `<met figure>` in the project, as JSON - the same object `<met figure-grid figure-defaults>` takes: `{"captionAlign":"justify","background":"white"}`. A figure\'s own prop wins, then its grid\'s `figure-defaults`, then this. A grid\'s shared caption takes the `caption...` values too. Applied by the DokuWiki plugin; in raw HTML or React, set the props on the figures or grid.',
     },
     layout: {
       attribute: "layout",

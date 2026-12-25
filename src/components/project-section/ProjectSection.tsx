@@ -1,11 +1,6 @@
 import type { SchemaProps } from "../../contracts/structuredData.shared";
 export type ProjectSectionKind =
-  | "prose"
-  | "references"
-  | "summary"
-  | "notes"
-  | "aside"
-  | "appendix";
+  "prose" | "references" | "summary" | "notes" | "aside" | "appendix";
 
 export type ProjectSectionProps = SchemaProps & {
   /** What the section holds - sets its typography, semantics and defaults. */

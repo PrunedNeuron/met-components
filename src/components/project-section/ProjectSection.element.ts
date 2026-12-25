@@ -43,15 +43,49 @@ function effectiveKind(host: SectionHost): string {
   );
 }
 
-function ensureHeading(host: SectionHost): HTMLElement | null {
+type HeadingProps = { text: string; level: string };
+
+const headingProps = (host: SectionHost): HeadingProps => ({
+  text: host.heading?.trim() ?? "",
+  level: host.headingLevel ?? "3",
+});
+
+/**
+ * The section's heading element: the server's, or one built from the
+ * `heading` prop. `previous` holds the props the current heading already
+ * shows; a later change to `heading` or `heading-level` updates it in
+ * place, keeping its id (and so its deep links).
+ */
+function ensureHeading(
+  host: SectionHost,
+  previous: HeadingProps | null,
+): HTMLElement | null {
   let heading = host.querySelector<HTMLElement>(HEADING_SELECTOR);
-  const text = host.heading?.trim();
+  const { text, level } = headingProps(host);
   if (!heading && text) {
-    const level = host.headingLevel ?? "3";
     heading = document.createElement(`h${level}`);
     heading.setAttribute("data-met-section-heading", "");
     heading.textContent = text;
     host.prepend(heading);
+  } else if (heading && previous) {
+    if (text === "" && previous.text !== "") {
+      heading.remove();
+      return null;
+    }
+    if (text !== "" && text !== previous.text) {
+      const label =
+        heading.querySelector<HTMLElement>(`:scope > [${TOGGLE_ATTR}]`) ??
+        heading;
+      label.textContent = text;
+    }
+    if (level !== previous.level) {
+      const next = document.createElement(`h${level}`);
+      for (const { name, value } of heading.attributes)
+        next.setAttribute(name, value);
+      next.append(...heading.childNodes);
+      heading.replaceWith(next);
+      heading = next;
+    }
   }
   if (heading && !heading.id) heading.id = `met-section-${++uid}`;
   return heading;
@@ -59,22 +93,51 @@ function ensureHeading(host: SectionHost): HTMLElement | null {
 
 const SEMANTIC_ATTRS = ["role", "aria-label", "aria-labelledby"] as const;
 
+const generatedRole = (
+  host: SectionHost,
+  heading: HTMLElement | null,
+): string | null => {
+  if (effectiveKind(host) === "references") return "doc-bibliography";
+  return heading || host.label?.trim() ? "region" : null;
+};
+
 /**
- * `fixed`: the semantic attributes the section already carried before this
- * element first touched it - authored, or written by the server with the
- * same rules (syntax/flow.php `sectionSemantics`). Those are never removed
- * or overwritten; an authored name or role suppresses the generated one.
+ * The semantic attributes the author wrote: those the section carries
+ * before this element first touches it, except values the props produce
+ * anyway (the server writes those by the same rules, syntax/flow.php
+ * `sectionSemantics`), which keep following the props.
+ */
+function authoredSemantics(
+  host: SectionHost,
+  heading: HTMLElement | null,
+): Set<string> {
+  const generated: Record<string, string | null | undefined> = {
+    role: generatedRole(host, heading),
+    "aria-label": heading ? null : host.label?.trim(),
+    "aria-labelledby": heading?.id,
+  };
+  return new Set(
+    SEMANTIC_ATTRS.filter(
+      (name) =>
+        host.hasAttribute(name) && host.getAttribute(name) !== generated[name],
+    ),
+  );
+}
+
+/**
+ * `fixed`: the author's own semantic attributes (authoredSemantics), never
+ * removed or overwritten; an authored name or role suppresses the
+ * generated one.
  */
 function applySemantics(
   host: SectionHost,
   heading: HTMLElement | null,
   fixed: ReadonlySet<string>,
 ): void {
-  const references = effectiveKind(host) === "references";
   const label = host.label?.trim();
   if (!fixed.has("role")) {
-    if (references) host.setAttribute("role", "doc-bibliography");
-    else if (heading || label) host.setAttribute("role", "region");
+    const role = generatedRole(host, heading);
+    if (role) host.setAttribute("role", role);
     else host.removeAttribute("role");
   }
   if (fixed.has("aria-label") || fixed.has("aria-labelledby")) return;
@@ -171,6 +234,7 @@ function sectionBehavior(host: HTMLElement): LightElementBehavior {
   const section = host as SectionHost;
   let toggle: HTMLButtonElement | null = null;
   let fixedSemantics: Set<string> | null = null;
+  let shownHeading: HeadingProps | null = null;
 
   const setChildrenHidden = (heading: HTMLElement | null, hide: boolean) => {
     for (const child of contentChildren(section, heading)) {
@@ -207,10 +271,9 @@ function sectionBehavior(host: HTMLElement): LightElementBehavior {
   };
 
   const update = () => {
-    fixedSemantics ??= new Set(
-      SEMANTIC_ATTRS.filter((name) => section.hasAttribute(name)),
-    );
-    const heading = ensureHeading(section);
+    const heading = ensureHeading(section, shownHeading);
+    shownHeading = headingProps(section);
+    fixedSemantics ??= authoredSemantics(section, heading);
     applySemantics(section, heading, fixedSemantics);
     // The permalink follows the toggle: building the toggle moves every
     // heading child into the button, so take the link out first.

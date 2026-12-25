@@ -1,4 +1,6 @@
 import type { EntityMetadataProps } from "../../contracts/entityMetadata.shared";
+import type { ProjectPresetName } from "../../contracts/project.contract";
+import type { InheritableFigureDefaults } from "../figure-grid/figureDefaults.schema";
 
 export type ProjectProps = EntityMetadataProps & {
   /**
@@ -53,8 +55,10 @@ export type ProjectProps = EntityMetadataProps & {
   justifyMin?: "none" | "sm" | "md" | "lg";
   /** Narrow screens: `"auto"` (default) dissolves the card frame, `"always"` keeps it. */
   frame?: "auto" | "always";
-  /** Named combination of layout props (`"page"` = the production project page). */
-  preset?: "page" | "card" | "article";
+  /** Named starting point; `"report"` also structures the page's content (see the contract). */
+  preset?: ProjectPresetName;
+  /** Defaults for the project's figures; applied by the DokuWiki plugin. */
+  figureDefaults?: InheritableFigureDefaults;
   /** Emits the schema.org `ResearchProject` description (default on). */
   structuredData?: boolean;
 };

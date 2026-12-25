@@ -9,6 +9,31 @@ const RADAR = (i: 1 | 2 | 3 | 4 | 5 | 6) => sample(`radar-${i}.svg`);
 
 // --- Tabs -------------------------------------------------------------------
 
+// Long enough to scroll in a window of its own.
+const LONG_REPORT_TABS = `<met tabs label="Final report">
+<met tab id="stk-report" label="Report">
+==== 1. Introduction ====
+Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. The processes that turn cloud droplets into falling snow remain poorly constrained by observations.
+
+==== 2. Methods ====
+Polarimetric radar variables like the specific differential phase reveal fingerprints of dendritic growth. A video in situ snowfall sensor next to the radar images every particle that reaches the ground.
+
+==== 3. Results ====
+Riming rates differ systematically between synoptic regimes and are linked to orographic lifting. Splinters produced by fragmentation were found most often between −15 °C and −20 °C.
+
+The strongest signals followed the passage of cold fronts, when turbulence near the ridge kept supercooled droplets aloft for longer.
+
+==== 4. Conclusions ====
+Combining in-situ imaging with radar retrievals closes the observational gap in complex terrain, and gives the retrieval a measured particle shape instead of an assumed one.
+</met>
+<met tab id="stk-data" label="Data">
+All profiles are published with quality flags for each of the two winter seasons.
+</met>
+<met tab id="stk-appendix" label="Appendix">
+Instrument calibration details.
+</met>
+</met>`;
+
 const CORSIPP_TABS = `<met tabs label="CORSIPP project reports">
 <met tab id="abstract" label="Abstract">
 Snowfall plays an important role in the Earth's water cycle, yet the microphysical processes governing riming and aggregation remain poorly constrained by observations.
@@ -33,13 +58,25 @@ In the first project year, in-situ measurements were performed at the primary fi
 export const tabsDocs: ComponentDocDescriptor = {
   name: "tabs",
   title: "Tabs",
+  wide: true,
   category: "Layout & content",
   summary:
     "Organizes long page content - report years, methods and results - into accessible tab panels that stay a readable document without JavaScript.",
   related: ["tab", "project", "text"],
   controls: { accent: { type: "color" } },
+  shownIn: {
+    sticky: "long-report",
+    stickyVariant: "long-report",
+    scrollOnChange: "long-report",
+  },
   presets: [
     { id: "corsipp", title: "Project reports", markup: CORSIPP_TABS },
+    {
+      id: "long-report",
+      title: "Sticky (long report)",
+      window: { width: 760, height: 380, scroll: true },
+      markup: LONG_REPORT_TABS,
+    },
     {
       id: "segmented",
       title: "Segmented control",
@@ -222,24 +259,28 @@ Conference presentations and invited talks.
       id: "sticky",
       title: "Sticky navigation for long panels",
       description:
-        'The tabs stay reachable while a long panel is read - this is the default (`sticky="always"`): once the strip has scrolled away, a compact docked bar with the same tabs slides in below the site header (offset it with `--met-tabs-sticky-top`) and slides away when you scroll back up, at every viewport size. `sticky="auto"` docks every variant on viewports under 64rem and every variant but `legacy` on wider ones, never in a short viewport; `sticky="none"` never. Switching tabs from the dock brings the new panel\'s start into view (`scroll-on-change`).',
-      height: 360,
-      markup: `<met tabs label="Final report">
-<met tab id="stk-report" label="Report">
-==== 1. Introduction ====
-Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions.
-
-==== 2. Methods ====
-Polarimetric radar variables like the specific differential phase reveal fingerprints of dendritic growth.
-
-==== 3. Results ====
-Riming rates differ systematically between synoptic regimes and are linked to orographic lifting.
-
-==== 4. Conclusions ====
-Combining in-situ imaging with radar retrievals closes the observational gap in complex terrain.
+        'The tabs stay reachable while a long panel is read - this is the default (`sticky="always"`). Once the strip has scrolled away, a compact docked bar with the same tabs slides in below the site header and slides away again at the top. Press "Play scroll", or scroll the window yourself and switch tabs from the bar. "Edit in builder" lets you try `sticky`, `sticky-variant` and `scroll-on-change` on it.',
+      window: { width: 760, height: 380, scroll: true },
+      markup: LONG_REPORT_TABS,
+    },
+    {
+      id: "short-label",
+      title: "Shorter labels on a phone",
+      description:
+        "Below 640px of strip width a tab shows its `short-label`, so all four fit on this phone-sized window; without it the strip scrolls. Screen readers hear the full label either way.",
+      window: { width: 360, height: 220 },
+      markup: `<met tabs label="Subprojects">
+<met tab id="sl-qpe" label="P1: Precipitation estimation" short-label="P1">
+Quantitative precipitation estimation with polarimetric radars.
 </met>
-<met tab id="stk-appendix" label="Appendix">
-Instrument calibration details.
+<met tab id="sl-qpn" label="P2: Nowcasting" short-label="P2">
+Object-based nowcasting.
+</met>
+<met tab id="sl-qpf" label="P3: Forecasting" short-label="P3">
+Assimilation of polarimetric information.
+</met>
+<met tab id="sl-ffp" label="P4: Flash floods" short-label="P4">
+Hydrological modelling.
 </met>
 </met>`,
     },
@@ -247,15 +288,12 @@ Instrument calibration details.
       id: "sticky-none",
       title: "Not sticky",
       description:
-        '`sticky="none"` keeps the strip in the page flow - for short panels or tab sets nested inside another sticky layout.',
-      markup: `<met tabs label="Short notes" sticky="none" variant="underline">
-<met tab id="sn-a" label="Summary">
-A short panel that never needs the strip pinned.
-</met>
-<met tab id="sn-b" label="Data">
-Another short panel.
-</met>
-</met>`,
+        '`sticky="none"`: the strip scrolls away and no bar takes its place. For short panels, or tabs inside another sticky layout.',
+      window: { width: 760, height: 380, scroll: true },
+      markup: LONG_REPORT_TABS.replace(
+        "<met tabs ",
+        '<met tabs sticky="none" ',
+      ).replaceAll('id="stk-', 'id="nst-'),
     },
     {
       id: "overflow-menu",
@@ -354,6 +392,7 @@ Supercell season.
 export const tabDocs: ComponentDocDescriptor = {
   name: "tab",
   title: "Tab",
+  wide: true,
   category: "Layout & content",
   contextOf: "tabs",
   summary:
@@ -654,9 +693,11 @@ The project focuses on secondary ice production, especially in connection with r
 
 </met>`;
 
+const REPORT_REFERENCES = `  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].
+  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].`;
+
 const SECTION_REFERENCES_LIST = `<met project-references>
-  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].
-  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].
+${REPORT_REFERENCES}
 </met>`;
 
 const SECTION_REFERENCES_BIBLIOGRAPHY = `<met project-references>
@@ -673,6 +714,7 @@ Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introduc
 export const projectHeaderDocs: ComponentDocDescriptor = {
   name: "project-header",
   title: "Project header",
+  wide: true,
   category: "Layout & content",
   summary:
     "The title region of a project page - the heading, affiliation and people lines - kept start-aligned and readable at every screen size.",
@@ -759,7 +801,9 @@ Project based at **University of Leipzig**
 
 export const projectSectionDocs: ComponentDocDescriptor = {
   name: "project-section",
+  replacedBy: { label: "heading" },
   title: "Project section",
+  wide: true,
   category: "Layout & content",
   summary:
     "One section of a project page - prose, references, a summary, notes, an aside or an appendix - with an optional real heading, a surface, and collapsing that keeps every word findable and crawlable.",
@@ -839,7 +883,9 @@ The W-band radar operated at 94 GHz with a range resolution of 30 m.
 
 export const projectBodyDocs: ComponentDocDescriptor = {
   name: "project-body",
+  replacedBy: { label: "heading" },
   title: "Project body",
+  wide: true,
   category: "Layout & content",
   summary:
     "The prose region of a project page: any DokuWiki content, with smart justification that spares lists and captions and falls back to ragged text on phones.",
@@ -886,7 +932,9 @@ A justified paragraph followed by a justified list:
 
 export const projectReferencesDocs: ComponentDocDescriptor = {
   name: "project-references",
+  replacedBy: { label: "heading" },
   title: "Project references",
+  wide: true,
   category: "Layout & content",
   summary:
     "The reference list of a project page - a plain DokuWiki list or a bibliography, styled identically, never justified, with DOIs that wrap on phones.",
@@ -947,14 +995,100 @@ Polarimetric radars provide variables like the specific differential phase to de
 </met>
 </met>`;
 
+// The shape every report page needs: plain text, and nothing around it.
+const REPORT_PAGE = `<met project preset="report">
+
+<met project-header>
+<met text as="h2">Orography-influenced riming and secondary ice production (CORSIPP)</met>
+Project based at \\\\
+**University of Leipzig, Phase 2**
+
+University of Leipzig: Anton Kötsche (PhD Student), Heike Kalesse-Los (PI) and Maximilian Maahn (PI)
+</met>
+
+<met tabs>
+<met tab id="final-report" label="Final report">
+Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions <met cite ref="kotsche-2026">. CORSIPP aims to answer the following questions:
+  * Which processes influence snowfall formation and snowfall rates in complex terrain?
+  * Which microphysical processes dominate precipitation formation?
+
+=== Observations ===
+Every particle was imaged by a video in situ snowfall sensor <met cite ref="maahn-2024" prenote="VISSS,">.
+
+<met figure src="${SATELLITE}" alt="Experiment site" title="Figure 1" caption="The main experiment site in the Rocky Mountains." width="640">
+
+<met bibliography>
+${REPORT_REFERENCES}
+</met>
+</met>
+<met tab id="report-2023" label="2023">
+In the first project year, in-situ measurements were performed at the primary field site.
+</met>
+</met>
+
+</met>`;
+
+// The same page as it had to be written before the preset.
+const REPORT_PAGE_LONG = `<met project preset="page">
+
+<met project-header>
+<met text as="h2">Orography-influenced riming and secondary ice production (CORSIPP)</met>
+<met project-section label="Byline">
+Project based at \\\\
+**University of Leipzig, Phase 2**
+
+University of Leipzig: Anton Kötsche (PhD Student), Heike Kalesse-Los (PI) and Maximilian Maahn (PI)
+</met>
+</met>
+
+<met tabs active="long-final-report" variant="legacy">
+<met tab id="long-final-report" label="Final report">
+<met project-body justify>
+Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions <met cite ref="long-kotsche-2026" text="(Kötsche et al., 2026)">. CORSIPP aims to answer the following questions:
+  * Which processes influence snowfall formation and snowfall rates in complex terrain?
+  * Which microphysical processes dominate precipitation formation?
+
+=== Observations ===
+Every particle was imaged by a video in situ snowfall sensor <met cite ref="long-maahn-2024" prenote="VISSS,">.
+
+<met figure src="${SATELLITE}" alt="Experiment site" title="Figure 1" caption="The main experiment site in the Rocky Mountains." width="640">
+</met>
+<met project-references>
+<met bibliography label="References" variant="legacy" heading-level="4" density="comfortable">
+<met reference id="long-kotsche-2026" doi="10.5194/acp-26-3277-2026">
+Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297.
+</met>
+<met reference id="long-maahn-2024" doi="10.5194/amt-17-899-2024">
+Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919.
+</met>
+</met>
+</met>
+</met>
+<met tab id="long-report-2023" label="2023">
+<met project-body justify>
+In the first project year, in-situ measurements were performed at the primary field site.
+</met>
+</met>
+</met>
+
+</met>`;
+
 export const projectDocs: ComponentDocDescriptor = {
   name: "project",
   title: "Project",
+  wide: true,
   category: "Layout & content",
   summary:
     "The page shell for a research project: a readable article or a card, sized and styled with tokens, wrapping ordinary DokuWiki content and components.",
   related: ["project-header", "project-section", "tabs", "text", "card-grid"],
   presets: [
+    {
+      id: "report",
+      title: "Report page",
+      description:
+        '`preset="report"` needs only the text: the prose of each tab becomes a justified `project-body`, each bibliography a `project-references`, and the lines after the title the byline. Citations name the author and year.',
+      markup: REPORT_PAGE,
+    },
     {
       id: "article",
       title: "Article",
@@ -964,8 +1098,8 @@ export const projectDocs: ComponentDocDescriptor = {
       id: "production-page",
       title: "Production project page",
       description:
-        '`preset="page"` is the production SPP 2115 project page (box layout, wide, surface background). The metadata props (`program`, `funder`, `phase`, dates, `same-as`, ...) are never displayed: they describe the project to search engines as a schema.org `ResearchProject` - with the header\'s title, institution and people - rendered on the server.',
-      markup: `<met project preset="page" program="SPP 2115 PROM" funder="Deutsche Forschungsgemeinschaft (DFG)" start-date="2019" keywords="polarimetric radar, precipitation, hydrometeors">
+        "A report page with metadata. The metadata props (`program`, `funder`, `phase`, dates, `same-as`, ...) are never displayed: they describe the project to search engines as a schema.org `ResearchProject` - with the header's title, institution and people - rendered on the server.",
+      markup: `<met project preset="report" program="SPP 2115 PROM" funder="Deutsche Forschungsgemeinschaft (DFG)" start-date="2019" keywords="polarimetric radar, precipitation, hydrometeors">
 ${PRODUCTION_HEADER}
 
 <met tabs>
@@ -999,13 +1133,85 @@ A borderless, full-width shell for wide content.
   ],
   quickStart: {
     id: "quick-start",
-    title: "A project page",
-    markup: `<met project width="reading">
+    title: "The smallest report page",
+    markup: `<met project preset="report">
+<met project-header>
 ===== Project title =====
-Intro paragraph for the project.
+Project based at **University of Leipzig**
+</met>
+<met tabs>
+<met tab id="abstract" label="Abstract">
+What the project is about.
+</met>
+<met tab id="report" label="Report 2026">
+What was found.
+</met>
+</met>
 </met>`,
   },
   examples: [
+    {
+      id: "report-long-form",
+      title: "The same page written out",
+      description:
+        'What `preset="report"` writes for you, by hand. Both render the same page; this form stays valid, for the page that needs one part different.',
+      markup: REPORT_PAGE_LONG,
+    },
+    {
+      id: "report-plain",
+      title: "Report page without a card",
+      description:
+        '`preset="report-plain"` is the same structure on the page itself: no surface, border or fixed width.',
+      markup: `<met project preset="report-plain">
+<met project-header>
+===== Quantitative precipitation estimation (QPE) =====
+Lead: **University of Bonn**
+</met>
+<met tabs>
+<met tab id="plain-overview" label="Overview">
+Physics-based precipitation estimation using polarimetric radars and commercial microwave links.
+</met>
+<met tab id="plain-results" label="Results">
+Attenuation correction improved the estimates in heavy rain.
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "report-own-section",
+      title: "One tab with sections of its own",
+      description:
+        "A tab that contains a section directly is left exactly as written, so one tab can use `summary`, `notes` or an unjustified body while the others stay plain text.",
+      markup: `<met project preset="report">
+<met tabs>
+<met tab id="own-report" label="Report">
+This tab is plain text, so it is wrapped for you.
+</met>
+<met tab id="own-findings" label="Key findings">
+<met project-section kind="summary" heading="Key findings" surface="card">
+  * Riming efficiency correlates strongly with sub-cloud relative humidity.
+  * Aggregate density estimates improved by 30%.
+</met>
+<met project-body>
+This body is not justified.
+</met>
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "figure-defaults",
+      title: "Defaults for every figure",
+      description:
+        "`figure-defaults` on the project sets figure attributes once, as on a figure grid; a figure's own attribute wins.",
+      markup: `<met project preset="report" figure-defaults='{"captionAlign":"justify","captionTextWrap":"pretty","lightbox":true}'>
+The two panels share one caption style.
+
+<met figure src="${RADAR(1)}" alt="Radar reflectivity" title="Figure 1" width="420" caption="Reflectivity during the passage of a cold front, with the melting layer visible as a band of enhanced values near 1.8 km height.">
+
+<met figure src="${RADAR(3)}" alt="Specific differential phase" title="Figure 2" width="420" caption-align="center" caption="This caption is centered.">
+</met>`,
+    },
     {
       id: "sections",
       title: "A page built from sections",
@@ -1058,7 +1264,8 @@ A card capped at 40rem, never wider than its container.
       id: "split",
       title: "Split layout",
       description:
-        "The title moves into a sticky column beside the content on wide cards and stacks above it on narrow ones - no breakpoint to configure.",
+        "The title moves into a sticky column beside the content on wide cards and stacks above it on narrow ones - no breakpoint to configure. Scroll: the title stays in view until the card ends.",
+      window: { height: 420, scroll: true },
       markup: `<met project layout="split">\n${PROJECT_BODY}\n</met>`,
     },
     {
@@ -1235,6 +1442,7 @@ ${objectives.map((o) => `  * ${o}`).join("\n")}
 export const cardGridDocs: ComponentDocDescriptor = {
   name: "card-grid",
   title: "Card grid",
+  wide: true,
   category: "Layout & content",
   summary:
     "A responsive grid of cards whose sections line up across each row (CSS subgrid), with optional sorting and shared card defaults.",
@@ -1726,6 +1934,7 @@ Measurements first, models second.
 export const heroDocs: ComponentDocDescriptor = {
   name: "hero",
   title: "Homepage hero",
+  wide: true,
   category: "Layout & content",
   summary:
     "The page's introduction: a native `<header>` rendered on the server, with the page's one `<h1>` (plus an optional second title line), an optional eyebrow and summary, and any content below. No JavaScript.",
@@ -1761,6 +1970,7 @@ export const heroDocs: ComponentDocDescriptor = {
 export const logoGridDocs: ComponentDocDescriptor = {
   name: "logo-grid",
   title: "Logo grid",
+  wide: true,
   category: "Layout & content",
   summary:
     "A responsive, named list of partner and funder logos (`<ul>` of `<met logo>`). Each logo gets its real width and height and a responsive `srcset`, so the grid never shifts the layout.",
@@ -1826,10 +2036,12 @@ export const logoDocs: ComponentDocDescriptor = {
 export const sectionDocs: ComponentDocDescriptor = {
   name: "section",
   title: "Page section",
+  wide: true,
   category: "Layout & content",
   summary:
     "A native `<section>` with an optional server-rendered heading (and TOC entry) that names it as a landmark, on the shared reading measure.",
   related: ["hero", "project-section", "text"],
+  replacedBy: { label: "heading" },
   presets: [
     {
       id: "objectives",

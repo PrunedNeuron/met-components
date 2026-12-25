@@ -48,7 +48,11 @@ function styleObject(style: string): string {
         : prop.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
       return `${key}: ${JSON.stringify(value)}`;
     });
-  return `{{ ${entries.join(", ")} }}`;
+  // React's types know no custom properties.
+  const cast = entries.some((e) => e.startsWith('"--'))
+    ? " as React.CSSProperties"
+    : "";
+  return `{{ ${entries.join(", ")} }${cast}}`;
 }
 
 function jsxText(value: string): string {
@@ -60,6 +64,20 @@ function jsxText(value: string): string {
   return collapsed;
 }
 
+/** Valid on every element, and typed so (`HTMLAttributes`): the plugin writes them. */
+const HTML_GLOBAL = new Set([
+  "class",
+  "dir",
+  "hidden",
+  "id",
+  "lang",
+  "role",
+  "slot",
+  "style",
+  "tabindex",
+  "title",
+]);
+
 class JsxPrinter {
   warnings: string[] = [];
 
@@ -67,9 +85,13 @@ class JsxPrinter {
     const name = nameForTag(node.tag);
     const info = name ? componentInfo(name) : undefined;
     return node.attrs.map(([attr, value]) => {
+      // React takes an object, on custom elements too.
+      if (attr === "style" && value !== null) {
+        return `style=${styleObject(value)}`;
+      }
       if (info) {
         const entry = info.byAttribute.get(attr)?.entry;
-        if (!entry && !attr.includes("-")) {
+        if (!entry && !attr.includes("-") && !HTML_GLOBAL.has(attr)) {
           this.warnings.push(
             `"${attr}" is not an attribute of <${node.tag}> - the generated React types reject it (it is kept here so nothing is silently dropped).`,
           );
@@ -92,7 +114,6 @@ class JsxPrinter {
       }
       const prop = NATIVE_RENAMES[attr] ?? attr;
       if (value === null) return `${prop}=""`;
-      if (attr === "style") return `style=${styleObject(value)}`;
       if ((attr === "colspan" || attr === "rowspan") && /^\d+$/.test(value)) {
         return `${prop}={${value}}`;
       }

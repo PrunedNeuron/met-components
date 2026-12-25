@@ -71,6 +71,10 @@
 .met-figure {
   display: block;
   position: relative;
+  /* The card and frame variants pad this box: counted inside the width, or
+     they would be wider than the container by that padding (and, on a
+     phone, than the screen). */
+  box-sizing: border-box;
   width: 100%;
   max-width: var(--met-figure-max-width);
   /* Chromium/Firefox/Safari all give a bare <figure> a UA-stylesheet
