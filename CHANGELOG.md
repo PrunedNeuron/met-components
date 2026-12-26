@@ -1,5 +1,21 @@
 # met-components
 
+## 3.10.0
+
+### Minor Changes
+
+- 6ead4aa: `<met xref>` links to a figure grid or a table now open a preview, like links to a single figure. A grid's preview shows its pictures (the first four, then a count) with the shared title and caption; a table's shows its title and caption.
+
+  `<met figure>` can carry a short label on the image: `badge="10:51 UTC"`, placed with `badge-position` and `badge-inset` (percentages follow the image's size, so a label stays inside a plot's axes). A figure grid sets the placement for all its figures through `figure-defaults`. The lightbox shows the label too.
+
+  Badges have four looks, on figures, cards and slides alike: `badge-variant="frosted"`, `"solid"`, `"dark"` or `"accent"`. Figures default to `frosted`; cards (`solid`) and slides (`accent`) look as before.
+
+  A preview also keeps the words of a citation or link inside a caption, and a grid without its own caption shows the captions of its figures.
+- 476f20b: `<met project preset="report">` and `"report-plain"` justify figure captions, so report pages no longer set `caption-align="justify"` on every figure or through `figure-defaults`. A figure's own `caption-align`, its grid's `figure-defaults` and the project's `figure-defaults` still win.
+
+  The project page guide shows each reference on lines of its own, and figures with a citation in the caption.
+- 6fe1b78: `<met xref target="fig-1">` shows its target's name ("Figure 1", or "Fig. 1" with `format="short"`) in the page HTML itself, not only once scripts have run. Until now the page first showed the id, so pages repeated the name in `text`. Set `text` only for other wording, such as "Fig. 1a".
+
 ## 3.9.0
 
 ### Minor Changes
