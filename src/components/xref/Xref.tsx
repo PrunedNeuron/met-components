@@ -4,7 +4,6 @@ import {
   getEquationsVersion,
   subscribeEquations,
 } from "../../shared/equationIndex";
-import { getFigureDescriptor } from "../../shared/figureDescriptor";
 import { toPlainText } from "../../shared/plainText";
 import { ScholarLink } from "../../shared/ScholarLink";
 import { resolveXrefPreviewEnabled } from "../../shared/scholarBibliographyScope";
@@ -19,7 +18,8 @@ import {
   subscribeScholarFigures,
   subscribeScholarRegistry,
 } from "../../shared/scholarRegistry";
-import { isSafeUrl } from "../../shared/urlSafety";
+import { NAME_ATTRIBUTES, shortenLabel } from "./labels";
+import { previewTarget } from "./previewTarget";
 
 export type XrefProps = {
   /** Stable id of the target document element. */
@@ -37,37 +37,6 @@ export type XrefProps = {
 };
 
 const warnedMissingTargets = new Set<string>();
-
-/** The short forms journals use in running text (Copernicus/AMS house
- * style): Fig./Figs., Eq./Eqs., Sect./Sects.; "Table" is not abbreviated. */
-const SHORT_FORMS: ReadonlyArray<[RegExp, string]> = [
-  [/^Figures\s+/, "Figs. "],
-  [/^Figure\s+/, "Fig. "],
-  [/^Equations\s+/, "Eqs. "],
-  [/^Equation\s+/, "Eq. "],
-  [/^Sections\s+/, "Sects. "],
-  [/^Section\s+/, "Sect. "],
-];
-
-/** Shortens a label only when it clearly begins with one of those words -
- * anything else is returned unchanged rather than guessed at. */
-function shortenLabel(label: string): string {
-  for (const [pattern, short] of SHORT_FORMS) {
-    if (pattern.test(label)) return label.replace(pattern, short);
-  }
-  return label;
-}
-
-/** The attribute that names a component a cross-reference can point at. */
-const NAME_ATTRIBUTES: Record<string, string> = {
-  "met-table": "title",
-  "met-figure-grid": "title",
-  "met-tab": "label",
-  "met-bibliography": "label",
-  "met-project-section": "heading",
-  "met-project-body": "heading",
-  "met-project-references": "heading",
-};
 
 /**
  * The name a non-figure target gives itself: a heading's own text (DokuWiki
@@ -107,7 +76,8 @@ export function Xref({
     getScholarRegistryVersion,
     getScholarRegistryVersion,
   );
-  // A figure target's title/caption/image come from its live descriptor.
+  // A figure's title, caption and picture come from its live descriptor; a
+  // grid's and a table's from their attributes and nested figures.
   useSyncExternalStore(
     subscribeScholarFigures,
     getScholarFigureVersion,
@@ -125,31 +95,18 @@ export function Xref({
   const target = targetId
     ? (document.getElementById(targetId) ?? equation?.host ?? null)
     : null;
-  const figure =
-    target instanceof HTMLElement &&
-    (target.localName === "met-figure" || target.localName === "wiki-figure")
-      ? target
-      : undefined;
-  const descriptor = figure ? getFigureDescriptor(figure) : undefined;
-  const titleRaw =
-    descriptor?.title || figure?.getAttribute("title") || undefined;
-  const title = titleRaw ? toPlainText(titleRaw) : undefined;
-  const captionRaw =
-    descriptor?.caption || figure?.getAttribute("caption") || undefined;
-  const body = figure?.querySelector(':scope > [slot="caption"]');
-  // A body descriptor is already plain text. Parsing it as markup again
-  // would discard literal text and decode entities twice.
-  const caption = body ? captionRaw : captionRaw && toPlainText(captionRaw);
-  const captionSource = body ?? captionRaw;
-  const source = descriptor?.src || figure?.getAttribute("src") || undefined;
-  const image = source && isSafeUrl(source, true) ? source : undefined;
+  const shown = previewTarget(target);
+  // Only a single figure's name comes from its live descriptor; a grid's or
+  // table's is its title attribute without closing punctuation (targetName).
+  const isFigureTarget =
+    target?.localName === "met-figure" || target?.localName === "wiki-figure";
   const equationNumber =
     equation?.number ??
     (target?.localName === "met-math" || target?.localName === "wiki-math"
       ? (target.getAttribute("data-equation-number") ?? undefined)
       : undefined);
   const derivedLabel =
-    title ||
+    (isFigureTarget ? shown?.title : undefined) ||
     (equationNumber ? `Equation (${equationNumber})` : undefined) ||
     targetName(target) ||
     targetId;
@@ -170,21 +127,29 @@ export function Xref({
   const previewEnabled = preview && resolveXrefPreviewEnabled(hostEl);
   // Stable while its fields are unchanged, so an open preview neither
   // replays its entrance nor rebuilds its positioning on re-render.
-  const isFigure = Boolean(figure);
+  const imageKey = shown?.images.join("\n");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `shown` is read anew on every render; its fields are the dependencies.
   const previewModel = useMemo(
     () =>
-      isFigure
-        ? {
-            kind: "figure" as const,
-            label: title || "Figure",
-            title,
-            titleSource: titleRaw,
-            captionSource,
-            caption,
-            image,
-          }
-        : undefined,
-    [isFigure, title, titleRaw, caption, captionSource, image],
+      shown && {
+        kind: "figure" as const,
+        noun: shown.kind,
+        label: shown.title || text || "",
+        title: shown.title,
+        titleSource: shown.titleSource,
+        captionSource: shown.captionSource,
+        caption: shown.caption,
+        images: shown.images,
+      },
+    [
+      text,
+      shown?.kind,
+      shown?.title,
+      shown?.titleSource,
+      shown?.caption,
+      shown?.captionSource,
+      imageKey,
+    ],
   );
 
   useScholarHostLabel(hostEl, targetId ? label : undefined);

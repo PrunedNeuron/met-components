@@ -92,6 +92,9 @@ describe("parseFigureDefaults", () => {
       showLightboxCaption: false,
       fit: "cover",
       captionOverlay: "hover",
+      badgeVariant: "dark",
+      badgePosition: "top-left",
+      badgeInset: "9% 16%",
     });
     expect(errorSpy).not.toHaveBeenCalled();
     // Derived from the contract itself, not a hardcoded count - stays

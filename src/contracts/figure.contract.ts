@@ -1,4 +1,5 @@
 import type { FigureProps } from "../components/figure/Figure";
+import { BADGE_POSITIONS, BADGE_VARIANTS } from "../shared/badge";
 import { defineComponentContract } from "./componentContract";
 import {
   FRAME_PROP_CONTRACT,
@@ -269,6 +270,46 @@ export const figureContract = defineComponentContract<FigureProps>()({
       description:
         "Whether/how the caption floats over the image instead of sitting below it.",
     },
+    badge: {
+      attribute: "badge",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'A short label on the image itself: a time ("10:51 UTC"), a panel letter, a run name. Plain text; it takes no layout space, is read out with the image and also shown in the lightbox.',
+    },
+    badgeVariant: {
+      attribute: "badge-variant",
+      kind: "enum",
+      values: BADGE_VARIANTS,
+      default: "frosted",
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description:
+        "The badge's look. `frosted`: translucent and light, the image blurred behind it. `dark`: the same in dark, with white text. `solid`: an opaque surface. `accent`: the accent color with white text.",
+    },
+    badgePosition: {
+      attribute: "badge-position",
+      kind: "enum",
+      values: BADGE_POSITIONS,
+      default: "top-right",
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description: "The corner of the image the badge sits in.",
+    },
+    badgeInset: {
+      attribute: "badge-inset",
+      kind: "string",
+      default: "0.5rem",
+      configurableDefault: true,
+      inheritable: true,
+      security: "plain-text",
+      description:
+        'The badge\'s distance from its corner: one CSS length for both edges, or two ("vertical horizontal"). Percentages follow the image\'s size, so `"9% 16%"` keeps a badge inside a plot\'s axes and off its color scale at any width.',
+    },
     ...FRAME_PROP_CONTRACT,
     // Figure's redesigned default baseline (design.md §19) - see this
     // file's own header comment for why these four override
@@ -333,6 +374,10 @@ export const figureContract = defineComponentContract<FigureProps>()({
       description: "The clickable/non-interactive media wrapper.",
     },
     { name: "image", description: "The `<img>` element itself." },
+    {
+      name: "badge",
+      description: "The label on the image, when `badge` is set.",
+    },
     { name: "caption", description: "The `<figcaption>` element." },
     {
       name: "lightbox",

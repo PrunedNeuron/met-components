@@ -494,6 +494,17 @@
     background: rgba(255, 255, 255, 0.45);
   }
 }
+/* The image's own label (Figure's `badge`), ahead of any caption. */
+.met-lightbox-badge {
+  display: inline-block;
+  margin-inline-end: 0.6em;
+  padding: 0.2em 0.6em;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 0.5em;
+  background: rgba(255, 255, 255, 0.12);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
 /* Applied only once useExpandableCaption.ts's scrollHeight/clientHeight
    measurement confirms real content is cut off, and the user hasn't
    already scrolled to the bottom - one of two cues conveying "there's

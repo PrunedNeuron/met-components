@@ -1,5 +1,6 @@
 import { figureGridContract } from "../../contracts/figure-grid.contract";
 import { defineMetElement } from "../../custom-elements/defineMetElement";
+import badgeStyles from "../../shared/badge.css?inline";
 import baseStyles from "../../shared/figure-base.css?inline";
 import { getSheet } from "../../shared/stylesheets";
 import { FigureGrid, type FigureGridProps } from "./FigureGrid";
@@ -7,6 +8,7 @@ import styles from "./FigureGrid.css?inline";
 
 const sheets = [
   getSheet("figure-base", baseStyles),
+  getSheet("badge", badgeStyles),
   getSheet("figure-grid", styles),
 ];
 

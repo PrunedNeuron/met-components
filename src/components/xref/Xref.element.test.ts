@@ -3,6 +3,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../bibliography/Bibliography.element";
 import "../figure/Figure.element";
+import "../figure-grid/FigureGrid.element";
 import "./Xref.element";
 
 afterEach(async () => {
@@ -141,6 +142,137 @@ describe("<met-xref>", () => {
         expect(element.shadowRoot?.querySelector("a")).toHaveTextContent(label),
       );
     }
+  });
+
+  async function openPreview(element: HTMLElement): Promise<HTMLElement> {
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    fireEvent.focus(element.shadowRoot?.querySelector("a") as HTMLElement);
+    return waitFor(() => {
+      const preview = element.shadowRoot?.querySelector<HTMLElement>(
+        ".met-scholar-preview",
+      );
+      expect(preview).toHaveAttribute("aria-hidden", "false");
+      return preview as HTMLElement;
+    });
+  }
+  const sources = (preview: HTMLElement) =>
+    [...preview.querySelectorAll("img")].map((img) => img.getAttribute("src"));
+
+  it.each(["met-figure-grid", "wiki-figure-grid"])(
+    "previews a <%s> with its pictures and shared caption, and follows edits",
+    async (tag) => {
+      const holder = document.createElement("div");
+      holder.innerHTML = `<${tag} id="g-${tag}" title="Figure 3" caption="Two <b>runs</b>.">
+        <met-figure src="a.png" title="(a)"></met-figure>
+        <met-figure src="b.png" caption="Not this one"></met-figure>
+        <met-figure src="javascript:alert(1)"></met-figure></${tag}>`;
+      await act(async () => document.body.append(holder));
+      const preview = await openPreview(
+        await act(async () => xref(`g-${tag}`)),
+      );
+      expect(sources(preview)).toEqual(["a.png", "b.png"]);
+      expect(
+        preview.querySelector(".met-scholar-preview__eyebrow"),
+      ).toHaveTextContent("Figure 3");
+      expect(preview).toHaveTextContent("Two runs.");
+      expect(preview).not.toHaveTextContent("Not this one");
+      expect(preview).toHaveTextContent("Click to reveal this figure");
+      await act(async () => {
+        holder.firstElementChild?.setAttribute("caption", "Three runs.");
+      });
+      await waitFor(() => expect(preview).toHaveTextContent("Three runs."));
+      await act(async () => holder.remove());
+    },
+  );
+
+  it("shows four pictures of a larger grid and counts the rest, also from an images list", async () => {
+    const holder = document.createElement("div");
+    const list = Array.from({ length: 6 }, (_, i) => ({ src: `${i}.png` }));
+    holder.innerHTML = `<met-figure-grid id="g-six">${list
+      .map(({ src }) => `<met-figure src="${src}"></met-figure>`)
+      .join("")}</met-figure-grid>
+      <met-figure-grid id="g-list"></met-figure-grid>
+      <met-figure-grid id="g-bad" title="Figure 9" images="{oops"></met-figure-grid>`;
+    holder
+      .querySelector("#g-list")
+      ?.setAttribute("images", JSON.stringify([...list, null, { src: 5 }]));
+    await act(async () => document.body.append(holder));
+    for (const id of ["g-six", "g-list"]) {
+      const preview = await openPreview(await act(async () => xref(id)));
+      expect(sources(preview)).toEqual(["0.png", "1.png", "2.png", "3.png"]);
+      expect(
+        preview.querySelector(".met-scholar-preview__more"),
+      ).toHaveTextContent("+2");
+    }
+    const bad = await openPreview(await act(async () => xref("g-bad")));
+    expect(sources(bad)).toEqual([]);
+    expect(bad).toHaveTextContent("Figure 9");
+    await act(async () => holder.remove());
+  });
+
+  it("reads the words of a citation or link inside the caption", async () => {
+    const holder = document.createElement("div");
+    holder.innerHTML = `<met-figure-grid id="g-cite" title="Figure 4"><met-figure src="a.png"></met-figure></met-figure-grid>
+      <met-figure id="f-cite" title="Figure 5" src="a.png"></met-figure>`;
+    for (const [id, target] of [
+      ["g-cite", "f-cite"],
+      ["f-cite", "g-cite"],
+    ])
+      holder
+        .querySelector(`#${id}`)
+        ?.setAttribute(
+          "caption",
+          `Runs (see <met-xref target="${target}" format="short"></met-xref>).`,
+        );
+    await act(async () => document.body.append(holder));
+    for (const [id, words] of [
+      ["g-cite", "Runs (see Fig. 5)."],
+      ["f-cite", "Runs (see Fig. 4)."],
+    ] as const) {
+      const preview = await openPreview(await act(async () => xref(id)));
+      await waitFor(() => expect(preview).toHaveTextContent(words));
+    }
+    await act(async () => holder.remove());
+  });
+
+  it("names a grid's panels when it has no caption of its own", async () => {
+    const holder = document.createElement("div");
+    holder.innerHTML = `<met-figure-grid id="g-panels">
+      <met-figure src="a.png" title="(a)" caption="Antenna"></met-figure>
+      <met-figure src="b.png" title="(b)" caption="Prototype."></met-figure></met-figure-grid>`;
+    await act(async () => document.body.append(holder));
+    const preview = await openPreview(
+      await act(async () => xref("g-panels", "Fig. 1")),
+    );
+    expect(
+      preview.querySelector(".met-scholar-preview__eyebrow"),
+    ).toHaveTextContent("Fig. 1");
+    expect(preview).toHaveTextContent("(a): Antenna. (b): Prototype.");
+    await act(async () => holder.remove());
+  });
+
+  it("previews a table by its title and caption, and gives a heading none", async () => {
+    const holder = document.createElement("div");
+    holder.innerHTML = `<met-table id="tab-p" title="Table 1." caption="Mean errors."></met-table><h3 id="plain-h">Methods</h3>`;
+    await act(async () => document.body.append(holder));
+    const preview = await openPreview(await act(async () => xref("tab-p")));
+    expect(preview).toHaveTextContent("Table 1");
+    expect(preview).toHaveTextContent("Mean errors.");
+    expect(preview).toHaveTextContent("Click to reveal this table");
+    expect(preview.querySelector("img")).toBeNull();
+
+    const heading = await act(async () => xref("plain-h"));
+    await waitFor(() =>
+      expect(heading.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    fireEvent.focus(heading.shadowRoot?.querySelector("a") as HTMLElement);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(
+      heading.shadowRoot?.querySelector(".met-scholar-preview"),
+    ).toBeNull();
+    await act(async () => holder.remove());
   });
 
   it("converts a rich-text figure title to plain text for the derived label and preview", async () => {

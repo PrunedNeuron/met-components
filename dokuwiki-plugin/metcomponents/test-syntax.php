@@ -3340,6 +3340,11 @@ assertSameRendering(
         "<met tabs variant=\"soft\">\n<met tab id=\"a\" label=\"A\">\nBare.\n<met project-section kind=\"summary\">\nFindings.\n</met>\n</met>\n</met>\n",
     ),
 );
+assertSameRendering(
+    'a report justifies its captions; the page, grid and figure still decide for themselves',
+    '<met project preset="report">' . "\n<met figure src=\"a.png\" caption=\"A\">\n<met figure src=\"b.png\" caption=\"B\" caption-align=\"center\">\n<met figure-grid caption=\"G\">\n<met figure src=\"c.png\" caption=\"C\">\n</met>\n</met>",
+    '<met project preset="report" layout="box" width="wide" padding="md" border="none" background="surface">' . "\n<met project-body justify>\n<met figure src=\"a.png\" caption=\"A\" caption-align=\"justify\">\n<met figure src=\"b.png\" caption=\"B\" caption-align=\"center\">\n<met figure-grid caption=\"G\" caption-align=\"justify\" figure-defaults='{\"captionAlign\":\"justify\"}'>\n<met figure src=\"c.png\" caption=\"C\">\n</met>\n</met>\n</met>",
+);
 assertRenders(
     'preset="page" still adds no sections',
     "<met project preset=\"page\">\n<met tabs>\n<met tab id=\"a\" label=\"A\">\nText.\n<met bibliography>\n$reportList</met>\n</met>\n</met>\n</met>",
@@ -3357,6 +3362,26 @@ assertRenders(
     "<met project preset=\"report\">\nText.\n\n| cell | cell |\n\nMore.\n</met>",
     '<met-project-body justify="true">',
     ['</met-project-body><met-project-body'],
+);
+
+echo "\nCross-references named on the server (nameXrefs())\n";
+assertRenders(
+    'a cross-reference shows its figure\'s title, in full or short, before any script runs',
+    "<met xref target=\"fig-1\">, <met xref target=\"fig-1\" format=\"short\">, <met xref target=\"fig-1\" text=\"Fig. 1a\">\n\n<met figure id=\"fig-1\" src=\"a.png\" title=\"Figure 1\">",
+    '<met-xref target="fig-1"><a slot="met-fallback" href="#fig-1">Figure 1</a></met-xref>, <met-xref target="fig-1" format="short"><a slot="met-fallback" href="#fig-1">Fig. 1</a></met-xref>, <met-xref target="fig-1" text="Fig. 1a"><a slot="met-fallback" href="#fig-1">Fig. 1a</a></met-xref>',
+    [],
+);
+assertRenders(
+    'a table\'s name drops the full stop of its caption, markup in a title is not shown, and a figure with a body caption is named too',
+    "<met xref target=\"tab-1\"> <met xref target=\"grid-1\"> <met xref target=\"fig-2\">\n\n<met table id=\"tab-1\" title=\"Table 1.\">\n^ A ^\n| b |\n</met>\n\n<met figure-grid id=\"grid-1\" title=\"<b>Figure 3</b>\">\n<met figure src=\"a.png\">\n</met>\n\n<met figure id=\"fig-2\" src=\"a.png\" title=\"Figure 2\">\nCaption.\n</met>",
+    '>Table 1</a></met-xref> <met-xref target="grid-1"><a slot="met-fallback" href="#grid-1">Figure 3</a></met-xref> <met-xref target="fig-2"><a slot="met-fallback" href="#fig-2">Figure 2</a></met-xref>',
+    [],
+);
+assertRenders(
+    'a heading gives its text, and a target without a name keeps its id',
+    "<met xref target=\"field_methods\"> <met xref target=\"nowhere\">\n\n===== Field methods =====",
+    '>Field methods</a></met-xref> <met-xref target="nowhere"><a slot="met-fallback" href="#nowhere">nowhere</a></met-xref>',
+    [],
 );
 
 echo "\nCitations by author and year (inc/citation.php)\n";

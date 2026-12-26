@@ -40,7 +40,8 @@ export const xrefContract = defineComponentContract<XrefProps>()({
       configurableDefault: true,
       inheritable: false,
       security: "none",
-      description: "Enables the target hover and focus preview.",
+      description:
+        "Enables the hover and focus preview of a figure (picture, title, caption), a figure grid (its first four pictures and the shared caption) or a table (title and caption). Other targets have none.",
     },
     smooth: {
       attribute: "smooth",

@@ -22,6 +22,7 @@ export const MathCaption: Story = exampleStory("figure", "math-caption");
 export const BodyCaption: Story = exampleStory("figure", "body-caption");
 export const Attribution: Story = exampleStory("figure", "attribution");
 export const Floated: Story = exampleStory("figure", "float");
+export const Badge: Story = exampleStory("figure", "badge");
 export const Decorative: Story = exampleStory("figure", "decorative");
 export const LegacyClickAction: Story = exampleStory(
   "figure",

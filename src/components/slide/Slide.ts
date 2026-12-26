@@ -1,4 +1,5 @@
 import type { ImageStructuredDataProps } from "../../contracts/structuredData.shared";
+import type { BadgeVariant } from "../../shared/badge";
 export type SlideProps = ImageStructuredDataProps & {
   /** Stable native HTML id (a deep-link target). */
   id?: string;
@@ -14,6 +15,8 @@ export type SlideProps = ImageStructuredDataProps & {
   eyebrow?: string;
   /** A short badge over the image (e.g. "New"). */
   badge?: string;
+  /** The badge's look. */
+  badgeVariant?: BadgeVariant;
   /** A small image for the thumbnail strip. Defaults to the slide image. */
   thumb?: string;
   /** Standard HTML `srcset`. */

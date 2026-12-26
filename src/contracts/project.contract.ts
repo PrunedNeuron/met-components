@@ -46,6 +46,8 @@ export type ProjectPreset = Readonly<{
   sections?: Readonly<Record<"body" | "references" | "byline", PresetSection>>;
   /** Attributes for components anywhere inside the project, by name. */
   defaults?: Readonly<Record<string, PresetAttributes>>;
+  /** `figure-defaults` the project's own value is laid over, by prop name. */
+  figures?: PresetAttributes;
 }>;
 
 /**
@@ -69,6 +71,7 @@ const REPORT_STRUCTURE = {
       density: "comfortable",
     },
   },
+  figures: { captionAlign: "justify" },
 } as const satisfies Omit<ProjectPreset, "attributes">;
 
 const PAGE_ATTRIBUTES = {
@@ -124,7 +127,7 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       inheritable: false,
       security: "none",
       description:
-        'A named starting point; any prop set explicitly still wins. `"report"` - a project report page that needs no further structure: the wide, padded box of `"page"`, and on the server the prose of each tab becomes a justified `<met project-body>`, each bibliography a `<met project-references>`, and the header lines after the title its byline, with `variant="legacy"` tabs and a "References" list. A tab or header in which you write a project section yourself is left exactly as written. `"report-plain"` - the same without the card surface (`layout="box" variant="plain"`). `"page"` - `layout="box" width="wide" padding="md" border="none" background="surface"` and nothing else; `"card"` - a self-contained summary card: `layout="stack" variant="card" padding="md"`; `"article"` - the default scholarly article composition.',
+        'A named starting point; any prop set explicitly still wins. `"report"` - a project report page that needs no further structure: the wide, padded box of `"page"`, and on the server the prose of each tab becomes a justified `<met project-body>`, each bibliography a `<met project-references>`, and the header lines after the title its byline, with `variant="legacy"` tabs, justified figure captions and a "References" list. A tab or header in which you write a project section yourself is left exactly as written. `"report-plain"` - the same without the card surface (`layout="box" variant="plain"`). `"page"` - `layout="box" width="wide" padding="md" border="none" background="surface"` and nothing else; `"card"` - a self-contained summary card: `layout="stack" variant="card" padding="md"`; `"article"` - the default scholarly article composition.',
     },
     figureDefaults: {
       attribute: "figure-defaults",

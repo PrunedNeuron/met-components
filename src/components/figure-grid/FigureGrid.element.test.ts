@@ -578,6 +578,46 @@ describe("<met-figure-grid> custom element (real attribute path)", () => {
   });
 });
 
+describe("<met-figure-grid> badges", () => {
+  it("places its figures' badges through figure-defaults, a figure's own value winning", async () => {
+    const grid = document.createElement("met-figure-grid");
+    grid.setAttribute(
+      "figure-defaults",
+      '{"badgeInset":"9% 16%","badgeVariant":"dark"}',
+    );
+    grid.innerHTML = `<met-figure src="a.png" alt="A" badge="10:51"></met-figure>
+      <met-figure src="b.png" alt="B" badge="10:56" badge-variant="solid"></met-figure>`;
+    await act(async () => document.body.append(grid));
+    const badges = () =>
+      [...grid.querySelectorAll("met-figure")].map((figure) =>
+        figure.shadowRoot?.querySelector<HTMLElement>(".met-badge"),
+      );
+    await waitFor(() => {
+      expect(badges()[0]).toHaveClass("met-badge--dark");
+      expect(badges()[1]).toHaveClass("met-badge--solid");
+      for (const badge of badges())
+        expect(badge?.style.getPropertyValue("--_badge-inline")).toBe("16%");
+    });
+    await act(async () => grid.remove());
+  });
+
+  it("shows an images entry's badge", async () => {
+    const grid = document.createElement("met-figure-grid");
+    grid.setAttribute(
+      "images",
+      '[{"src":"a.png","alt":"A","badge":"10:51","badgePosition":"bottom-left"}]',
+    );
+    await act(async () => document.body.append(grid));
+    await waitFor(() =>
+      expect(grid.shadowRoot?.querySelector(".met-badge")).toHaveClass(
+        "met-badge--frosted",
+        "met-badge--bottom-left",
+      ),
+    );
+    await act(async () => grid.remove());
+  });
+});
+
 describe("<met-figure-grid> images validation is memoized, never stale", () => {
   const srcs = (el: Element) =>
     [...(el.shadowRoot?.querySelectorAll("img") ?? [])].map((img) =>

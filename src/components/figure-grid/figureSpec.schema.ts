@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { BADGE_POSITIONS, BADGE_VARIANTS } from "../../shared/badge";
 import type { CaptionStyle } from "../../shared/RichCaption";
 import { isSafeSrcset, isSafeUrl } from "../../shared/urlSafety";
 import type { FigureSpec } from "./FigureGrid";
@@ -48,6 +49,10 @@ export const figureSpecSchema: v.GenericSchema<unknown, FigureSpec> = v.object({
   zoomable: v.optional(v.boolean()),
   maxZoom: v.optional(v.number()),
   captionOverlay: v.optional(v.picklist(["none", "always", "hover"] as const)),
+  badge: v.optional(v.string()),
+  badgeVariant: v.optional(v.picklist(BADGE_VARIANTS)),
+  badgePosition: v.optional(v.picklist(BADGE_POSITIONS)),
+  badgeInset: v.optional(v.string()),
   captionPosition: v.optional(v.picklist(["top", "bottom"] as const)),
   showLightboxCaption: v.optional(v.boolean()),
   srcset: v.optional(v.string()),

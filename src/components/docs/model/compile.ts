@@ -1,5 +1,6 @@
 import { projectPreset } from "../../../contracts/project.contract";
 import { tabsContract } from "../../../contracts/tabs.contract";
+import { BADGE_VARIANTS } from "../../../shared/badge";
 import {
   type ProfiledSetting,
   profileSetting,
@@ -91,6 +92,7 @@ import { el, type HElement, type HNode, txt } from "./hast";
 import { type Diagnostic, parseDokuWiki } from "./parse";
 import { printDokuWiki } from "./printDokuWiki";
 import { applyProjectPresets } from "./projectStructure";
+import { nameXrefs } from "./xrefs";
 
 export type CompileResult = {
   nodes: HNode[];
@@ -1898,13 +1900,27 @@ function slideMarkup(attrs: Record<string, string>): HNode[] {
     attrs: img.attrs.filter(([k]) => k !== "slot"),
   }));
   const badge = plain("badge");
+  const badgeLook = plain("badge-variant");
   const media = el(
     "div",
     [["class", "met-slide__media"]],
     [
       ...image,
       ...(badge !== ""
-        ? [el("span", [["class", "met-slide__badge"]], [txt(badge)])]
+        ? [
+            el(
+              "span",
+              [
+                [
+                  "class",
+                  (BADGE_VARIANTS as readonly string[]).includes(badgeLook)
+                    ? `met-slide__badge met-slide__badge--${badgeLook}`
+                    : "met-slide__badge",
+                ],
+              ],
+              [txt(badge)],
+            ),
+          ]
         : []),
     ],
   );
@@ -2584,6 +2600,7 @@ export function compile(source: DocDocument | DocNode): CompileResult {
           : `"met cite": no reference here is called "${target}".`,
       ),
   );
+  nameXrefs(nodes, plainText);
   presortCardGrids(nodes);
   finishSliders(nodes);
   prioritizeFirstImage(nodes);

@@ -290,6 +290,24 @@ met-slider[data-ready] met-slide:not([data-active], [data-warm], [data-leaving])
   line-height: 1.4;
   letter-spacing: 0.01em;
 }
+/* The same looks as shared/badge.css (figures, cards); accent, above, is a
+   slide's own default. */
+.met-slide__badge--solid {
+  background: #fff;
+  color: #1a1a1a;
+}
+.met-slide__badge--frosted {
+  background: rgb(248 251 252 / 0.74);
+  color: #263238;
+}
+.met-slide__badge--dark {
+  background: rgb(17 22 26 / 0.62);
+}
+.met-slide__badge--frosted,
+.met-slide__badge--dark {
+  --_badge-filter: blur(10px) saturate(1.4);
+  backdrop-filter: var(--_badge-filter);
+}
 
 /* ============================== CAPTION ============================== */
 /* Base = the tray: the caption leaves the image and sits below it as a
@@ -2271,6 +2289,9 @@ met-slider[border="strong"] > * {
    live here, inside an @supports that only prefix-only engines enter. The
    values come from the same custom properties as the standard ones. */
 @supports (-webkit-backdrop-filter: none) {
+  .met-slide__badge {
+    -webkit-backdrop-filter: var(--_badge-filter);
+  }
   .met-slide__caption {
     -webkit-backdrop-filter: var(--_cap-filter);
   }

@@ -1,5 +1,6 @@
 import { figureContract } from "../../contracts/figure.contract";
 import { defineMetElement } from "../../custom-elements/defineMetElement";
+import badgeStyles from "../../shared/badge.css?inline";
 import baseStyles from "../../shared/figure-base.css?inline";
 import { getSheet } from "../../shared/stylesheets";
 import { Figure, type FigureProps } from "./Figure";
@@ -9,6 +10,7 @@ import styles from "./Figure.css?inline";
 // <met-figure> shadow root - see shared/stylesheets.ts.
 const sheets = [
   getSheet("figure-base", baseStyles),
+  getSheet("badge", badgeStyles),
   getSheet("figure", styles),
 ];
 

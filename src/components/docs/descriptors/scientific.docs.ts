@@ -654,7 +654,7 @@ export const xrefDocs: ComponentDocDescriptor = {
   title: "Xref",
   category: "Scientific",
   summary:
-    "An inline cross-reference to a figure, table, section or heading on the same page, labelled from the target's own title (Figure 2 / Fig. 2), with a preview for figures.",
+    "An inline cross-reference to a figure, table, section or heading on the same page, labelled from the target's own title (Figure 2 / Fig. 2), with a preview for figures, figure grids and tables.",
   related: ["figure", "cite"],
   presets: [
     {
@@ -674,6 +674,24 @@ export const xrefDocs: ComponentDocDescriptor = {
   },
   examples: [
     {
+      id: "grid-and-table",
+      title: "Reference a figure grid or a table",
+      description:
+        "A figure grid's preview shows its pictures (the first four) with the shared caption; a table's shows its title and caption.",
+      markup: `Compare <met xref target="fig-panels" format="short"> with <met xref target="tab-sites">.
+
+<met figure-grid id="fig-panels" columns="2" title="Figure 4" caption="Reflectivity in the control run and in the seeded run.">
+  <met figure src="${sample("radar-1.svg")}" alt="Control run">
+  <met figure src="${sample("radar-2.svg")}" alt="Seeded run">
+</met>
+
+<met table id="tab-sites" title="Table 1" caption="Radar sites.">
+^ Site ^ Band ^
+| A | C |
+| B | X |
+</met>`,
+    },
+    {
       id: "heading",
       title: "Reference a section",
       description:
@@ -685,6 +703,8 @@ The retrieval is described in <met xref target="methods">.`,
     {
       id: "custom-text",
       title: "Custom link text",
+      description:
+        "Set `text` only for other words than the target's title, such as one panel of a figure (`Fig. 3a`).",
       markup: `Details in <met xref target="fig-detail" text="the detail panel">.
 
 <met figure id="fig-detail" src="${sample("radar-5.svg")}" alt="Detail" title="Figure 3" caption="Detail panel." width="300">`,

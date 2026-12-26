@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import type { SchemaIdProps } from "../../contracts/structuredData.shared";
+import type { BadgePosition, BadgeVariant } from "../../shared/badge";
 import { captionClassName } from "../../shared/captionClassName";
 import { resolveSpacing } from "../../shared/cssLength";
 import { parseAspectRatio } from "../../shared/cssValue";
@@ -16,6 +17,7 @@ import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { dispatchHostEvent } from "../../shared/hostEvents";
+import { ImageBadge } from "../../shared/ImageBadge";
 import { Search } from "../../shared/icons/react";
 import type { JustifiedBox } from "../../shared/justifiedLayout";
 import { Lightbox } from "../../shared/Lightbox";
@@ -162,6 +164,11 @@ export type FigureSpec = {
   maxZoom?: number;
   /** Whether/how this item's caption floats over the thumbnail instead of sitting below it — see Figure's own `captionOverlay` prop. */
   captionOverlay?: "none" | "always" | "hover";
+  /** A short label on this thumbnail — see Figure's own `badge` props. */
+  badge?: string;
+  badgeVariant?: BadgeVariant;
+  badgePosition?: BadgePosition;
+  badgeInset?: string;
   /** Whether this item's own caption renders above or below its thumbnail — distinct from the grid-level `captionPosition`, which only affects the shared collection caption. */
   captionPosition?: "top" | "bottom";
   /** Opts this item's gallery-lightbox caption back on — see Figure's own `showLightboxCaption` prop. */
@@ -542,6 +549,12 @@ function GridItem({
           }}
           onError={failImg}
         />
+        <ImageBadge
+          text={img.badge}
+          variant={img.badgeVariant ?? figureDefaults.badgeVariant}
+          position={img.badgePosition ?? figureDefaults.badgePosition}
+          inset={img.badgeInset ?? figureDefaults.badgeInset}
+        />
         {isLightbox && (
           <span className="met-figure-grid-item__zoom-hint">
             <Search size={16} strokeWidth={2} aria-hidden="true" />
@@ -558,7 +571,13 @@ function GridItem({
     <button
       type="button"
       className="met-figure-grid-item__media"
-      aria-label={`View larger: ${resolvedAlt || `image ${(displayIndex ?? index) + 1}`}`}
+      aria-label={[
+        "View larger",
+        resolvedAlt || `image ${(displayIndex ?? index) + 1}`,
+        img.badge,
+      ]
+        .filter(Boolean)
+        .join(": ")}
       onClick={(e) => onOpen(index, e.currentTarget)}
     >
       {thumbContent}
@@ -1366,6 +1385,7 @@ export function FigureGrid({
           src: child.descriptor?.src ?? "",
           fullSrc: child.descriptor?.fullSrc,
           alt: child.descriptor?.alt ?? "",
+          badge: child.descriptor?.badge,
           captionHtml: child.descriptor?.lightboxCaptionHtml,
           captionAlign: child.descriptor?.captionAlign,
           captionTextWrap: child.descriptor?.captionTextWrap,
@@ -1377,6 +1397,7 @@ export function FigureGrid({
         src: img.src,
         fullSrc: img.fullSrc,
         alt: resolveFigureAlt(img),
+        badge: img.badge,
         captionHtml:
           i === galleryIndex ? currentLightboxCaptionHtml : undefined,
         captionAlign: img.captionAlign ?? validFigureDefaults.captionAlign,

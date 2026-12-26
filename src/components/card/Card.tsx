@@ -1,5 +1,6 @@
 import { type CSSProperties, useLayoutEffect, useMemo } from "react";
 import { cardContract } from "../../contracts/card.contract";
+import type { BadgeVariant } from "../../shared/badge";
 import { isInjectedProp } from "../../shared/injectedProps";
 import { ResponsiveImage } from "../../shared/ResponsiveImage";
 import { readFallbackImage, resolveSizes } from "../../shared/responsiveImage";
@@ -75,6 +76,8 @@ export type CardProps = {
     | "feature"
     | "stat";
   badge?: string;
+  /** The badge's look. */
+  badgeVariant?: BadgeVariant;
   /** `none` leaves the card out of its grid's JSON-LD list (DokuWiki plugin). */
   schema?: "auto" | "none";
   span?: number;
@@ -237,6 +240,7 @@ export function Card({
   mediaWidth: mediaWidthProp,
   preset,
   badge,
+  badgeVariant = "solid",
   container,
   runtimeDefaults,
 }: CardProps & {
@@ -659,7 +663,10 @@ export function Card({
         </>
       )}
       {badge ? (
-        <span className="met-card__badge" part="badge">
+        <span
+          className={`met-card__badge met-badge--${badgeVariant}`}
+          part="badge"
+        >
           {badge}
         </span>
       ) : null}

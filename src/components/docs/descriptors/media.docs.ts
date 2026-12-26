@@ -141,6 +141,18 @@ The sounding shows a well-mixed boundary layer capped by an inversion near 850 h
       markup: `<met figure src="${RADAR(5)}" alt="Radar reflectivity" title="Reflectivity" caption="Bow echo tracking east-northeast." width="420" caption-overlay="hover" variant="modern">`,
     },
     {
+      id: "badge",
+      title: "Label on the image",
+      description:
+        "`badge` puts a short plain-text label on the image: a time, a panel letter, a run name. `badge-variant` sets its look (`frosted`, `solid`, `dark` or `accent`), `badge-position` its corner.",
+      markup: `<met figure-grid columns="2">
+  <met figure src="${SATELLITE}" alt="Satellite view of a cyclone" badge="12:00 UTC">
+  <met figure src="${SATELLITE}" alt="Satellite view of a cyclone" badge="Solid" badge-variant="solid" badge-position="top-left">
+  <met figure src="${SATELLITE}" alt="Satellite view of a cyclone" badge="Dark" badge-variant="dark" badge-position="bottom-left">
+  <met figure src="${SATELLITE}" alt="Satellite view of a cyclone" badge="Accent" badge-variant="accent" badge-position="bottom-right">
+</met>`,
+    },
+    {
       id: "decorative",
       title: "Decorative image",
       description:
@@ -244,6 +256,17 @@ export const figureGridDocs: ComponentDocDescriptor = {
   <met figure src="${RADAR(1)}" alt="Member 1" title="Member 1">
   <met figure src="${RADAR(3)}" alt="Member 2" title="Member 2">
   <met figure src="${RADAR(6)}" alt="Member 3" title="Member 3" caption-align="left" caption="Outlier member.">
+</met>`,
+    },
+    {
+      id: "time-series",
+      title: "A time series with labels",
+      description:
+        "Each panel's `badge` is its time. `figure-defaults` places all of them at once; a percentage `badgeInset` follows the image's size, so the label stays inside the plot at every width.",
+      markup: `<met figure-grid columns="3" title="Figure 7" caption="Reflectivity at three times." figure-defaults='{"badgeInset":"6% 8%"}'>
+  <met figure src="${RADAR(1)}" alt="Reflectivity at 12:00 UTC" badge="12:00">
+  <met figure src="${RADAR(2)}" alt="Reflectivity at 12:10 UTC" badge="12:10">
+  <met figure src="${RADAR(3)}" alt="Reflectivity at 12:20 UTC" badge="12:20">
 </met>`,
     },
     {
@@ -466,6 +489,16 @@ export const slideDocs: ComponentDocDescriptor = {
       markup: `<met slider label="Attribute captions">
   <met slide src="${SATELLITE}" alt="Satellite image" title="Infrared composite" caption="Cloud bands wrapping into the centre."></met>
   <met slide src="${SYNOPTIC}" alt="Surface analysis" title="00 UTC surface analysis" caption="A deepening low."></met>
+</met>`,
+    },
+    {
+      id: "badge",
+      title: "A badge",
+      description:
+        "`badge` puts a short label on the image; `badge-variant` sets its look (`accent` by default, or `frosted`, `solid`, `dark`).",
+      markup: `<met slider label="Slides with badges">
+  <met slide src="${SATELLITE}" alt="Satellite image" title="Infrared composite" badge="New"></met>
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" title="00 UTC surface analysis" badge="00 UTC" badge-variant="frosted"></met>
 </met>`,
     },
   ],

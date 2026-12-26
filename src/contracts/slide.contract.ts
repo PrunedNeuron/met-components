@@ -1,4 +1,5 @@
 import type { SlideProps } from "../components/slide/Slide";
+import { BADGE_VARIANTS } from "../shared/badge";
 import { defineComponentContract } from "./componentContract";
 import { IMAGE_DELIVERY_PROP_CONTRACT } from "./propGroups";
 import { imageAttributionProps, schemaIdProps } from "./structuredData.shared";
@@ -82,6 +83,17 @@ export const slideContract = defineComponentContract<SlideProps>()({
       inheritable: false,
       security: "plain-text",
       description: 'A short badge over the image, e.g. "New".',
+    },
+    badgeVariant: {
+      attribute: "badge-variant",
+      kind: "enum",
+      values: BADGE_VARIANTS,
+      default: "accent",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "The badge's look. `frosted`: translucent and light, the image blurred behind it. `dark`: the same in dark, with white text. `solid`: an opaque surface. `accent`: the accent color with white text.",
     },
     thumb: {
       attribute: "thumb",

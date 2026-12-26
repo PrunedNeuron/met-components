@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 import { captionClassName } from "../../shared/captionClassName";
+import { ImageBadge, type ImageBadgeProps } from "../../shared/ImageBadge";
 import { Search } from "../../shared/icons/react";
 import { ResponsiveImage } from "../../shared/ResponsiveImage";
 import { RichCaption } from "../../shared/RichCaption";
@@ -60,6 +61,7 @@ export type FigureCoreProps = {
   sources?: ResponsiveSource[];
   fetchPriority?: "high" | "low" | "auto";
 
+  badge: ImageBadgeProps;
   isCaptionTop: boolean;
   captionHtml: string;
   hasBodyCaption: boolean;
@@ -92,6 +94,7 @@ export function FigureCore({
   sizes,
   sources,
   fetchPriority,
+  badge,
   isCaptionTop,
   captionHtml,
   hasBodyCaption,
@@ -140,6 +143,7 @@ export function FigureCore({
           />
         </ResponsiveImage>
       )}
+      {hasSource && imgStatus !== "error" && <ImageBadge {...badge} />}
       {isLightbox && hasSource && imgStatus !== "error" && (
         <span className="met-figure__zoom-hint">
           <Search size={18} strokeWidth={2} aria-hidden="true" />
@@ -162,7 +166,10 @@ export function FigureCore({
       // Names the image too: a button's `aria-label` replaces its content,
       // so a bare "View larger image" kept the picture's alternative text
       // from every screen reader.
-      aria-label={alt ? `View larger image: ${alt}` : "View larger image"}
+      // The badge is part of that content too.
+      aria-label={["View larger image", alt, badge.text]
+        .filter(Boolean)
+        .join(": ")}
       onClick={onOpen}
     >
       {mediaContent}

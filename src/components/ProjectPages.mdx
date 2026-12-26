@@ -10,8 +10,8 @@ import { Callout, Example, SpecTable } from "./docs/page/DocBlocks";
 
 A project page is a title, a line saying who runs the project, and one tab
 per report. With `preset="report"` you write exactly that. The wiki adds
-the rest when it renders the page: justified text, the reference list's
-style, the tab look.
+the rest when it renders the page: justified text and captions, the
+reference list's style, the tab look.
 
 ## The smallest page
 
@@ -39,7 +39,7 @@ needed to open a different one.
 ### References
 
 Give each reference an `id` and write the entry the way you would in a
-manuscript, one per line:
+manuscript, on a line of its own:
 
 <Example of="project/report-references" />
 
@@ -90,7 +90,15 @@ forms, page numbers and several references in one citation.
 
 ### Figures
 
-Place a figure anywhere in the text. If all figures of the page share an
+Place a figure anywhere in the text. A long caption reads best as the
+figure's content, where it can also hold citations:
+
+<Example of="project/report-figure" />
+
+`<met xref>` shows the figure's `title`: "Figure 1", or "Fig. 1" with
+`format="short"`.
+
+If all figures of the page share an
 attribute, set it once on the project:
 
 <Example of="project/figure-defaults" />
@@ -109,6 +117,7 @@ This is the complete report from above, written out by hand:
     ["Text in a tab", "`<met project-body justify>` around each run of it"],
     ["`<met bibliography>` in a tab", '`<met project-references>` around it, and `label="References" variant="legacy" heading-level="4" density="comfortable"`'],
     ["`<met tabs>`", '`variant="legacy"`'],
+    ["`<met figure>`, `<met figure-grid>`", '`caption-align="justify"`'],
   ]}
 />
 
@@ -136,7 +145,9 @@ Whatever you write yourself wins:
 1. Replace the project's attributes with `preset="report"` or
    `preset="report-plain"`, keeping any that differ from the table above.
 2. Remove the `project-body`, `project-references` and byline wrappers,
-   and the attributes the preset already sets.
-3. Write each reference on one line with a short `id`, and end the text
-   with the DOI instead of a `doi` attribute.
+   and the attributes the preset already sets. Leave out attributes that
+   only repeat a default, such as `zoomable`, `lightbox` or
+   `layout="grid"`.
+3. Give each reference a short `id`, and end its text with the DOI
+   instead of a `doi` attribute.
 4. Cite those ids, and drop `text` where the generated label is the same.

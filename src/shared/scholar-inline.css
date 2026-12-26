@@ -154,6 +154,43 @@
   background: color-mix(in srgb, var(--met-scholar-surface) 92%, var(--met-color-text) 8%);
 }
 
+/* A figure grid's pictures: whole panels side by side (never cropped - an
+   axis or a colour scale at the edge is what tells them apart). */
+.met-scholar-preview__images {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid var(--met-scholar-border);
+  background: color-mix(in srgb, var(--met-scholar-surface) 92%, var(--met-color-text) 8%);
+}
+.met-scholar-preview__images[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.met-scholar-preview__images img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 174px;
+  object-fit: contain;
+}
+.met-scholar-preview__images[data-count="4"] img {
+  max-block-size: 84px;
+}
+.met-scholar-preview__more {
+  position: absolute;
+  inset-block-end: 12px;
+  inset-inline-end: 12px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .met-scholar-preview__body {
   padding: 15px 16px 4px;
   /* Never inherit a page's justified alignment, word spacing or
