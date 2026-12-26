@@ -20,6 +20,7 @@ import {
   subscribeScholarRegistry,
 } from "../../shared/scholarRegistry";
 import { isSafeUrl } from "../../shared/urlSafety";
+import { NAME_ATTRIBUTES, shortenLabel } from "./labels";
 
 export type XrefProps = {
   /** Stable id of the target document element. */
@@ -37,37 +38,6 @@ export type XrefProps = {
 };
 
 const warnedMissingTargets = new Set<string>();
-
-/** The short forms journals use in running text (Copernicus/AMS house
- * style): Fig./Figs., Eq./Eqs., Sect./Sects.; "Table" is not abbreviated. */
-const SHORT_FORMS: ReadonlyArray<[RegExp, string]> = [
-  [/^Figures\s+/, "Figs. "],
-  [/^Figure\s+/, "Fig. "],
-  [/^Equations\s+/, "Eqs. "],
-  [/^Equation\s+/, "Eq. "],
-  [/^Sections\s+/, "Sects. "],
-  [/^Section\s+/, "Sect. "],
-];
-
-/** Shortens a label only when it clearly begins with one of those words -
- * anything else is returned unchanged rather than guessed at. */
-function shortenLabel(label: string): string {
-  for (const [pattern, short] of SHORT_FORMS) {
-    if (pattern.test(label)) return label.replace(pattern, short);
-  }
-  return label;
-}
-
-/** The attribute that names a component a cross-reference can point at. */
-const NAME_ATTRIBUTES: Record<string, string> = {
-  "met-table": "title",
-  "met-figure-grid": "title",
-  "met-tab": "label",
-  "met-bibliography": "label",
-  "met-project-section": "heading",
-  "met-project-body": "heading",
-  "met-project-references": "heading",
-};
 
 /**
  * The name a non-figure target gives itself: a heading's own text (DokuWiki

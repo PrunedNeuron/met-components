@@ -126,7 +126,7 @@ class syntax_plugin_metcomponents_inline extends SyntaxPlugin
         // Readable fallback text inside the element (a citation's link, a
         // formula's TeX) - see component.php inlineFallback().
         $renderer->doc .= '<' . $tag . $safeAttrs . '>'
-            . metcomponents_component_manifest::inlineFallback($data['name'], $attrs, $data['cited'] ?? [])
+            . metcomponents_component_manifest::inlineFallback($data['name'], $attrs, $data['cited'] ?? [], $data['label'] ?? '')
             . '</' . $tag . '>';
         $renderer->doc .= metcomponents_citation::problemHtml($data['problems'] ?? []);
         return true;

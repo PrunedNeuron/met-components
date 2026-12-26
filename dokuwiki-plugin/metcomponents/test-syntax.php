@@ -3364,6 +3364,26 @@ assertRenders(
     ['</met-project-body><met-project-body'],
 );
 
+echo "\nCross-references named on the server (nameXrefs())\n";
+assertRenders(
+    'a cross-reference shows its figure\'s title, in full or short, before any script runs',
+    "<met xref target=\"fig-1\">, <met xref target=\"fig-1\" format=\"short\">, <met xref target=\"fig-1\" text=\"Fig. 1a\">\n\n<met figure id=\"fig-1\" src=\"a.png\" title=\"Figure 1\">",
+    '<met-xref target="fig-1"><a slot="met-fallback" href="#fig-1">Figure 1</a></met-xref>, <met-xref target="fig-1" format="short"><a slot="met-fallback" href="#fig-1">Fig. 1</a></met-xref>, <met-xref target="fig-1" text="Fig. 1a"><a slot="met-fallback" href="#fig-1">Fig. 1a</a></met-xref>',
+    [],
+);
+assertRenders(
+    'a table\'s name drops the full stop of its caption, markup in a title is not shown, and a figure with a body caption is named too',
+    "<met xref target=\"tab-1\"> <met xref target=\"grid-1\"> <met xref target=\"fig-2\">\n\n<met table id=\"tab-1\" title=\"Table 1.\">\n^ A ^\n| b |\n</met>\n\n<met figure-grid id=\"grid-1\" title=\"<b>Figure 3</b>\">\n<met figure src=\"a.png\">\n</met>\n\n<met figure id=\"fig-2\" src=\"a.png\" title=\"Figure 2\">\nCaption.\n</met>",
+    '>Table 1</a></met-xref> <met-xref target="grid-1"><a slot="met-fallback" href="#grid-1">Figure 3</a></met-xref> <met-xref target="fig-2"><a slot="met-fallback" href="#fig-2">Figure 2</a></met-xref>',
+    [],
+);
+assertRenders(
+    'a heading gives its text, and a target without a name keeps its id',
+    "<met xref target=\"field_methods\"> <met xref target=\"nowhere\">\n\n===== Field methods =====",
+    '>Field methods</a></met-xref> <met-xref target="nowhere"><a slot="met-fallback" href="#nowhere">nowhere</a></met-xref>',
+    [],
+);
+
 echo "\nCitations by author and year (inc/citation.php)\n";
 $twoFrech = "<met bibliography>\n  * Frech, M., 2017: One title. //J. Test//, 1, 1-2.\n  * Frech, M., and T. Seltmann, 2017: Two title. //J. Test//, 2, 3-4.\n</met>";
 assertRenders(

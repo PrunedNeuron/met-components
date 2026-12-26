@@ -902,6 +902,101 @@ final class metcomponents_component_manifest
         return $ids;
     }
 
+    /** The attribute that names a component a cross-reference can point at (Xref.tsx NAME_ATTRIBUTES). */
+    private const XREF_NAMES = [
+        'figure' => 'title',
+        'figure-grid' => 'title',
+        'table' => 'title',
+        'tab' => 'label',
+        'bibliography' => 'label',
+        'project-section' => 'heading',
+        'project-body' => 'heading',
+        'project-references' => 'heading',
+    ];
+
+    /** The short forms of running text (Xref.tsx SHORT_FORMS). */
+    private const XREF_SHORT_FORMS = [
+        '/^Figures\s+/' => 'Figs. ',
+        '/^Figure\s+/' => 'Fig. ',
+        '/^Equations\s+/' => 'Eqs. ',
+        '/^Equation\s+/' => 'Eq. ',
+        '/^Sections\s+/' => 'Sects. ',
+        '/^Section\s+/' => 'Sect. ',
+    ];
+
+    /**
+     * Gives each `<met xref>` without its own `text` its target's name
+     * ("Figure 2", a heading's text), so the page reads the same before any
+     * script runs. A target the page does not name keeps its id.
+     * The docs compiler mirrors this (model/xrefs.ts).
+     */
+    public static function nameXrefs(array &$calls): void
+    {
+        $names = [];
+        $headings = [];
+        self::collectXrefNames($calls, $names, $headings);
+        if ($names !== []) {
+            self::applyXrefNames($calls, $names);
+        }
+    }
+
+    /**
+     * @param array<string, string> $names
+     * @param array<string, int> $headings
+     */
+    private static function collectXrefNames(array $calls, array &$names, array &$headings): void
+    {
+        foreach ($calls as $call) {
+            if (($call[0] ?? null) === 'nest' && is_array($call[1][0] ?? null)) {
+                self::collectXrefNames($call[1][0], $names, $headings);
+                continue;
+            }
+            if (($call[0] ?? null) === 'header' && is_string($call[1][0] ?? null)) {
+                $id = sectionID($call[1][0], $headings);
+                $name = self::trimHtmlSpace($call[1][0]);
+            } else {
+                $data = ($call[0] ?? null) === 'plugin' ? ($call[1][1] ?? null) : null;
+                $attribute = is_array($data) ? (self::XREF_NAMES[$data['name'] ?? ''] ?? null) : null;
+                if ($attribute === null || !is_string($data['attrs'] ?? null)) {
+                    continue;
+                }
+                $attrs = self::parseAttrs($data['attrs']);
+                $id = trim($attrs['id'] ?? '');
+                $name = self::plainText($attrs[$attribute] ?? '');
+                if ($data['name'] !== 'figure') {
+                    // The full stop of "Table 1." belongs to the caption.
+                    $name = preg_replace('/\s*[.:]$/', '', $name) ?? $name;
+                }
+            }
+            if ($id !== '' && $name !== '') {
+                $names[$id] ??= $name;
+            }
+        }
+    }
+
+    /** @param array<string, string> $names */
+    private static function applyXrefNames(array &$calls, array $names): void
+    {
+        foreach ($calls as &$call) {
+            if (($call[0] ?? null) === 'nest' && is_array($call[1][0] ?? null)) {
+                self::applyXrefNames($call[1][0], $names);
+                continue;
+            }
+            if (($call[0] ?? null) !== 'plugin' || !is_array($call[1][1] ?? null) || ($call[1][1]['name'] ?? '') !== 'xref') {
+                continue;
+            }
+            $attrs = self::parseAttrs((string) ($call[1][1]['attrs'] ?? ''));
+            $name = $names[self::trimHtmlSpace($attrs['target'] ?? '')] ?? null;
+            if ($name === null) {
+                continue;
+            }
+            foreach (($attrs['format'] ?? '') === 'short' ? self::XREF_SHORT_FORMS : [] as $pattern => $short) {
+                $name = preg_replace($pattern, $short, $name, 1) ?? $name;
+            }
+            $call[1][1]['label'] = $name;
+        }
+    }
+
     /**
      * One bibliography list's instructions, its plain items as references
      * (see ingestBibliographyLists()).
@@ -1882,9 +1977,8 @@ final class metcomponents_component_manifest
      * an empty element:
      *
      * - `<met-cite>`/`<met-xref>`: a real fragment link to its target,
-     *   labelled with its authored `text` or else the target id - exactly
-     *   the label fallback.css used to draw with `::before { content:
-     *   attr(...) }`, which search engines do not index. In the
+     *   labelled with its authored `text`, else the name found on the
+     *   server (nameXrefs()), else the target id. In the
      *   `met-fallback` slot, so it is shown before the element upgrades
      *   (it has no shadow root yet) and unassigned - hidden - once the
      *   component renders its own link.
@@ -1897,8 +1991,9 @@ final class metcomponents_component_manifest
      * @param array<string, string> $attrs
      * @param array<string, array{author: string, who: string, year: string}> $cited a
      *   citation's references, by id - metcomponents_citation::resolve()
+     * @param string $named a cross-reference's target name - nameXrefs()
      */
-    public static function inlineFallback(string $name, array $attrs, array $cited = []): string
+    public static function inlineFallback(string $name, array $attrs, array $cited = [], string $named = ''): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         if ($name === 'cite' || $name === 'xref') {
@@ -1907,6 +2002,7 @@ final class metcomponents_component_manifest
                 return '';
             }
             $label = self::trimHtmlSpace($attrs['text'] ?? '');
+            $label = $label !== '' ? $label : $named;
             // A citation may name several references (`ref="a b, c"`):
             // without an authored label, each gets its own real link, so
             // every cited entry stays reachable and indexable without

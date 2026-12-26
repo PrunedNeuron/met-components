@@ -91,6 +91,7 @@ import { el, type HElement, type HNode, txt } from "./hast";
 import { type Diagnostic, parseDokuWiki } from "./parse";
 import { printDokuWiki } from "./printDokuWiki";
 import { applyProjectPresets } from "./projectStructure";
+import { nameXrefs } from "./xrefs";
 
 export type CompileResult = {
   nodes: HNode[];
@@ -2584,6 +2585,7 @@ export function compile(source: DocDocument | DocNode): CompileResult {
           : `"met cite": no reference here is called "${target}".`,
       ),
   );
+  nameXrefs(nodes, plainText);
   presortCardGrids(nodes);
   finishSliders(nodes);
   prioritizeFirstImage(nodes);

@@ -685,6 +685,8 @@ The retrieval is described in <met xref target="methods">.`,
     {
       id: "custom-text",
       title: "Custom link text",
+      description:
+        "Set `text` only for other words than the target's title, such as one panel of a figure (`Fig. 3a`).",
       markup: `Details in <met xref target="fig-detail" text="the detail panel">.
 
 <met figure id="fig-detail" src="${sample("radar-5.svg")}" alt="Detail" title="Figure 3" caption="Detail panel." width="300">`,
