@@ -14,7 +14,7 @@ import {
 } from "../../shared/entranceAnimation";
 import { loadRichCore } from "../../shared/lazyRichCore";
 import { mightContainMath } from "../../shared/mathDetect";
-import { toPlainText } from "../../shared/plainText";
+import { escapeHtml, toPlainText } from "../../shared/plainText";
 import { SHADOW_PRESETS } from "../../shared/shadowPresets";
 import type { TableProps } from "./Table";
 
@@ -143,15 +143,6 @@ function tableCaptionHtml(title?: string, caption?: string): string {
   const separator = /[.:!?]\s*$/.test(title) ? " " : ": ";
   return `<strong>${title}</strong>${separator}${caption}`;
 }
-
-const ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-};
-const escapeHtml = (text: string) =>
-  text.replace(/[&<>"]/g, (c) => ESCAPES[c] ?? c);
 
 /** The caption as safe plain text, shown until the rich pipeline loads. */
 function plainCaptionHtml(title?: string, caption?: string): string {

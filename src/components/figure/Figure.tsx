@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ImageStructuredDataProps } from "../../contracts/structuredData.shared";
+import type { BadgePosition, BadgeVariant } from "../../shared/badge";
 import { makeVarSetter } from "../../shared/cssVars";
 import {
   type FigureDescriptor,
@@ -228,6 +229,21 @@ export type FigureProps = FrameProps &
      * @default "none"
      */
     captionOverlay?: "none" | "always" | "hover";
+    /**
+     * A short plain-text label on the image itself - a time, a panel
+     * letter, a run name. Takes no layout space.
+     */
+    badge?: string;
+    /** @default "frosted" */
+    badgeVariant?: BadgeVariant;
+    /** @default "top-right" */
+    badgePosition?: BadgePosition;
+    /**
+     * Distance from that corner: one CSS length, or "vertical horizontal".
+     * Percentages follow the image's size.
+     * @default "0.5rem"
+     */
+    badgeInset?: string;
   };
 
 /**
@@ -269,6 +285,10 @@ export function Figure({
   variant,
   position,
   captionOverlay,
+  badge,
+  badgeVariant,
+  badgePosition,
+  badgeInset,
   radius,
   shadow,
   accentColor,
@@ -732,6 +752,7 @@ export function Figure({
       ratio: descriptorRatio,
       title,
       caption: effectiveCaption,
+      badge,
       lightboxCaptionHtml,
       captionAlign: resolvedAlign,
       captionTextWrap,
@@ -762,6 +783,7 @@ export function Figure({
     descriptorRatio,
     title,
     effectiveCaption,
+    badge,
     lightboxCaptionHtml,
     resolvedAlign,
     captionTextWrap,
@@ -840,6 +862,12 @@ export function Figure({
         sizes={plainSrc ? undefined : sizesAttr}
         sources={plainSrc ? undefined : serverImage?.sources}
         fetchPriority={fetchPriority}
+        badge={{
+          text: badge,
+          variant: badgeVariant,
+          position: badgePosition,
+          inset: badgeInset,
+        }}
         isCaptionTop={isCaptionTop}
         captionHtml={captionHtml}
         hasBodyCaption={hasBodyCaption}
@@ -857,6 +885,7 @@ export function Figure({
             src,
             fullSrc,
             alt: resolvedAlt,
+            badge,
             captionHtml: lightboxCaptionHtml,
             captionAlign: resolvedAlign,
             captionTextWrap,

@@ -107,3 +107,14 @@ export function toPlainText(html: string): string {
   // browser's own textContent would give.
   return normalizeProse(decodeHTML(stripMarkup(protectComparisons(html))));
 }
+
+const ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+};
+
+/** Plain text as markup that reads back as exactly that text. */
+export const escapeHtml = (text: string) =>
+  text.replace(/[&<>"]/g, (c) => ESCAPES[c] ?? c);

@@ -1,3 +1,4 @@
+import { BADGE_VARIANTS } from "../../shared/badge";
 import { toPlainText } from "../../shared/plainText";
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -45,7 +46,13 @@ export function ensureSlideMarkup(slide: HTMLElement, level: number): void {
   }
   const badge = attr(slide, "badge");
   if (badge) {
-    const b = el("span", "met-slide__badge");
+    const look = attr(slide, "badge-variant");
+    const b = el(
+      "span",
+      (BADGE_VARIANTS as readonly string[]).includes(look)
+        ? `met-slide__badge met-slide__badge--${look}`
+        : "met-slide__badge",
+    );
     b.textContent = badge;
     media.append(b);
   }

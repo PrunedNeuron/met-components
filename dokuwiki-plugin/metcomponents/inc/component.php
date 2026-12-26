@@ -1592,8 +1592,11 @@ final class metcomponents_component_manifest
         // Not a hidden fallback: the image is the slide.
         $image = preg_replace(['/^<picture slot="met-fallback">/', '/^<img slot="met-fallback"/'], ['<picture>', '<img'], $image) ?? $image;
         $badge = $plain('badge');
+        $look = $plain('badge-variant');
+        $badgeClass = 'met-slide__badge'
+            . (in_array($look, ['frosted', 'solid', 'dark', 'accent'], true) ? ' met-slide__badge--' . $look : '');
         $html = '<figure class="met-slide__figure"><div class="met-slide__media">' . $image
-            . ($badge !== '' ? '<span class="met-slide__badge">' . $escape($badge) . '</span>' : '')
+            . ($badge !== '' ? '<span class="' . $badgeClass . '">' . $escape($badge) . '</span>' : '')
             . '</div>';
 
         $body = '';

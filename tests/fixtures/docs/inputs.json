@@ -338,7 +338,7 @@
   },
   {
     "id": "example:card:badge",
-    "markup": "<met card-grid min-card-width=\"220\">\n<met card image=\"samples/radar-1.svg\" alt=\"Radar image\" title=\"Ongoing campaign\" badge=\"Active\">\n<met card-section>\nOver the image.\n</met>\n</met>\n<met card title=\"Text-only card\" badge=\"2025\" appearance=\"outlined\">\n<met card-section>\nOn a card without an image.\n</met>\n</met>\n<met card image=\"samples/radar-2.svg\" alt=\"Radar image\" title=\"No badge\">\n<met card-section>\nRows still align.\n</met>\n</met>\n</met>"
+    "markup": "<met card-grid min-card-width=\"220\">\n<met card image=\"samples/radar-1.svg\" alt=\"Radar image\" title=\"Ongoing campaign\" badge=\"Active\" badge-variant=\"frosted\">\n<met card-section>\nOver the image.\n</met>\n</met>\n<met card title=\"Text-only card\" badge=\"2025\" appearance=\"outlined\">\n<met card-section>\nOn a card without an image.\n</met>\n</met>\n<met card image=\"samples/radar-2.svg\" alt=\"Radar image\" title=\"No badge\">\n<met card-section>\nRows still align.\n</met>\n</met>\n</met>"
   },
   {
     "id": "example:card:clickable",
@@ -485,8 +485,16 @@
     "markup": "<met figure-grid layout=\"strip\" title=\"Radar loop\">\n  <met figure src=\"samples/radar-1.svg\" alt=\"Radar 10:00\" caption=\"10:00 UTC\">\n  <met figure src=\"samples/radar-2.svg\" alt=\"Radar 10:15\" caption=\"10:15 UTC\">\n  <met figure src=\"samples/radar-3.svg\" alt=\"Radar 10:30\" caption=\"10:30 UTC\">\n  <met figure src=\"samples/radar-4.svg\" alt=\"Radar 10:45\" caption=\"10:45 UTC\">\n</met>"
   },
   {
+    "id": "example:figure-grid:time-series",
+    "markup": "<met figure-grid columns=\"3\" title=\"Figure 7\" caption=\"Reflectivity at three times.\" figure-defaults='{\"badgeInset\":\"6% 8%\"}'>\n  <met figure src=\"samples/radar-1.svg\" alt=\"Reflectivity at 12:00 UTC\" badge=\"12:00\">\n  <met figure src=\"samples/radar-2.svg\" alt=\"Reflectivity at 12:10 UTC\" badge=\"12:10\">\n  <met figure src=\"samples/radar-3.svg\" alt=\"Reflectivity at 12:20 UTC\" badge=\"12:20\">\n</met>"
+  },
+  {
     "id": "example:figure:attribution",
     "markup": "<met figure\n    src=\"samples/satellite-view.svg\"\n    alt=\"Satellite view of a cyclone\"\n    caption=\"Mid-latitude cyclone seen in the infrared channel.\"\n    source=\"EUMETSAT\"\n    credit=\"Example Archive\"\n    license=\"CC BY 4.0\">"
+  },
+  {
+    "id": "example:figure:badge",
+    "markup": "<met figure-grid columns=\"2\">\n  <met figure src=\"samples/satellite-view.svg\" alt=\"Satellite view of a cyclone\" badge=\"12:00 UTC\">\n  <met figure src=\"samples/satellite-view.svg\" alt=\"Satellite view of a cyclone\" badge=\"Solid\" badge-variant=\"solid\" badge-position=\"top-left\">\n  <met figure src=\"samples/satellite-view.svg\" alt=\"Satellite view of a cyclone\" badge=\"Dark\" badge-variant=\"dark\" badge-position=\"bottom-left\">\n  <met figure src=\"samples/satellite-view.svg\" alt=\"Satellite view of a cyclone\" badge=\"Accent\" badge-variant=\"accent\" badge-position=\"bottom-right\">\n</met>"
   },
   {
     "id": "example:figure:body-caption",
@@ -1085,6 +1093,10 @@
     "markup": "<met seo name=\"Research programme name\" logo=\"programme-logo.png\" image=\"field-campaign.jpg\" social-image=\"social-card.jpg\" social-image-alt=\"Radar observatory above a snow-covered field site\" same-as=\"https://example.org/programme\">"
   },
   {
+    "id": "example:slide:badge",
+    "markup": "<met slider label=\"Slides with badges\">\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite image\" title=\"Infrared composite\" badge=\"New\"></met>\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"00 UTC surface analysis\" badge=\"00 UTC\" badge-variant=\"frosted\"></met>\n</met>"
+  },
+  {
     "id": "example:slide:caption-attribute",
     "markup": "<met slider label=\"Attribute captions\">\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite image\" title=\"Infrared composite\" caption=\"Cloud bands wrapping into the centre.\"></met>\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"00 UTC surface analysis\" caption=\"A deepening low.\"></met>\n</met>"
   },
@@ -1407,6 +1419,10 @@
   {
     "id": "example:xref:figure-ref",
     "markup": "Turbulence enhances riming, as shown in <met xref target=\"fig-turbulence\"> and, in short form, <met xref target=\"fig-turbulence\" format=\"short\">.\n\n<met figure id=\"fig-turbulence\" src=\"samples/radar-3.svg\" alt=\"Doppler spectra\" title=\"Figure 2\" caption=\"Doppler spectra during a turbulent episode.\" width=\"360\">"
+  },
+  {
+    "id": "example:xref:grid-and-table",
+    "markup": "Compare <met xref target=\"fig-panels\" format=\"short\"> with <met xref target=\"tab-sites\">.\n\n<met figure-grid id=\"fig-panels\" columns=\"2\" title=\"Figure 4\" caption=\"Reflectivity in the control run and in the seeded run.\">\n  <met figure src=\"samples/radar-1.svg\" alt=\"Control run\">\n  <met figure src=\"samples/radar-2.svg\" alt=\"Seeded run\">\n</met>\n\n<met table id=\"tab-sites\" title=\"Table 1\" caption=\"Radar sites.\">\n^ Site ^ Band ^\n| A | C |\n| B | X |\n</met>"
   },
   {
     "id": "example:xref:heading",

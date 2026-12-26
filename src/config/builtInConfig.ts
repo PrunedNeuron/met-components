@@ -201,6 +201,9 @@ export const figureDefaults: FigureDefaults = {
   showLightboxCaption: false,
   fit: "responsive",
   captionOverlay: "none",
+  badgeVariant: "frosted",
+  badgePosition: "top-right",
+  badgeInset: "0.5rem",
 };
 
 export const figureGridDefaults: FigureGridDefaults = {
@@ -313,6 +316,7 @@ export const xrefDefaults: XrefDefaults = {
 // still present with an explicit `undefined` value, exactly like
 // Figure's own `captionAlign`/`variant`/`hoverEffect` above.
 export const cardDefaults: CardDefaults = {
+  badgeVariant: "solid",
   variant: "plain",
   background: builtInTheme.colors.surface,
   // card-base.css :host --met-card-media-bg's own literal CSS fallback

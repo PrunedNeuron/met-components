@@ -419,9 +419,9 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
-  background: var(--met-card-badge-bg, var(--met-color-surface, #fff));
-  color: var(--met-card-badge-text, var(--met-color-text, #1a1a1a));
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+  background: var(--met-card-badge-bg, var(--_badge-bg, var(--met-color-surface, #fff)));
+  color: var(--met-card-badge-text, var(--_badge-text, var(--met-color-text, #1a1a1a)));
+  box-shadow: 0 0 0 1px var(--_badge-border, rgba(0, 0, 0, 0.12));
 }
 
 /* --- Preset-specific refinements (the axis bundle lives in Card.tsx) --- */

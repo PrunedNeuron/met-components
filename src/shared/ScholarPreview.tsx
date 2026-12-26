@@ -57,7 +57,10 @@ export type ScholarPreviewModel =
       caption?: string;
       titleSource?: string;
       captionSource?: string | Element;
-      image?: string;
+      /** What the link reveals. */
+      noun: "figure" | "table";
+      /** Every picture of the target, in order; the first few are shown. */
+      images: string[];
     };
 
 export type ScholarPreviewProps = {
@@ -182,15 +185,22 @@ const TYPE_LABELS: Record<string, string> = {
 const NUMBERING_LABEL =
   /^(?:fig(?:ure)?|abb(?:ildung)?|tab(?:le|elle)?|plate|map|chart)\.?\s*(?:\d+|[ivxlc]+)[a-z]?[.:]?$/iu;
 
-function figureHeading(model: { label: string; title?: string }): {
+function figureHeading(model: {
+  label: string;
+  title?: string;
+  noun: "figure" | "table";
+}): {
   eyebrow: string;
   heading?: string;
 } {
   const title = tidyPreviewText(model.title);
+  const noun = model.noun === "table" ? "Table" : "Figure";
   if (!title || NUMBERING_LABEL.test(title)) {
-    return { eyebrow: title || tidyPreviewText(model.label) || "Figure" };
+    // "Table 1." - the period belongs to the caption that follows it there.
+    const name = title.replace(/[.:]$/u, "");
+    return { eyebrow: name || tidyPreviewText(model.label) || noun };
   }
-  return { eyebrow: "Figure", heading: title };
+  return { eyebrow: noun, heading: title };
 }
 
 /** A reference's `type` for the eyebrow: the known BibTeX/CSL types read
@@ -283,6 +293,32 @@ function PreviewText({
   }
   parts.push(text.slice(pos));
   return <>{parts}</>;
+}
+
+/** A preview is a glance at the target, not the gallery itself. */
+const MAX_PREVIEW_IMAGES = 4;
+
+/** One picture fills the card's width; several share it as thumbnails, with
+ * a count of those left out. */
+function PreviewImages({ images }: { images: string[] }) {
+  if (images.length === 0) return null;
+  if (images.length === 1)
+    return (
+      <img className="met-scholar-preview__image" src={images[0]} alt="" />
+    );
+  const shown = images.slice(0, MAX_PREVIEW_IMAGES);
+  const hidden = images.length - shown.length;
+  return (
+    <div className="met-scholar-preview__images" data-count={shown.length}>
+      {shown.map((src, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: one cell per position, and a grid may repeat a picture
+        <img key={index} src={src} alt="" />
+      ))}
+      {hidden > 0 ? (
+        <span className="met-scholar-preview__more">+{hidden}</span>
+      ) : null}
+    </div>
+  );
 }
 
 /** Collapses authored whitespace (line breaks, indentation, non-breaking
@@ -704,8 +740,8 @@ export function ScholarPreview({
           </button>
         </div>
       ) : null}
-      {model?.kind === "figure" && model.image && hasOpened ? (
-        <img className="met-scholar-preview__image" src={model.image} alt="" />
+      {model?.kind === "figure" && hasOpened ? (
+        <PreviewImages images={model.images} />
       ) : null}
       {model ? (
         <div className="met-scholar-preview__body" id={bodyId}>
@@ -767,7 +803,7 @@ export function ScholarPreview({
                 </div>
               ) : null}
               <p className="met-scholar-preview__hint">
-                Click to reveal this figure
+                Click to reveal this {model.noun}
               </p>
             </>
           )}

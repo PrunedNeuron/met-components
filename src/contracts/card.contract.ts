@@ -1,4 +1,5 @@
 import type { CardProps } from "../components/card/Card";
+import { BADGE_VARIANTS } from "../shared/badge";
 import { defineComponentContract } from "./componentContract";
 import { IMAGE_DELIVERY_PROP_CONTRACT } from "./propGroups";
 
@@ -236,6 +237,17 @@ export const cardContract = defineComponentContract<CardProps>()({
       security: "plain-text",
       description:
         "Short label pinned to the card's top-start corner (over the media when there is one) - a category, status or year. Plain text; it takes no layout space and never shifts the row tracks.",
+    },
+    badgeVariant: {
+      attribute: "badge-variant",
+      kind: "enum",
+      values: BADGE_VARIANTS,
+      default: "solid",
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description:
+        "The badge's look. `frosted`: translucent and light, the image blurred behind it. `dark`: the same in dark, with white text. `solid`: an opaque surface. `accent`: the accent color with white text.",
     },
     background: {
       attribute: "background",

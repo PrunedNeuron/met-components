@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { findDelimitedMath } from "./mathDelimiters.mjs";
 import { NO_MATH_SELECTOR } from "./mathDetect";
 import { mathSource, normalizeProse } from "./mathSource";
+import { queueFigureNotify } from "./scholarRegistry";
 
 /**
  * The internal, generic mechanism every inline scholarly leaf component
@@ -46,6 +47,8 @@ export function useScholarHostLabel(
     } else {
       host.removeAttribute(SCHOLAR_LABEL_ATTR);
     }
+    // Inside a rendered caption, the label is part of that figure's text.
+    if (host.getRootNode() instanceof ShadowRoot) queueFigureNotify();
     return () => {
       host.removeAttribute(SCHOLAR_LABEL_ATTR);
     };

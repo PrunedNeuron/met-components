@@ -123,13 +123,13 @@ export type ComponentDocDescriptor = {
 const GROUP_RULES: [RegExp, PropGroup][] = [
   [/^(alt|decorative)$/, "Accessibility"],
   [
-    /^(src|title|subtitle|caption|label|tex|text|image|images|body|lightboxCaption|actionLabel|ref|target|id|authorShort|year|yearSuffix|authors|publicationTitle|containerTitle|volume|issue|pages|doi|url|type|bibtexKey|source|credit|license)$/,
+    /^(src|title|subtitle|caption|badge|label|tex|text|image|images|body|lightboxCaption|actionLabel|ref|target|id|authorShort|year|yearSuffix|authors|publicationTitle|containerTitle|volume|issue|pages|doi|url|type|bibtexKey|source|credit|license)$/,
     "Content",
   ],
   [/^(href)$/, "Content"],
   [/(hover|Animation|transition|Transition)/, "Interaction"],
   [
-    /^(width|maxWidth|minWidth|columns|layout|position|fit|ratio|align|orientation|wrap|padding|contentPadding|gap|columnGap|rowGap|minCardWidth|minItemWidth|targetRowHeight|imageHeight|imageRatio|imageFit|imagePosition|captionPosition|captionAlign|captionMinWidth|captionTextWrap|columnWidths|columnAlign|labelWidth|labelAlign|overflow|density|headingLevel|mediaTrack|fillWidth|justify|case)$/,
+    /^(width|maxWidth|minWidth|columns|layout|position|fit|ratio|align|orientation|wrap|padding|contentPadding|gap|columnGap|rowGap|minCardWidth|minItemWidth|targetRowHeight|imageHeight|imageRatio|imageFit|imagePosition|captionPosition|captionAlign|captionMinWidth|captionTextWrap|badgePosition|badgeInset|columnWidths|columnAlign|labelWidth|labelAlign|overflow|density|headingLevel|mediaTrack|fillWidth|justify|case)$/,
     "Layout",
   ],
   [

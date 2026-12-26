@@ -36,6 +36,8 @@ type LightboxImage = {
    * doesn't know about the title/caption/lightboxCaption fallback chain.
    */
   captionHtml?: string;
+  /** The image's own label (Figure's `badge`), shown above the caption. */
+  badge?: string;
   /** Figure-only: FigureGrid's gallery caption has no alignment override. */
   captionAlign?: "left" | "center" | "right" | "justify";
   /** Figure-only: FigureGrid's gallery caption has no text-wrap override. */
@@ -111,6 +113,7 @@ export function Lightbox({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const current = images[index];
   const count = images.length;
+  const hasCaption = Boolean(current?.captionHtml || current?.badge);
   // A per-image override wins over the gallery-level prop when set -
   // FigureGrid's legacy images[]/slotted children can each resolve their
   // own zoomable/maxZoom (see FigureGrid.tsx); Figure's own single-image
@@ -137,7 +140,9 @@ export function Lightbox({
   );
   const { state: downloadState, download } = useImageDownload();
   const { isTruncated: captionIsTruncated, contentRef: captionContentRef } =
-    useExpandableCaption(current?.captionHtml ?? "");
+    useExpandableCaption(
+      `${current?.badge ?? ""}${current?.captionHtml ?? ""}`,
+    );
   // Shared callback ref for the caption element - both measurement hooks
   // below need it.
   const [captionEl, setCaptionEl] = useState<HTMLElement | null>(null);
@@ -392,7 +397,7 @@ export function Lightbox({
             draggable={false}
           />
         </div>
-        {current.captionHtml && (
+        {hasCaption && (
           <figcaption
             ref={captionRef}
             className={`${classPrefix}__lightbox-caption met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}${current.captionTextWrap && current.captionTextWrap !== "wrap" ? ` ${classPrefix}__lightbox-caption--wrap-${current.captionTextWrap}` : ""}${current.captionJustify === "always" ? ` ${classPrefix}__lightbox-caption--justify-always` : ""}`}
@@ -406,11 +411,16 @@ export function Lightbox({
               className={`met-lightbox-caption-body${captionIsTruncated && !captionAtScrollEnd ? " met-lightbox-caption-body--truncated" : ""}`}
               onScroll={handleCaptionBodyScroll}
             >
-              <RichCaption html={current.captionHtml} as="span" />
+              {current.badge && (
+                <span className="met-lightbox-badge">{current.badge}</span>
+              )}
+              {current.captionHtml && (
+                <RichCaption html={current.captionHtml} as="span" />
+              )}
             </div>
           </figcaption>
         )}
-        {current.captionHtml && captionIsTruncated && !captionHintDismissed && (
+        {hasCaption && captionIsTruncated && !captionHintDismissed && (
           // A sibling after the figcaption, not layered over the caption
           // text (overlapping it read as harder to see and disappearing
           // sooner than it actually did). Purely decorative - the fade

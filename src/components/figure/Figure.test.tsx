@@ -2189,3 +2189,62 @@ describe("Figure with a server-rendered responsive fallback", () => {
     );
   });
 });
+
+describe("Figure badge", () => {
+  const badge = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>(".met-badge");
+
+  it("renders nothing without a badge, and plain text with the default look", () => {
+    const { container, rerender } = render(<Figure src="a.png" alt="Plot" />);
+    expect(badge(container)).toBeNull();
+    rerender(<Figure src="a.png" alt="Plot" badge="<b>10:51</b>" />);
+    expect(badge(container)).toHaveTextContent("<b>10:51</b>");
+    expect(badge(container)).toHaveClass(
+      "met-badge--frosted",
+      "met-badge--top-right",
+    );
+    expect(badge(container)?.getAttribute("style")).toBeNull();
+  });
+
+  it("takes a look, a corner and an inset", () => {
+    const { container } = render(
+      <Figure
+        src="a.png"
+        badge="A"
+        badgeVariant="dark"
+        badgePosition="bottom-left"
+        badgeInset="9% 16%"
+      />,
+    );
+    expect(badge(container)).toHaveClass(
+      "met-badge--dark",
+      "met-badge--bottom-left",
+    );
+    expect(badge(container)?.style.getPropertyValue("--_badge-block")).toBe(
+      "9%",
+    );
+    expect(badge(container)?.style.getPropertyValue("--_badge-inline")).toBe(
+      "16%",
+    );
+  });
+
+  it("ignores an inset that is not one or two lengths", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    const { container } = render(
+      <Figure src="a.png" badge="A" badgeInset="1px;color:red" />,
+    );
+    expect(badge(container)?.getAttribute("style")).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("badge-inset"));
+  });
+
+  it("is part of the button's name and shown in the lightbox without a caption", () => {
+    render(<Figure src="a.png" alt="Plot" badge="10:51" />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "View larger image: Plot: 10:51" }),
+    );
+    expect(
+      screen.getByRole("dialog").querySelector(".met-lightbox-badge"),
+    ).toHaveTextContent("10:51");
+  });
+});

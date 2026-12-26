@@ -1,5 +1,6 @@
 import { projectPreset } from "../../../contracts/project.contract";
 import { tabsContract } from "../../../contracts/tabs.contract";
+import { BADGE_VARIANTS } from "../../../shared/badge";
 import {
   type ProfiledSetting,
   profileSetting,
@@ -1899,13 +1900,27 @@ function slideMarkup(attrs: Record<string, string>): HNode[] {
     attrs: img.attrs.filter(([k]) => k !== "slot"),
   }));
   const badge = plain("badge");
+  const badgeLook = plain("badge-variant");
   const media = el(
     "div",
     [["class", "met-slide__media"]],
     [
       ...image,
       ...(badge !== ""
-        ? [el("span", [["class", "met-slide__badge"]], [txt(badge)])]
+        ? [
+            el(
+              "span",
+              [
+                [
+                  "class",
+                  (BADGE_VARIANTS as readonly string[]).includes(badgeLook)
+                    ? `met-slide__badge met-slide__badge--${badgeLook}`
+                    : "met-slide__badge",
+                ],
+              ],
+              [txt(badge)],
+            ),
+          ]
         : []),
     ],
   );

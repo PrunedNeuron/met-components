@@ -116,10 +116,11 @@ function queueSync(): void {
 
 /**
  * A figure's descriptor (title, caption, image) changed - it fires on
- * mount and again once its image loads. Only figure cross-references show
+ * mount and again once its image loads - or a grid's or table's title or
+ * caption did. Only figure cross-references show
  * that data, so this notifies only them.
  */
-function queueFigureNotify(): void {
+export function queueFigureNotify(): void {
   if (figureNotifyQueued) return;
   figureNotifyQueued = true;
   queueMicrotask(() => {
@@ -133,6 +134,10 @@ function queueFigureNotify(): void {
 // change what its references' citations show.
 const SCHOLAR_SELECTOR =
   "met-reference, met-cite, met-figure, wiki-figure, met-bibliography";
+
+/** Figure grids and tables: a cross-reference shows their title, caption
+ * and pictures, but nothing else here depends on them. */
+const PREVIEWED_SELECTOR = "met-figure-grid, wiki-figure-grid, met-table";
 
 /** Whether a node is a scholarly element itself or inside one - so an
  * unrelated mutation elsewhere on the page never triggers a resync. */
@@ -176,6 +181,11 @@ function isOwnRecord(record: MutationRecord): boolean {
 
 function isRelevantRecord(record: MutationRecord): boolean {
   if (isOwnRecord(record)) return false;
+  if (
+    record.type === "attributes" &&
+    (record.target as Element).matches(PREVIEWED_SELECTOR)
+  )
+    queueFigureNotify();
   // An edit of a body a reference parked while its generated entry shows:
   // detached, yet still that reference's authored body.
   const parkedHost = parkedBodyHost(record.target);
@@ -287,6 +297,7 @@ const OBSERVED_ATTRIBUTES = [
   "data-met-extracted",
   "src",
   "caption",
+  "images",
   "data-met-bibliography-previews",
   "data-met-bibliography-citation-style",
   "data-met-bibliography-content-source",

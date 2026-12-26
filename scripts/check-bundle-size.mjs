@@ -206,9 +206,9 @@ if (coreCss > CORE_CSS_BUDGET_KB * KB) {
 // The sheet is light-DOM CSS that has to out-specify the DokuWiki template
 // part by part, and carries six complete variant designs twice - one set
 // for wide containers, one purpose-made for phones (`mobile-variant`):
-// about 53 KB minified, about 9 KB gzipped.
+// about 56 KB minified, about 10 KB gzipped, the badge looks included.
 const SLIDER_CHUNK_BUDGET_KB = 40;
-const SLIDER_CSS_BUDGET_KB = 56;
+const SLIDER_CSS_BUDGET_KB = 57;
 const sliderChunk = chunkFiles.find((f) => /^met-slider-/.test(f));
 if (!sliderChunk) {
   fail("no met-slider chunk was built.");

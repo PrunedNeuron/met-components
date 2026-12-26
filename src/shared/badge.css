@@ -1,0 +1,100 @@
+/* A short label on an image: Figure, a grid's own items and Card. The four
+   looks set colours only; each component positions its badge and keeps its
+   own default look. Slides carry the same looks in the plugin's slider.css. */
+.met-badge--frosted {
+  --_badge-bg: rgb(248 251 252 / 0.74);
+  --_badge-text: #263238;
+  --_badge-border: rgb(255 255 255 / 0.75);
+}
+.met-badge--dark {
+  --_badge-bg: rgb(17 22 26 / 0.62);
+  --_badge-text: #fff;
+  --_badge-border: rgb(255 255 255 / 0.18);
+}
+.met-badge--solid {
+  --_badge-bg: var(--met-color-surface, #fff);
+  --_badge-text: var(--met-color-text, #1a1a1a);
+  --_badge-border: rgb(0 0 0 / 0.12);
+}
+.met-badge--accent {
+  --_badge-bg: var(--met-figure-accent, var(--met-card-accent, var(--met-color-accent, #2563eb)));
+  --_badge-text: #fff;
+  --_badge-border: transparent;
+}
+
+.met-badge {
+  --_badge-block: 0.5rem;
+  --_badge-inline: 0.5rem;
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  max-inline-size: calc(100% - 2 * var(--_badge-inline));
+  padding: 0.42em 0.68em;
+  overflow: hidden;
+  border: 1px solid var(--met-figure-badge-border, var(--_badge-border));
+  border-radius: var(--met-figure-badge-radius, 0.65em);
+  background: var(--met-figure-badge-bg, var(--_badge-bg));
+  color: var(--met-figure-badge-text, var(--_badge-text));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 5px rgb(0 0 0 / 0.06);
+  /* Grows with the figure (its container) between two readable sizes. */
+  font-size: clamp(0.7rem, 3.2cqi, 0.9rem);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Physical sides: a plot's axis and colour scale do not swap with the
+   page's writing direction. */
+.met-badge--top-left,
+.met-badge--top-right {
+  top: var(--_badge-block);
+}
+.met-badge--bottom-left,
+.met-badge--bottom-right {
+  bottom: var(--_badge-block);
+}
+.met-badge--top-left,
+.met-badge--bottom-left {
+  left: var(--_badge-inline);
+}
+.met-badge--top-right,
+.met-badge--bottom-right {
+  right: var(--_badge-inline);
+}
+
+.met-badge--frosted,
+.met-badge--dark {
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+/* Without blur (or where the reader wants less transparency) the image
+   would show through behind the text. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .met-badge--frosted {
+    --_badge-bg: #f5fafc;
+  }
+  .met-badge--dark {
+    --_badge-bg: #20272c;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .met-badge--frosted {
+    --_badge-bg: #f5fafc;
+  }
+  .met-badge--dark {
+    --_badge-bg: #20272c;
+  }
+  .met-badge--frosted,
+  .met-badge--dark {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .met-badge {
+    border-color: CanvasText;
+  }
+}

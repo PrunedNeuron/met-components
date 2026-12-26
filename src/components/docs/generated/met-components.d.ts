@@ -157,6 +157,22 @@ export interface MetFigureAttributes {
    */
   "caption-overlay"?: "none" | "always" | "hover";
   /**
+   * A short label on the image itself: a time ("10:51 UTC"), a panel letter, a run name. Plain text; it takes no layout space, is read out with the image and also shown in the lightbox.
+   */
+  "badge"?: string;
+  /**
+   * The badge's look. `frosted`: translucent and light, the image blurred behind it. `dark`: the same in dark, with white text. `solid`: an opaque surface. `accent`: the accent color with white text.
+   */
+  "badge-variant"?: "frosted" | "solid" | "dark" | "accent";
+  /**
+   * The corner of the image the badge sits in.
+   */
+  "badge-position"?: "top-left" | "top-right" | "bottom-left" | "bottom-right";
+  /**
+   * The badge's distance from its corner: one CSS length for both edges, or two ("vertical horizontal"). Percentages follow the image's size, so `"9% 16%"` keeps a badge inside a plot's axes and off its color scale at any width.
+   */
+  "badge-inset"?: string;
+  /**
    * Text alignment for the title/caption block. "justify" stretches every line but the last to fill the caption's full width.
    */
   "caption-align"?: "left" | "center" | "right" | "justify";
@@ -1722,7 +1738,7 @@ export interface MetXrefAttributes {
    */
   "format"?: "full" | "short";
   /**
-   * Enables the target hover and focus preview.
+   * Enables the hover and focus preview of a figure (picture, title, caption), a figure grid (its first four pictures and the shared caption) or a table (title and caption). Other targets have none.
    */
   "preview"?: true | "true" | "false";
   /**
@@ -1877,6 +1893,10 @@ export interface MetCardAttributes {
    * Short label pinned to the card's top-start corner (over the media when there is one) - a category, status or year. Plain text; it takes no layout space and never shifts the row tracks.
    */
   "badge"?: string;
+  /**
+   * The badge's look. `frosted`: translucent and light, the image blurred behind it. `dark`: the same in dark, with white text. `solid`: an opaque surface. `accent`: the accent color with white text.
+   */
+  "badge-variant"?: "frosted" | "solid" | "dark" | "accent";
   /**
    * Any CSS color - the card's own surface background.
    */
@@ -2488,6 +2508,10 @@ export interface MetSlideAttributes {
    * A short badge over the image, e.g. "New".
    */
   "badge"?: string;
+  /**
+   * The badge's look. `frosted`: translucent and light, the image blurred behind it. `dark`: the same in dark, with white text. `solid`: an opaque surface. `accent`: the accent color with white text.
+   */
+  "badge-variant"?: "frosted" | "solid" | "dark" | "accent";
   /**
    * A small image for the thumbnail strip. Defaults to the slide image.
    */

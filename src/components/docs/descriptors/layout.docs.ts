@@ -1794,9 +1794,9 @@ Only the image and the heading are the link here.
       id: "badge",
       title: "Badges",
       description:
-        "`badge` pins a short plain-text label (a status, category or year) to the top-start corner. It takes no layout space, so badged and unbadged cards still line up.",
+        "`badge` pins a short plain-text label (a status, category or year) to the top-start corner. It takes no layout space, so badged and unbadged cards still line up. `badge-variant` sets its look: `solid` (the default), `frosted`, `dark` or `accent`.",
       markup: `<met card-grid min-card-width="220">
-<met card image="${RADAR(1)}" alt="Radar image" title="Ongoing campaign" badge="Active">
+<met card image="${RADAR(1)}" alt="Radar image" title="Ongoing campaign" badge="Active" badge-variant="frosted">
 <met card-section>
 Over the image.
 </met>

@@ -19,6 +19,8 @@ export type FigureDescriptor = {
 
   title?: string;
   caption?: string;
+  /** The label on the image, shown in the lightbox too. */
+  badge?: string;
 
   /** Sanitized HTML for the lightbox caption specifically - already resolved through Figure's own lightboxCaption/hideLightboxCaption/showLightboxCaption precedence, so a consumer never has to re-derive that logic. */
   lightboxCaptionHtml?: string;
