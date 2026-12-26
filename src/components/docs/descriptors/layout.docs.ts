@@ -697,11 +697,11 @@ const REPORT_REFERENCES = `  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. K
   * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].`;
 
 /** The same entries, each with the id its citations use. */
-const REPORT_ENTRIES = REPORT_REFERENCES.replace(
-  /^ {2}\* (\S)(.*)$/gm,
-  (_item, first: string, rest: string) =>
-    `<met reference id="${first === "K" ? "kotsche-2026" : "maahn-2024"}">${first}${rest}</met>`,
+const [KOTSCHE_ENTRY, MAAHN_ENTRY] = REPORT_REFERENCES.split("\n").map(
+  (item, i) =>
+    `<met reference id="${i === 0 ? "kotsche-2026" : "maahn-2024"}">\n${item.slice(4)}\n</met>`,
 );
+const REPORT_ENTRIES = `${KOTSCHE_ENTRY}\n\n${MAAHN_ENTRY}`;
 
 const SECTION_REFERENCES_LIST = `<met project-references>
 ${REPORT_REFERENCES}
@@ -1058,7 +1058,7 @@ Snowfall plays an important role in the Earth's water cycle, especially in orogr
 === Observations ===
 Every particle was imaged by a video in situ snowfall sensor <met cite ref="long-maahn-2024" prenote="VISSS,">.
 
-<met figure src="${SATELLITE}" alt="Experiment site" title="Figure 1" caption="The main experiment site in the Rocky Mountains." width="640">
+<met figure src="${SATELLITE}" alt="Experiment site" title="Figure 1" caption="The main experiment site in the Rocky Mountains." width="640" caption-align="justify">
 </met>
 <met project-references>
 <met bibliography label="References" variant="legacy" heading-level="4" density="comfortable">
@@ -1093,7 +1093,7 @@ export const projectDocs: ComponentDocDescriptor = {
       id: "report",
       title: "Report page",
       description:
-        '`preset="report"` needs only the text: the prose of each tab becomes a justified `project-body`, each bibliography a `project-references`, and the lines after the title the byline. Citations use the ids of the references.',
+        '`preset="report"` needs only the text: the prose of each tab becomes a justified `project-body`, each bibliography a `project-references`, captions are justified, and the lines after the title the byline. Citations use the ids of the references.',
       markup: REPORT_PAGE,
     },
     {
@@ -1182,9 +1182,31 @@ ${REPORT_ENTRIES}
 The snowfall camera was put into service <met cite ref="maahn-2024">.
 
 <met bibliography>
-${REPORT_ENTRIES.split("\n")[1]}
+${MAAHN_ENTRY}
 </met>
 </met>
+</met>
+</met>`,
+    },
+    {
+      id: "report-figure",
+      title: "Figure with a cited source",
+      description:
+        "The caption is the figure's content, so it can cite. The cross-reference takes its text from the figure's title.",
+      markup: `<met project preset="report">
+The radar stood next to the snowfall camera (see <met xref target="report-site" format="short">).
+
+<met figure
+    id="report-site"
+    src="${SATELLITE}"
+    alt="Experiment site"
+    title="Figure 1"
+    width="640">
+The main experiment site in the Rocky Mountains, as described by <met cite ref="kotsche-2026" mode="narrative">.
+</met>
+
+<met bibliography>
+${KOTSCHE_ENTRY}
 </met>
 </met>`,
     },
@@ -1235,8 +1257,8 @@ This body is not justified.
       title: "Defaults for every figure",
       description:
         "`figure-defaults` on the project sets figure attributes once, as on a figure grid; a figure's own attribute wins.",
-      markup: `<met project preset="report" figure-defaults='{"captionAlign":"justify","captionTextWrap":"pretty","lightbox":true}'>
-The two panels share one caption style.
+      markup: `<met project preset="report" figure-defaults='{"variant":"outline","background":"white"}'>
+Both figures have an outline and a white background.
 
 <met figure src="${RADAR(1)}" alt="Radar reflectivity" title="Figure 1" width="420" caption="Reflectivity during the passage of a cold front, with the melting layer visible as a band of enhanced values near 1.8 km height.">
 

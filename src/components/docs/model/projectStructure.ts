@@ -70,9 +70,13 @@ function component(
 }
 
 function readProject(node: DocNode): Project {
+  const preset = projectPreset(node.attrs.preset);
   return {
-    preset: projectPreset(node.attrs.preset),
-    figures: figureDefaults(node.attrs["figure-defaults"]),
+    preset,
+    figures: new Map([
+      ...figureDefaults(JSON.stringify(preset?.figures ?? {})),
+      ...figureDefaults(node.attrs["figure-defaults"]),
+    ]),
   };
 }
 

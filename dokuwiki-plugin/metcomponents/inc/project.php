@@ -17,7 +17,7 @@ final class metcomponents_project
 
     private const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 
-    /** @return array{attributes: array<string, string>, sections?: array, defaults?: array}|null */
+    /** @return array{attributes: array<string, string>, sections?: array, defaults?: array, figures?: array}|null */
     public static function preset(string $name): ?array
     {
         $preset = metcomponents_component_manifest::load()['projectPresets'][$name] ?? null;
@@ -40,7 +40,8 @@ final class metcomponents_project
             }
             $attrs = metcomponents_component_manifest::parseAttrs((string) ($calls[$i][1][1]['attrs'] ?? ''));
             $preset = self::preset($attrs['preset'] ?? '');
-            $figures = self::figureDefaults($attrs['figure-defaults'] ?? '');
+            $figures = self::figureDefaults($attrs['figure-defaults'] ?? '')
+                + self::figureDefaults((string) json_encode((object) ($preset['figures'] ?? [])));
             if (isset($preset['sections']) || isset($preset['defaults']) || $figures !== []) {
                 $projects[$i] = ['preset' => $preset ?? [], 'figures' => $figures, 'justify' => $attrs['justify'] ?? null];
             }

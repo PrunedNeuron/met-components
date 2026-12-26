@@ -3340,6 +3340,11 @@ assertSameRendering(
         "<met tabs variant=\"soft\">\n<met tab id=\"a\" label=\"A\">\nBare.\n<met project-section kind=\"summary\">\nFindings.\n</met>\n</met>\n</met>\n",
     ),
 );
+assertSameRendering(
+    'a report justifies its captions; the page, grid and figure still decide for themselves',
+    '<met project preset="report">' . "\n<met figure src=\"a.png\" caption=\"A\">\n<met figure src=\"b.png\" caption=\"B\" caption-align=\"center\">\n<met figure-grid caption=\"G\">\n<met figure src=\"c.png\" caption=\"C\">\n</met>\n</met>",
+    '<met project preset="report" layout="box" width="wide" padding="md" border="none" background="surface">' . "\n<met project-body justify>\n<met figure src=\"a.png\" caption=\"A\" caption-align=\"justify\">\n<met figure src=\"b.png\" caption=\"B\" caption-align=\"center\">\n<met figure-grid caption=\"G\" caption-align=\"justify\" figure-defaults='{\"captionAlign\":\"justify\"}'>\n<met figure src=\"c.png\" caption=\"C\">\n</met>\n</met>\n</met>",
+);
 assertRenders(
     'preset="page" still adds no sections',
     "<met project preset=\"page\">\n<met tabs>\n<met tab id=\"a\" label=\"A\">\nText.\n<met bibliography>\n$reportList</met>\n</met>\n</met>\n</met>",
